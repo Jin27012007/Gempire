@@ -40,13 +40,21 @@
     function policy(){return window.GempireOffColors?GempireOffColors.policy():'recycle';}
     function stance(p){try{return window.GempireResistance?GempireResistance.stanceOf(GempireResistance.governorOf(p)):null;}catch(e){return null;}}
     function comfort(p){try{return typeof getMorganitePlanetStats==='function'?getMorganitePlanetStats(p.id).comfort:0;}catch(e){return 0;}}
+    // Hierarquia social: quanto mais alta a casta, mais rara a rebeldia e menor a obediência por medo.
+    // A aristocracia obedece por posição; operárias, soldados e serventes carregam os traços desobedientes.
+    const TIER_REBEL={A:.04,B:.08,C:.6,D:1,E:1.15},TIER_FEAR={A:.35,B:.6,C:.9,D:1,E:1.1};
+    let tierMap=null;
+    function tierOf(caste){
+        if(!tierMap){tierMap={ruby:'D'};try{(typeof GEM_HIERARCHY!=='undefined'?GEM_HIERARCHY:[]).forEach(t=>t.entries.forEach(([k])=>tierMap[k]=t.tier));}catch(e){}}
+        return tierMap[caste]||'D';
+    }
+    function rebelFactor(caste){return TIER_REBEL[tierOf(caste)]??1;}
     function weights(p,caste,count){
         const w={devota:10,obediente:55,temida:18,covarde:7,afrontosa:10};
         if(caste==='pearl')w.devota+=40;
         if(['ruby','topaz','agate'].includes(caste)){w.devota+=15;w.afrontosa+=4;}
         if(caste==='quartz')w.temida+=5;
         if(caste==='bismuth')w.afrontosa+=6;
-        if(caste==='lapis')w.afrontosa+=6;
         if(caste==='peridot')w.obediente+=10;
         if(['sapphire','morganite','aquamarine','emerald','jade','zircon','demantoid','hessonite','pyrope'].includes(caste)){w.obediente+=20;w.covarde=Math.max(1,w.covarde-4);}
         const off=offShare(p,caste,count);
@@ -57,6 +65,10 @@
         const d=Number(p.dissent)||0;w.afrontosa+=d/10;w.obediente=Math.max(5,w.obediente-d/10);
         const st=stance(p);if(st&&st.label==='Linha-dura')w.temida+=10;else if(st&&st.label==='Conciliadora')w.obediente+=10;
         w.obediente+=comfort(p)/2;
+        // Aplicado por último: nem dissidência nem defeito tornam uma aristocrata facilmente rebelde.
+        const tier=tierOf(caste),rf=rebelFactor(caste);
+        w.covarde*=rf;w.afrontosa*=rf;w.temida*=TIER_FEAR[tier]??1;
+        if(tier==='A'||tier==='B')w.obediente+=25;
         return w;
     }
     function roll(w,n){
@@ -108,7 +120,7 @@
     // Recrutamento rebelde: Afrontosas e Covardes desertam primeiro.
     function desert(p,caste,n){const t=store(p)[caste];if(!t)return {};return removeFrom(t,n,['afrontosa','covarde']);}
     function shift(p,from,to,frac,min){
-        let moved=0;Object.values(store(p)).forEach(t=>{const n=Math.floor((Number(t[from])||0)*frac+(Math.random()<((Number(t[from])||0)*frac%1)?1:0));const m=Math.min(Number(t[from])||0,Math.max(n,min&&t[from]>0?1:0));if(m>0){t[from]-=m;t[to]=(Number(t[to])||0)+m;moved+=m;}});
+        let moved=0;Object.entries(store(p)).forEach(([caste,t])=>{const f=(to==='afrontosa'||to==='covarde')?frac*rebelFactor(caste):frac;const n=Math.floor((Number(t[from])||0)*f+(Math.random()<((Number(t[from])||0)*f%1)?1:0));const m=Math.min(Number(t[from])||0,Math.max(n,min&&t[from]>0?1:0));if(m>0){t[from]-=m;t[to]=(Number(t[to])||0)+m;moved+=m;}});
         return moved;
     }
     function drift(p){
@@ -145,7 +157,7 @@
         const m=ensure(),w=m.wish;if(!w)return;const def=WISHES.find(x=>x.kind===w.kind),p=PLANETS[w.planetId];m.wish=null;if(!def||!p)return;
         let text;
         if(accept){text=def.accept(w,p);if(text===null){m.wish=w;if(typeof setStatusTicker==='function')setStatusTicker('Recursos insuficientes para atender o pedido.',true);return;}}
-        else{const t=store(p)[w.caste];const n=Math.min(Number(t?.obediente)||0,Math.max(1,Math.round(w.n*(silent?.15:.3))));if(t&&n>0){t.obediente-=n;t.afrontosa=(Number(t.afrontosa)||0)+n;}text=(silent?'O pedido ficou sem resposta: ':'Pedido negado: ')+n+' '+plural(w.caste,n)+(n===1?' passou a ser Afrontosa.':' passaram a ser Afrontosas.');}
+        else{const t=store(p)[w.caste];const raw=w.n*(silent?.15:.3)*rebelFactor(w.caste);const n=Math.min(Number(t?.obediente)||0,Math.floor(raw)+(Math.random()<raw%1?1:0));if(t&&n>0){t.obediente-=n;t.afrontosa=(Number(t.afrontosa)||0)+n;}text=(silent?'O pedido ficou sem resposta':'Pedido negado')+(n>0?': '+n+' '+plural(w.caste,n)+(n===1?' passou a ser Afrontosa.':' passaram a ser Afrontosas.'):': as '+plural(w.caste,2)+' aceitaram a decisão.');}
         note(p,text);if(typeof renderDrawerContent==='function')renderDrawerContent();
     }
     function wishCard(){
