@@ -3218,6 +3218,7 @@
                 if(state.aristocracy&&(state.aristocracy.cases||[]).length&&(Number(empire.zircon)||0)<2)add('zircon',2,3,'Atuar nos julgamentos');
                 if(!(Number(empire.sapphire)>0))add('sapphire',1,2,'Prever desastres');
                 if(structureCount('research_center')&&!(Number(empire.pyrope)>0)&&!(Number(c.demantoid)>0))add('pyrope',1,3,'Operar o Centro de Pesquisa');
+                if(structureCount('injector')>=3&&!(Number(empire.pyrope)>0))add('pyrope',1,3,'Administrar a qualidade dos lotes');
             }
             // Urgência primeiro (operadoras antes de mão de obra); dentro do mesmo nível, o maior déficit.
             return Object.values(needs).sort((a,b)=>b.weight-a.weight||b.deficit-a.deficit);
@@ -3229,7 +3230,7 @@
             let refinedUsed=0;
             for(let i=startIndex;i<count;i++){
                 const pick=needs.find(n=>n.left>=1&&(!FOUNDING_GEM_DATA[n.type].refinedMaterial||refinedUsed<refinedBudget));
-                if(pick){const q=Math.min(5,pick.left);orders[i]={type:pick.type,quantity:q,targetOwnerId:null,demandId:null,reason:pick.reason};pick.left-=q;if(FOUNDING_GEM_DATA[pick.type].refinedMaterial)refinedUsed++;}
+                if(pick){const q=Math.min(5,pick.left);orders[i]={type:pick.type,quantity:q,targetOwnerId:null,demandId:null,reason:pick.reason,urgent:pick.weight>=8};pick.left-=q;if(FOUNDING_GEM_DATA[pick.type].refinedMaterial)refinedUsed++;}
                 else orders[i]={type:orders[i]?.type&&FOUNDING_GEM_DATA[orders[i].type]?orders[i].type:'quartz',quantity:0,targetOwnerId:null,demandId:null,reason:'Sem necessidade atendível agora'};
             }
             return orders;
@@ -3373,7 +3374,7 @@
         function getInjectorProductionPlan(){
             const orders=ensureInjectorOrders();
             const staffed=Math.max(0,Math.floor(Number(state.structureAssignments?.injector?.peridot)||0));
-            const batches=orders.map((order,index)=>({injectorIndex:index,type:order.type,quantity:order.quantity,targetOwnerId:order.targetOwnerId||null,demandId:order.demandId||null}))
+            const batches=orders.map((order,index)=>({injectorIndex:index,type:order.type,quantity:order.quantity,urgent:!!order.urgent,targetOwnerId:order.targetOwnerId||null,demandId:order.demandId||null}))
                 .filter(batch=>batch.injectorIndex<staffed&&batch.quantity>0&&!isInjectorPaused(batch.injectorIndex));
             const activeOrders=orders.filter((order,index)=>index<staffed&&order.quantity>0&&!isInjectorPaused(index));
             const refinedReserved=activeOrders.filter(order=>FOUNDING_GEM_DATA[order.type]&&FOUNDING_GEM_DATA[order.type].refinedMaterial).length;
@@ -3422,8 +3423,9 @@
                 const opts=Object.entries(FOUNDING_GEM_DATA).filter(([k,g])=>k!=='pearl'&&(!g.refinedMaterial||getRefinedInjectorLimit()>0)).map(([k,g])=>'<option value="'+k+'"'+(plan.type===k?' selected':'')+'>'+escapeHTML(g.label)+' · '+injectorSubstrateAvailable(k)+'</option>').join('');
                 h+='<div class="inj-sec">Lote manual</div><div class="inj-manual"><select onchange="setManualInjectorPlan(\'type\',this.value)">'+opts+'</select>'+
                     '<div class="inj-qty"><button class="btn" onclick="setManualInjectorPlan(\'qty\','+(plan.qty-1)+')">−</button><b>'+plan.qty+'</b><button class="btn" onclick="setManualInjectorPlan(\'qty\','+(plan.qty+1)+')">+</button><small>por Injetor</small></div></div>'+
-                    '<button class="btn btn-emerald btn-block" onclick="startManualInjectorBatch()"'+(active||pausedAll?' disabled':'')+'>▶ Formar '+(plan.qty*staffed)+' '+escapeHTML(FOUNDING_GEM_DATA[plan.type]?.label||'')+' · '+(plan.qty*staffed*12)+' essência</button>';
+                    '<button class="btn btn-emerald btn-block" onclick="startManualInjectorBatch()"'+(active||pausedAll?' disabled':'')+'>▶ Formar '+(plan.qty*staffed)+' '+escapeHTML(FOUNDING_GEM_DATA[plan.type]?.label||'')+' · '+Math.round(plan.qty*staffed*(window.GempireQuality?GempireQuality.RANKS[GempireQuality.choose(plan.type,plan.qty).rank].ess:12))+' essência</button>';
             }
+            if(window.GempireQuality)h+=GempireQuality.controlsHTML();
             h+='<button class="btn btn-block" onclick="toggleAllInjectorsPause()">'+(pausedAll?'▶ Retomar a frota':'Ⅱ Pausar a frota')+'</button>';
             const reports=(f.productionReports||[]).slice(-6).reverse();
             if(reports.length)h+='<details class="ui-more"><summary>Últimos lotes ('+(f.productionReports||[]).length+')</summary>'+reports.map(r=>'<div class="inj-hist">'+escapeHTML(r.gemLabel||FOUNDING_GEM_DATA[r.type]?.label||r.type)+' ×'+Number(r.quantity||0)+' <small>ciclo '+Number(r.cycle||0)+'</small></div>').join('')+'</details>';
@@ -3465,17 +3467,22 @@
                 if(gem.climate&&!foundingGemClimateAllowed(gem,planet)){waitingReasons.push(gem.label+': clima incompatível');continue;}
                 const refined=!!gem.refinedMaterial,material=gem.refinedMaterial||gem.mineral;
                 const available=Math.max(0,Number((refined?remainingRefined:remainingRaw)[material])||0);
-                if(available<batch.quantity){waitingReasons.push(gem.label+': substrato insuficiente');continue;}
-                const essenceCost=batch.quantity*12;
+                // Rank do lote: a Diamante escolhe, ou as Piropos administram conforme a situação.
+                const decision=window.GempireQuality?GempireQuality.choose(batch.type,batch.quantity,{batches:plan.batches.length,urgent:!!batch.urgent}):{rank:'B'};
+                const rank=window.GempireQuality?GempireQuality.RANKS[decision.rank]:{sub:1,ess:12};
+                batch.quality=decision.rank;state.founding.lastQualityDecision=decision;
+                const subCost=Math.round(batch.quantity*rank.sub*100)/100;
+                if(available<subCost){waitingReasons.push(gem.label+': substrato insuficiente para Rank '+decision.rank);continue;}
+                const essenceCost=batch.quantity*rank.ess;
                 if(remainingEssence<essenceCost){waitingReasons.push(gem.label+': essência insuficiente');continue;}
                 if(refined){
-                    remainingRefined[material]=available-batch.quantity;
-                    refinedCosts[material]=(Number(refinedCosts[material])||0)+batch.quantity;
+                    remainingRefined[material]=available-subCost;
+                    refinedCosts[material]=(Number(refinedCosts[material])||0)+subCost;
                 }else{
-                    remainingRaw[material]=available-batch.quantity;
-                    rawCosts[material]=(Number(rawCosts[material])||0)+batch.quantity;
+                    remainingRaw[material]=available-subCost;
+                    rawCosts[material]=(Number(rawCosts[material])||0)+subCost;
                 }
-                remainingEssence-=essenceCost;
+                batch.essenceCost=essenceCost;remainingEssence-=essenceCost;
                 totalGems+=batch.quantity;
                 readyBatches.push(batch);
             }
@@ -3485,12 +3492,12 @@
             }
             for(const [material,needed] of Object.entries(rawCosts))rawInventory[material]=Math.max(0,(Number(rawInventory[material])||0)-needed);
             for(const [material,needed] of Object.entries(refinedCosts))refinedInventory[material]=Math.max(0,(Number(refinedInventory[material])||0)-needed);
-            const essenceCost=12*totalGems;
+            const essenceCost=readyBatches.reduce((a,b)=>a+(Number(b.essenceCost)||b.quantity*12),0);
             // Primeiro a essência entregue pela Câmara; o que faltar sai da essência armazenada da Diamante.
             const fromChamber=Math.min(essenceCost,Math.max(0,Number(state.founding.injectorEssence)||0));
             state.founding.injectorEssence=Math.max(0,(Number(state.founding.injectorEssence)||0)-fromChamber);
             if(essenceCost>fromChamber)state.essence=Math.max(0,essenceValue(state.essence)-(essenceCost-fromChamber));
-            state.founding.creationBatches=readyBatches.map(batch=>({injectorIndex:batch.injectorIndex,type:batch.type,quantity:batch.quantity,targetOwnerId:batch.targetOwnerId||null,demandId:batch.demandId||null,progress:0,duration:(FOUNDING_GEM_DATA[batch.type].refinedMaterial?84:42)*(managed?0.75:1),completed:false}));
+            state.founding.creationBatches=readyBatches.map(batch=>({injectorIndex:batch.injectorIndex,type:batch.type,quantity:batch.quantity,quality:batch.quality||'B',targetOwnerId:batch.targetOwnerId||null,demandId:batch.demandId||null,progress:0,duration:(FOUNDING_GEM_DATA[batch.type].refinedMaterial?84:42)*(managed?0.75:1)*(window.GempireQuality?GempireQuality.RANKS[batch.quality||'B'].time:1),completed:false}));
             state.founding.creationBatchCount=totalGems;
             state.founding.creationDuration=Math.max(...state.founding.creationBatches.map(batch=>batch.duration));
             state.founding.creationTarget=readyBatches[0].type;
@@ -4125,8 +4132,10 @@
                 const peridot=Math.max(0,Number(jobs.peridot)||0);
                 if(peridot>=1&&quartz>0){
                     const agates=Math.max(0,Math.floor(Number(state.census.agate)||0));
-                    const accelerated=Math.min(quartz,agates*20);
-                    const regular=quartz-accelerated;
+                    // Quartzos de rank alto mineram mais; os de rank baixo, menos.
+                    const qMul=window.GempireQuality?GempireQuality.factor(planet,'quartz'):1;
+                    const accelerated=Math.round(Math.min(quartz,agates*20)*qMul);
+                    const regular=Math.round((quartz-Math.min(quartz,agates*20))*qMul);
                     const extractMinerals=(workers)=>{
                         if(workers<=0)return;
                         const available=Math.max(0,Number(planet.resourcesRemaining)||0);
@@ -4922,9 +4931,10 @@ ${hasAristocrats ? `
             const eco=planet.id===(state.activeColonyPlanetId||'homeworld')?state:ensurePlanetEconomy(planet,false);
             const assignedOf=t=>Object.values(eco.structureAssignments||{}).reduce((a,j)=>a+Math.max(0,Number(j&&j[t])||0),0);
             const freeBismuth=Math.max(0,(Number(localCensus.bismuth)||0)-assignedOf('bismuth'));
-            result.min += freeBismuth*ECONOMY.bismuthFreeMin;
-            result.tech += Math.max(0,Number(localCensus.peridot)||0)*ECONOMY.peridotTech;
-            result.tech += Math.max(0,Number(localCensus.sapphire)||0)*ECONOMY.sapphireTech;
+            const qf=c=>window.GempireQuality?GempireQuality.factor(planet,c):1;
+            result.min += freeBismuth*ECONOMY.bismuthFreeMin*qf('bismuth');
+            result.tech += Math.max(0,Number(localCensus.peridot)||0)*ECONOMY.peridotTech*qf('peridot');
+            result.tech += Math.max(0,Number(localCensus.sapphire)||0)*ECONOMY.sapphireTech*qf('sapphire');
             result.white += Math.max(0,Number(localCensus.sapphire)||0)*ECONOMY.sapphireEssence;
             result.blue += Math.max(0,Number(localCensus.lapis)||0)*ECONOMY.lapisEssence;
             result.white += Math.max(0,Number(localCensus.pearl)||0)*ECONOMY.pearlEssence;
@@ -6574,7 +6584,7 @@ ${hasAristocrats ? `
             const keys=['quartz','peridot','bismuth','lapis','obsidian','snowflake_obsidian','sapphire','ruby','pearl','hessonite','pyrope','agate','nephrite','jade','morganite','aquamarine','emerald','topaz','zircon'];
             const census=state.populationSubtab==='colony'?getPlanetCensus(activeId):getEmpireCensus(),counts={};keys.forEach(k=>counts[k]=Math.max(0,Number(census[k])||0));counts.prime=Math.max(0,Number(census.prime)||0);counts.offcolor=Math.max(0,Number(census.offcolor)||0);
             const gemTotal=keys.reduce((sum,key)=>sum+counts[key],0),diamondTotal=state.populationSubtab==='empire'?(state.matriarchs||[]).length+1:(state.activeDiamondColonyOwnerId?1:(planet.id==='homeworld'?1:(String(planet.governor||'').startsWith('matriarch_')?1:0)));
-            const total=gemTotal+diamondTotal,rankS=state.populationSubtab==='colony'?Number(getPlanetCensus(activeId).prime)||0:Object.values(PLANETS).filter(p=>p.colonized).reduce((n,p)=>n+(Number(getPlanetCensus(p.id).prime)||0),0);
+            const total=gemTotal+diamondTotal,rankS=(state.populationSubtab==='colony'?Number(getPlanetCensus(activeId).prime)||0:Object.values(PLANETS).filter(p=>p.colonized).reduce((n,p)=>n+(Number(getPlanetCensus(p.id).prime)||0),0))+(window.GempireQuality?GempireQuality.distribution(state.populationSubtab==='colony'?[planet]:Object.values(PLANETS).filter(p=>p.colonized)).S:0);
             const offcolors=state.populationSubtab==='colony'?Number(getPlanetCensus(activeId).offcolor)||0:Object.values(PLANETS).filter(p=>p.colonized).reduce((n,p)=>n+(Number(getPlanetCensus(p.id).offcolor)||0),0);
             const variantSource={carnelian:0,amethyst:0,jasper:0,rose:0,citrine:0,ruby:0,onyx:0,tigerEye:0,chalcedony:0,rutile:0};
             const variantPlanets=state.populationSubtab==='colony'?[planet]:Object.values(PLANETS).filter(p=>p.colonized);
@@ -6603,6 +6613,7 @@ ${hasAristocrats ? `
             const objectCard='<div class="card card-amber"><div class="card-header"><span class="card-title">Objetos Gem de Berílio</span><span class="badge">'+Number(objects.total||0)+' objetos</span></div><div class="stat-box">Cada objeto acrescenta 5 pontos de influência e reputação ao proprietário.</div>'+ownerRows+'<label class="stat-label" for="gem-object-owner">Proprietária da próxima obra</label><select id="gem-object-owner">'+targets.map(([id,label])=>'<option value="'+id+'">'+escapeHTML(label)+'</option>').join('')+'</select><button class="btn btn-block" onclick="createGemObject(document.getElementById(\'gem-object-owner\').value)" '+(Number(state.refinedResources&&state.refinedResources.beryllium||0)<1?'disabled':'')+'>Criar objeto · 1 Berílio refinado local</button></div>';
             container.innerHTML=tabs+'<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">👥 Relatório populacional · '+title+'</span><span class="badge">'+(state.populationSubtab==='empire'?'Visão imperial':'Visão local')+'</span></div><div class="stat-box">População total: <b>'+total.toLocaleString('pt-BR')+' Gems</b><small style="display:block;color:#94a3b8">Diamantes: '+diamondTotal+'</small></div><div class="grid-2"><div class="stat-box">Cortes Rank S: <b>'+rankS+'</b></div><div class="stat-box">Off-Colors: <b>'+offcolors+'</b></div></div></div>'+tiers+((inventories.length||assignments.length||structureCount('reef')>0)?pearlCard:'')+(counts.sapphire>0?forecastCard:'')+commandCard+(localMorganites>0?morganiteCard:'')+((Number(objects.total||0)>0||Number(state.refinedResources&&state.refinedResources.beryllium||0)>0)?objectCard:'');
             if(window.GempireTemperament){const first=container.querySelector('.card.card-cyan');if(first)first.insertAdjacentHTML('afterend',GempireTemperament.card(reportPlanets));}
+            if(window.GempireQuality){const first=container.querySelector('.card.card-cyan');if(first)first.insertAdjacentHTML('afterend',GempireQuality.card(reportPlanets));}
         }
 
         function renderGemGuide(container){
@@ -8308,12 +8319,13 @@ function drawColony(time){
                 }else{
                     const variant=batch.type==='quartz'?getQuartzVariantForPlanet(planet,i):batch.type==='ruby'?'ruby':null;
                     if(variant&&state.founding.quartzVariantCounts)state.founding.quartzVariantCounts[variant]=(Number(state.founding.quartzVariantCounts[variant])||0)+1;
-                    planet.walkingGems.push({id:'gem_'+Date.now()+'_'+Math.floor(Math.random()*1000000),ownerId:courtOwner,caste:batch.type,variant:variant,color:data.color,grade:'A',isOrbiting:batch.type==='lapis',bubbleText:'✨ Recém-emergida',angle:Math.random()*Math.PI*2,dir:1,speed:0.0005,bobPhase:0});
+                    planet.walkingGems.push({id:'gem_'+Date.now()+'_'+Math.floor(Math.random()*1000000),ownerId:courtOwner,caste:batch.type,variant:variant,color:data.color,grade:batch.quality==='D'?'C':batch.quality&&batch.quality!=='E'?batch.quality:'B',isOrbiting:batch.type==='lapis',bubbleText:'✨ Recém-emergida',angle:Math.random()*Math.PI*2,dir:1,speed:0.0005,bobPhase:0});
                 }
             }
-            const offColorCount=window.GempireOffColors?GempireOffColors.onBatch(planet,batch.type,quantity):0;
+            const qres=window.GempireQuality?GempireQuality.onBatchComplete(planet,batch,quantity):{off:window.GempireOffColors?GempireOffColors.onBatch(planet,batch.type,quantity):0,rank:'B'};
+            const offColorCount=qres.off;
             if(!Array.isArray(state.founding.productionReports))state.founding.productionReports=[];
-            state.founding.productionReports.push({offColors:offColorCount,type:batch.type,injectorIndex:Number(batch.injectorIndex)||0,gemLabel:data.label,quantity:quantity,grade:'A',mineralName:data.mineralName,cycle:Number(state.cycleCount)||1,targetOwnerId:courtOwner,demandId:batch.demandId||null,description:'Lote do Injetor #'+(Number(batch.injectorIndex)+1)+(batch.demandId?' · exigência direcionada para '+getDemantoidOwnerName(courtOwner)+'.':state.founding.creationMode==='manual'?' programado manualmente.':' administrado automaticamente pela Demantoide.')});
+            state.founding.productionReports.push({offColors:offColorCount,type:batch.type,injectorIndex:Number(batch.injectorIndex)||0,gemLabel:data.label,quantity:quantity,grade:qres.rank||'B',mineralName:data.mineralName,cycle:Number(state.cycleCount)||1,targetOwnerId:courtOwner,demandId:batch.demandId||null,description:'Lote do Injetor #'+(Number(batch.injectorIndex)+1)+(batch.demandId?' · exigência direcionada para '+getDemantoidOwnerName(courtOwner)+'.':state.founding.creationMode==='manual'?' programado manualmente.':' administrado automaticamente pela Demantoide.')});
             if(state.founding.creationMode==='automatic')state.founding.injectorAutomationStatus='Último lote concluído: '+quantity+' '+data.label+'. A Demantoide avaliará o próximo ciclo.';
             if(state.founding.productionReports.length>20)state.founding.productionReports.splice(0,state.founding.productionReports.length-20);
             batch.completed=true;
@@ -8881,6 +8893,7 @@ function drawColony(time){
     <script src="gempire-offcolors.js"></script>
     <script src="gempire-resistance.js"></script>
     <script src="gempire-temperament.js"></script>
+    <script src="gempire-quality.js"></script>
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-xenobio.js"></script>

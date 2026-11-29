@@ -683,3 +683,10 @@ details.ui-more p{margin-top:4px}
 .ov-diss .up{background:rgba(251,113,133,.14);color:#fecdd3}.ov-diss .down{background:rgba(110,231,183,.14);color:#bbf7d0}
 .ov-diss{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.ov-diss span{font-size:11px;border-radius:9px;padding:2px 7px}
 .ov-diss .up{background:rgba(251,113,133,.14);color:#fecdd3}.ov-diss .down{background:rgba(110,231,183,.14);color:#bbf7d0}
+
+/* ===== Qualidade ===== */
+.q-ranks{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:5px}
+.q-ranks .btn{display:flex;flex-direction:column;align-items:center;padding:4px 2px;line-height:1.1}
+.q-ranks .btn b{color:var(--rk);font-size:14px}.q-ranks .btn small{font-size:9.5px;color:#cbd5e1}
+.q-pyro{display:flex;align-items:center;gap:8px;background:rgba(185,28,28,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.q-pyro>div{flex:1;min-width:0}.q-pyro b{font-size:12.5px;color:#fecaca}.q-pyro small{display:block;font-size:11px;color:#fca5a5}

@@ -107,9 +107,14 @@
         if(window.GempireXeno)p+=GempireXeno.offColorBonus(planet);
         return Math.min(.35,p*mult());
     }
-    function onBatch(planet,caste,quantity){
+    function onBatch(planet,caste,quantity,chanceMult){
         if(!planet||!quantity||caste==='pearl')return 0;
-        const p=offColorChance(planet);let n=0;for(let i=0;i<quantity;i++)if(Math.random()<p)n++;
+        const p=offColorChance(planet)*(Number.isFinite(chanceMult)?chanceMult:1);let n=0;for(let i=0;i<quantity;i++)if(Math.random()<p)n++;
+        return markBatch(planet,caste,n);
+    }
+    // Lote inteiro de off-colors (Rank E produzido de propósito): passa pela Lei Off-Color.
+    function admitBatch(planet,caste,n){if(!planet||!n||caste==='pearl')return 0;return markBatch(planet,caste,n);}
+    function markBatch(planet,caste,n){
         if(!n)return 0;
         // Marca algumas Gems recém-criadas que caminham na superfície como off-color.
         const fresh=(planet.walkingGems||[]).filter(g=>g&&g.caste===caste&&g.grade!=='D').slice(-n);
@@ -247,6 +252,6 @@
     function intensityOptions(selected){return Object.entries(INTENSITY).map(([k,v])=>'<option value="'+k+'"'+(k===(selected||'moderate')?' selected':'')+'>'+v.label+' · '+v.desc+'</option>').join('');}
 
     function addVisible(planet,caste,defect,n){addGroup(planet,caste,defect||'color',n);sync(planet);}
-    window.GempireOffColors={addVisible,onEmerge,onBatch,adjustCensus,extraYield,update:(dt)=>{update(dt);updateUI(dt);},render,setPolicy,policy,sync,intensityOptions,INTENSITY,offColorChance,_registry:registry};
+    window.GempireOffColors={addVisible,onEmerge,onBatch,admitBatch,adjustCensus,extraYield,update:(dt)=>{update(dt);updateUI(dt);},render,setPolicy,policy,sync,intensityOptions,INTENSITY,offColorChance,_registry:registry};
     window.renderOrderTab=render;
 })();

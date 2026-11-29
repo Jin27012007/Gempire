@@ -65,6 +65,8 @@
         const d=Number(p.dissent)||0;w.afrontosa+=d/10;w.obediente=Math.max(5,w.obediente-d/10);
         const st=stance(p);if(st&&st.label==='Linha-dura')w.temida+=10;else if(st&&st.label==='Conciliadora')w.obediente+=10;
         w.obediente+=comfort(p)/2;
+        // Gems de rank baixo (C, D) são mais propensas à desobediência; as de rank alto, menos.
+        if(window.GempireQuality){const f=GempireQuality.factor(p,caste);if(f<1){w.afrontosa+=(1-f)*30;w.covarde+=(1-f)*25;}else{w.devota+=(f-1)*20;w.obediente+=(f-1)*20;}}
         // Aplicado por último: nem dissidência nem defeito tornam uma aristocrata facilmente rebelde.
         const tier=tierOf(caste),rf=rebelFactor(caste);
         w.covarde*=rf;w.afrontosa*=rf;w.temida*=TIER_FEAR[tier]??1;

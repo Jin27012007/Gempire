@@ -69,6 +69,7 @@
         power*=1+Math.min(.6,(n('hessonite')+n('pyrope')+n('emerald'))*.1);
         // Covardes fogem e Afrontosas hesitam; Devotas lutam sem questionar.
         if(window.GempireTemperament)power*=GempireTemperament.garrisonFactor(p);
+        if(window.GempireQuality)power*=(GempireQuality.factor(p,'quartz')+GempireQuality.factor(p,'ruby'))/2;
         return power;
     }
     // Temperamento da governante (Matriarca) sobre a resistência da colônia que ela administra.
