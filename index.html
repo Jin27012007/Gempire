@@ -625,13 +625,9 @@
         <div class="nav-group">
             <span class="diamond-icon" style="background: #ffffff; width: 12px; height: 12px;"></span>
             <span id="era-badge" class="badge hide-mobile">Era 0</span>
-            <span id="time-ctrl" class="time-ctrl" title="Passagem do tempo · Espaço pausa, + e − mudam a velocidade">
-                <button class="time-btn" data-speed="0" onclick="setTimeSpeed(0)" aria-label="Pausar">❚❚</button>
-                <button class="time-btn" data-speed="1" onclick="setTimeSpeed(1)">1×</button>
-                <button class="time-btn" data-speed="2" onclick="setTimeSpeed(2)">2×</button>
-                <button class="time-btn" data-speed="5" onclick="setTimeSpeed(5)">5×</button>
-                <button class="time-btn" data-speed="10" onclick="setTimeSpeed(10)">10×</button>
-                <span class="time-cycle"><b id="time-cycle-label">Ciclo 1</b><i><span id="time-cycle-bar"></span></i></span>
+            <span id="time-ctrl" class="time-ctrl" title="Calendário imperial · Espaço pausa e retoma">
+                <button id="time-pause-btn" class="time-btn" onclick="toggleTimePause()" aria-label="Pausar ou retomar">❚❚</button>
+                <span class="time-cycle" onclick="switchDrawerTab('chronicle');toggleDrawer(true)" title="Abrir o calendário"><b id="time-cycle-label">Éon 1</b><i><span id="time-cycle-bar"></span></i></span>
             </span>
             <button id="nav-throne" class="btn active" onclick="switchScreen('throne')"><span class="num">1. </span>Trono<span class="lbl"> Diamante</span></button>
             <button id="nav-governance" class="btn" onclick="switchScreen('governance')"><span class="num">2. </span>Governo<span class="lbl"> Imperial</span></button>
@@ -1898,6 +1894,8 @@
         function addChronicle(title, desc, impact) {
             state.chronicleLog.unshift({
                 cycle: state.cycleCount,
+                eon: Math.floor(Math.max(0, Number(state.gameClock) || 0) / 600) + 1,
+                era: Number(state.era) || 0,
                 title,
                 desc,
                 impact
@@ -2691,7 +2689,8 @@
             pr.done=pr.done||{};let changed=false;
             PROLOGUE_STEPS.forEach(st=>{if(!pr.done[st.id]&&st.done()){pr.done[st.id]=true;changed=true;state.minerals=(Number(state.minerals)||0)+PROLOGUE_REWARD.minerals;state.essence=essenceValue(state.essence)+PROLOGUE_REWARD.essence;setStatusTicker('Objetivo concluído: '+st.title+' · +'+PROLOGUE_REWARD.minerals+' minerais, +'+PROLOGUE_REWARD.essence+' essência.');}});
             if(PROLOGUE_STEPS.every(st=>pr.done[st.id])){pr.active=false;pr.completed=true;if(state.founding)state.founding.stage='colony';
-                addChronicle('Fim da Era Primitiva','Homeworld já forma, opera e minera sozinho. O Império começa de verdade.','Era Primitiva concluída');setStatusTicker('Era Primitiva concluída! O Império está pronto para crescer.');changed=true;}
+                addChronicle('Fim da Era Primitiva','Homeworld já forma, opera e minera sozinho. O Império começa de verdade.','Era Primitiva concluída');
+                advanceEra('Era da Fundação','Fim da Era Primitiva');setStatusTicker('Era Primitiva concluída! O Império está pronto para crescer.');changed=true;}
             if(changed&&state.drawerTab==='context')renderDrawerContent();
         }
         // Sem nenhuma Peridoto, o Injetor não opera e não forma novas Peridotos. Nesse caso,
@@ -4580,11 +4579,19 @@ ${hasAristocrats ? `
         }
 
         // 10D. Sub-Aba 2: Crônicas & Doutrina
+        function buildCalendarCard(){
+            const cal=imperialCalendar(),eras=ensureEras().slice().reverse();
+            return '<div class="card card-cyan cal-card"><div class="card-header"><span class="card-title title-font">⏳ Calendário Imperial</span><span class="badge">Éon '+cal.eon+' · ciclo '+cal.cycle+'/10</span></div>'+
+                '<div class="cal-now"><b>Era '+cal.era+'</b><span>'+escapeHTML(cal.eraName)+'</span></div>'+
+                '<div class="cal-bar"><i style="width:'+Math.round(cal.eonProgress*100)+'%"></i></div>'+
+                '<div class="cal-eras">'+eras.map(e=>'<div class="cal-era'+(e.n===cal.era?' cur':'')+'"><b>Era '+e.n+'</b><span>'+escapeHTML(e.name)+'</span><small>'+escapeHTML(e.cause)+' · Éon '+eonAt(e.clock)+'</small></div>').join('')+'</div>'+
+                '<small class="governance-muted">1 éon = 10 ciclos. Novas eras começam com o fim da Era Primitiva, o nascimento de uma Diamante e a morte de uma Diamante.</small></div>';
+        }
         function renderChronicleTab(container) {
             const pct = Math.round(((state.ideologyAxis + 100) / 200) * 100);
             const axisName = state.ideologyAxis <= -25 ? 'Dogma de Perfeição Absoluta' : (state.ideologyAxis >= 25 ? 'Evolução Livre & Simbiose' : 'Equilíbrio Pragmático');
 
-            container.innerHTML = `
+            container.innerHTML = buildCalendarCard() + `
                 <div class="card card-amber">
                     <div class="card-header">
                         <span class="card-title title-font">📜 Bússola Ideológica</span>
@@ -4618,7 +4625,7 @@ ${hasAristocrats ? `
                             <div class="stat-box">
                                 <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--cyan); margin-bottom:2px;">
                                     <span>${c.title}</span>
-                                    <span style="font-size:10px; color:var(--text-muted);">Ciclo ${c.cycle}</span>
+                                    <span style="font-size:10px; color:var(--text-muted);">${c.eon ? 'Éon ' + c.eon + ' · Era ' + (c.era ?? 0) : 'Ciclo ' + c.cycle}</span>
                                 </div>
                                 <p style="font-size:11px; color:#cbd5e1; line-height:1.35;">${c.desc}</p>
                                 <div style="font-size:10px; color:#fde047; font-weight:700; margin-top:3px;">▸ ${c.impact}</div>
@@ -4813,10 +4820,11 @@ ${hasAristocrats ? `
             };
             matriarch.essence=0;
             ensureDiamondKinesis(matriarch);
-            state.matriarchs.push(matriarch);distributeStoredPearlsAutomatically();state.diamondForge=null;state.era=1;
+            state.matriarchs.push(matriarch);distributeStoredPearlsAutomatically();state.diamondForge=null;
             const eraEl=document.getElementById('era-badge');
-            if(eraEl)eraEl.textContent='Era 1 ('+(state.matriarchs.length+1)+' Diamantes)';
+            if(eraEl)eraEl.textContent='Era '+state.era;
             addChronicle('Gênese de '+matriarch.name,'A Diamante foi formada no núcleo de '+planet.shortName+' sob '+forge.pressure+' GPa de pressão. A formação consumiu '+actualCost.toLocaleString('pt-BR')+' unidades minerais; poder relativo: '+forge.power.toFixed(1)+'x.','Nova Matriarca na Corte');
+            advanceEra('Era de '+matriarch.name,'Nascimento de '+matriarch.name);
             state.thronePulseEffects.push({radius:12,alpha:1});
             setStatusTicker('Uma nova Diamante emergiu do núcleo de '+planet.shortName+'. Uma nova vaga de Câmara de Extração de Essência foi liberada. Potência relativa: '+forge.power.toFixed(1)+'x.');
             updateHUD();switchDrawerTab('context');
@@ -5073,7 +5081,7 @@ ${hasAristocrats ? `
             put('hud-order', `${Math.round(state.order)}%`);
             const admin = getAdminStats();
             put('hud-admin', `${admin.colonizedCount}/${admin.maxCap}`);
-            put('era-badge', state.era > 0 ? `Era ${state.era}` : 'Era 0');
+            put('era-badge', 'Era ' + ensureEras()[ensureEras().length - 1].n);
             const autonomy = document.getElementById('autonomy-banner');
             const autonomyText = document.getElementById('autonomy-text');
             if (autonomy && autonomyText) {
@@ -5677,8 +5685,39 @@ ${hasAristocrats ? `
         let cycleAccumulator = 0;
         // ---- Relógio do jogo ------------------------------------------------------------
         // O tempo de jogo só corre quando a simulação anda: pausar congela construções,
-        // tréguas, prazos e esperas; acelerar faz tudo passar mais rápido.
-        const TIME_SPEEDS = [0, 1, 2, 5, 10];
+        // tréguas, prazos e esperas. Não há aceleração: o tempo corre em velocidade normal ou pausa.
+        const TIME_SPEEDS = [0, 1];
+        // ---- Calendário imperial ---------------------------------------------------------
+        // 1 ciclo = 1 minuto de jogo; 1 éon = 10 ciclos. As eras mudam com marcos da dinastia:
+        // fim da Era Primitiva, nascimento de uma Diamante, morte de uma Diamante...
+        const EON_SECONDS = 600;
+        function imperialCalendar() {
+            const clock = Math.max(0, Number(state.gameClock) || 0);
+            const eras = ensureEras(), cur = eras[eras.length - 1];
+            return { eon: Math.floor(clock / EON_SECONDS) + 1, cycle: Math.floor((clock % EON_SECONDS) / 60) + 1, eonProgress: (clock % EON_SECONDS) / EON_SECONDS, era: cur.n, eraName: cur.name };
+        }
+        function eonAt(clock) { return Math.floor(Math.max(0, Number(clock) || 0) / EON_SECONDS) + 1; }
+        function ensureEras() {
+            if (!Array.isArray(state.eras) || !state.eras.length) {
+                // Saves antigos: reconstrói as eras a partir do que já aconteceu.
+                const list = [{ n: 0, name: 'Era Primitiva', cause: 'O despertar da Diamante', clock: 0 }];
+                const passed = !state.prologue || state.prologue.completed || (state.matriarchs || []).length;
+                if (state.firstGameStarted && passed) list.push({ n: 1, name: 'Era da Fundação', cause: 'Fim da Era Primitiva', clock: 0 });
+                (state.matriarchs || []).forEach(m => list.push({ n: list.length, name: 'Era de ' + m.name, cause: 'Nascimento de ' + m.name, clock: 0 }));
+                state.eras = list;
+            }
+            state.era = state.eras[state.eras.length - 1].n;
+            return state.eras;
+        }
+        function advanceEra(name, cause) {
+            const eras = ensureEras(), n = eras[eras.length - 1].n + 1, clock = Number(state.gameClock) || 0;
+            eras.push({ n, name, cause, clock });
+            state.era = n;
+            addChronicle('Início da Era ' + n + ': ' + name, cause + '. O calendário imperial marca o Éon ' + eonAt(clock) + '.', 'Nova era');
+            if (typeof setStatusTicker === 'function') setStatusTicker('Começa a Era ' + n + ': ' + name + '.');
+            try { updateHUD(); } catch (e) {}
+        }
+        window.advanceEra = advanceEra; window.imperialCalendar = imperialCalendar;
         function gameNow() { if (!Number.isFinite(state.gameEpochMs)) state.gameEpochMs = Date.now() - (Number(state.gameClock) || 0) * 1000; return state.gameEpochMs + (Number(state.gameClock) || 0) * 1000; }
         window.gameNow = gameNow;
         function getTimeSpeed() { const v = Number(state.timeSpeed); return TIME_SPEEDS.includes(v) ? v : 1; }
@@ -5686,19 +5725,20 @@ ${hasAristocrats ? `
             v = Number(v); if (!TIME_SPEEDS.includes(v)) return;
             if (v === 0 && getTimeSpeed() !== 0) state.timeSpeedBeforePause = getTimeSpeed();
             state.timeSpeed = v; updateTimeControlsUI(true);
-            if (typeof setStatusTicker === 'function') setStatusTicker(v === 0 ? 'Tempo pausado. Você ainda pode dar ordens.' : 'Velocidade do tempo: ' + v + '×.');
+            if (typeof setStatusTicker === 'function') setStatusTicker(v === 0 ? 'Tempo pausado. Você ainda pode dar ordens.' : 'O tempo voltou a correr.');
         }
         function toggleTimePause() { setTimeSpeed(getTimeSpeed() === 0 ? (Number(state.timeSpeedBeforePause) || 1) : 0); }
-        function stepTimeSpeed(dir) { const i = TIME_SPEEDS.indexOf(getTimeSpeed()); setTimeSpeed(TIME_SPEEDS[Math.max(1, Math.min(TIME_SPEEDS.length - 1, (i < 1 ? 1 : i) + dir))]); }
+        function stepTimeSpeed() { /* aceleração removida */ }
         let timeUiAccumulator = 0;
         function updateTimeControlsUI(force) {
             timeUiAccumulator++; if (!force && timeUiAccumulator % 10) return;
             const speed = getTimeSpeed();
-            document.querySelectorAll('#time-ctrl .time-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === speed));
+            const pb = document.getElementById('time-pause-btn');
+            if (pb) { pb.textContent = speed === 0 ? '▶' : '❚❚'; pb.classList.toggle('active', speed === 0); }
             document.body.classList.toggle('game-paused', speed === 0 && !menuActive);
-            const label = document.getElementById('time-cycle-label'), bar = document.getElementById('time-cycle-bar');
-            if (label) label.textContent = 'Ciclo ' + (Number(state.cycleCount) || 1);
-            if (bar) bar.style.width = Math.max(0, Math.min(100, cycleAccumulator / 60 * 100)) + '%';
+            const label = document.getElementById('time-cycle-label'), bar = document.getElementById('time-cycle-bar'), cal = imperialCalendar();
+            if (label) label.textContent = 'Éon ' + cal.eon + ' · Era ' + cal.era;
+            if (bar) bar.style.width = Math.round(cal.eonProgress * 100) + '%';
         }
         document.addEventListener('keydown', event => {
             const t = event.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
@@ -8009,7 +8049,8 @@ function drawColony(time){
             state.founding.sapphirePredictionTimer=0;
             state.founding.aquamarineDispatchTimer=0;
             state.founding.quartzVariantCounts={carnelian:0,amethyst:0,jasper:0,rose:0,citrine:0,ruby:0,onyx:0,tigerEye:0,chalcedony:0,rutile:0};
-            state.chronicleLog = [{cycle:1,title:'O Primeiro Despertar',desc:`${state.firstDiamond.name} despertou em Homeworld, um mundo primitivo sem população ou estruturas.`,impact:'Início da Era Primitiva'}];
+            state.eras=[{n:0,name:'Era Primitiva',cause:'O despertar da Diamante',clock:0}];state.era=0;
+            state.chronicleLog = [{cycle:1,eon:1,era:0,title:'O Primeiro Despertar',desc:`${state.firstDiamond.name} despertou em Homeworld, um mundo primitivo sem população ou estruturas.`,impact:'Início da Era Primitiva'}];
             for (const p of Object.values(PLANETS)) {
                 p.walkingGems = [];
                 p.colonized = p.id === 'homeworld';
@@ -8707,7 +8748,7 @@ function drawColony(time){
                 ensureGalaxyState();
                 state.gameClock = Number(state.gameClock) || 0;
                 if (!Number.isFinite(state.gameEpochMs)) state.gameEpochMs = Date.now() - state.gameClock * 1000;
-                state.timeSpeed = 1;
+                state.timeSpeed = Number(state.timeSpeed) === 0 ? 0 : 1;ensureEras();
                 state.essence = essenceValue(state.essence);
                 Object.values(PLANETS).forEach(pl => { if (pl.economy) pl.economy.essence = essenceValue(pl.economy.essence); });
                 applyHomeworldNameToDOM();

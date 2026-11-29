@@ -539,6 +539,28 @@
             if(m.isolatedUntil&&Number(m.isolatedUntil)<=gameNow()){m.isolatedUntil=0;log(m.name+' voltou do isolamento.','',m.colorHex);}
         });
     }
+    // Morte de uma Diamante: só quando a gema está caída (poofada) ou embolhada. Irreversível; inaugura uma nova era.
+    function shatterDiamond(id){
+        const m=byId(id);if(!m||!['bubbled','poofed'].includes(m.courtStatus))return;
+        const place=PLANETS[m.bubbledPlanetId],f=place&&GF()?GF()._fate(place):null;
+        if(f){const k=Object.keys(f.bubbles).find(k=>k.split('|')[1]==='diamond:'+m.id);if(k)delete f.bubbles[k];}
+        Object.values(PLANETS).forEach(p=>{if(p.governor==='matriarch_'+m.id)p.governor='none';});
+        state.matriarchs=matriarchs().filter(x=>x!==m);
+        const c=ensureCourt();c.requests=c.requests.filter(r=>r.ownerId!==m.id);c.missions=c.missions.filter(x=>x.ownerId!==m.id);c.appeals=c.appeals.filter(a=>a.subId!==m.id&&a.supId!==m.id);
+        Object.keys(c.relations).forEach(k=>{if(k.split('|').includes(m.id))delete c.relations[k];});
+        matriarchs().forEach(o=>{if(o.superiorId===m.id)o.superiorId='first';o.delegated=o.delegated||[];
+            const kind=window.diamondRelationKind?diamondRelationKind(o.personalityId,m.personalityId):'neutral',t=toneOf(o);
+            // Medo, luto ou alívio: cada Diamante reage conforme o temperamento e a afinidade com a morta.
+            const d=(t==='harsh'?4:t==='gentle'?-18:t==='cerebral'?-6:-10)+(kind==='ally'?-12:kind==='rival'?8:0);
+            o.loyalty=clamp((Number(o.loyalty)||0)+d);o.obedience=clamp((Number(o.obedience)||0)+(t==='gentle'?-4:8));if(d<0)o.grievances=(Number(o.grievances)||0)+1;});
+        Object.values(PLANETS).forEach(p=>{if(p.colonized)p.dissent=Math.min(100,(Number(p.dissent)||0)+10);});
+        if(GF())GF().stats().shattered++;
+        log(m.name+' foi estilhaçada.','Morte de uma Diamante','#fb7185');
+        if(typeof addChronicle==='function')addChronicle('Morte de '+m.name,m.name+' ('+(m.personalityName||'')+') foi estilhaçada por ordem da fundadora. A Corte jamais esquecerá.','Diamante estilhaçada');
+        notify(m.name+' foi estilhaçada. A Corte está em choque.',true);
+        if(typeof advanceEra==='function')advanceEra('Era do Luto por '+m.name,'Morte de '+m.name);
+        refresh();
+    }
     function unbubble(id){
         const m=byId(id);if(!m||m.courtStatus!=='bubbled')return;
         const place=PLANETS[m.bubbledPlanetId],f=place&&GF()?GF()._fate(place):null;
@@ -715,8 +737,8 @@
         html+='<small style="display:block;color:var(--text-muted);margin-top:4px">Posição '+rankOf(m)+' · responde a '+(superiorOf(m)?'<b>'+esc(superiorOf(m).name)+'</b>':'<b>fundadora</b>')+(m.delegated.length?' · delega '+m.delegated.map(t=>DELEGABLE[t]).join(', '):'')+'</small>';
         html+='<div class="court-speech">“'+esc(m.currentSpeech||lines(m).greet[mood])+'”</div>';
         if(rels)html+='<div class="court-rels">'+rels+'</div>';
-        if(m.courtStatus==='poofed'){html+='<div class="court-bubbled">Poofada pelo ataque de cinese: a gema está caída e vulnerável. Reforma em '+formatDuration(Math.max(0,(Number(m.reformAt)||0)-gameNow())/1000)+'.</div><div class="court-actions"><button class="btn btn-pink" onclick="GempireCourt.punish(\''+m.id+'\')">Embolhar enquanto está caída · 100%</button></div></section>';return html;}
-        if(m.courtStatus==='bubbled'){const cycles=Math.max(0,(Number(state.cycleCount)||1)-(Number(m.bubbledCycle)||1));html+='<div class="court-bubbled">Embolhada em '+esc(PLANETS[m.bubbledPlanetId]?.shortName||'?')+' há '+cycles+' ciclo(s). Não governa, não vota, não faz pedidos nem missões. Quanto mais tempo, mais ressentida ao voltar.</div><div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.unbubble(\''+m.id+'\')">Libertar da bolha</button></div></section>';return html;}
+        if(m.courtStatus==='poofed'){html+='<div class="court-bubbled">Poofada pelo ataque de cinese: a gema está caída e vulnerável. Reforma em '+formatDuration(Math.max(0,(Number(m.reformAt)||0)-gameNow())/1000)+'.</div><div class="court-actions"><button class="btn btn-pink" onclick="GempireCourt.punish(\''+m.id+'\')">Embolhar enquanto está caída · 100%</button><button class="btn btn-pink" onclick="if(confirm(\'Estilhaçar '+esc(m.name)+'? A morte de uma Diamante é irreversível e abala toda a Corte.\'))GempireCourt.shatterDiamond(\''+m.id+'\')">Estilhaçar · irreversível</button></div></section>';return html;}
+        if(m.courtStatus==='bubbled'){const cycles=Math.max(0,(Number(state.cycleCount)||1)-(Number(m.bubbledCycle)||1));html+='<div class="court-bubbled">Embolhada em '+esc(PLANETS[m.bubbledPlanetId]?.shortName||'?')+' há '+cycles+' ciclo(s). Não governa, não vota, não faz pedidos nem missões. Quanto mais tempo, mais ressentida ao voltar.</div><div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.unbubble(\''+m.id+'\')">Libertar da bolha</button><button class="btn btn-pink" onclick="if(confirm(\'Estilhaçar '+esc(m.name)+'? A morte de uma Diamante é irreversível e abala toda a Corte.\'))GempireCourt.shatterDiamond(\''+m.id+'\')">Estilhaçar · irreversível</button></div></section>';return html;}
         const pc=punishCooldown(m),pb=(dis,txt,fn)=>'<button class="btn'+(fn==='punish'||fn==='kinesis'?' btn-pink':'')+'" '+(dis||pc>0?'disabled':'')+' onclick="GempireCourt.'+fn+'(\''+m.id+'\')">'+txt+'</button>';
         const ks=kinesisStats(m),pearls=pearlsOf(m),gp=governedPlanet(m),last=matriarchs().indexOf(m)===matriarchs().length-1;
         const punish='<div class="court-subtitle">Punição'+(pc>0?' · próxima em '+formatDuration(pc):'')+'</div><div class="court-actions">'+
@@ -778,7 +800,7 @@
         return {requests:c.requests.length+c.appeals.length,appeals:c.appeals.length,dispute:!!c.dispute,vote:!!c.vote,missions:c.missions.length,rebels:matriarchs().filter(m=>m.courtStatus==='rebel').length};
     }
 
-    window.GempireCourt={update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
+    window.GempireCourt={shatterDiamond,update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
     window.renderDiamondCourtTab=render;
     // Mudança de várias posições de uma vez: efeitos somados, com limite, e reação de quem foi ultrapassada.
     function moveTo(from,to){

@@ -272,9 +272,9 @@
         log('Motivo para um baile: '+title+'.',OCCASIONS[kind].label,'#f2cf86');notify('🎉 Motivo para um baile: '+title+'.');
     }
     function governorId(p){const g=String(p?.governor||'');return g.startsWith('matriarch_')?g.slice(10):null;}
-    function graced(m){const g=A().grace;return !!(m&&g&&g.until>now()&&(g.diamonds||[]).includes(m.id));}
-    function gracedNoble(n){const g=A().grace;return !!(n&&g&&g.until>now()&&(g.nobles||[]).includes(n.id));}
-    function gracedPlanet(id){const g=A().grace;return !!(g&&g.until>now()&&(g.planets||[]).includes(id));}
+    function graced(m){const g=A().grace;return !!(m&&g&&g.until>Date.now()&&(g.diamonds||[]).includes(m.id));}
+    function gracedNoble(n){const g=A().grace;return !!(n&&g&&g.until>Date.now()&&(g.nobles||[]).includes(n.id));}
+    function gracedPlanet(id){const g=A().grace;return !!(g&&g.until>Date.now()&&(g.planets||[]).includes(id));}
     function interrupt(kind,text){
         const a=A(),b=a.ball;if(!b||!INTERRUPTIONS[kind])return;const I=INTERRUPTIONS[kind];
         b.score-=I.pen;b.interruptions=b.interruptions||[];b.interruptions.push({kind,text});b.notes.push('−'+I.pen+' · '+I.label+(text?': '+text:''));
@@ -408,7 +408,8 @@
         if(f>0)D.forEach(m=>{const resp=occ&&occ.responsible.includes(m.id),g=Math.round((occ?(resp?14:6):2)*f);if(g>0){m.authority=clamp(authorityOf(m)+g);gains.push(m.name.replace(/^Diamante /,'')+' +'+g);}});
         // Graça do baile: 10 s por Jade do Império.
         const jades=empireCount('jade'),graceSecs=f>0?jades*10:0;
-        if(graceSecs>0){const prev=a.grace&&a.grace.until>now()?a.grace:null;a.grace={until:now()+graceSecs*1000,diamonds:[...new Set([...b.diamonds,...(prev?.diamonds||[])])],nobles:[...new Set([...b.nobles,...(prev?.nobles||[])])],planets:[...new Set([b.venue.planetId,occ?.planetId,...(prev?.planets||[])].filter(Boolean))]};}
+        // A graça corre no relógio real: nem a pausa nem o ritmo do jogo a alteram.
+        if(graceSecs>0){const prev=a.grace&&a.grace.until>Date.now()?a.grace:null;a.grace={until:Date.now()+graceSecs*1000,diamonds:[...new Set([...b.diamonds,...(prev?.diamonds||[])])],nobles:[...new Set([...b.nobles,...(prev?.nobles||[])])],planets:[...new Set([b.venue.planetId,occ?.planetId,...(prev?.planets||[])].filter(Boolean))]};}
         const H=diamondById(b.honoree);if(H)loyalty(H,Math.round(4*t.f));
         D.forEach((x,i)=>D.slice(i+1).forEach(y=>relation(x.id,y.id,Math.round(4*f))));
         presentDiamonds().filter(m=>!b.diamonds.includes(m.id)).forEach(m=>loyalty(m,-2));
@@ -701,7 +702,7 @@
     function renderBalls(){
         const a=A(),v=venue(),b=a.ball,plan=a.plan;
         let h='';
-        if(a.grace&&a.grace.until>now())h+='<div class="ar-grace ar-wide">✨ <b>Graça do baile</b> por mais '+dur((a.grace.until-now())/1000)+': '+a.grace.diamonds.map(id=>esc(diamondById(id)?.name||'')).filter(Boolean).join(', ')+' não perdem lealdade nem obediência; as Gems de '+a.grace.planets.map(id=>esc(PLANETS[id]?.shortName||'')).join(' e ')+' não se voltam contra o Império.</div>';
+        if(a.grace&&a.grace.until>Date.now())h+='<div class="ar-grace ar-wide">✨ <b>Graça do baile</b> por mais '+dur((a.grace.until-Date.now())/1000)+' (relógio real)'+': '+a.grace.diamonds.map(id=>esc(diamondById(id)?.name||'')).filter(Boolean).join(', ')+' não perdem lealdade nem obediência; as Gems de '+a.grace.planets.map(id=>esc(PLANETS[id]?.shortName||'')).join(' e ')+' não se voltam contra o Império.</div>';
         if(b){
             const S=SCALES[b.scale],t=tierOf(b.score);
             h+='<section class="card card-amber ar-ball ar-wide"><div class="card-header"><span class="card-title title-font">♪ '+THEMES[b.theme].label+'</span><span class="badge">'+S.label+' · '+esc(b.venue.label)+'</span></div>'+
