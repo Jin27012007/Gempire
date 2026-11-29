@@ -2666,6 +2666,23 @@
                 addChronicle('Fim da Era Primitiva','Homeworld já forma, opera e minera sozinho. O Império começa de verdade.','Era Primitiva concluída');setStatusTicker('Era Primitiva concluída! O Império está pronto para crescer.');changed=true;}
             if(changed&&state.drawerTab==='context')renderDrawerContent();
         }
+        // Sem nenhuma Peridoto, o Injetor não opera e não forma novas Peridotos. Nesse caso,
+        // a própria Diamante forma uma Peridoto de emergência em cada colônia com Injetor.
+        function ensureEmergencyOperators(){
+            const clock=Number(state.gameClock)||0;
+            Object.values(PLANETS).filter(p=>p&&p.colonized).forEach(p=>withPlanetEconomy(p.id,()=>{
+                if(structureCount('injector')<1||(Number(state.census?.peridot)||0)>0){p.emergencyPeridotAt=0;return;}
+                if(!p.emergencyPeridotAt){p.emergencyPeridotAt=clock+30;return;}
+                if(clock<p.emergencyPeridotAt)return;
+                p.emergencyPeridotAt=0;
+                state.census.peridot=1;
+                const e=essenceValue(state.essence);state.essence=Math.max(0,e-Math.min(24,e));
+                state.structureAssignments=state.structureAssignments||{};state.structureAssignments.injector=state.structureAssignments.injector||{};state.structureAssignments.injector.peridot=1;
+                (p.walkingGems=p.walkingGems||[]).push({id:'gem_emergency_'+Date.now(),ownerId:'first',caste:'peridot',color:FOUNDING_GEM_DATA.peridot.color,grade:'A',bubbleText:'✨ Formada pela Diamante',angle:Math.random()*Math.PI*2,dir:1,speed:0.0017,bobPhase:0});
+                setStatusTicker('Sem Peridotos em '+p.shortName+', a Diamante formou uma Peridoto de emergência e a pôs no Injetor.',true);
+                addChronicle('Peridoto de emergência','Sem nenhuma Peridoto em '+p.shortName+', a Diamante formou uma com a própria essência para reativar o Injetor.','Injetor reativado');
+            }));
+        }
         function goToStructure(id){state.structureOpenId=id;switchDrawerTab('structures');setTimeout(()=>{const row=document.querySelector('.st-row[data-id="'+id+'"]');if(row)row.scrollIntoView({block:'center',behavior:'smooth'});},60);}
         function buildPrologueCard(){
             const pr=state.prologue;if(!pr||!pr.active)return '';
@@ -2698,8 +2715,13 @@
             const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
             const total=Object.entries(state.census||{}).filter(([k])=>k!=='prime'&&k!=='offcolor').reduce((a,[,v])=>a+(Number(v)||0),0);
             return '<div class="card"><div class="card-header"><span class="card-title title-font">🌍 '+escapeHTML(p.shortName)+'</span><span class="badge">'+total.toLocaleString('pt-BR')+' Gems</span></div>'+
-                '<div class="ov-stats"><span>Minerais <b>'+Math.floor(state.minerals||0).toLocaleString('pt-BR')+'</b></span><span>Tecnologia <b>'+Math.floor(state.tech||0)+'</b></span><span>Crosta <b>'+(p.crustHealth??100)+'%</b></span><span>Dissidência <b>'+Math.round(Number(p.dissent)||0)+'%</b></span></div>'+
+                '<div class="ov-stats"><span>Minerais <b>'+Math.floor(state.minerals||0).toLocaleString('pt-BR')+'</b></span><span>Tecnologia <b>'+Math.floor(state.tech||0)+'</b></span><span>Crosta <b>'+(p.crustHealth??100)+'%</b></span><span>Dissidência <b>'+Math.round(Number(p.dissent)||0)+'%</b>'+(Number.isFinite(p.dissentTarget)&&Math.abs(p.dissentTarget-(Number(p.dissent)||0))>=2?' <small>→ '+p.dissentTarget+'%</small>':'')+'</span></div>'+buildDissentBreakdown(p)+
                 (typeof buildDiamondColonyCommandHTML==='function'?buildDiamondColonyCommandHTML():'')+'</div>';
+        }
+        function buildDissentBreakdown(p){
+            const census=typeof getPlanetCensus==='function'?getPlanetCensus(p.id):state.census;const t=computeDissentTarget(p,census);
+            const up=t.parts.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),down=t.parts.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]);
+            return '<details class="ui-more"><summary>Equilíbrio da dissidência: '+t.target+'%</summary><div class="ov-diss">'+up.map(([l,v])=>'<span class="up">+'+Math.round(v)+' '+l+'</span>').join('')+down.map(([l,v])=>'<span class="down">'+Math.round(v)+' '+l+'</span>').join('')+'</div></details>';
         }
         function renderOverviewTab(body){
             body.innerHTML=buildPrologueCard()+buildAlertsCard()+(window.GempireTemperament?GempireTemperament.wishCard():'')+buildPetitionCard()+buildCurrentPlanetCard()+buildEssenceBathCard()+
@@ -3124,6 +3146,36 @@
         // A Demantoide acrescenta o nível estratégico: castas de comando, matéria refinada e exigências das Diamantes.
         function injectorAutoMode(){return !!state.founding&&state.founding.injectorMode!=='manual';}
         function planetTemperature(p){const env=(typeof PLANET_ENVIRONMENT!=='undefined'&&PLANET_ENVIRONMENT[p.id])||{};return Number(p.temperatureC??env.temperatureC??8);}
+        // Equilíbrio da dissidência de uma colônia: pressões menos alívios, de 0 a 100.
+        function computeDissentTarget(planet,census){
+            census=census||{};const parts=[];const add=(label,v)=>{if(Math.abs(v)>=0.5)parts.push([label,v]);return v;};
+            const total=Object.entries(census).filter(([k])=>!['prime','offcolor'].includes(k)).reduce((a,[,v])=>a+Math.max(0,Number(v)||0),0);
+            const eco=planet.id===(state.activeColonyPlanetId||'homeworld')?state:ensurePlanetEconomy(planet,false);
+            const quartz=Math.max(0,Number(census.quartz)||0);
+            const miners=Number(eco.structures?.mineral_extractor)>0?(window.getHessoniteExtractionAllocation?window.getHessoniteExtractionAllocation(planet.id,quartz):quartz):0;
+            let t=add('Rotina imperial',8);
+            t+=add('Trabalho nas minas',total?miners/total*35:0);
+            if(window.GempireTemperament)t+=add('Temperamento',(GempireTemperament.dissentFactor(planet)-1)*30);
+            const pol=window.GempireOffColors?GempireOffColors.policy():'recycle';
+            t+=add('Política de off-colors',({purge:15,recycle:6,bubble:2,tolerate:-4,sanctuary:-8,citizen:-10})[pol]||0);
+            const dep=Number(planet.resourceTotal)>0?1-(Number(planet.resourcesRemaining)||0)/Number(planet.resourceTotal):0;t+=add('Planeta esgotado',dep*15);
+            const order=Number(state.order)||100;if(order<50)t+=add('Ordem baixa',(50-order)*.3);
+            const ph=Number(planet.resistance?.phase)||0;if(ph)t+=add('Resistência ativa',ph*5);
+            // Alívios
+            const guards=(Number(census.ruby)||0)+(Number(census.topaz)||0)*2;
+            t-=add('Guarda de Rubis',-Math.min(22,total?guards/total*220:0))*-1;
+            const patrol=(state.military?.battalions||[]).filter(b=>b&&b.mission==='patrol'&&(state.military.armies||[]).some(a=>a.id===b.armyId&&a.planetId===planet.id)).reduce((a,b)=>a+Math.max(0,Number(b.soldiers)||0),0);
+            if(patrol)t-=add('Patrulhas',-Math.min(30,Math.min(patrol,quartz)/Math.max(1,quartz)*45))*-1;
+            const comfort=typeof getMorganitePlanetStats==='function'?getMorganitePlanetStats(planet.id).comfort:0;if(comfort)t-=add('Conforto das obras',-Math.min(25,comfort*.8))*-1;
+            if(planet.governor==='agate')t-=add('Governo Ágata',-15)*-1;
+            if(planet.governor==='pearl')t-=add('Governo Pérola',-18)*-1;
+            if(state.researchedTechs?.orbital_pacification)t-=add('Pacificação orbital',-10)*-1;
+            if(state.firstDiamond?.doctrine==='lifeseeder'&&planet.id==='terra_veritas')t-=add('Doutrina semeadora',-10)*-1;
+            // Colônias pequenas não têm massa para se revoltar; Homeworld tem carência no início.
+            if(total<40){const f=total/40;add('Colônia pequena',-(t*(1-f)));t*=f;}
+            if(planet.id==='homeworld'&&(Number(state.gameClock)||0)<1200){add('Despertar recente',-t*.5);t*=.5;}
+            return {target:Math.max(0,Math.min(100,Math.round(t))),parts};
+        }
         function computeGemNeeds(strategic){
             const c=state.census||{},p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld,needs={};
             const have=t=>Math.max(0,Number(c[t])||0);
@@ -3140,7 +3192,8 @@
             const built=STRUCTURE_CATALOG.reduce((a,d)=>a+structureCount(d.id),0);
             const quartzTarget=Math.min(400,12+built*8+(structureCount('mineral_extractor')?20:0));
             add('quartz',quartzTarget,structureCount('mineral_extractor')&&!have('quartz')?9:2,structureCount('mineral_extractor')?'Minerar no Extrator e guarnecer o planeta':'Mão de obra e guarnição');
-            if(Number(p.dissent)>30||(p.resistance&&Number(p.resistance.level||p.resistance.value)>30))add('ruby',6,5,'Conter a dissidência');
+            {const pop=Object.entries(c).filter(([k])=>!['prime','offcolor'].includes(k)).reduce((a,[,v])=>a+(Number(v)||0),0),d=Number(p.dissent)||0,ph=Number(p.resistance?.phase)||0;
+             if(d>25||ph>=1)add('ruby',Math.max(4,Math.ceil(pop*(d>55||ph>=2?.12:.07))),d>55||ph>=2?8:5,ph>=2?'Guardar a colônia contra os rebeldes':'Conter a dissidência');}
             const temp=planetTemperature(p);
             if(temp<-20)add('obsidian',3,5,'Aquecer um mundo congelado');
             if(temp>100)add('snowflake_obsidian',3,5,'Resfriar um mundo vulcânico');
@@ -3999,6 +4052,9 @@
             const jobs=state.structureAssignments||{},census=state.census||{};
             const types=new Set();Object.values(jobs).forEach(j=>Object.keys(j||{}).forEach(t=>types.add(t)));
             const order=STRUCTURE_CATALOG.map(d=>d.id).reverse();
+            // Estrutura destruída: as operadoras que sobraram voltam a ficar livres.
+            Object.entries(jobs).forEach(([id,j])=>{const def=structureDefinition(id);if(!def||!j)return;const n=id==='galaxy_warp'?(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt?1:0):structureCount(id);
+                Object.keys(j).forEach(t=>{if(id==='mineral_extractor'&&t==='quartz')return;const per=Number(def.workers?.[t])||0;if(!per)return;const max=per*(['essence_chamber','injector'].includes(id)?n:(id==='refinery'?n:Math.min(n,1)));if(Number(j[t])>max)j[t]=max;});});
             types.forEach(type=>{
                 let excess=totalAssignedWorkers(type)-Math.max(0,Math.floor(Number(census[type])||0));
                 for(const id of order){if(excess<=0)break;const j=jobs[id];if(!j||!(Number(j[type])>0))continue;const cut=Math.min(Number(j[type]),excess);j[type]=Number(j[type])-cut;excess-=cut;}
@@ -4086,12 +4142,12 @@
                     while(state.mineralExtractorFastAccumulator>=5&&accelerated>0){
                         state.mineralExtractorFastAccumulator-=5;
                         extractMinerals(accelerated);
-                        planet.dissent=Math.min(100,(Number(planet.dissent)||0)+0.1*accelerated*(window.GempireTemperament?GempireTemperament.dissentFactor(planet):1));
+                        
                     }
                     while(state.mineralExtractorRegularAccumulator>=10&&regular>0){
                         state.mineralExtractorRegularAccumulator-=10;
                         extractMinerals(regular);
-                        planet.dissent=Math.min(100,(Number(planet.dissent)||0)+0.1*regular*(window.GempireTemperament?GempireTemperament.dissentFactor(planet):1));
+                        
                     }
                     if(accelerated===0)state.mineralExtractorFastAccumulator=0;
                     if(regular===0)state.mineralExtractorRegularAccumulator=0;
@@ -6050,15 +6106,10 @@ ${hasAristocrats ? `
                     const cooling = 0.08 + (planet.thermalSinks || 0) * 0.22 +
                         (Math.max(0,Number(localCensus.lapis)||0)*0.10);
                     planet.seismicHeat = Math.max(0, planet.seismicHeat - cooling * dt);
-                    if (planet.dissent > 0) {
-                        let calming = 0.025;
-                        if (planet.governor === 'agate') calming += 0.20;
-                        if (planet.governor === 'pearl') calming += 0.25;
-                        if (Number(localCensus.ruby||0) >= 3) calming += 0.07;
-                        if (state.researchedTechs.orbital_pacification) calming += 0.12;
-                        if (state.firstDiamond.doctrine === 'lifeseeder' && planet.id === 'terra_veritas') calming += 0.15;
-                        planet.dissent = Math.max(0, planet.dissent - calming * dt);
-                    }
+                    // A dissidência caminha até um ponto de equilíbrio: sobe devagar, desce mais rápido.
+                    // Eventos (terremotos, julgamentos, pedidos atendidos) a deslocam por um tempo.
+                    {const tgt=computeDissentTarget(planet,localCensus);planet.dissentTarget=tgt.target;const cur=Math.max(0,Math.min(100,Number(planet.dissent)||0)),gap=tgt.target-cur;
+                     planet.dissent=Math.max(0,Math.min(100,cur+gap*(gap>0?0.006:0.012)*dt));}
                     if (!window.GempireResistance && planet.dissent >= 100 && !planet.rebellionActive) {
                         planet.rebellionActive = true;
                         const blocked = planet.veins[Math.floor(Math.random() * planet.veins.length)];
@@ -6114,6 +6165,7 @@ ${hasAristocrats ? `
             if (uiRefreshAccumulator >= 0.5) {
                 uiRefreshAccumulator = 0;
                 checkPrologue();
+                ensureEmergencyOperators();
                 updateHUD();
                 updateInjectorProgressUI();
                 if (state.firstGameStarted && state.founding) updateFoundingLiveUI();
@@ -8044,7 +8096,7 @@ function drawColony(time){
                 if(owner)owner.essence=(Number(owner.essence)||0)+amount;
                 chamber.active=false;chamber.cooldown=stats.cooldown;
                 setStatusTicker('Banho concluído: '+chamber.ownerName+' produziu '+Math.round(amount).toLocaleString('pt-BR')+' unidades de essência.');
-                addChronicle('Banho de essência concluído',chamber.ownerName+' produziu essência em sua Câmara particular.','Câmara de Diamante');
+                
                 updateHUD();renderDrawerContent();
             });
         }
@@ -8064,7 +8116,7 @@ function drawColony(time){
             f.diamondEssence=(Number(f.diamondEssence)||0)+amount;f.essenceOutput=(Number(f.essenceOutput)||0)+amount;
             f.activityCount=(Number(f.activityCount)||0)+1;f.bathActive=false;f.bathProgress=100;f.bathCooldown=stats.cooldown;f.stage='essence';
             setStatusTicker('Banho concluído: a Diamante produziu '+Math.round(amount).toLocaleString('pt-BR')+' unidades de essência.');
-            addChronicle('Banho de essência concluído',state.firstDiamond.name+' concluiu o banho de '+stats.duration+' segundos e produziu '+Math.round(amount).toLocaleString('pt-BR')+' unidades de essência.','+'+Math.round(amount)+' essência');
+            
             updateHUD();renderDrawerContent();renderBottomBar();
         }
         function performFounderActivity() {
@@ -8076,7 +8128,7 @@ function drawColony(time){
             f.essenceCooldown=1.5/getPearlMultiplierFor('firstDiamond');
             state.essence=essenceValue(state.essence)+amount;f.essenceOutput+=amount;f.activityCount++;f.stage='essence';
             setStatusTicker('A Diamante produziu '+amount+' unidades de essência por esforço físico.');
-            addChronicle('Essência produzida',fd.name+' realizou uma atividade física e produziu '+amount+' unidades de essência.','+'+amount+' essência');
+
             updateHUD();renderDrawerContent();renderBottomBar();
         }
 
@@ -8256,7 +8308,6 @@ function drawColony(time){
                 state.founding.creationDuration=42;
                 state.founding.creationProgress=100;
                 state.founding.stage='first-gem';
-                addChronicle('Frota de Injetores concluída','A frota concluiu '+completed+' Gems em lotes paralelos. Os Injetores que usaram matéria refinada levaram o dobro do tempo.','Produção simultânea concluída');
                 setStatusTicker('Produção concluída: '+completed+' Gems emergiram dos Injetores programados.');
                 updateHUD();renderDrawerContent();renderBottomBar();
                 return;
@@ -8286,7 +8337,7 @@ function drawColony(time){
                 if(variant&&state.founding.quartzVariantCounts)state.founding.quartzVariantCounts[variant]=(Number(state.founding.quartzVariantCounts[variant])||0)+1;
                 planet.walkingGems.push({id:'gem_'+Date.now()+'_'+Math.floor(Math.random()*1000000),ownerId:'first',caste:type,variant:variant,color:data.color,grade:'A',isOrbiting:type==='lapis',bubbleText:'✨ Recém-emergida',angle:Math.random()*Math.PI*2,dir:1,speed:0.0005,bobPhase:0});
             }
-            addChronicle(isFirst?'A primeira Gem nasceu':'Nova Gem nasceu',state.firstDiamond.name+' formou '+data.label+' através de essência e substrato mineral. Função: '+data.role+'.',isFirst?'Primeira Gem criada':'População ampliada');
+            if(isFirst)addChronicle('A primeira Gem nasceu',state.firstDiamond.name+' formou '+data.label+' através de essência e substrato mineral. Função: '+data.role+'.',isFirst?'Primeira Gem criada':'População ampliada');
             setStatusTicker((isFirst?'A primeira Gem emergiu: ':'Nova Gem emergiu: ')+data.label+'. Ela já conhece sua função e pode ser designada a uma estrutura.');
             updateHUD();renderDrawerContent();renderBottomBar();
         }

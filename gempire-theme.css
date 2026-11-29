@@ -679,3 +679,7 @@ details.ui-more p{margin-top:4px}
 .tp-row{display:grid;grid-template-columns:16px 1fr auto;column-gap:6px;align-items:baseline;font-size:12.5px}
 .tp-row i{font-style:normal;text-align:center}.tp-row b{color:#fff;font-weight:600}.tp-row span{color:#cbd5e1;font-size:12px}
 .tp-row small{grid-column:2/4;color:#94a3b8;font-size:11px}
+.ov-diss{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.ov-diss span{font-size:11px;border-radius:9px;padding:2px 7px}
+.ov-diss .up{background:rgba(251,113,133,.14);color:#fecdd3}.ov-diss .down{background:rgba(110,231,183,.14);color:#bbf7d0}
+.ov-diss{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.ov-diss span{font-size:11px;border-radius:9px;padding:2px 7px}
+.ov-diss .up{background:rgba(251,113,133,.14);color:#fecdd3}.ov-diss .down{background:rgba(110,231,183,.14);color:#bbf7d0}

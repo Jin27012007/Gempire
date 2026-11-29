@@ -128,11 +128,37 @@
         if(!fear&&d>40){const n=shift(p,'temida','afrontosa',.04);if(n>=5)note(p,n+' Temidas perderam o medo em '+p.shortName+' e se tornaram Afrontosas.');}
         if(fear)shift(p,'afrontosa','temida',.02);
         if(d>70)shift(p,'obediente','afrontosa',.01);
+        if((Number(p.resistance?.phase)||0)>=2)shift(p,'obediente','covarde',.006);
         if(d<20&&(comfort(p)>0||['tolerate','sanctuary','citizen'].includes(policy())))shift(p,'afrontosa','obediente',.02);
         if(d<20)shift(p,'temida','obediente',.01);
     }
     function note(p,text){if(typeof setStatusTicker==='function')setStatusTicker(text,true);const w=ensure().log;w.unshift({text,cycle:Number(state.cycleCount)||1});w.length=Math.min(w.length,6);}
     function ensure(){const m=state.temperament=state.temperament&&typeof state.temperament==='object'?state.temperament:{};m.log=Array.isArray(m.log)?m.log:[];m.wishTimer=Number.isFinite(m.wishTimer)?m.wishTimer:240;return m;}
+
+
+    // ------------------------------------------------------------ vitórias e derrotas rebeldes
+    // Cada rebelde poofada ou estilhaçada reforça a obediência de quem ainda não se rebelou:
+    // Covardes recuam (algumas viram Devotas), Afrontosas passam a temer. Soldados Obedientes
+    // que eliminam rebeldes podem se tornar Devotas.
+    const SOLDIERS=['quartz','ruby','topaz','agate'];
+    function onRebelsLost(p,n,byLoyalists){
+        if(!p||!(n>0))return;reconcile(p);
+        const k=Math.min(1,n/25);
+        const toDevota=shift(p,'covarde','devota',.18*k);
+        const toObed=shift(p,'covarde','obediente',.6*k);
+        const toFear=shift(p,'afrontosa','temida',.35*k);
+        shift(p,'temida','obediente',.08*k);
+        let heroes=0;
+        if(byLoyalists){let left=Math.round(n*.6);const t=store(p);SOLDIERS.forEach(c=>{if(left<=0||!t[c])return;const m=Math.min(left,Number(t[c].obediente)||0);if(m>0){t[c].obediente-=m;t[c].devota=(Number(t[c].devota)||0)+m;heroes+=m;left-=m;}});}
+        const bits=[toObed+toDevota?(toObed+toDevota)+' Covardes voltaram a obedecer'+(toDevota?' ('+toDevota+' agora Devotas)':''):'',toFear?toFear+' Afrontosas passaram a temer':'',heroes?heroes+' soldados que venceram os rebeldes tornaram-se Devotas':''].filter(Boolean);
+        if(bits.length)note(p,'A queda das rebeldes em '+p.shortName+': '+bits.join('; ')+'.');
+    }
+    // Quando os rebeldes vencem, parte das Obedientes e das Temidas muda de lado.
+    function onRebelVictory(p,mag){
+        if(!p)return;reconcile(p);mag=Math.max(0,Number(mag)||1);
+        const a=shift(p,'obediente','afrontosa',.015*mag),c=shift(p,'obediente','covarde',.01*mag),f=shift(p,'temida','afrontosa',.03*mag);
+        if(a+c+f>=3)note(p,'O sucesso rebelde em '+p.shortName+' virou '+(a+c+f)+' Gems: '+[a?a+' Obedientes agora Afrontosas':'',c?c+' Obedientes agora Covardes':'',f?f+' Temidas perderam o medo':''].filter(Boolean).join(', ')+'.');
+    }
 
     // ------------------------------------------------------------ desejos das Obedientes
     const WISHES=[
@@ -196,5 +222,5 @@
     }
     function line(p){reconcile(p);const s=shares(p);if(!s.total)return '';return '<small style="display:block;color:var(--text-muted)">Temperamento: '+KEYS.filter(k=>s[k]>=.01).map(k=>'<span style="color:'+TRAITS[k].color+'">'+Math.round(s[k]*100)+'% '+TRAITS[k].plural.toLowerCase()+'</span>').join(' · ')+'</small>'+bar(totals([p]));}
 
-    window.GempireTemperament={TRAITS,update,reconcile,shares,totals,dissentFactor,garrisonFactor,growthBonus,fearHeld,desert,card,line,wishCard,resolveWish,_store:store};
+    window.GempireTemperament={TRAITS,update,onRebelsLost,onRebelVictory,reconcile,shares,totals,dissentFactor,garrisonFactor,growthBonus,fearHeld,desert,card,line,wishCard,resolveWish,_store:store};
 })();

@@ -115,23 +115,26 @@
             else{const f=p.id===activeId()?state.founding:ensurePlanetEconomy(p,false).founding;const b=(f?.creationBatches||[]).find(x=>x&&!x.completed);if(b){b.progress=0;text='um lote de Gems em '+p.shortName+' voltou ao início';}else{r.sabotageUntil=gameNow()+120000;text='os injetores de '+p.shortName+' foram avariados (−25% por 2 minutos)';}}
         }
         else{
-            const census=Object.assign({},censusOf(p)),keys=Object.keys(census).filter(k=>!['prime','offcolor'].includes(k)&&Number(census[k])>0&&!['hessonite','pyrope','emerald','topaz','morganite','aquamarine','sapphire'].includes(k));
+            const census=Object.assign({},censusOf(p)),keys=Object.keys(census).filter(k=>!['prime','offcolor'].includes(k)&&Number(census[k])>0&&!['hessonite','pyrope','emerald','topaz','morganite','aquamarine','sapphire'].includes(k)&&!(['peridot','bismuth'].includes(k)&&Number(census[k])<=3));
             if(!keys.length){r.sabotageUntil=gameNow()+120000;text='a produção de '+p.shortName+' foi sabotada';}
             else{
                 // Off-colors desertam primeiro.
                 const off=p.offColors?.groups||{},offKey=Object.keys(off).find(k=>off[k]>0);
                 const caste=offKey?offKey.split('|')[0]:keys[Math.floor(Math.random()*keys.length)];
-                const n=Math.min(Number(census[caste])||0,1+Math.floor(r.strength/20));
+                // Peridotos e Bismutos nunca desertam abaixo de 3: sem elas a colônia não forma nem constrói.
+                const keep=['peridot','bismuth'].includes(caste)?3:0;
+                const n=Math.max(0,Math.min((Number(census[caste])||0)-keep,1+Math.floor(r.strength/20)));
+                if(n<=0){r.sabotageUntil=gameNow()+120000;rlog(p,'Sabotagem da produção: a produção de '+p.shortName+' foi sabotada.');notify('Rebeldes: a produção de '+p.shortName+' foi sabotada.',true);return;}
                 census[caste]=Math.max(0,(Number(census[caste])||0)-n);setCensus(p,census);
                 if(offKey){off[offKey]=Math.max(0,off[offKey]-n);if(!off[offKey])delete off[offKey];if(window.GempireOffColors)GempireOffColors.sync(p);}
                 for(let i=(p.walkingGems||[]).length-1,k=n;i>=0&&k>0;i--){const g=p.walkingGems[i];if(g&&(g.caste||g.type)===caste){p.walkingGems.splice(i,1);k--;}}
                 const key=caste+(offKey?'|off':'');r.memberCastes[key]=(r.memberCastes[key]||0)+n;
                 if(window.GempireTemperament){const t=GempireTemperament.desert(p,caste,n);r.memberTemper=r.memberTemper||{};Object.entries(t).forEach(([k,v])=>r.memberTemper[k]=(r.memberTemper[k]||0)+v);}
-                r.members+=n;text=n+' '+(FOUNDING_GEM_DATA?.[caste]?.label||caste)+(offKey?' off-color':'')+' desertaram para os rebeldes em '+p.shortName;
+                r.members+=n;const lb=FOUNDING_GEM_DATA?.[caste]?.label||caste,pl=n===1||/s$/.test(lb)?lb:lb+'s';text=n+' '+pl+(offKey?' off-color':'')+(n===1?' desertou':' desertaram')+' para os rebeldes em '+p.shortName;
+                if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,.5);
             }
         }
         rlog(p,SABOTAGE[type]+': '+text+'.');notify('Rebeldes: '+text+'.',true);
-        chronicle('Sabotagem em '+p.shortName,text.charAt(0).toUpperCase()+text.slice(1)+'.',SABOTAGE[type]);
     }
     function applyInsurrection(p,r){
         // Veios bloqueados crescem com a força.
@@ -225,9 +228,9 @@
     }
     function finishOperation(p,r){
         const op=r.operation;r.operation=null;const ok=Math.random()<op.chance;
-        if(ok){const cut=Math.min(45,25+op.garrison/40);r.strength=clamp(r.strength-cut);r.members=Math.max(0,r.members-Math.ceil(r.members*.4));p.dissent=Math.max(0,(Number(p.dissent)||0)-20);state.order=Math.min(100,(Number(state.order)||0)+2);
+        if(ok){const cut=Math.min(45,25+op.garrison/40);const caught=Math.ceil(r.members*.4);r.strength=clamp(r.strength-cut);r.members=Math.max(0,r.members-caught);if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,caught+Math.round(cut/5),true);p.dissent=Math.max(0,(Number(p.dissent)||0)-20);state.order=Math.min(100,(Number(state.order)||0)+2);
             rlog(p,'Contenção bem-sucedida: −'+Math.round(cut)+' de força rebelde.');notify('Contenção bem-sucedida em '+p.shortName+'.');chronicle('Contenção em '+p.shortName,'A guarnição desmantelou células rebeldes.','−'+Math.round(cut)+' força rebelde');}
-        else{r.strength=clamp(r.strength-5);const census=censusOf(p),want=Math.min(Number(census.quartz)||0,Math.max(1,Math.round((Number(census.quartz)||0)*.03)));
+        else{if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);r.strength=clamp(r.strength-5);const census=censusOf(p),want=Math.min(Number(census.quartz)||0,Math.max(1,Math.round((Number(census.quartz)||0)*.03)));
             // Ferimentos poofam os soldados; os rebeldes, donos do campo, estilhaçam parte das gemas caídas.
             const lost=window.GempireGemFate?GempireGemFate.poof(p,'quartz',want,{reason:'Poofada na contenção',enemyField:true}):want;
             if(window.GempireGemFate)GempireGemFate.enemyShatter(p,.15,'Contenção fracassada');else{const c=Object.assign({},census);c.quartz=Math.max(0,(Number(c.quartz)||0)-lost);setCensus(p,c);}p.dissent=Math.min(100,(Number(p.dissent)||0)+5);
@@ -321,6 +324,7 @@
         const lostQ=window.GempireGemFate?GempireGemFate.poof(p,'quartz',Math.min(Number(census.quartz)||0,losses),{reason:'Poofada no ataque',enemyField:!ok}):0;
         if(ok){
             const cut=50+(a.intel?15:0);r.strength=clamp(r.strength-cut);const downed=Math.ceil(r.members*.5),fallen=takeMembers(r,downed);
+            if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,downed+Math.round(cut/5),true);
             if(a.intel&&p.offColors)p.offColors.hidden=Math.floor((Number(p.offColors.hidden)||0)*.5);
             p.dissent=Math.min(100,(Number(p.dissent)||0)+(a.intel?8:12));
             if(r.leader&&Math.random()<.5){const lc=r.leader.caste&&r.leader.caste!=='diamond'?r.leader.caste:'quartz';fallen[lc+(r.leader.offcolor?'|off':'')+'|leader']=1;rlog(p,'A líder '+r.leader.name+' foi poofada e sua gema caiu.');r.leader=null;}
@@ -329,7 +333,7 @@
             rlog(p,'Ataque vitorioso: −'+cut+' de força rebelde, '+downed+' rebelde(s) poofada(s) (decida embolhar ou estilhaçar), '+lostQ+' Quartzo(s) imperiais poofado(s).');
             chronicle('Ataque em '+p.shortName,'As tropas imperiais esmagaram a resistência. As gemas rebeldes caídas aguardam decisão.','−'+cut+' força rebelde · '+lostQ+' poofadas');notify('Ataque vitorioso em '+p.shortName+'.');
         }else{
-            r.strength=clamp(r.strength+5);p.dissent=Math.min(100,(Number(p.dissent)||0)+5);
+            r.strength=clamp(r.strength+5);p.dissent=Math.min(100,(Number(p.dissent)||0)+5);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,2);
             const shattered=window.GempireGemFate?GempireGemFate.enemyShatter(p,r.leader&&r.leader.type==='radical'?.4:.25,'Ataque repelido'):0;
             rlog(p,'Ataque repelido: '+lostQ+' Quartzo(s) poofado(s), '+shattered+' estilhaçado(s) pelos rebeldes, +5 de força rebelde.');chronicle('Ataque fracassado em '+p.shortName,'Os rebeldes repeliram as tropas e ficaram com o campo.',lostQ+' poofadas');notify('O ataque em '+p.shortName+' foi repelido.',true);
         }
@@ -405,6 +409,8 @@
                 if(r.leader&&r.leader.deal&&r.truceUntil<=gameNow())r.leader.deal=false;
                 r.strength=clamp(r.strength+growthPerMinute(p)*step/60);
                 if(rebelGovernor(p))r.strength=Math.max(r.strength,60);
+                // O planeta natal da Diamante pode chegar à insurreição, mas nunca a mundo rebelde.
+                if(p.id==='homeworld')r.strength=Math.min(r.strength,79);
                 const to=phaseFor(r);if(to!==r.phase)enterPhase(p,r,r.phase,to);
                 if(r.phase>=1)p.dissent=Math.min(100,(Number(p.dissent)||0)+.5*step/60*mult());
                 if(r.phase>=2){r.sabotageTimer-=step*mult();if(r.sabotageTimer<=0){r.sabotageTimer=Math.max(60,240-r.strength*1.5)+Math.random()*60;sabotage(p);}}

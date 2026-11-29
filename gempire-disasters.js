@@ -122,12 +122,13 @@
         if(m&&m.courtStatus==='court'&&escort<6&&Math.random()<Math.min(.6,power/(guard*3+10))){
             m.prevStatus='court';m.courtStatus='poofed';m.reformAt=now()+rnd(240,420)*1000;m.loyalty=clamp((Number(m.loyalty)||0)-6);
             log(p,'ambush',(fusion?'Uma fusão rebelde emboscou ':'Rebeldes emboscaram ')+m.name+' com pouca escolta: ela foi poofada.','Diamante fora de ação');
+            if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1.5);
             chronicle('Emboscada a '+m.name,'Rebeldes poofaram '+m.name+' em '+p.shortName+'. Ela culpa a falta de escolta.','Diamante poofada');notify(m.name+' foi emboscada e poofada em '+p.shortName+'!',true);
             return;
         }
         const targets=ARISTOCRATS.filter(k=>Number(census[k])>0),n=Math.max(1,Math.round(power/Math.sqrt(guard)));
-        if(!targets.length){const hit=hitGems(p,Math.min(n,6),r.leader&&r.leader.type==='radical'?.3:.1,WORKERS);log(p,'ambush',(fusion?'Uma fusão rebelde atacou':'Rebeldes atacaram')+' trabalhadoras: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'.','Ataque rebelde');notify('Ataque rebelde em '+p.shortName+'.',true);return;}
-        const hit=hitGems(p,Math.min(n,4),r.leader&&r.leader.type==='radical'?.3:.1,targets);
+        if(!targets.length){const hit=hitGems(p,Math.min(n,6),r.leader&&r.leader.type==='radical'?.3:.1,WORKERS);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);log(p,'ambush',(fusion?'Uma fusão rebelde atacou':'Rebeldes atacaram')+' trabalhadoras: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'.','Ataque rebelde');notify('Ataque rebelde em '+p.shortName+'.',true);return;}
+        const hit=hitGems(p,Math.min(n,4),r.leader&&r.leader.type==='radical'?.3:.1,targets);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);
         log(p,'ambush',(fusion?'Uma fusão rebelde emboscou':'Rebeldes emboscaram')+' aristocratas com pouca companhia: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'. Escolta atual: '+escort+'.','Emboscada');
         chronicle('Emboscada em '+p.shortName,'Rebeldes atacaram aristocratas desprotegidas.',hit.poofed+' poofadas');notify('Emboscada rebelde a aristocratas em '+p.shortName+'!',true);
     }
