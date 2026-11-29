@@ -364,7 +364,7 @@
         N.forEach(n=>{n.favor=clamp(n.favor+5*f);n.prestige=clamp(n.prestige+4*f);});
         activeNobles().filter(n=>!b.nobles.includes(n.id)&&n.trait==='vain').forEach(n=>n.favor=clamp(n.favor-4));
         a.prestige=clamp(a.prestige+6*f);
-        const host=PLANETS[b.venue.planetId];if(host)host.dissent=clamp((Number(host.dissent)||0)-5*f);
+        const host=PLANETS[b.venue.planetId];if(host){host.dissent=clamp((Number(host.dissent)||0)-5*f);if(f>0&&window.addDissentRelief)addDissentRelief(host,Math.round(4*f),10,'Baile no palácio');}
         const summary={id:b.id,theme:b.theme,scale:b.scale,score:q,tier:t.label,color:t.color,at:now(),notes:b.notes.slice(),diamonds:D.length,nobles:N.length,early:!!b.endNow};
         a.balls.unshift(summary);a.balls.length=Math.min(a.balls.length,8);
         a.ball=null;a.ballReadyAt=now()+BALL_COOLDOWN*1000;
@@ -617,9 +617,9 @@
         const a=A(),pend=a.cases.filter(c=>c.status==='pending').length,trial=a.cases.filter(c=>c.status==='trial').length;
         const tabs=[['nobles','Nobreza',a.petitions.length],['balls','Bailes',a.ball?(a.ball.event?'!':'♪'):0],['trials','Tribunal',pend+trial]];
         return '<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">🎭 Aristocracia</span><span class="badge">'+activeNobles().length+' nobres</span></div>'+
-            '<p class="governance-muted">As aristocratas da Corte têm nome, temperamento e ambições. Bailes aproximam ou afastam as Diamantes; o Tribunal das Zircônias julga escândalos, intrigas e rebeldes.</p>'+
+            
             bar('Prestígio',a.prestige,'#c4b5fd')+bar('Justiça',a.justice,a.justice<30?'#fb7185':a.justice>70?'#6ee7b7':'#f2cf86')+
-            '<small class="governance-muted">Justiça acima de 70 acalma as colônias; abaixo de 30 alimenta a dissidência e a rebelião. Prestígio eleva o favor natural das nobres.</small>'+
+            '<details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">As aristocratas têm nome, temperamento e ambições. Bailes aproximam ou afastam as Diamantes; o Tribunal das Zircônias julga escândalos, intrigas e rebeldes. Justiça acima de 70 acalma as colônias; abaixo de 30 alimenta a dissidência e a rebelião. Prestígio eleva o favor natural das nobres.</p></details>'+
             '<div class="ar-tabs">'+tabs.map(([k,l,n])=>'<button class="btn'+(a.view===k?' active':'')+'" onclick="GempireAristocracy.view(\''+k+'\')">'+l+(n?' <span class="ar-dot">'+n+'</span>':'')+'</button>').join('')+'</div></section>';
     }
     function nobleCard(n){
@@ -681,7 +681,7 @@
     function renderTrials(){
         const a=A();let h='';
         const zs=zircons();
-        h+='<section class="card"><div class="card-header"><span class="card-title title-font">⚖️ Tribunal das Zircônias</span><span class="badge">'+(hasPalace()?'Palácio Real':'Sem Palácio Real')+'</span></div><p class="governance-muted">Uma Zircônia acusa; com duas ou mais, outra defende (sem defensora, a ré fala por si e perde força). Você preside ou delega a uma Diamante: Duras condenam com facilidade e punem forte, Gentis absolvem e perdoam, Racionais seguem a verdade, Grandiosas favorecem quem tem mais prestígio.</p><small class="governance-muted">Zircônias na Corte: '+(zs.length?zs.map(z=>esc(z.name)+(a.offices.prosecutor===z.id?' (Promotora)':'')).join(', '):'nenhuma — forme Zircônias com Silicato refinado')+'</small></section>';
+        h+='<section class="card"><div class="card-header"><span class="card-title title-font">⚖️ Tribunal das Zircônias</span><span class="badge">'+(hasPalace()?'Palácio Real':'Sem Palácio Real')+'</span></div><details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">Uma Zircônia acusa; com duas ou mais, outra defende (sem defensora, a ré fala por si e perde força). Você preside ou delega a uma Diamante: Duras condenam com facilidade e punem forte, Gentis absolvem e perdoam, Racionais seguem a verdade, Grandiosas favorecem quem tem mais prestígio.</p></details><small class="governance-muted">Zircônias na Corte: '+(zs.length?zs.map(z=>esc(z.name)+(a.offices.prosecutor===z.id?' (Promotora)':'')).join(', '):'nenhuma — forme Zircônias com Silicato refinado')+'</small></section>';
         const mine=a.cases.find(c=>c.status==='trial'&&!c.delegated);
         if(mine){const c=mine,pros=nobleById(c.prosecutor),def=nobleById(c.defender);
             h+='<section class="card card-cyan ar-trial ar-wide">'+caseHeader(c)+scaleHTML(c);

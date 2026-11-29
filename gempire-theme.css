@@ -697,3 +697,7 @@ details.ui-more p{margin-top:4px}
 .q-pyro>div{flex:1;min-width:0}.q-pyro b{font-size:12.5px;color:#fecaca}.q-pyro small{display:block;font-size:11px;color:#fca5a5}
 /* Telas largas: com o painel aberto, a notificação se centraliza na área livre ao lado dele. */
 @media (min-width:700px){body:has(#right-drawer:not(.closed)) #hud-banners{left:calc((100% - 360px)/2)!important;width:min(520px,calc(100% - 360px - 24px))!important}}
+details.court-fold>summary{cursor:pointer;list-style:none}
+details.court-fold>summary::-webkit-details-marker{display:none}
+details.court-fold>summary .card-title::before{content:'▸ ';color:#a5b4c8}
+details.court-fold[open]>summary .card-title::before{content:'▾ '}

@@ -3159,6 +3159,15 @@
         function injectorAutoMode(){return !!state.founding&&state.founding.injectorMode!=='manual';}
         function planetTemperature(p){const env=(typeof PLANET_ENVIRONMENT!=='undefined'&&PLANET_ENVIRONMENT[p.id])||{};return Number(p.temperatureC??env.temperatureC??8);}
         // Equilíbrio da dissidência de uma colônia: pressões menos alívios, de 0 a 100.
+        // Alívio temporário no equilíbrio (missões de pacificação, bailes, pedidos atendidos, contenções).
+        // Sem isso, reduções instantâneas sumiam em poucos minutos com o retorno ao equilíbrio.
+        function addDissentRelief(planet,amount,minutes,label){
+            if(!planet||!(amount>0))return;const now=Number(state.gameClock)||0;
+            planet.dissentReliefs=(Array.isArray(planet.dissentReliefs)?planet.dissentReliefs:[]).filter(r=>r&&r.until>now);
+            planet.dissentReliefs.push({amount,until:now+minutes*60,label:label||'Medidas recentes'});
+            if(planet.dissentReliefs.length>12)planet.dissentReliefs.shift();
+        }
+        window.addDissentRelief=addDissentRelief;
         function computeDissentTarget(planet,census){
             census=census||{};const parts=[];const add=(label,v)=>{if(Math.abs(v)>=0.5)parts.push([label,v]);return v;};
             const total=Object.entries(census).filter(([k])=>!['prime','offcolor'].includes(k)).reduce((a,[,v])=>a+Math.max(0,Number(v)||0),0);
@@ -3179,10 +3188,14 @@
             const patrol=(state.military?.battalions||[]).filter(b=>b&&b.mission==='patrol'&&(state.military.armies||[]).some(a=>a.id===b.armyId&&a.planetId===planet.id)).reduce((a,b)=>a+Math.max(0,Number(b.soldiers)||0),0);
             if(patrol)t-=add('Patrulhas',-Math.min(30,Math.min(patrol,quartz)/Math.max(1,quartz)*45))*-1;
             const comfort=typeof getMorganitePlanetStats==='function'?getMorganitePlanetStats(planet.id).comfort:0;if(comfort)t-=add('Conforto das obras',-Math.min(25,comfort*.8))*-1;
+            // Governante Matriarca: uma rebelde inflama a colônia; o temperamento dela pesa no dia a dia.
+            {const g=String(planet.governor||'');if(g.startsWith('matriarch_')){const m=(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g);if(m&&m.courtStatus==='rebel')t+=add('Governante rebelde',45);else if(m&&window.GempireResistance){const st=GempireResistance.stanceOf(m);if(st&&st.label==='Linha-dura')t+=add('Governante linha-dura',4);else if(st&&st.label==='Conciliadora')t-=add('Governante conciliadora',-6)*-1;}}}
             if(planet.governor==='agate')t-=add('Governo Ágata',-15)*-1;
             if(planet.governor==='pearl')t-=add('Governo Pérola',-18)*-1;
             if(state.researchedTechs?.orbital_pacification)t-=add('Pacificação orbital',-10)*-1;
             if(state.firstDiamond?.doctrine==='lifeseeder'&&planet.id==='terra_veritas')t-=add('Doutrina semeadora',-10)*-1;
+            {const now=Number(state.gameClock)||0,rel=(planet.dissentReliefs||[]).filter(r=>r&&r.until>now);
+             if(rel.length){const sum=Math.min(35,rel.reduce((a,r)=>a+(Number(r.amount)||0),0));t-=add('Medidas recentes',-sum)*-1;}}
             // Colônias pequenas não têm massa para se revoltar; Homeworld tem carência no início.
             if(total<40){const f=total/40;add('Colônia pequena',-(t*(1-f)));t*=f;}
             if(planet.id==='homeworld'&&(Number(state.gameClock)||0)<1200){add('Despertar recente',-t*.5);t*=.5;}
@@ -3211,6 +3224,8 @@
             if(temp>100)add('snowflake_obsidian',3,5,'Resfriar um mundo vulcânico');
             if(structureCount('reef'))add('lapis',req.lapis?.n||1,6,'Operar o Recife');
             if(structureCount('shipyard'))add('nephrite',Math.min(6,1+(state.shipFleet||[]).length),4,'Pilotar a frota');
+            // Pedidos de casta das Diamantes da Corte entram como necessidade (o déficit é medido no Império).
+            (state.court?.requests||[]).filter(r=>r&&r.type==='caste'&&r.goal&&!r.handledBy).forEach(r=>{const empireNow=Number((typeof getEmpireCensus==='function'?getEmpireCensus():c)[r.goal.caste])||0;const missing=Math.max(0,Number(r.goal.count)-empireNow);if(missing>0){const m=(state.matriarchs||[]).find(x=>x.id===r.ownerId);add(r.goal.caste,have(r.goal.caste)+missing,5,'Pedido de '+(m?m.name:'uma Diamante'));}});
             if(strategic){
                 const empire=typeof getEmpireCensus==='function'?getEmpireCensus():c;
                 if((Number(empire.quartz)||0)>=60)add('hessonite',Math.max(1,Math.ceil((Number(empire.quartz)||0)/200)),Number(p.dissent)>35?7:4,'Comandar o exército e as patrulhas');
@@ -5026,9 +5041,11 @@ ${hasAristocrats ? `
             const autonomy = document.getElementById('autonomy-banner');
             const autonomyText = document.getElementById('autonomy-text');
             if (autonomy && autonomyText) {
-                if (state.matriarchs.length) {
+                const unsettledAny = state.matriarchs.find(m => m.loyalty < 45 && m.courtStatus !== 'rebel');
+                if (state.matriarchs.length && unsettledAny) {
+                    // Só ocupa o topo quando há algo a fazer: uma Diamante insatisfeita.
                     autonomy.classList.remove('hidden');
-                    const unsettled = state.matriarchs.find(m => m.loyalty < 45);
+                    const unsettled = unsettledAny;
                     autonomyText.textContent = unsettled
                         ? `${unsettled.name} demonstra insatisfação (${Math.round(unsettled.loyalty)}% de lealdade).`
                         : `${state.matriarchs.length} Matriarca(s) auxiliam a administração imperial.`;
