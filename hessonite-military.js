@@ -161,7 +161,10 @@
         const military = ensureHessoniteMilitaryData();
         if (!military.initialized) return [];
         let remaining = getCommandableSoldierCount();
-        return military.battalions.map(function (battalion) {
+        const ordered = military.battalions.slice().sort(function (a, b) {
+            return (a.mission === 'extraction' && !a.terraformEscort ? 1 : 0) - (b.mission === 'extraction' && !b.terraformEscort ? 1 : 0);
+        });
+        return ordered.map(function (battalion) {
             const effectiveSoldiers = Math.min(
                 Math.max(0, Math.floor(Number(battalion.soldiers) || 0)),
                 remaining
@@ -172,19 +175,60 @@
     }
 
     function getHessoniteExtractionAllocation(planetId, fallbackQuartz) {
+        const planetQuartz = Math.max(0, Math.floor(Number(fallbackQuartz) || 0));
         const military = ensureHessoniteMilitaryData();
-        if (!military.initialized) {
-            return Math.max(0, Math.floor(Number(fallbackQuartz) || 0));
-        }
+        if (!military.initialized) return planetQuartz;
+        // Quartzos sem ordem continuam minerando: a Hessonita só retira do Extrator quem está em patrulha ou escolta.
+        return Math.max(0, planetQuartz - getPlanetBusySoldiers(planetId));
+    }
+    function getPlanetBusySoldiers(planetId) {
+        const military = getMilitaryState();
         return getEffectiveBattalionAllocations().reduce(function (sum, item) {
-            const battalion = item.battalion;
-            const army = military.armies.find(function (candidate) {
-                return candidate && candidate.id === battalion.armyId;
-            });
-            return sum + (battalion.mission === 'extraction' && army && army.planetId === planetId
-                ? item.effectiveSoldiers
-                : 0);
+            const b = item.battalion;
+            if (b.mission === 'extraction' && !b.terraformEscort) return sum;
+            const army = military.armies.find(function (c) { return c && c.id === b.armyId; });
+            return sum + (army && army.planetId === planetId ? item.effectiveSoldiers : 0);
         }, 0);
+    }
+    function planetQuartzCount(planetId) {
+        const census = typeof window.getPlanetCensus === 'function' ? window.getPlanetCensus(planetId) : (state.census || {});
+        return Math.max(0, Math.floor(Number(census && census.quartz) || 0));
+    }
+    function getPatrolCapacityLeft() {
+        const busy = getMilitaryState().battalions.reduce(function (sum, b) {
+            return sum + (b.mission === 'patrol' || b.terraformEscort ? Math.max(0, Math.floor(Number(b.soldiers) || 0)) : 0);
+        }, 0);
+        return Math.max(0, getCommandCapacity() - busy);
+    }
+    // Mobilização automática: as Hessonitas destacam patrulhas onde a dissidência sobe e as recolhem quando ela cai.
+    function processAutoPatrols(dt) {
+        const military = getMilitaryState();
+        if (military.autoPatrol === false || !isHessoniteCommandActive()) return;
+        military.autoPatrolTimer = (Number(military.autoPatrolTimer) || 0) + dt;
+        if (military.autoPatrolTimer < 10) return;
+        military.autoPatrolTimer = 0;
+        Object.values(PLANETS).forEach(function (planet) {
+            if (!planet || !planet.colonized) return;
+            const dissent = Number(planet.dissent) || 0;
+            const auto = military.battalions.filter(function (b) {
+                const army = military.armies.find(function (a) { return a.id === b.armyId; });
+                return b.autoPatrol && army && army.planetId === planet.id;
+            });
+            if (dissent > 35 && !auto.length) {
+                // Cada Quartzo no Extrator gera tanta dissidência quanto um Quartzo em patrulha acalma:
+                // por isso a Hessonita destaca pouco mais da metade da guarnição, se o comando permitir.
+                let target = Math.min(getPatrolCapacityLeft(), Math.ceil(planetQuartzCount(planet.id) * 0.55));
+                if (target < 5) return;
+                const army = createArmyForPlanet(planet.id), total = target;
+                while (target > 0) { const n = Math.min(BATTALION_SIZE, target); appendBattalion(army, n, 'patrol').autoPatrol = true; target -= n; }
+                addChronicle('Patrulha mobilizada', 'As Hessonitas destacaram ' + total + ' Quartzos para patrulhar ' + planet.shortName + ' (dissidência ' + Math.round(dissent) + '%).', 'Patrulha automática');
+                setStatusTicker('Hessonitas mobilizaram ' + total + ' Quartzos em patrulha em ' + planet.shortName + '.');
+            } else if (dissent < 8 && auto.length) {
+                military.battalions = military.battalions.filter(function (b) { return auto.indexOf(b) < 0; });
+                pruneEmptyArmies();
+                setStatusTicker('A ordem voltou a ' + planet.shortName + ': a patrulha retornou ao Extrator.');
+            }
+        });
     }
 
     function ensureWarpPermissionData(){
@@ -252,6 +296,7 @@
         if (!Number.isFinite(dt) || dt <= 0) return;
         processAutomaticGalaxyWarpDeployments(dt);
         if (!military.initialized) return;
+        processAutoPatrols(dt);
 
         getEffectiveBattalionAllocations().forEach(function (item) {
             const battalion = item.battalion;
@@ -262,8 +307,9 @@
             const planet = army && PLANETS[army.planetId];
             if (!planet || !planet.colonized) return;
 
-            // A patrulha reduz dissidência gradualmente; o valor acompanha o contingente destacado.
-            planet.dissent = Math.max(0, (Number(planet.dissent) || 0) - dt * item.effectiveSoldiers * 0.01);
+            // A patrulha reduz dissidência gradualmente; o valor acompanha o contingente presente no planeta.
+            const present = Math.min(item.effectiveSoldiers, planetQuartzCount(planet.id));
+            planet.dissent = Math.max(0, (Number(planet.dissent) || 0) - dt * present * 0.01);
         });
 
         // Não recria o painel durante a simulação: isso preserva foco e valores enquanto o jogador edita ordens.

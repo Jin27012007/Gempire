@@ -654,3 +654,20 @@ details.ui-more p{margin-top:4px}
 .st-detail .structure-meta{font-size:11px}
 #hud-banners .banner-pill{transition:opacity .45s ease,transform .45s ease}
 #hud-banners .banner-pill.ticker-hidden{opacity:0;transform:translateY(-8px)}
+
+/* ===== Injetores ===== */
+.inj-mode{display:flex;gap:6px;margin-bottom:8px}.inj-mode .btn{flex:1}
+.inj-dem{font-size:12px;color:#bbf7d0;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.3);border-radius:8px;padding:7px 9px}
+.inj-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:#a5b4c8;margin:4px 0}.inj-row b{color:#fff}
+.inj-state{font-size:12.5px;color:#e2e8f0;background:rgba(255,255,255,.04);border-radius:8px;padding:7px 9px;margin:6px 0}.inj-state.on{border:1px solid rgba(110,231,183,.35)}
+.inj-status{display:block;font-size:12px;color:#cbd5e1;margin-bottom:6px}
+.inj-warn{color:#fbbf24!important;font-style:normal}
+.inj-sec{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a5b4c8;margin:10px 0 4px}
+.inj-need{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
+.inj-need i{width:10px;height:10px;transform:rotate(45deg);flex:none;border-radius:2px}
+.inj-need>div{flex:1;min-width:0}.inj-need b{font-size:12.5px;color:#fff}.inj-need small{display:block;font-size:11px;color:#a5b4c8}
+.inj-need em{font-style:normal;font-size:11px;color:#94a3b8;white-space:nowrap}
+.inj-needs-mini{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}.inj-needs-mini span{font-size:11px;background:rgba(167,139,250,.15);border-radius:10px;padding:2px 8px;color:#e9d5ff}
+.inj-manual{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.inj-manual select{flex:1;min-width:140px}
+.inj-qty{display:flex;align-items:center;gap:6px}.inj-qty .btn{padding:3px 10px}.inj-qty small{color:#94a3b8;font-size:11px}
+.inj-hist{font-size:12px;color:#cbd5e1;padding:3px 0}.inj-hist small{color:#94a3b8}

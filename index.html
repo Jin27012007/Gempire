@@ -2251,6 +2251,8 @@
             {id:'leisure_complex',name:'Complexo de Lazer',category:'Bem-estar da colônia',description:'Instalações de recreação, salões e áreas de convivência. Melhora o conforto e reduz a insatisfação ao longo do tempo.',minerals:250,tech:50,beryllium:12,pink:12,duration:170,prestige:14,comfort:18,dissentRelief:4,orderBonus:1}
         ];
 
+        // As Morganitas do escritório de arquitetura pertencem ao Império, não só ao planeta aberto.
+        function empireMorganites(){const c=typeof getEmpireCensus==='function'?getEmpireCensus():state.census;return Math.max(0,Math.floor(Number(c&&c.morganite)||0));}
         function ensureMorganiteArchitectureState() {
             const current = state.morganiteArchitecture || (state.morganiteArchitecture = {});
             current.assignments = current.assignments && typeof current.assignments === 'object' ? current.assignments : {};
@@ -2315,7 +2317,7 @@
             const current = getMorganiteAssignedCount(planetId);
             if (delta > 0) {
                 const totalAssigned = Object.values(architecture.assignments).reduce((sum,value)=>sum+Math.max(0,Math.floor(Number(value)||0)),0);
-                const totalMorganites = Math.max(0,Math.floor(Number(state.census.morganite)||0));
+                const totalMorganites = empireMorganites();
                 if (totalAssigned >= totalMorganites) { setStatusTicker('Não há Morganitas livres para essa designação.'); return; }
                 architecture.assignments[planetId] = current + 1;
                 architecture.proposalTimers[planetId] = 0;
@@ -2399,7 +2401,7 @@
         function processMorganiteArchitecture(dt,allowMorganiteUI=true) {
             const architecture = ensureMorganiteArchitectureState();
             const localPlanet=PLANETS[state.activeColonyPlanetId||'homeworld'];
-            if(localPlanet&&localPlanet.colonized){const stats=getMorganitePlanetStats(localPlanet.id);if(stats.comfort>0&&Number(localPlanet.dissent)>0)localPlanet.dissent=Math.max(0,Number(localPlanet.dissent)-Math.min(0.02,stats.comfort*0.00035)*dt);}
+            Object.values(PLANETS).forEach(pl=>{if(!pl||!pl.colonized||!(Number(pl.dissent)>0))return;const stats=getMorganitePlanetStats(pl.id);if(stats.comfort>0)pl.dissent=Math.max(0,Number(pl.dissent)-Math.min(0.02,stats.comfort*0.00035)*dt);});
             const finished = [];
             architecture.activeProjects.forEach(project => {
                 if (!project || !PLANETS[project.planetId]) return;
@@ -2417,6 +2419,7 @@
                 if (architecture.completed.length > 100) architecture.completed.length = 100;
                 planet.dissent = Math.max(0,(Number(planet.dissent)||0)-definition.dissentRelief);
                 state.order = Math.min(100,(Number(state.order)||0)+definition.orderBonus);
+                if(state.aristocracy)state.aristocracy.prestige=Math.min(100,(Number(state.aristocracy.prestige)||0)+Math.round(definition.prestige/2));
                 addChronicle('Projeto arquitetônico concluído', definition.name + ' foi concluído em ' + planet.shortName + ' sob supervisão Morganita.', '+' + definition.prestige + ' prestígio • +' + definition.comfort + ' conforto');
                 setStatusTicker(definition.name + ' concluído em ' + planet.shortName + '. Prestígio e conforto planetário aumentaram.');
                 updateHUD();
@@ -2441,12 +2444,12 @@
 
         function renderMorganiteArchitectureTab(container) {
             if (!container) return;
-            if (Number(state.census && state.census.morganite||0) < 1) {
+            if (empireMorganites() < 1) {
                 container.innerHTML = '<div class="card"><div class="card-title">Escritório de Arquitetura</div><p class="governance-muted">A central só é desbloqueada quando o Império possui pelo menos uma Morganita.</p></div>';
                 return;
             }
             const architecture = ensureMorganiteArchitectureState();
-            const totalMorganites = Math.max(0,Math.floor(Number(state.census.morganite)||0));
+            const totalMorganites = empireMorganites();
             const assigned = Object.values(architecture.assignments).reduce((sum,value)=>sum+Math.max(0,Math.floor(Number(value)||0)),0);
             const activeCount = architecture.activeProjects.length;
             const pendingCount = architecture.proposals.filter(proposal=>proposal && proposal.status==='pending').length;
@@ -2487,7 +2490,7 @@
             if (!allowed.includes(section)) section = 'council';
             if (section === 'demantoid' && !isInjectorManagerActive()) section = 'council';
             if (section === 'hessonite' && !(window.isHessoniteCommandActive && window.isHessoniteCommandActive())) section = 'council';
-            if (section === 'morganite' && Number(state.census.morganite||0)<1) section = 'council';
+            if (section === 'morganite' && empireMorganites()<1) section = 'council';
             if (section === 'aquamarine' && Number(state.census.aquamarine||0)<1) section = 'council';
             state.governanceSection = section;
             ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'demantoid', 'hessonite', 'morganite', 'aquamarine'].forEach(key => {
@@ -2495,7 +2498,7 @@
                 if (!button) return;
                 button.classList.toggle('hidden', key === 'demantoid' && !isInjectorManagerActive());
                 button.classList.toggle('hidden', key === 'hessonite' && !(window.isHessoniteCommandActive && window.isHessoniteCommandActive()));
-                button.classList.toggle('hidden', key === 'morganite' && Number(state.census.morganite||0)<1);
+                button.classList.toggle('hidden', key === 'morganite' && empireMorganites()<1);
                 button.classList.toggle('hidden', key === 'aquamarine' && Number(state.census.aquamarine||0)<1);
                 button.classList.toggle('active', key === section);
             });
@@ -2651,7 +2654,7 @@
             {id:'chamberOp',title:'Designe uma Peridoto para a Câmara',hint:'Toque em + na linha da Câmara, em Estruturas.',target:'essence_chamber',done:()=>structureIsOperational('essence_chamber')},
             {id:'injector',title:'Construa o primeiro Injetor',hint:'O Jardim de Infância que forma novas Gems.',target:'injector',done:()=>structureCount('injector')>0},
             {id:'injectorOp',title:'Designe uma Peridoto ao Injetor',hint:'Sem operadora, o Injetor fica parado.',target:'injector',done:()=>structureIsOperational('injector')},
-            {id:'batch',title:'Produza o primeiro lote de Gems',hint:'Nos controles do Injetor, escolha a Gem e inicie o lote.',target:'@injector',done:()=>(Number(state.founding?.gemsCreatedCount)||0)>0},
+            {id:'batch',title:'Forme o primeiro lote de Gems',hint:'Com essência, as Peridotos formam sozinhas o que o planeta precisa. Tome um banho se faltar essência.',target:'@injector',done:()=>(Number(state.founding?.gemsCreatedCount)||0)>0},
             {id:'extractor',title:'Ponha o Extrator Mineral para funcionar',hint:'Uma Peridoto opera; os Quartzos mineram.',target:'mineral_extractor',done:()=>structureIsOperational('mineral_extractor')}
         ];
         const PROLOGUE_REWARD={minerals:60,essence:24};
@@ -2774,7 +2777,7 @@
             const type = typeField?.value || '';
             const targetOwnerId = ownerField?.value || 'first';
             const quantity = Math.floor(Number(quantityField?.value) || 20);
-            if (!FOUNDING_GEM_DATA[type] || type === 'peridot') {
+            if (!FOUNDING_GEM_DATA[type] || type === 'pearl') {
                 setStatusTicker('Escolha uma casta válida para a exigência da Demantoide.', true);
                 return;
             }
@@ -2798,7 +2801,7 @@
             });
             setStatusTicker('Exigência registrada: +' + quantity + ' ' + FOUNDING_GEM_DATA[type].label + ' para ' + getDemantoidOwnerName(targetOwnerId) + '.');
             ensureInjectorOrders();
-            renderDemantoidManagementTab(document.getElementById('drawer-body'));
+            refreshDemantoidView();
         }
 
         function removeDemantoidRequest(requestId) {
@@ -2812,7 +2815,7 @@
             if (index < 0) return;
             founding.demantoidRequests.splice(index, 1);
             ensureInjectorOrders();
-            renderDemantoidManagementTab(document.getElementById('drawer-body'));
+            refreshDemantoidView();
         }
 
         function toggleDemantoidPriority() {
@@ -2822,7 +2825,7 @@
                 ? 'A Demantoide priorizará as exigências direcionadas.'
                 : 'As exigências ficam em espera; a produção automática comum continua.');
             ensureInjectorOrders();
-            renderDemantoidManagementTab(document.getElementById('drawer-body'));
+            refreshDemantoidView();
         }
 
         function getDemantoidRequestBlockReason(request) {
@@ -2852,6 +2855,7 @@
             return 'Aguardando o próximo lote automático da Demantoide.';
         }
 
+        function refreshDemantoidView(){if(state.currentScreen==='governance'&&state.governanceSection==='demantoid')renderDemantoidManagementTab(document.getElementById('governance-content'));else renderDrawerContent();}
         function renderDemantoidManagementTab(container) {
             if (!container) return;
             if (!isInjectorManagerActive()) {
@@ -2861,7 +2865,7 @@
             const founding = ensureDemantoidManagementData();
             const requests = founding.demantoidRequests || [];
             const options = Object.entries(FOUNDING_GEM_DATA)
-                .filter(([type]) => type !== 'peridot' && type !== 'pearl')
+                .filter(([type]) => type !== 'pearl')
                 .map(([type, gem]) => '<option value="' + escapeHTML(type) + '">' + escapeHTML(gem.label) + '</option>').join('');
             const owners = getDemantoidOwnerOptions()
                 .map(owner => '<option value="' + escapeHTML(owner.id) + '">' + escapeHTML(owner.name) + '</option>').join('');
@@ -2929,19 +2933,17 @@
                 'Nenhuma escassez crítica detectada para a operação atual.';
             container.innerHTML =
                 '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">🔬 Central de comando · Demantoide</span><span class="badge">' + Number(state.census.demantoid || 0) + ' operacional(is)</span></div>' +
-                '<p class="structure-desc">A Demantoide administra os Injetores. As exigências abaixo são opcionais e reservam produção adicional para uma Diamante escolhida, sem descontar as Gems que ela já possui.</p>' +
                 '<div class="grid-2"><div class="stat-box"><span class="stat-label">Frota de Injetores</span><b>' + injectorCount + ' instalados</b><small style="display:block;color:var(--text-muted)">' + injectorStaff + ' Peridotos alocados</small></div>' +
                 '<div class="stat-box"><span class="stat-label">Câmara de Essência</span><b>' + (structureIsOperational('essence_chamber') ? 'Operacional' : 'Inativa') + '</b><small style="display:block;color:var(--text-muted)">' + chamberStaff + ' Peridotos alocados</small></div>' +
                 '<div class="stat-box"><span class="stat-label">Essência dos Injetores</span><b>' + Math.floor(essence) + '</b><small style="display:block;color:var(--text-muted)">12 por Gem</small></div>' +
                 '<div class="stat-box"><span class="stat-label">Estado da automação</span><b>' + status + '</b><small style="display:block;color:var(--text-muted)">' + escapeHTML(founding.injectorAutomationStatus || 'Aguardando avaliação de estoques.') + '</small></div></div></div>' +
                 '<div class="card"><div class="card-header"><span class="card-title">Exigir Gems adicionais</span><span class="badge">Opcional</span></div>' +
-                '<p class="structure-desc">Cada exigência define quantas Gems novas devem ser produzidas para a dona selecionada. O padrão é 20 adicionais; a população existente não reduz essa meta.</p>' +
                 '<label class="stat-label" for="demantoid-request-type">Casta solicitada</label><select id="demantoid-request-type">' + options + '</select>' +
                 '<label class="stat-label" for="demantoid-request-owner">Diamante que receberá as Gems</label><select id="demantoid-request-owner">' + owners + '</select>' +
                 '<label class="stat-label" for="demantoid-request-quantity">Quantidade adicional</label><input id="demantoid-request-quantity" type="number" min="1" max="500" step="1" value="20" />' +
                 '<button class="btn btn-emerald btn-block" type="button" onclick="submitDemantoidRequest()">Registrar exigência de produção</button>' +
                 '<button class="btn btn-block" type="button" onclick="toggleDemantoidPriority()">' + (founding.demantoidPriorityEnabled === false ? 'Ativar prioridade das exigências' : 'Priorizar exigências: ATIVO') + '</button>' +
-                '<small style="color:var(--text-muted)">Quando a prioridade é desativada, a fila permanece guardada e a Demantoide volta à distribuição automática comum.</small></div>' +
+                '</div>' +
                 '<div class="card"><div class="card-header"><span class="card-title">Fila de exigências</span><span class="badge">' + pending.length + ' pendentes</span></div>' + requestRows + '</div>' +
                 '<div class="card card-amber"><div class="card-header"><span class="card-title">Escassez e gargalos</span><span class="badge">Monitoramento</span></div><p class="structure-desc">' + escapeHTML(activeAlert) + '</p>' +
                 '<p class="structure-desc">Estoques abaixo de 5 unidades são sinalizados como baixos; estoque zerado aparece como crítico. Também são monitorados Câmara, Peridotos, Recife e essência.</p><div class="grid-2">' + stockHtml + '<div class="stat-box"><span class="stat-label">Essência para Injetores</span><b>' + Math.floor(essence) + '</b><small style="display:block;color:' + (essence < 12 ? '#fbbf24' : '#86efac') + '">' + (essence < 12 ? 'CRÍTICO · menos de 1 Gem' : essence < 60 ? 'BAIXA · menos de 5 Gems' : 'DISPONÍVEL') + '</small></div></div></div>' +
@@ -3112,11 +3114,63 @@
         }
         function showInjectorProductionWindow(){
             let modal=document.getElementById('injector-production-window');
-            if(!modal){modal=document.createElement('div');modal.id='injector-production-window';modal.className='modal-backdrop';modal.innerHTML='<div class="modal-window" style="max-width:460px;width:94%;max-height:82vh;overflow:auto"><div class="card-header"><b class="title-font">📊 Relatório dos Injetores</b><button class="btn" onclick="closeInjectorProductionWindow()">✕</button></div><div id="injector-production-window-body"></div></div>';document.body.appendChild(modal);}
+            if(!modal){modal=document.createElement('div');modal.id='injector-production-window';modal.className='modal-backdrop';modal.innerHTML='<div class="modal-window" style="max-width:460px;width:94%;max-height:82vh;overflow:auto"><div class="card-header"><b class="title-font">⚙️ Injetores</b><button class="btn" onclick="closeInjectorProductionWindow()">✕</button></div><div id="injector-production-window-body"></div></div>';document.body.appendChild(modal);}
             modal.classList.remove('hidden');updateInjectorProductionWindow();
             setStatusTicker('Relatório detalhado dos Injetores aberto.');
         }
         function closeInjectorProductionWindow(){const modal=document.getElementById('injector-production-window');if(modal)modal.classList.add('hidden');}
+        // ---------- Motor de necessidades: o que o planeta precisa que os Injetores formem ----------
+        // Peridotos atendem às necessidades básicas (operadoras, construtoras, mão de obra, clima).
+        // A Demantoide acrescenta o nível estratégico: castas de comando, matéria refinada e exigências das Diamantes.
+        function injectorAutoMode(){return !!state.founding&&state.founding.injectorMode!=='manual';}
+        function planetTemperature(p){const env=(typeof PLANET_ENVIRONMENT!=='undefined'&&PLANET_ENVIRONMENT[p.id])||{};return Number(p.temperatureC??env.temperatureC??8);}
+        function computeGemNeeds(strategic){
+            const c=state.census||{},p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld,needs={};
+            const have=t=>Math.max(0,Number(c[t])||0);
+            const add=(type,target,weight,reason)=>{const gem=FOUNDING_GEM_DATA[type];if(!gem||type==='pearl')return;if(gem.climate&&!foundingGemClimateAllowed(gem,p))return;if(gem.refinedMaterial&&!strategic)return;
+                const deficit=Math.ceil(target-have(type));if(deficit<=0)return;const cur=needs[type];if(!cur||cur.deficit*cur.weight<deficit*weight)needs[type]={type,deficit,weight,reason};};
+            // Operadoras exigidas pelas estruturas construídas e pelas obras em andamento.
+            const req={};
+            const queued=(state.constructionQueue||[]).filter(j=>j&&j.active).map(j=>j.id);
+            STRUCTURE_CATALOG.forEach(def=>{const n=structureCount(def.id)+queued.filter(id=>id===def.id).length;if(!n)return;Object.entries(def.workers||{}).forEach(([t,k])=>{if(def.id==='mineral_extractor'&&t==='quartz')return;const units=['essence_chamber','injector'].includes(def.id)?n:Math.min(n,def.id==='refinery'?n:1);req[t]=req[t]||{n:0,from:[]};req[t].n+=k*units;req[t].from.push(def.name);});});
+            Object.entries(req).forEach(([t,r])=>add(t,r.n+(t==='peridot'?1:0),10,'Operar '+r.from.slice(0,2).join(' e ')+(r.from.length>2?' e outras':'')));
+            // Construtoras: sempre ao menos 2 Bismutos livres para obras.
+            add('bismuth',(req.bismuth?.n||0)+2,6,'Construir novas estruturas');
+            // Mão de obra e defesa: Quartzos mineram e formam o exército.
+            const built=STRUCTURE_CATALOG.reduce((a,d)=>a+structureCount(d.id),0);
+            const quartzTarget=Math.min(400,12+built*8+(structureCount('mineral_extractor')?20:0));
+            add('quartz',quartzTarget,structureCount('mineral_extractor')&&!have('quartz')?9:2,structureCount('mineral_extractor')?'Minerar no Extrator e guarnecer o planeta':'Mão de obra e guarnição');
+            if(Number(p.dissent)>30||(p.resistance&&Number(p.resistance.level||p.resistance.value)>30))add('ruby',6,5,'Conter a dissidência');
+            const temp=planetTemperature(p);
+            if(temp<-20)add('obsidian',3,5,'Aquecer um mundo congelado');
+            if(temp>100)add('snowflake_obsidian',3,5,'Resfriar um mundo vulcânico');
+            if(structureCount('reef'))add('lapis',req.lapis?.n||1,6,'Operar o Recife');
+            if(structureCount('shipyard'))add('nephrite',Math.min(6,1+(state.shipFleet||[]).length),4,'Pilotar a frota');
+            if(strategic){
+                const empire=typeof getEmpireCensus==='function'?getEmpireCensus():c;
+                if((Number(empire.quartz)||0)>=60)add('hessonite',Math.max(1,Math.ceil((Number(empire.quartz)||0)/200)),Number(p.dissent)>35?7:4,'Comandar o exército e as patrulhas');
+                if((Number(empire.quartz)||0)>=100)add('agate',Math.ceil((Number(empire.quartz)||0)/200),3,'Liderar esquadrões de Quartzos');
+                if(have('bismuth')>=4&&!(Number(empire.morganite)>0))add('morganite',1,4,'Comandar Bismutos e projetar obras');
+                if(state.aristocracy&&(state.aristocracy.cases||[]).length&&(Number(empire.zircon)||0)<2)add('zircon',2,3,'Atuar nos julgamentos');
+                if(!(Number(empire.sapphire)>0))add('sapphire',1,2,'Prever desastres');
+                if(structureCount('research_center')&&!(Number(empire.pyrope)>0)&&!(Number(c.demantoid)>0))add('pyrope',1,3,'Operar o Centro de Pesquisa');
+            }
+            // Urgência primeiro (operadoras antes de mão de obra); dentro do mesmo nível, o maior déficit.
+            return Object.values(needs).sort((a,b)=>b.weight-a.weight||b.deficit-a.deficit);
+        }
+        function injectorSubstrateAvailable(type){const g=FOUNDING_GEM_DATA[type];if(!g)return 0;const inv=g.refinedMaterial?(state.refinedResources||{}):(state.founding?.gatheredMinerals||{});return Math.max(0,Math.floor(Number(inv[g.refinedMaterial||g.mineral])||0));}
+        // Converte necessidades em ordens: cada Injetor recebe a necessidade mais urgente que tenha substrato.
+        function planInjectorOrdersFromNeeds(count,startIndex,orders,strategic,refinedBudget){
+            const needs=computeGemNeeds(strategic).map(n=>Object.assign({},n,{left:Math.min(n.deficit,injectorSubstrateAvailable(n.type))}));
+            let refinedUsed=0;
+            for(let i=startIndex;i<count;i++){
+                const pick=needs.find(n=>n.left>=1&&(!FOUNDING_GEM_DATA[n.type].refinedMaterial||refinedUsed<refinedBudget));
+                if(pick){const q=Math.min(5,pick.left);orders[i]={type:pick.type,quantity:q,targetOwnerId:null,demandId:null,reason:pick.reason};pick.left-=q;if(FOUNDING_GEM_DATA[pick.type].refinedMaterial)refinedUsed++;}
+                else orders[i]={type:orders[i]?.type&&FOUNDING_GEM_DATA[orders[i].type]?orders[i].type:'quartz',quantity:0,targetOwnerId:null,demandId:null,reason:'Sem necessidade atendível agora'};
+            }
+            return orders;
+        }
+
         function getDefaultInjectorGemType(){
             const f=state.founding||{};
             // A programação já existente é a fonte de verdade. Construir outro
@@ -3136,43 +3190,21 @@
             if(!Array.isArray(f.injectorOrders))f.injectorOrders=[];
             const count=structureCount('injector'),defaultType=getDefaultInjectorGemType(),managed=Number(state.census?.demantoid||0)>0;
             if(managed&&count>0){
-                const raw=f.gatheredMinerals||{},refined=state.refinedResources||{},census=state.census||{},planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
-                const candidates=Object.entries(FOUNDING_GEM_DATA)
-                    .filter(([key,g])=>key!=='peridot'&&key!=='pearl'&&(!g.stored||structureIsOperational('reef'))&&(!g.climate||foundingGemClimateAllowed(g,planet)))
-                    .map(([key,g])=>({key,g,available:Math.max(0,Number((g.refinedMaterial?refined:raw)[g.refinedMaterial||g.mineral])||0),population:Number(census[key]||0)}))
-                    .filter(x=>x.available>=1).sort((a,b)=>a.population-b.population||b.available-a.available);
-                // Exigências direcionadas recebem prioridade, mas não cancelam a produção comum
-                // quando o substrato solicitado ainda não está disponível.
                 const demand=getActiveDemantoidRequest();
-                const refinedLimit=getRefinedInjectorLimit();
+                const refinedLimit=Math.max(1,getRefinedInjectorLimit());
                 let refinedAssigned=0,nextInjector=0;
-                if(demand){
-                    const requestedCandidate=candidates.find(candidate=>candidate.key===demand.type);
+                if(demand&&FOUNDING_GEM_DATA[demand.type]){
+                    const g=FOUNDING_GEM_DATA[demand.type],climateOk=!g.climate||foundingGemClimateAllowed(g,PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld);
+                    let available=climateOk?injectorSubstrateAvailable(demand.type):0;
                     let remaining=Math.max(0,Number(demand.requested)-Number(demand.produced));
-                    while(requestedCandidate&&remaining>0&&nextInjector<count&&requestedCandidate.available>=1&&(!requestedCandidate.g.refinedMaterial||refinedAssigned<refinedLimit)){
-                        const quantity=Math.min(5,remaining,Math.floor(requestedCandidate.available));
-                        if(quantity<1)break;
-                        f.injectorOrders[nextInjector]={type:demand.type,quantity,targetOwnerId:demand.targetOwnerId,demandId:demand.id};
-                        requestedCandidate.available-=quantity;
-                        remaining-=quantity;
-                        if(requestedCandidate.g.refinedMaterial)refinedAssigned++;
-                        nextInjector++;
+                    while(available>=1&&remaining>0&&nextInjector<count&&(!g.refinedMaterial||refinedAssigned<refinedLimit)){
+                        const quantity=Math.min(5,remaining,available);
+                        f.injectorOrders[nextInjector]={type:demand.type,quantity,targetOwnerId:demand.targetOwnerId,demandId:demand.id,reason:'Exigência de '+getDemantoidOwnerName(demand.targetOwnerId)};
+                        available-=quantity;remaining-=quantity;if(g.refinedMaterial)refinedAssigned++;nextInjector++;
                     }
                 }
-                // O restante da frota continua equilibrando as castas por população e estoque.
-                // A mesma proporção de matéria refinada é respeitada também nas ordens automáticas.
-                for(let i=nextInjector;i<count;i++){
-                    const pick=candidates.find(candidate=>candidate.available>=1&&(!candidate.g.refinedMaterial||refinedAssigned<refinedLimit));
-                    if(pick){
-                        const quantity=Math.min(5,Math.floor(pick.available));
-                        f.injectorOrders[i]={type:pick.key,quantity,targetOwnerId:null,demandId:null};
-                        pick.available-=quantity;
-                        if(pick.g.refinedMaterial)refinedAssigned++;
-                    }else{
-                        const previous=FOUNDING_GEM_DATA[f.injectorOrders[i]?.type]&&f.injectorOrders[i].type!=='peridot'?f.injectorOrders[i].type:'quartz';
-                        f.injectorOrders[i]={type:previous,quantity:0,targetOwnerId:null,demandId:null};
-                    }
-                }
+                // O restante da frota atende às necessidades do planeta, das mais urgentes às menores.
+                planInjectorOrdersFromNeeds(count,nextInjector,f.injectorOrders,true,refinedLimit-refinedAssigned);
                 // A Demantoide distribui Peridotos primeiro nas Câmaras (pré-requisito
                 // da frota) e depois nos Injetores.
                 state.structureAssignments=state.structureAssignments||{};
@@ -3187,6 +3219,7 @@
                 const remainingPeridots=Math.max(0,availablePeridots-chamberTarget);
                 injectorJobs.peridot=Math.min(count,remainingPeridots);
             }
+            if(!managed&&count>0&&injectorAutoMode())planInjectorOrdersFromNeeds(count,0,f.injectorOrders,false,0);
             while(f.injectorOrders.length<count){
                 const previous=f.injectorOrders.length?f.injectorOrders[f.injectorOrders.length-1].type:defaultType;
                 f.injectorOrders.push({type:FOUNDING_GEM_DATA[previous]?previous:'quartz',quantity:5});
@@ -3194,7 +3227,7 @@
             if(f.injectorOrders.length>count)f.injectorOrders.length=count;
             f.injectorOrders=f.injectorOrders.map(order=>{
                 if(!order||typeof order!=='object')order={type:'quartz',quantity:5};
-                if(!FOUNDING_GEM_DATA[order.type]||order.type==='peridot')order.type='quartz';
+                if(!FOUNDING_GEM_DATA[order.type]||order.type==='pearl')order.type='quartz';
                 const quantity=Number(order.quantity);
                 order.quantity=Number.isFinite(quantity)?Math.max(0,Math.min(5,Math.floor(quantity))):5;
                 return order;
@@ -3208,7 +3241,7 @@
         function setInjectorOrderType(index,type){
             if(Number(state.census?.demantoid||0)>0){setStatusTicker('A Demantoide administra as ordens automaticamente.',true);return;}
             const orders=ensureInjectorOrders();
-            if(!orders[index]||!FOUNDING_GEM_DATA[type]||type==='peridot')return;
+            if(!orders[index]||!FOUNDING_GEM_DATA[type]||type==='pearl')return;
             if(FOUNDING_GEM_DATA[type].refinedMaterial){
                 const reserved=orders.filter((order,i)=>i!==index&&FOUNDING_GEM_DATA[order.type]&&FOUNDING_GEM_DATA[order.type].refinedMaterial).length;
                 if(reserved>=getRefinedInjectorLimit()){
@@ -3289,33 +3322,52 @@
             if(orders.length)setInjectorOrderType(0,type);
             else state.founding.injectorGemType=type;
         }
+        function setInjectorMode(mode){if(isInjectorManagerActive())return;state.founding.injectorMode=mode==='manual'?'manual':'auto';if(mode!=='manual'){ensureInjectorOrders();}setStatusTicker(mode==='manual'?'Injetores em modo manual: você escolhe a Gem de cada lote.':'As Peridotos voltaram a formar Gems conforme a necessidade do planeta.');updateInjectorProductionWindow();renderDrawerContent();}
+        function setManualInjectorPlan(field,value){const f=state.founding;f.manualPlan=f.manualPlan||{type:'quartz',qty:5};if(field==='type'&&FOUNDING_GEM_DATA[value]&&value!=='pearl')f.manualPlan.type=value;if(field==='qty')f.manualPlan.qty=Math.max(1,Math.min(5,Math.floor(Number(value)||1)));updateInjectorProductionWindow();}
+        function startManualInjectorBatch(){
+            const f=state.founding,plan=f.manualPlan||{type:'quartz',qty:5},orders=ensureInjectorOrders();
+            if(FOUNDING_GEM_DATA[plan.type]?.refinedMaterial&&getRefinedInjectorLimit()<1){setStatusTicker('Gems de matéria refinada exigem uma Demantoide ou 5 Injetores.',true);return;}
+            orders.forEach((o,i)=>{orders[i]={type:plan.type,quantity:(FOUNDING_GEM_DATA[plan.type]?.refinedMaterial&&i>=getRefinedInjectorLimit())?0:plan.qty};});
+            startInjectorProduction(false);updateInjectorProductionWindow();renderDrawerContent();
+        }
         function updateInjectorProductionWindow(){
             const body=document.getElementById('injector-production-window-body');if(!body)return;
-            // A atualização periódica não pode substituir o <select> que está aberto/focado no celular.
-            const focused=document.activeElement;
-            if(focused&&/^injector-order-modal-(?:type|qty)-/.test(focused.id||''))return;
+            const focused=document.activeElement;if(focused&&body.contains(focused)&&focused.tagName==='SELECT')return;
             cancelUnauthorizedInjectorProduction();
-            const f=state.founding||{},count=structureCount('injector'),managed=Number(state.census?.demantoid||0)>0;
+            const f=state.founding||{},count=structureCount('injector'),managed=isInjectorManagerActive(),auto=managed||injectorAutoMode();
             const active=!!f.creationActive&&f.creationSource==='injector';
-            const batches=Array.isArray(f.creationBatches)?f.creationBatches:[];
-            const reports=(f.productionReports||[]).slice(-10).reverse();
-            const progress=active?Math.min(100,Number(f.creationProgress)||0):0;
-            const unfinished=batches.filter(batch=>!batch.completed);
-            const remaining=active&&unfinished.length?Math.max(...unfinished.filter(batch=>!isInjectorPaused(Number(batch.injectorIndex)||0)).map(batch=>Math.ceil(Math.max(1,Number(batch.duration)||42)*(1-(Number(batch.progress)||0)/100))),0):0;
-            const schedule=active?batches.map(batch=>'#'+(Number(batch.injectorIndex)+1)+' '+Number(batch.quantity)+'× '+(FOUNDING_GEM_DATA[batch.type]?.label||batch.type)+(batch.completed?' · concluído':isInjectorPaused(Number(batch.injectorIndex)||0)?' · pausado':'')).join(' · '):'Nenhum lote em andamento.';
             const staffed=Math.max(0,Math.floor(Number(state.structureAssignments?.injector?.peridot)||0));
-            const chamberReady=structureIsOperational('essence_chamber');
-            const automationStatus=String(f.injectorAutomationStatus||'Aguardando avaliação dos operadores e estoques.');
-            const modeText=managed?'A Demantoide está no comando e escolhe automaticamente as Gems e os substratos. Operadores: '+staffed+'/'+count+' Injetores · Câmara de essência '+(chamberReady?'operacional':'sem operador')+'. As pausas individuais e geral continuam disponíveis.':'Modo manual ativo: configure cada Injetor e inicie a produção por este relatório. A criação automática só será liberada quando a primeira Demantoide surgir.';
-            const history=reports.length?reports.map(report=>'<div class="stat-box"><b>'+escapeHTML(report.gemLabel||report.type||'Gem')+' × '+Number(report.quantity||0)+'</b><small style="display:block;color:var(--text-muted)">Injetor #'+(Number(report.injectorIndex)+1)+' · '+escapeHTML(report.mineralName||'Substrato')+' · Ciclo '+Number(report.cycle||0)+'</small><small>'+escapeHTML(report.description||'Lote concluído.')+'</small></div>').join(''):'<div class="stat-box" style="color:#94a3b8">Nenhum lote concluído ainda. Os resultados aparecerão aqui depois da primeira produção.</div>';
-            body.innerHTML='<div class="stat-box"><b>Injetores instalados: '+count+'</b><br>'+modeText+'</div>'+buildInjectorProductionControlsHTML('modal')+
-                '<div class="stat-box"><span class="stat-label">Estado da produção</span><b>'+(active?'Em andamento':f.injectorPauseAll?'Frota pausada':'Aguardando comando ou materiais')+'</b>'+(active?'<div class="founding-progress"><div style="width:'+progress+'%"></div></div><small>'+Math.floor(progress)+'% do progresso · '+(remaining?remaining+'s restantes nas unidades ativas':'aguardando retomada ou conclusão')+'</small><small style="display:block;color:#94a3b8;margin-top:5px">'+escapeHTML(schedule)+'</small>':managed?'<small style="display:block;color:#fbbf24;margin-top:6px">'+escapeHTML(automationStatus)+'</small>':'')+'</div>'+
-                (!managed&&count>0?'<button class="btn btn-emerald btn-block" onclick="startInjectorProduction(false)" '+(active||f.injectorPauseAll?'disabled':'')+'>▶ Iniciar produção manual</button>':'')+
-                '<div class="card"><div class="card-header"><b>Histórico de criação de Gems</b><span class="badge">'+(f.productionReports||[]).length+' lotes</span></div>'+history+'</div><button class="btn btn-block" onclick="closeInjectorProductionWindow()">Fechar relatório</button>';
+            const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
+            const essence=Math.floor(Number(f.injectorEssence)||0),diamondEss=Math.floor(essenceValue(state.essence));
+            const pausedAll=managed?f.injectorManualPauseAll:f.injectorPauseAll;
+            let h='';
+            if(!count){body.innerHTML='<p class="governance-muted">Construa um Injetor em Estruturas para formar Gems.</p>';return;}
+            h+='<div class="inj-mode">'+(managed?'<div class="inj-dem">🔬 A Demantoide comanda os Injetores: castas estratégicas, matéria refinada e lotes 25% mais rápidos.</div>':
+                '<button class="btn'+(auto?' active':'')+'" onclick="setInjectorMode(\'auto\')">🤖 Automático</button><button class="btn'+(!auto?' active':'')+'" onclick="setInjectorMode(\'manual\')">✋ Manual</button>')+'</div>';
+            h+='<div class="inj-row"><span>Injetores <b>'+staffed+'/'+count+'</b> operando</span><span>Essência <b>'+essence+'</b> + Diamante <b>'+diamondEss+'</b></span></div>';
+            h+='<div class="inj-state'+(active?' on':'')+'">'+escapeHTML(injectorStatusLine())+(active?'<div class="founding-progress"><div style="width:'+Math.floor(Number(f.creationProgress)||0)+'%"></div></div>':'')+'</div>';
+            if(staffed<count)h+='<small class="inj-warn">'+(count-staffed)+' Injetor(es) sem Peridoto. Designe em Estruturas.</small>';
+            if(auto){
+                const needs=computeGemNeeds(managed);
+                h+='<div class="inj-sec">Necessidades de '+escapeHTML(p.shortName)+'</div>';
+                h+=needs.length?needs.slice(0,6).map(n=>{const g=FOUNDING_GEM_DATA[n.type],sub=injectorSubstrateAvailable(n.type);return '<div class="inj-need"><i style="background:'+g.color+'"></i><div><b>'+escapeHTML(g.label)+' ×'+n.deficit+'</b><small>'+escapeHTML(n.reason)+'</small></div>'+(sub<1?'<em class="inj-warn">sem '+escapeHTML(g.mineralName||g.mineral)+'</em>':'<em>'+sub+' '+(g.refinedMaterial?'refinado':'subst.')+'</em>')+'</div>';}).join('')
+                    :'<p class="governance-muted">Todas as necessidades atendidas.</p>';
+                if(!managed)h+='<small class="governance-muted">As Peridotos usam a essência da Câmara e só tocam a essência da Diamante acima de 60.</small>';
+            }else{
+                const plan=f.manualPlan||{type:'quartz',qty:5};
+                const opts=Object.entries(FOUNDING_GEM_DATA).filter(([k,g])=>k!=='pearl'&&(!g.refinedMaterial||getRefinedInjectorLimit()>0)).map(([k,g])=>'<option value="'+k+'"'+(plan.type===k?' selected':'')+'>'+escapeHTML(g.label)+' · '+injectorSubstrateAvailable(k)+'</option>').join('');
+                h+='<div class="inj-sec">Lote manual</div><div class="inj-manual"><select onchange="setManualInjectorPlan(\'type\',this.value)">'+opts+'</select>'+
+                    '<div class="inj-qty"><button class="btn" onclick="setManualInjectorPlan(\'qty\','+(plan.qty-1)+')">−</button><b>'+plan.qty+'</b><button class="btn" onclick="setManualInjectorPlan(\'qty\','+(plan.qty+1)+')">+</button><small>por Injetor</small></div></div>'+
+                    '<button class="btn btn-emerald btn-block" onclick="startManualInjectorBatch()"'+(active||pausedAll?' disabled':'')+'>▶ Formar '+(plan.qty*staffed)+' '+escapeHTML(FOUNDING_GEM_DATA[plan.type]?.label||'')+' · '+(plan.qty*staffed*12)+' essência</button>';
+            }
+            h+='<button class="btn btn-block" onclick="toggleAllInjectorsPause()">'+(pausedAll?'▶ Retomar a frota':'Ⅱ Pausar a frota')+'</button>';
+            const reports=(f.productionReports||[]).slice(-6).reverse();
+            if(reports.length)h+='<details class="ui-more"><summary>Últimos lotes ('+(f.productionReports||[]).length+')</summary>'+reports.map(r=>'<div class="inj-hist">'+escapeHTML(r.gemLabel||FOUNDING_GEM_DATA[r.type]?.label||r.type)+' ×'+Number(r.quantity||0)+' <small>ciclo '+Number(r.cycle||0)+'</small></div>').join('')+'</details>';
+            body.innerHTML=h;
         }
         function startInjectorProduction(automatic=false) {
             const managed=Number(state.census?.demantoid||0)>0;
-            if(automatic&&!managed)return;
+            if(automatic&&!managed&&!injectorAutoMode())return;
             if(!automatic&&managed){setStatusTicker('A Demantoide já assumiu a administração automática dos Injetores.',true);return;}
             const automationWait=reason=>{if(automatic)state.founding.injectorAutomationStatus=reason;else setStatusTicker(reason,true);};
             if (!structureIsOperational('injector')) {
@@ -3324,13 +3376,13 @@
                 automationWait(!chamberCount?'Construa uma Câmara de Extração de Essência para liberar os Injetores.':chamberPeridots<chamberCount?'Aguardando Peridotos na Câmara de Extração de Essência ('+chamberPeridots+'/'+chamberCount+').':'Aguardando ao menos um Peridoto operador nos Injetores ('+injectorPeridots+'/'+structureCount('injector')+').');
                 return;
             }
-            if (state.founding.creationActive || state.founding.bathActive) { if(!automatic)setStatusTicker('A Diamante está ocupada. Aguarde a conclusão da atividade atual.');return; }
+            if (state.founding.creationActive) { if(!automatic)setStatusTicker('A Diamante está ocupada. Aguarde a conclusão da atividade atual.');return; }
             if(isInjectorManagerActive()?state.founding.injectorManualPauseAll:state.founding.injectorPauseAll){automationWait('Todos os Injetores estão pausados manualmente. Retome a frota para continuar.');return;}
             const plan=getInjectorProductionPlan();
             if(!plan.valid){automationWait(plan.reason);return;}
             if(!plan.batches.length){
                 const assigned=Number(state.structureAssignments?.injector?.peridot)||0;
-                automationWait(assigned<1?'Aguardando Peridoto operador nos Injetores.':'Aguardando minerais coletados para programar novos lotes.');
+                automationWait(assigned<1?'Aguardando Peridoto operador nos Injetores.':automatic&&!computeGemNeeds(managed).length?'Nada falta agora: as Peridotos aguardam novas necessidades.':'Aguardando substrato para as Gems necessárias.');
                 return;
             }
             const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
@@ -3338,7 +3390,9 @@
             const refinedInventory=state.refinedResources||(state.refinedResources={});
             const remainingRaw=Object.assign({},rawInventory),remainingRefined=Object.assign({},refinedInventory);
             const rawCosts={},refinedCosts={},readyBatches=[],waitingReasons=[];
-            let totalGems=0,remainingEssence=Math.max(0,Number(state.founding.injectorEssence)||0)+Math.max(0,essenceValue(state.essence));
+            // No automático, as Peridotos não gastam a reserva pessoal da Diamante (forja, banhos, decretos).
+            const essenceReserve=automatic?(managed?40:60):0;
+            let totalGems=0,remainingEssence=Math.max(0,Number(state.founding.injectorEssence)||0)+Math.max(0,essenceValue(state.essence)-essenceReserve);
             for(const batch of plan.batches){
                 const gem=FOUNDING_GEM_DATA[batch.type];
                 if(!gem)continue;
@@ -3372,7 +3426,7 @@
             const fromChamber=Math.min(essenceCost,Math.max(0,Number(state.founding.injectorEssence)||0));
             state.founding.injectorEssence=Math.max(0,(Number(state.founding.injectorEssence)||0)-fromChamber);
             if(essenceCost>fromChamber)state.essence=Math.max(0,essenceValue(state.essence)-(essenceCost-fromChamber));
-            state.founding.creationBatches=readyBatches.map(batch=>({injectorIndex:batch.injectorIndex,type:batch.type,quantity:batch.quantity,targetOwnerId:batch.targetOwnerId||null,demandId:batch.demandId||null,progress:0,duration:FOUNDING_GEM_DATA[batch.type].refinedMaterial?84:42,completed:false}));
+            state.founding.creationBatches=readyBatches.map(batch=>({injectorIndex:batch.injectorIndex,type:batch.type,quantity:batch.quantity,targetOwnerId:batch.targetOwnerId||null,demandId:batch.demandId||null,progress:0,duration:(FOUNDING_GEM_DATA[batch.type].refinedMaterial?84:42)*(managed?0.75:1),completed:false}));
             state.founding.creationBatchCount=totalGems;
             state.founding.creationDuration=Math.max(...state.founding.creationBatches.map(batch=>batch.duration));
             state.founding.creationTarget=readyBatches[0].type;
@@ -3388,7 +3442,7 @@
         }
         function cancelUnauthorizedInjectorProduction(){
             const f=state.founding;
-            if(!f||Number(state.census?.demantoid||0)>0||f.creationMode==='manual'||!f.creationActive||f.creationSource!=='injector')return false;
+            if(!f||Number(state.census?.demantoid||0)>0||injectorAutoMode()||f.creationMode==='manual'||!f.creationActive||f.creationSource!=='injector')return false;
             const batches=Array.isArray(f.creationBatches)&&f.creationBatches.length?f.creationBatches:
                 (FOUNDING_GEM_DATA[f.creationTarget]?[{type:f.creationTarget,quantity:Math.max(1,Number(f.creationBatchCount)||5),completed:false}]:[]);
             const raw=f.gatheredMinerals||(f.gatheredMinerals={});
@@ -3866,6 +3920,48 @@
             }
             updateHUD(); renderDrawerContent(); renderBottomBar();
         }
+        // A Morganita só constrói o que o planeta consegue operar e sem esvaziar o estoque.
+        // Obras estratégicas (Olho Vermelho, Warp, defesa, palácio) continuam decisão da Diamante.
+        function pickMorganiteAutoBuild(){
+            const queued=id=>(state.constructionQueue||[]).filter(j=>j&&j.active&&j.id===id).length;
+            const has=id=>structureCount(id)+queued(id);
+            const free=t=>freeGemWorkers(t)-(state.constructionQueue||[]).filter(j=>j&&j.active).reduce((a,j)=>a+(Number(structureDefinition(j.id)?.workers?.[t])||0),0);
+            const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
+            const wants=[
+                ['essence_chamber',()=>has('essence_chamber')<1],
+                ['mineral_extractor',()=>has('mineral_extractor')<1],
+                ['injector',()=>has('injector')<1],
+                ['reactor',()=>has('reactor')<1&&has('injector')>0],
+                ['refinery',()=>has('refinery')<1&&(Number(state.census.bismuth)||0)>=6],
+                ['injector',()=>has('injector')<6&&(Number(state.structureAssignments?.injector?.peridot)||0)>=structureCount('injector')&&Number(state.founding?.injectorEssence||0)>120],
+                ['mineral_extractor',()=>has('mineral_extractor')<2&&(Number(state.census.quartz)||0)>=80],
+                ['workshop',()=>has('workshop')<1&&structureIsOperational('reactor')&&Number(state.founding?.gatheredMinerals?.metallic||0)>=1500],
+                ['bubble_room',()=>has('bubble_room')<1&&((Number(state.census.quartz)||0)+(Number(state.census.ruby)||0))>=60],
+                ['reef',()=>has('reef')<1&&Number(state.founding?.gatheredMinerals?.nacre||0)>=10&&(Number(state.census.lapis)||0)>0]
+            ];
+            for(const [id,cond] of wants){
+                const def=structureDefinition(id);if(!def||has(id)>=(def.maxCount||1)||!cond())continue;
+                if(canBuildStructure(def)!=='')continue;
+                if((Number(state.minerals)||0)-(def.cost.minerals||0)<Math.max(40,(Number(state.minerals)||0)*0.4))continue;
+                const staffOk=Object.entries(def.workers||{}).every(([t,k])=>t==='quartz'||t==='bismuth'&&id==='refinery'||free(t)>=k+(t==='bismuth'?1:0));
+                if(!staffOk)continue;
+                return def;
+            }
+            return null;
+        }
+        // Com uma Morganita no planeta, cada obra concluída já recebe suas operadoras livres.
+        function autoStaffStructure(id){
+            const def=structureDefinition(id);if(!def)return;state.structureAssignments=state.structureAssignments||{};const jobs=state.structureAssignments[id]=state.structureAssignments[id]||{};
+            const units=['essence_chamber','injector'].includes(id)?structureCount(id):1;let placed=[];
+            Object.entries(def.workers||{}).forEach(([t,k])=>{if(id==='mineral_extractor'&&t==='quartz')return;const need=k*units-(Number(jobs[t])||0);const n=Math.max(0,Math.min(need,freeGemWorkers(t)));if(n>0){jobs[t]=(Number(jobs[t])||0)+n;placed.push(n+' '+(FOUNDING_GEM_DATA[t]?.label||t));}});
+            return placed;
+        }
+        const __finishStructureConstruction=finishStructureConstruction;
+        finishStructureConstruction=function(job){
+            const r=__finishStructureConstruction.apply(this,arguments);
+            try{if(job&&Number(state.census?.morganite||0)>0){const placed=autoStaffStructure(job.id);if(placed&&placed.length)setStatusTicker('A Morganita designou '+placed.join(' e ')+' para '+(structureDefinition(job.id)?.name||job.id)+'.');}}catch(e){console.error(e);}
+            return r;
+        };
         function toggleMorganiteAutoBuild(){if(Number(state.census.morganite||0)<1)return;state.morganiteAutoBuild=!state.morganiteAutoBuild;setStatusTicker('Construção automática Morganita '+(state.morganiteAutoBuild?'ativada.':'desativada.'));renderDrawerContent();}
         function updateLogisticsCenter(dt){
             if(structureCount('workshop')<1||!structureIsOperational('reactor'))return;
@@ -3920,8 +4016,8 @@
             updateLogisticsCenter(dt);
             processMorganiteArchitecture(dt,allowUI);
             if(Number(state.census.morganite||0)>0&&state.morganiteAutoBuild&&freeGemWorkers('bismuth')>0){
-                const next=STRUCTURE_CATALOG.find(def=>structureCount(def.id)<(def.maxCount||1)&&canBuildStructure(def)==='');
-                if(next)buildStructure(next.id);
+                state.morganitePlanTimer=(Number(state.morganitePlanTimer)||0)+dt;
+                if(state.morganitePlanTimer>=5){state.morganitePlanTimer=0;const next=pickMorganiteAutoBuild();if(next){buildStructure(next.id);setStatusTicker('A Morganita ordenou a obra: '+next.name+'.');}}
             }
             if(!Array.isArray(state.constructionQueue))state.constructionQueue=state.construction&&state.construction.active?[state.construction]:[];
             const activeJobs=state.constructionQueue.slice();
@@ -3940,13 +4036,14 @@
                 state.founding.diamondEssence -= moved;
                 state.founding.injectorEssence = (Number(state.founding.injectorEssence) || 0) + moved;
             }
-            if(Number(state.census?.demantoid||0)>0){
-                ensureInjectorOrders();
-                if(structureIsOperational('injector')&&!state.founding.creationActive)startInjectorProduction(true);
+            if(Number(state.census?.demantoid||0)>0||(injectorAutoMode()&&structureCount('injector')>0)){
+                state.injectorPlanTimer=(Number(state.injectorPlanTimer)||0)+dt;
+                if(state.injectorPlanTimer>=2||!state.founding.creationActive){state.injectorPlanTimer=0;
+                    if(!state.founding.creationActive){ensureInjectorOrders();if(structureIsOperational('injector'))startInjectorProduction(true);}}
             }else if(!Array.isArray(state.founding.injectorOrders))state.founding.injectorOrders=[];
             if(allowUI&&state.currentScreen==='colony'&&state.drawerOpen&&state.drawerTab==='context'){
                 state.resourceChartAccumulator=(Number(state.resourceChartAccumulator)||0)+dt;
-                if(state.resourceChartAccumulator>=1){state.resourceChartAccumulator=0;renderColonyContext(document.getElementById('drawer-body'));}
+                if(state.resourceChartAccumulator>=1){state.resourceChartAccumulator=0;renderDrawerContent();}
             }
             // A central militar divide os Quartzos entre extração e patrulha quando há Hessonitas.
             // Sem Hessonita, o comportamento legado de extração automática é preservado.
@@ -4276,13 +4373,20 @@ ${hasAristocrats ? `
         }
 
                 // 10C. Contexto do Globo da Colônia 360°
+        function injectorStatusLine(){
+            const f=state.founding||{},active=!!(f.creationActive&&f.creationSource==='injector');
+            if(active){const bs=(f.creationBatches||[]).filter(x=>!x.completed);const t={};bs.forEach(x=>t[x.type]=(t[x.type]||0)+Number(x.quantity||0));return '⏳ Formando '+Object.entries(t).map(([k,n])=>n+' '+(FOUNDING_GEM_DATA[k]?.label||k)).join(', ')+' · '+Math.floor(Number(f.creationProgress)||0)+'%';}
+            if(isInjectorManagerActive()?f.injectorManualPauseAll:f.injectorPauseAll)return 'Ⅱ Frota pausada';
+            return f.injectorAutomationStatus||'Aguardando';
+        }
         function buildGemProductionReportCard() {
             cancelUnauthorizedInjectorProduction();
-            const managed=Number(state.census?.demantoid||0)>0,injectorCount=structureCount('injector');
-            const f=state.founding||{},active=!!(f.creationActive&&f.creationSource==='injector');
-            const reports=Array.isArray(f.productionReports)?f.productionReports:[];
-            const paused=!!f.injectorPauseAll;
-            return '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">⚙️ '+(managed?'Administração dos Injetores':'Relatório de criação de Gems')+'</span><span class="badge">'+(managed?'Demantoide no comando':'Modo manual')+'</span></div><div class="stat-box">Injetores: <b>'+injectorCount+'</b> · Produção: <b>'+(active?'Em andamento':paused?'Frota pausada':'Aguardando comando')+'</b> · Lotes concluídos: <b>'+reports.length+'</b></div><button class="btn btn-emerald btn-block" onclick="requestGemProductionReport()">📊 Abrir relatório e controles dos Injetores</button></div>';
+            const managed=isInjectorManagerActive(),auto=managed||injectorAutoMode();
+            const top=auto?computeGemNeeds(managed).slice(0,3):[];
+            return '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">⚙️ Injetores</span><span class="badge">'+(managed?'Demantoide':auto?'Peridotos · automático':'Manual')+'</span></div>'+
+                '<small class="inj-status">'+escapeHTML(injectorStatusLine())+'</small>'+
+                (top.length?'<div class="inj-needs-mini">'+top.map(n=>'<span>'+escapeHTML(FOUNDING_GEM_DATA[n.type].label)+' ×'+n.deficit+'</span>').join('')+'</div>':'')+
+                '<button class="btn btn-emerald btn-block" onclick="requestGemProductionReport()">Abrir Injetores</button></div>';
         }
 
         function buildEssenceBathCard() {
@@ -6016,7 +6120,7 @@ ${hasAristocrats ? `
                 if(document.getElementById('injector-production-window')&&!document.getElementById('injector-production-window').classList.contains('hidden'))updateInjectorProductionWindow();
                 syncDrawerTabButtons();
                 if(state.drawerOpen&&state.drawerTab==='population'){const populationBody=document.getElementById('drawer-body');if(populationBody)renderPopulationReport(populationBody);}
-                if(state.drawerOpen&&state.drawerTab==='demantoid'&&!(document.activeElement&&/^demantoid-request-/.test(document.activeElement.id||'')))renderDemantoidManagementTab(document.getElementById('drawer-body'));
+                if(state.drawerOpen&&state.drawerTab==='demantoid'&&!(document.activeElement&&/^demantoid-request-/.test(document.activeElement.id||'')))refreshDemantoidView();
                 updateConstructionProgressUI();
                 if(state.diamondForge&&state.drawerOpen&&state.drawerTab==='dynasty')renderDrawerContent();
             }
