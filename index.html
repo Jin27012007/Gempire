@@ -4585,7 +4585,7 @@ ${hasAristocrats ? `
                 '<div class="cal-now"><b>Era '+cal.era+'</b><span>'+escapeHTML(cal.eraName)+'</span></div>'+
                 '<div class="cal-bar"><i style="width:'+Math.round(cal.eonProgress*100)+'%"></i></div>'+
                 '<div class="cal-eras">'+eras.map(e=>'<div class="cal-era'+(e.n===cal.era?' cur':'')+'"><b>Era '+e.n+'</b><span>'+escapeHTML(e.name)+'</span><small>'+escapeHTML(e.cause)+' · Éon '+eonAt(e.clock)+'</small></div>').join('')+'</div>'+
-                '<small class="governance-muted">1 éon = 10 ciclos. Novas eras começam com o fim da Era Primitiva, o nascimento de uma Diamante e a morte de uma Diamante.</small></div>';
+                '<small class="governance-muted">1 éon = 10 ciclos. Novas eras começam com o fim da Era Primitiva, o nascimento ou a morte de uma Diamante e as crises de recursos (esgotamento do planeta natal e Grande Escassez).</small></div>';
         }
         function renderChronicleTab(container) {
             const pct = Math.round(((state.ideologyAxis + 100) / 200) * 100);
@@ -5718,6 +5718,23 @@ ${hasAristocrats ? `
             try { updateHUD(); } catch (e) {}
         }
         window.advanceEra = advanceEra; window.imperialCalendar = imperialCalendar;
+        // Crises de recursos também abrem eras: o esgotamento do planeta natal (uma vez) e a Grande Escassez,
+        // quando o Império inteiro tem menos de 15% das reservas; ela se rearma se as reservas voltarem a 35%.
+        function checkResourceCrises() {
+            if (!state.firstGameStarted || !state.founding?.firstGemCreated) return;
+            const crises = state.resourceCrises = state.resourceCrises && typeof state.resourceCrises === 'object' ? state.resourceCrises : {};
+            const home = PLANETS.homeworld;
+            if (home && home.colonized && !crises.homeworld && Number(home.resourceTotal) > 0 && (Number(home.resourcesRemaining) || 0) <= 0) {
+                crises.homeworld = true;
+                advanceEra('Era do Planeta Exaurido', 'Esgotamento de ' + (home.shortName || 'Homeworld'));
+            }
+            const cols = Object.values(PLANETS).filter(p => p && p.colonized && Number(p.resourceTotal) > 0);
+            const total = cols.reduce((a, p) => a + Number(p.resourceTotal), 0), left = cols.reduce((a, p) => a + Math.max(0, Number(p.resourcesRemaining) || 0), 0);
+            if (!total) return;
+            const ratio = left / total;
+            if (!crises.scarcity && ratio < .15 && cols.length > 1) { crises.scarcity = true; advanceEra('Era da Grande Escassez', 'Reservas do Império abaixo de 15%'); }
+            else if (crises.scarcity && ratio >= .35) crises.scarcity = false;
+        }
         function gameNow() { if (!Number.isFinite(state.gameEpochMs)) state.gameEpochMs = Date.now() - (Number(state.gameClock) || 0) * 1000; return state.gameEpochMs + (Number(state.gameClock) || 0) * 1000; }
         window.gameNow = gameNow;
         function getTimeSpeed() { const v = Number(state.timeSpeed); return TIME_SPEEDS.includes(v) ? v : 1; }
@@ -6296,6 +6313,7 @@ ${hasAristocrats ? `
                 uiRefreshAccumulator = 0;
                 checkPrologue();
                 ensureEmergencyOperators();
+                checkResourceCrises();
                 updateHUD();
                 updateInjectorProgressUI();
                 if (state.firstGameStarted && state.founding) updateFoundingLiveUI();
