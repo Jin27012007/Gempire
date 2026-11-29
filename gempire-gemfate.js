@@ -51,10 +51,13 @@
         n=Math.max(0,Math.floor(n));if(!p||!n)return 0;
         const f=fate(p),census=Object.assign({},censusOf(p));
         n=Math.min(n,Math.max(0,Math.floor(Number(census[caste])||0)));if(!n)return 0;
+        // O rank viaja com a gema caída; próteses encaixadas caem no chão.
+        const q=!opts.off&&window.GempireQuality?GempireQuality.takeForPoof(p,caste,n):{ranks:null,dropped:0};
         census[caste]=Math.max(0,(Number(census[caste])||0)-n);setCensus(p,census);
         for(let i=(p.walkingGems||[]).length-1,k=n;i>=0&&k>0;i--){const g=p.walkingGems[i];if(g&&(g.caste||g.type)===caste&&(!!opts.off)===(g.grade==='D')){p.walkingGems.splice(i,1);k--;}}
         const t=reformTime(caste,opts.off);
-        f.poofed.push({id:f.nextId++,caste,n,off:!!opts.off,owner:'empire',remaining:t,total:t,reason:opts.reason||'',enemyField:!!opts.enemyField});
+        f.poofed.push({id:f.nextId++,caste,n,off:!!opts.off,owner:'empire',remaining:t,total:t,reason:opts.reason||'',enemyField:!!opts.enemyField,ranks:q.ranks});
+        if(q.dropped)notify(q.dropped+' prótese(s) caíram com as Gems poofadas em '+p.shortName+'.');
         stats().poofed+=n;
         if(offApi())offApi().sync(p);
         return n;
@@ -112,7 +115,7 @@
         Object.values(PLANETS).forEach(p=>{
             if(!p||!p.gemFate||!p.gemFate.poofed.length)return;const f=fate(p);
             f.poofed.forEach(g=>{g.remaining-=step;if(g.remaining>0)return;
-                if(g.owner==='empire'){const census=Object.assign({},censusOf(p));census[g.caste]=(Number(census[g.caste])||0)+g.n;setCensus(p,census);if(g.off&&offApi())offApi().addVisible(p,g.caste,'color',g.n);stats().reformed+=g.n;}
+                if(g.owner==='empire'){const census=Object.assign({},censusOf(p));census[g.caste]=(Number(census[g.caste])||0)+g.n;setCensus(p,census);if(g.off&&offApi())offApi().addVisible(p,g.caste,'color',g.n);else if(g.ranks&&window.GempireQuality)GempireQuality.restoreAfterReform(p,g.caste,g.ranks);stats().reformed+=g.n;}
                 else{const r=resApi()&&resApi()._res(p);if(r){const k=g.caste+(g.off?'|off':'');r.memberCastes[k]=(r.memberCastes[k]||0)+g.n;r.members+=g.n;}stats().reformed+=g.n;if(g.pending)notify(g.n+' rebelde(s) caída(s) em '+p.shortName+' se reformaram e voltaram à resistência.',true);}
                 g.n=0;});
             f.poofed=f.poofed.filter(g=>g.n>0);

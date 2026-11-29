@@ -1110,6 +1110,13 @@
         workshop(c,P,a,t){plate(c,P.blue);block(c,-6,10,14,5,18,P.blue);windows(c,-18,-4,6,4,2.2,2.6,.8);
             block(c,12,11,8,4,11,P.pink,7);antenna(c,-15,-6,10,'#38bdf8');antenna(c,-2,-3,9,'#38bdf8');
             c.strokeStyle=a?P.glow:'rgba(200,180,255,.5)';c.lineWidth=1.3;c.beginPath();c.moveTo(-24,4);c.quadraticCurveTo(0,-14,24,0);c.stroke();},
+        prosthetics_lab(c,P,a,t){plate(c,P.main);block(c,-6,10,13,5,14,P.main,12);windows(c,-16,-2,5,3,2,2.4,.8);
+            // braço mecânico articulado com garra
+            const sw=Math.sin((t||0)*.004)*.25;c.strokeStyle='#3a3a44';c.lineWidth=2.4;c.lineCap='round';
+            c.beginPath();c.moveTo(10,6);c.lineTo(14,-8);c.lineTo(14+Math.cos(-.9+sw)*12,-8+Math.sin(-.9+sw)*12);c.stroke();
+            const hx=14+Math.cos(-.9+sw)*12,hy=-8+Math.sin(-.9+sw)*12;c.lineWidth=1.4;c.beginPath();c.moveTo(hx,hy);c.lineTo(hx+4,hy-3);c.moveTo(hx,hy);c.lineTo(hx+4,hy+2);c.stroke();
+            glowDot(c,14,-8,2,a?P.glow:'rgba(200,180,255,.5)',a);glowDot(c,10,6,1.6,a?P.glow:'rgba(200,180,255,.5)',a);
+            antenna(c,-10,-6,9,P.ruler);},
         refinery(c,P,a,t){plate(c,P.main);
             [-8,8].forEach((x,i)=>{block(c,x,10-i,6,3,22+i*5,i?P.pink:P.main,8);c.fillStyle=a?'#fb923c':'#7c5a4a';c.fillRect(x-4,-4-i*2,3,8);});
             if(a){const f=1+Math.sin((t||0)*.01)*.25;glowDot(c,8,-32,2.4*f,'rgba(251,146,60,.8)',true);}

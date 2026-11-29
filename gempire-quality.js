@@ -31,6 +31,76 @@
     function store(p){if(!p.quality||typeof p.quality!=='object')p.quality={};return p.quality;}
     function offByCaste(p,caste){const g=p.offColors?.groups||{};return Object.entries(g).filter(([k])=>k.split('|')[0]===caste).reduce((a,[,n])=>a+(Number(n)||0),0);}
     function sum(t){return STORED.reduce((a,k)=>a+(Number(t&&t[k])||0),0);}
+    // ------------------------------------------------------------ próteses (aprimoradores de membros)
+    const UPGRADE={D:'C',C:'B'};
+    const PROSTHESIS={minerals:40,tech:20,seconds:30};
+    function pros(p){const x=p.prosthetics=p.prosthetics&&typeof p.prosthetics==='object'?p.prosthetics:{};x.stock=Math.max(0,Math.floor(Number(x.stock)||0));x.fitted=x.fitted&&typeof x.fitted==='object'?x.fitted:{};x.dropped=Array.isArray(x.dropped)?x.dropped:[];x.queue=Math.max(0,Math.floor(Number(x.queue)||0));x.progress=Number(x.progress)||0;if(typeof x.auto!=='boolean')x.auto=true;x.made=Number(x.made)||0;x.recovered=Number(x.recovered)||0;x.destroyed=Number(x.destroyed)||0;return x;}
+    function fitted(p,caste){return (p.prosthetics&&p.prosthetics.fitted&&p.prosthetics.fitted[caste])||{};}
+    // Próteses nunca excedem as Gems de rank C/D existentes; as que sobram foram levadas (deserção, estilhaço).
+    function clampFitted(p){const x=pros(p),t=store(p);Object.entries(x.fitted).forEach(([c,f])=>{['C','D'].forEach(k=>{const max=Number(t[c]?.[k])||0;if((Number(f[k])||0)>max)f[k]=max;});if(!f.C&&!f.D)delete x.fitted[c];});}
+    function unfitted(p){const t=store(p);let n=0;Object.entries(t).forEach(([c,r])=>{if(c==='pearl')return;const f=fitted(p,c);['C','D'].forEach(k=>n+=Math.max(0,(Number(r[k])||0)-(Number(f[k])||0)));});return n;}
+    function fittedTotal(p){return Object.values(pros(p).fitted).reduce((a,f)=>a+(Number(f.C)||0)+(Number(f.D)||0),0);}
+    function droppedTotal(p){return pros(p).dropped.reduce((a,d)=>a+(Number(d.n)||0),0);}
+    // Encaixa o estoque: primeiro nas Gems D (ganho maior), depois nas C; nas castas mais numerosas antes.
+    function fitStock(p){
+        const x=pros(p);if(!x.stock)return 0;const t=store(p);let placed=0;
+        ['D','C'].forEach(k=>{Object.entries(t).filter(([c])=>c!=='pearl').sort((a,b)=>(Number(b[1][k])||0)-(Number(a[1][k])||0)).forEach(([c,r])=>{if(!x.stock)return;const f=x.fitted[c]=x.fitted[c]||{};const free=Math.max(0,(Number(r[k])||0)-(Number(f[k])||0));const m=Math.min(free,x.stock);if(m>0){f[k]=(Number(f[k])||0)+m;x.stock-=m;placed+=m;}});});
+        return placed;
+    }
+    function labsOf(p){const st=p.id===activeId()?(state.structures||{}):(ensurePlanetEconomy(p,false).structures||{});return Math.max(0,Math.floor(Number(st.prosthetics_lab)||0));}
+    function labOperational(p){let ok=false;try{if(typeof withPlanetEconomy==='function')withPlanetEconomy(p.id,()=>{ok=structureIsOperational('prosthetics_lab');});else ok=structureIsOperational('prosthetics_lab');}catch(e){}return ok;}
+    function economyOf(p){return p.id===activeId()?state:ensurePlanetEconomy(p,false);}
+    function fabricate(planetId,n){const p=PLANETS[planetId||activeId()];if(!p)return;const x=pros(p);x.queue+=Math.max(1,Math.floor(Number(n)||1));if(typeof setStatusTicker==='function')setStatusTicker(n+' prótese(s) encomendada(s) à Oficina de '+p.shortName+'.');refreshUI();}
+    function toggleAuto(planetId){const p=PLANETS[planetId||activeId()];if(!p)return;const x=pros(p);x.auto=!x.auto;if(typeof setStatusTicker==='function')setStatusTicker(x.auto?'A Oficina fabricará próteses conforme a necessidade.':'A Oficina só fabrica sob encomenda.');refreshUI();}
+    let prosAcc=0;
+    function updateProstheses(dt){
+        prosAcc+=dt;if(prosAcc<1)return;const step=prosAcc;prosAcc=0;
+        Object.values(PLANETS).filter(p=>p&&p.colonized).forEach(p=>{
+            const x=pros(p);reconcile(p);clampFitted(p);
+            // Fabricação: sob encomenda, ou automática quando há Gems C/D sem prótese.
+            const labs=labsOf(p);
+            if(labs>0&&labOperational(p)){
+                const eco=economyOf(p),demand=Math.max(0,unfitted(p)-x.stock);
+                const reserve=Math.max(60,(Number(eco.minerals)||0)*.25);
+                const want=x.queue>0||(x.auto&&demand>0);
+                if(want){
+                    if(!x.paid){if((Number(eco.minerals)||0)-PROSTHESIS.minerals>=(x.queue>0?0:reserve)&&(Number(eco.tech)||0)>=PROSTHESIS.tech){eco.minerals-=PROSTHESIS.minerals;eco.tech-=PROSTHESIS.tech;x.paid=true;x.progress=0;}}
+                    if(x.paid){x.progress+=step*labs/PROSTHESIS.seconds*100;if(x.progress>=100){x.paid=false;x.progress=0;x.stock++;x.made++;if(x.queue>0)x.queue--;}}
+                }
+            }
+            fitStock(p);
+            // Próteses caídas: Gems leais do planeta podem recolhê-las; rebeldes ativos podem destruí-las.
+            const r=p.resistance||{},phase=Number(r.phase)||0;
+            x.dropped.forEach(d=>{
+                const findChance=Math.min(.5,.04+Object.values(censusOf(p)).reduce((a,v)=>a+(Number(v)||0),0)/2000)*step/10;
+                const breakChance=phase>=2?Math.min(.6,(Number(r.strength)||0)/300)*step/10:0;
+                if(Math.random()<breakChance){x.destroyed+=d.n;note(p,d.n+' prótese(s) caída(s) foram destruídas pelos rebeldes em '+p.shortName+'.',true);d.n=0;}
+                else if(Math.random()<findChance){x.stock+=d.n;x.recovered+=d.n;note(p,'Gems de '+p.shortName+' recolheram '+d.n+' prótese(s) caída(s) de volta ao inventário.');d.n=0;}
+            });
+            x.dropped=x.dropped.filter(d=>d.n>0);
+        });
+    }
+    function note(p,t,warn){if(typeof setStatusTicker==='function')setStatusTicker(t,!!warn);}
+    // Poof: as Gems levam o rank original para a reforma; as próteses caem no chão.
+    function takeForPoof(p,caste,n){
+        reconcile(p);const t=store(p)[caste];if(!t||!n)return {ranks:{},dropped:0};
+        const ranks={};let left=n;const order=['D','C','B','A','S'];
+        while(left>0){const tot=sum(t);if(tot<=0)break;let r=Math.random()*tot;for(const k of order){r-=Number(t[k])||0;if(r<=0){t[k]-=1;ranks[k]=(ranks[k]||0)+1;left--;break;}}}
+        const x=pros(p),f=x.fitted[caste]||{};let dropped=0;
+        ['C','D'].forEach(k=>{const lost=Number(ranks[k])||0;if(!lost||!f[k])return;const remaining=(Number(t[k])||0)+lost;const drop=Math.min(f[k],Math.round(lost*(f[k]/Math.max(1,remaining))));f[k]-=drop;dropped+=drop;});
+        if(dropped)x.dropped.push({n:dropped,at:Number(state.gameClock)||0});
+        return {ranks,dropped};
+    }
+    // Reforma: a Gem volta ao rank original, sem a prótese.
+    function restoreAfterReform(p,caste,ranks){if(!ranks)return;Object.entries(ranks).forEach(([k,n])=>{if(n>0)add(p,caste,k,n,k==='S'?n:0);});}
+    function prosthesisCard(p){
+        const x=pros(p),labs=labsOf(p),op=labs>0&&labOperational(p);
+        let h='<div class="founding-note">🦾 <b>Próteses</b> · estoque <b>'+x.stock+'</b> · em uso <b>'+fittedTotal(p)+'</b> · Gems C/D sem prótese <b>'+unfitted(p)+'</b>'+(droppedTotal(p)?' · caídas <b>'+droppedTotal(p)+'</b>':'')+'<br><small>Cada prótese custa '+PROSTHESIS.minerals+' minerais e '+PROSTHESIS.tech+' de tecnologia ('+PROSTHESIS.seconds+' s por Oficina). D rende como C e C como B; Rank E não pode usar.'+(x.paid?' Fabricando: '+Math.floor(x.progress)+'%.':'')+(x.queue?' Encomendas: '+x.queue+'.':'')+'</small></div>';
+        h+='<div class="grid-2"><button class="btn" onclick="GempireQuality.fabricate(\''+p.id+'\',1)"'+(op?'':' disabled')+'>Encomendar 1</button><button class="btn" onclick="GempireQuality.fabricate(\''+p.id+'\',5)"'+(op?'':' disabled')+'>Encomendar 5</button></div>';
+        h+='<button class="btn btn-block'+(x.auto?' active':'')+'" onclick="GempireQuality.toggleAuto(\''+p.id+'\')">'+(x.auto?'✓ Fabricação automática pela necessidade':'Fabricação automática desligada')+'</button>';
+        return h;
+    }
+
     function reconcile(p){
         const t=store(p),c=censusOf(p);
         Object.keys(t).forEach(k=>{if(!(Number(c[k])>0))delete t[k];});
@@ -40,6 +110,7 @@
             const cur=t[caste]=t[caste]||{};const have=sum(cur);
             if(want>have)cur.B=(Number(cur.B)||0)+(want-have);
             else if(want<have){let left=have-want;
+                // Perdas por fora do poof (deserção, estilhaço): as próteses se vão junto.
                 // Perdas saem proporcionalmente; S é a última a cair.
                 while(left>0){const tot=sum(cur)-(Number(cur.S)||0);if(tot<=0){cur.S=Math.max(0,(Number(cur.S)||0)-left);break;}
                     let r=Math.random()*tot;for(const k of ['A','B','C','D']){r-=Number(cur[k])||0;if(r<=0){cur[k]-=1;left--;break;}}}}
@@ -60,7 +131,9 @@
     // Eficiência média de uma casta num planeta (off-colors seguem a Lei Off-Color e não entram aqui).
     function factor(p,caste){
         if(!p)return 1;const t=store(p)[caste];if(!t)return 1;const n=sum(t);if(!n)return 1;
-        return STORED.reduce((a,k)=>a+(Number(t[k])||0)*RANKS[k].factor,0)/n;
+        const fit=fitted(p,caste);
+        // Uma prótese faz a Gem render um rank acima: D como C, C como B.
+        return STORED.reduce((a,k)=>{const cnt=Number(t[k])||0,f=Math.min(cnt,Number(fit[k])||0);return a+(cnt-f)*RANKS[k].factor+f*RANKS[UPGRADE[k]||k].factor;},0)/n;
     }
 
     // ------------------------------------------------------------ administração das Piropos
@@ -117,6 +190,8 @@
         const d=distribution(planets);if(!d.total)return '';
         const one=planets.length===1?planets[0]:null;
         let h='<div class="card"><div class="card-header"><span class="card-title title-font">💠 Qualidade</span><span class="badge">'+(one?esc(one.shortName):'Império')+'</span></div>'+bar(d);
+        const fitN=planets.reduce((a,p)=>a+fittedTotal(p),0),dropN=planets.reduce((a,p)=>a+droppedTotal(p),0);
+        if(fitN||dropN)h+='<small class="governance-muted" style="display:block;margin-bottom:6px">🦾 '+fitN+' Gem(s) com prótese rendendo um rank acima'+(dropN?' · '+dropN+' prótese(s) caída(s) aguardando recolha':'')+'</small>';
         h+='<div class="tp-list">'+['S','A','B','C','D','E'].filter(k=>d[k]).map(k=>'<div class="tp-row"><i style="color:'+RANKS[k].color+'">◆</i><b>'+RANKS[k].label+' · '+RANKS[k].name+'</b><span>'+d[k].toLocaleString('pt-BR')+' · '+Math.round(d[k]*100/d.total)+'%</span></div>').join('')+'</div>';
         if(one){const rows=['quartz','peridot','bismuth','ruby'].filter(c=>store(one)[c]).map(c=>(FOUNDING_GEM_DATA?.[c]?.label||c)+' ×'+factor(one,c).toFixed(2));if(rows.length)h+='<small class="governance-muted">Eficiência por rank: '+esc(rows.join(' · '))+'</small>';}
         return h+'</div>';
@@ -136,5 +211,5 @@
         return h;
     }
 
-    window.GempireQuality={RANKS,CHOOSABLE,reconcile,add,factor,distribution,choose,setManual,togglePyrope,pyropeActive,empirePyropes,onBatchComplete,card,controlsHTML,_store:store};
+    window.GempireQuality={unfitted,update:updateProstheses,takeForPoof,restoreAfterReform,prosthesisCard,fabricate,toggleAuto,clampFitted,fitStock,_pros:pros,RANKS,CHOOSABLE,reconcile,add,factor,distribution,choose,setManual,togglePyrope,pyropeActive,empirePyropes,onBatchComplete,card,controlsHTML,_store:store};
 })();
