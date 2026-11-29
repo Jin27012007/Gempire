@@ -137,6 +137,7 @@
             }
         }
         rlog(p,SABOTAGE[type]+': '+text+'.');notify('Rebeldes: '+text+'.',true);
+        if(window.GempireAristocracy&&GempireAristocracy.interrupt)GempireAristocracy.interrupt('rebels','sabotagem em '+p.shortName);
     }
     function applyInsurrection(p,r){
         // Veios bloqueados crescem com a força.
@@ -230,7 +231,7 @@
     }
     function finishOperation(p,r){
         const op=r.operation;r.operation=null;const ok=Math.random()<op.chance;
-        if(ok){const cut=Math.min(45,25+op.garrison/40);const caught=Math.ceil(r.members*.4);r.strength=clamp(r.strength-cut);r.members=Math.max(0,r.members-caught);if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,caught+Math.round(cut/5),true);p.dissent=Math.max(0,(Number(p.dissent)||0)-20);if(window.addDissentRelief)addDissentRelief(p,10,10,'Contenção');state.order=Math.min(100,(Number(state.order)||0)+2);
+        if(ok){if(window.GempireAristocracy&&GempireAristocracy.occasion){const g=String(p.governor||'');GempireAristocracy.occasion('combat',p.id,[g.startsWith('matriarch_')?g.slice(10):null],'Contenção dos rebeldes em '+p.shortName);}const cut=Math.min(45,25+op.garrison/40);const caught=Math.ceil(r.members*.4);r.strength=clamp(r.strength-cut);r.members=Math.max(0,r.members-caught);if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,caught+Math.round(cut/5),true);p.dissent=Math.max(0,(Number(p.dissent)||0)-20);if(window.addDissentRelief)addDissentRelief(p,10,10,'Contenção');state.order=Math.min(100,(Number(state.order)||0)+2);
             rlog(p,'Contenção bem-sucedida: −'+Math.round(cut)+' de força rebelde.');notify('Contenção bem-sucedida em '+p.shortName+'.');chronicle('Contenção em '+p.shortName,'A guarnição desmantelou células rebeldes.','−'+Math.round(cut)+' força rebelde');}
         else{if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);r.strength=clamp(r.strength-5);const census=censusOf(p),want=Math.min(Number(census.quartz)||0,Math.max(1,Math.round((Number(census.quartz)||0)*.03)));
             // Ferimentos poofam os soldados; os rebeldes, donos do campo, estilhaçam parte das gemas caídas.
@@ -255,7 +256,7 @@
     const COURT_REACTION={assault:{harsh:3,cerebral:0,grand:-1,gentle:-4},negotiate:{harsh:-3,cerebral:1,grand:1,gentle:3},amnesty:{harsh:-2,cerebral:1,grand:1,gentle:2}};
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
     Object.assign(TONE,window.DIAMOND_TONES||{});
-    function courtReact(kind){const t=COURT_REACTION[kind];(state.matriarchs||[]).forEach(m=>{const d=t[TONE[m.personalityId]||'grand']||0;if(d)m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
+    function courtReact(kind){const t=COURT_REACTION[kind];(state.matriarchs||[]).forEach(m=>{const d=t[TONE[m.personalityId]||'grand']||0;if(d&&!(d<0&&(window.diamondBallGrace&&window.diamondBallGrace(m))))m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
     function casteName(c){return FOUNDING_GEM_DATA?.[c]?.label||c;}
     function ensureLeader(p,r){
         if(r.leader||r.phase<2)return r.leader;
@@ -326,6 +327,7 @@
         // Soldados feridos são poofados: voltam ao reformar, a não ser que os rebeldes vençam e estilhacem as gemas.
         const lostQ=window.GempireGemFate?GempireGemFate.poof(p,'quartz',Math.min(Number(census.quartz)||0,losses),{reason:'Poofada no ataque',enemyField:!ok}):0;
         if(ok){
+            if(window.GempireAristocracy&&GempireAristocracy.occasion){const g=String(p.governor||'');GempireAristocracy.occasion('combat',p.id,[g.startsWith('matriarch_')?g.slice(10):null],'Vitória sobre os rebeldes de '+p.shortName);}
             const cut=50+(a.intel?15:0);r.strength=clamp(r.strength-cut);const downed=Math.ceil(r.members*.5),fallen=takeMembers(r,downed);
             if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,downed+Math.round(cut/5),true);
             if(a.intel&&p.offColors)p.offColors.hidden=Math.floor((Number(p.offColors.hidden)||0)*.5);

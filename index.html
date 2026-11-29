@@ -2726,6 +2726,7 @@
             const c=window.GempireCourt&&GempireCourt.summary?GempireCourt.summary():null;
             if(c){const n=(c.requests||0)+(c.dispute?1:0)+(c.vote?1:0);if(n)items.push(['👑',n+' assunto(s) na Corte','court']);}
             const a=state.aristocracy;if(a){const n=(a.petitions||[]).length+(a.cases||[]).filter(x=>x.status==='pending').length;if(a.ball&&a.ball.event)items.push(['♪','Um momento do baile espera sua decisão','aristocracy']);else if(n)items.push(['🎭',n+' pedido(s) ou caso(s) da nobreza','aristocracy']);}
+            const occ=(state.aristocracy?.occasions||[]).filter(o=>o.expires>gameNow());if(occ.length&&!(state.aristocracy?.ball))items.push(['🎉','Motivo para um baile: '+occ[0].title,'aristocracy']);
             const x=state.xeno;if(x&&(x.requests||[]).length)items.push(['🧬',x.requests.length+' pedido(s) sobre espécies','xeno']);
             const hot=Object.values(PLANETS).filter(p=>p.colonized&&p.hazards&&(p.hazards.lava||Number(p.hazards.blackoutUntil)>gameNow()));if(hot.length)items.push(['🌋','Desastre ativo em '+hot.map(p=>p.shortName).join(', '),'disasters']);
             const reb=window.GempireResistance?Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&GempireResistance.phase(p)>=3):[];if(reb.length)items.push(['⚠️','Revolta em '+reb.map(p=>p.shortName).join(', '),'order']);
@@ -3216,7 +3217,7 @@
             if(patrol)t-=add('Patrulhas',-Math.min(30,Math.min(patrol,quartz)/Math.max(1,quartz)*45))*-1;
             const comfort=typeof getMorganitePlanetStats==='function'?getMorganitePlanetStats(planet.id).comfort:0;if(comfort)t-=add('Conforto das obras',-Math.min(25,comfort*.8))*-1;
             // Governante Matriarca: uma rebelde inflama a colônia; o temperamento dela pesa no dia a dia.
-            {const g=String(planet.governor||'');if(g.startsWith('matriarch_')){const m=(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g);if(m&&m.courtStatus==='rebel')t+=add('Governante rebelde',45);else if(m){const g=DIAMOND_PERSONALITY[m.personalityId]?.gov?.dissent||0;if(g)t+=add('Governo de '+m.name,g);}}}
+            {const g=String(planet.governor||'');if(g.startsWith('matriarch_')){const m=(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g);if(m&&m.courtStatus==='rebel')t+=add('Governante rebelde',45);else if(m){const g=DIAMOND_PERSONALITY[m.personalityId]?.gov?.dissent||0;if(g)t+=add('Governo de '+m.name,g);const au=(Number.isFinite(m.authority)?m.authority:50)-50;if(Math.abs(au)>=6)t+=add('Autoridade de '+m.name,-au/6);}}}
             if(planet.governor==='agate')t-=add('Governo Ágata',-15)*-1;
             if(planet.governor==='pearl')t-=add('Governo Pérola',-18)*-1;
             if(state.researchedTechs?.orbital_pacification)t-=add('Pacificação orbital',-10)*-1;

@@ -101,7 +101,7 @@
     const diamondById=id=>matriarchs().find(m=>m.id===id)||null;
     const presentDiamonds=()=>matriarchs().filter(m=>(m.courtStatus||'court')==='court'&&!(Number(m.isolatedUntil)>now()));
     const toneOf=m=>TONE[m?.personalityId]||'grand';
-    function loyalty(m,d){if(m)m.loyalty=clamp((Number(m.loyalty)||0)+d);}
+    function loyalty(m,d){if(m){if(d<0&&graced(m))return;m.loyalty=clamp((Number(m.loyalty)||0)+d);}}
     function relation(a,b,d){const c=state.court;if(!c||!c.relations||a===b)return 0;const k=[a,b].sort().join('|');if(d)c.relations[k]=clamp((Number(c.relations[k])||0)+d,-100,100);return Number(c.relations[k])||0;}
     function byTone(fn){presentDiamonds().forEach(m=>{const d=fn(toneOf(m),m);if(d)loyalty(m,d);});}
     function patronName(id){if(!id||id==='first')return state.firstDiamond?.name||'Diamante Fundadora';return diamondById(id)?.name||'Diamante';}
@@ -126,6 +126,8 @@
         a.plan=a.plan&&typeof a.plan==='object'?a.plan:{theme:'gala',scale:'intimate',honoree:null,diamonds:{}};
         a.ballReadyAt=Number(a.ballReadyAt)||0;
         a.leaderCases=a.leaderCases&&typeof a.leaderCases==='object'?a.leaderCases:{};
+        a.occasions=Array.isArray(a.occasions)?a.occasions:[];
+        a.knownColonies=Array.isArray(a.knownColonies)?a.knownColonies:null;
         return a;
     }
     function log(text,impact,color){const a=A();a.log.unshift({text,impact:impact||'',color:color||null,at:now()});a.log.length=Math.min(a.log.length,40);}
@@ -243,6 +245,7 @@
     function updateNobles(dt){
         const a=A(),target=40+a.prestige/4,k=dt/60;
         activeNobles().forEach(n=>{
+            if(gracedNoble(n)){n.favor=clamp(n.favor+Math.max(0,(target-n.favor)*.02*k)+(n.office?1.5*k:0));return;}
             n.favor=clamp(n.favor+(target-n.favor)*.02*k+(n.office?1.5*k:0));
             n.prestige=clamp(n.prestige-.15*k);
             if(n.status==='court'&&n.favor<12&&Math.random()<.04*k)defect(n);
@@ -251,6 +254,40 @@
         a.petitions=a.petitions.filter(p=>{if(p.expires>now())return true;const n=nobleById(p.nobleId);if(n){n.favor=clamp(n.favor-5);log('O pedido de '+n.name+' ficou sem resposta.','−5 favor',colorOf(n.caste));}return false;});
         a.timers.intrigue-=dt*(a.offices.counselor?.7:1)*(1+(60-a.justice)/120);
         if(a.timers.intrigue<=0){a.timers.intrigue=240+Math.random()*240;intrigue();}
+    }
+
+    // ------------------------------------------------------------ ocasiões, autoridade e graça do baile
+    // Bailes celebram uma ocasião: vitória em combate, conquista de planeta ou superação de um desastre grave.
+    // Diamantes responsáveis e presentes ganham autoridade; cada Jade do Império dá 10 s de Graça do baile,
+    // em que as presentes não perdem lealdade nem obediência e as Gems do salão não se voltam contra o Império.
+    const OCCASIONS={combat:{label:'Vitória',icon:'⚔️'},conquest:{label:'Conquista',icon:'🚀'},disaster:{label:'Superação',icon:'🌋'}};
+    const INTERRUPTIONS={rebels:{label:'Ataque rebelde',pen:15},disaster:{label:'Desastre',pen:15},quarrel:{label:'Desentendimento entre Matriarcas',pen:10}};
+    function occasion(kind,planetId,responsible,title){
+        if(!OCCASIONS[kind])return;const a=A();
+        const resp=[...new Set((responsible||[]).filter(id=>id&&diamondById(id)))];
+        const same=a.occasions.find(o=>o.kind===kind&&o.planetId===planetId);
+        if(same){same.responsible=[...new Set([...same.responsible,...resp])];same.expires=now()+25*60000;return;}
+        a.occasions.unshift({id:'oc'+(a.nextId++),kind,planetId,responsible:resp,title,at:now(),expires:now()+25*60000});
+        a.occasions.length=Math.min(a.occasions.length,5);
+        log('Motivo para um baile: '+title+'.',OCCASIONS[kind].label,'#f2cf86');notify('🎉 Motivo para um baile: '+title+'.');
+    }
+    function governorId(p){const g=String(p?.governor||'');return g.startsWith('matriarch_')?g.slice(10):null;}
+    function graced(m){const g=A().grace;return !!(m&&g&&g.until>now()&&(g.diamonds||[]).includes(m.id));}
+    function gracedNoble(n){const g=A().grace;return !!(n&&g&&g.until>now()&&(g.nobles||[]).includes(n.id));}
+    function gracedPlanet(id){const g=A().grace;return !!(g&&g.until>now()&&(g.planets||[]).includes(id));}
+    function interrupt(kind,text){
+        const a=A(),b=a.ball;if(!b||!INTERRUPTIONS[kind])return;const I=INTERRUPTIONS[kind];
+        b.score-=I.pen;b.interruptions=b.interruptions||[];b.interruptions.push({kind,text});b.notes.push('−'+I.pen+' · '+I.label+(text?': '+text:''));
+        notify('O baile foi interrompido: '+(text||I.label)+'.',true);
+    }
+    function authorityOf(m){return Number.isFinite(m?.authority)?m.authority:50;}
+    function updateAuthority(dt){
+        matriarchs().forEach(m=>{if(!Number.isFinite(m.authority))m.authority=50;m.authority=clamp(m.authority+(50-m.authority)*Math.min(1,dt/1200));});
+        // Conquistas: qualquer planeta colonizado desde a última verificação vira motivo de baile.
+        const a=A(),ids=colonies().map(p=>p.id);
+        if(!a.knownColonies){a.knownColonies=ids;return;}
+        ids.filter(id=>!a.knownColonies.includes(id)).forEach(id=>{const p=PLANETS[id];const askers=(state.court?.requests||[]).filter(r=>r&&r.type==='colonies').map(r=>r.ownerId);occasion('conquest',id,[governorId(p),...askers],'Conquista de '+(p.shortName||id));});
+        a.knownColonies=ids;
     }
 
     // ------------------------------------------------------------ bailes
@@ -275,16 +312,20 @@
         const diamonds=presentDiamonds().filter(m=>plan.diamonds[m.id]).map(m=>m.id);
         const honoree=plan.honoree&&diamonds.includes(plan.honoree)?plan.honoree:null;
         const nobles=guestNobles(scale).map(n=>n.id);
+        a.occasions=a.occasions.filter(o=>o.expires>now());
+        const occ=a.occasions.find(o=>o.id===plan.occasionId)||a.occasions[0]||null;
+        if(occ)a.occasions=a.occasions.filter(o=>o!==occ);
         const S=SCALES[scale],moments=[];for(let i=0;i<S.moments;i++)moments.push((i+1)/(S.moments+1));
-        a.ball={id:a.nextId++,theme:THEMES[plan.theme]?plan.theme:'gala',scale,venue:v,diamonds,honoree,nobles,progress:0,moments,used:[],event:null,score:0,notes:[],started:now(),peek:null};
+        a.ball={id:a.nextId++,theme:THEMES[plan.theme]?plan.theme:'gala',scale,venue:v,diamonds,honoree,nobles,progress:0,moments,used:[],event:null,score:0,notes:[],started:now(),peek:null,occasion:occ,interruptions:[]};
         const b=a.ball;
         // Qualidade de partida.
-        let q=S.base+v.bonus;const notes=[];
-        const jades=Math.min(6,empireCount('jade'));if(jades){q+=jades*3;notes.push(jades+' Jade(s) animam o salão (+'+jades*3+')');}
+        // Qualidade: quantas Diamantes comparecem, a ocasião e, depois, as interrupções da noite.
+        let q=25+v.bonus+({intimate:0,grand:5,imperial:10})[scale];const notes=[];
+        const dq=Math.min(60,diamonds.length*12);if(dq){q+=dq;notes.push(diamonds.length+' Diamante(s) no salão (+'+dq+')');}else notes.push('Nenhuma Diamante compareceu');
+        if(occ){q+=5;notes.push(OCCASIONS[occ.kind].icon+' '+occ.title+' (+5)');}
         if(a.offices.ceremonies){q+=8;notes.push('Mestra de Cerimônias (+8)');}
-        const pearls=Math.min(5,empireCount('pearl'));if(pearls){q+=pearls*2;notes.push(pearls+' Pérola(s) servem (+'+pearls*2+')');}
         const fit=diamonds.length?diamonds.reduce((s,id)=>s+(THEMES[b.theme].pref[toneOf(diamondById(id))]||0),0)/diamonds.length:0;
-        if(diamonds.length){const d=Math.round(fit*10);q+=d;notes.push('Tema para as Diamantes convidadas ('+(d>=0?'+':'')+d+')');}
+        if(diamonds.length){const d=Math.round(fit*6);if(d){q+=d;notes.push('Tema para as convidadas ('+(d>=0?'+':'')+d+')');}}
         b.score=q;b.notes=notes;
         log('Começou o baile "'+THEMES[b.theme].label+'" ('+S.label+') no '+v.label+'.',diamonds.length+' Diamante(s) · '+nobles.length+' nobre(s)','#c4b5fd');
         notify('O baile começou. Fique atenta aos momentos do salão.');
@@ -304,7 +345,7 @@
             choices:[{label:'Separá-las e levá-las ao Tribunal',run:c=>{openCase({kind:'gem',castes:['ruby','sapphire'],planetId:c.host.id,name:'Rubi e Safira da escolta'},'fusion',{type:'empire'},true);byTone(t=>t==='harsh'?2:t==='gentle'?-2:0);return [-2,'A Granada foi desfeita e o caso vai ao Tribunal'];}},
                 {label:'Fingir que não viu',run:()=>{byTone(t=>t==='harsh'?-2:t==='gentle'?1:0);A().prestige=clamp(A().prestige-2);return [-3,'O escândalo correu pelo salão (−2 prestígio)'];}},
                 {label:'Deixar a Granada dançar',run:()=>{byTone(t=>t==='harsh'?-5:t==='gentle'?3:t==='grand'?1:0);colonies().forEach(p=>p.dissent=Math.max(0,(Number(p.dissent)||0)-2));A().prestige=clamp(A().prestige-4);return [4,'A Granada encantou o salão; as Duras ficaram furiosas'];}}]},
-        {id:'quarrel',when:c=>c.D.length>=2,setup:c=>{const pairs=[];c.D.forEach((x,i)=>c.D.slice(i+1).forEach(y=>pairs.push([x,y])));pairs.sort((p,q)=>relation(p[0].id,p[1].id)-relation(q[0].id,q[1].id));return {a:pairs[0][0].id,b:pairs[0][1].id};},
+        {id:'quarrel',when:c=>c.D.some((x,i)=>c.D.slice(i+1).some(y=>relation(x.id,y.id)<=-10)),setup:c=>{const pairs=[];c.D.forEach((x,i)=>c.D.slice(i+1).forEach(y=>pairs.push([x,y])));pairs.sort((p,q)=>relation(p[0].id,p[1].id)-relation(q[0].id,q[1].id));return {a:pairs[0][0].id,b:pairs[0][1].id};},
             title:(c,s)=>diamondById(s.a).name+' e '+diamondById(s.b).name+' discutem diante das convidadas',text:()=>'A música para. As aristocratas fingem não ouvir, mas ouvem tudo.',
             choices:[{label:'Apoiar a primeira',run:(c,s)=>{const x=diamondById(s.a),y=diamondById(s.b);loyalty(x,5);loyalty(y,-6);relation(x.id,y.id,-6);return [-1,x.name+' venceu a discussão'];}},
                 {label:'Apoiar a segunda',run:(c,s)=>{const x=diamondById(s.a),y=diamondById(s.b);loyalty(y,5);loyalty(x,-6);relation(x.id,y.id,-6);return [-1,y.name+' venceu a discussão'];}},
@@ -340,7 +381,10 @@
         const b=A().ball,c=ctxNames();
         const pool=EVENTS.filter(e=>!b.used.includes(e.id)&&e.when(c));
         if(!pool.length)return null;
-        const e=b.honoree&&!b.used.includes('entrance')&&pool.find(x=>x.id==='entrance')||pick(pool);
+        // Rivais no mesmo salão: a briga tende a acontecer.
+        const quarrel=pool.find(x=>x.id==='quarrel');
+        const e=b.honoree&&!b.used.includes('entrance')&&pool.find(x=>x.id==='entrance')||(quarrel&&Math.random()<.6?quarrel:pick(pool));
+        if(e.id==='quarrel'){const I=INTERRUPTIONS.quarrel;b.score-=I.pen;b.interruptions=b.interruptions||[];b.interruptions.push({kind:'quarrel'});b.notes.push('−'+I.pen+' · '+I.label);}
         b.used.push(e.id);
         const s=e.setup?e.setup(c):{};
         return {id:e.id,s,title:e.title(c,s),text:e.text(c,s),choices:e.choices.map(x=>x.label),deadline:now()+45000};
@@ -359,6 +403,12 @@
         const S=SCALES[b.scale],q=Math.round(b.score*(b.endNow?.7:1)),t=tierOf(q),f=t.f*S.mult;
         const D=b.diamonds.map(diamondById).filter(Boolean),N=b.nobles.map(nobleById).filter(n=>n&&n.status==='court');
         D.forEach(m=>loyalty(m,Math.round(3*f)));
+        // Autoridade: responsáveis pela ocasião ganham mais; sem ocasião, quase nada.
+        const occ=b.occasion,gains=[];
+        if(f>0)D.forEach(m=>{const resp=occ&&occ.responsible.includes(m.id),g=Math.round((occ?(resp?14:6):2)*f);if(g>0){m.authority=clamp(authorityOf(m)+g);gains.push(m.name.replace(/^Diamante /,'')+' +'+g);}});
+        // Graça do baile: 10 s por Jade do Império.
+        const jades=empireCount('jade'),graceSecs=f>0?jades*10:0;
+        if(graceSecs>0){const prev=a.grace&&a.grace.until>now()?a.grace:null;a.grace={until:now()+graceSecs*1000,diamonds:[...new Set([...b.diamonds,...(prev?.diamonds||[])])],nobles:[...new Set([...b.nobles,...(prev?.nobles||[])])],planets:[...new Set([b.venue.planetId,occ?.planetId,...(prev?.planets||[])].filter(Boolean))]};}
         const H=diamondById(b.honoree);if(H)loyalty(H,Math.round(4*t.f));
         D.forEach((x,i)=>D.slice(i+1).forEach(y=>relation(x.id,y.id,Math.round(4*f))));
         presentDiamonds().filter(m=>!b.diamonds.includes(m.id)).forEach(m=>loyalty(m,-2));
@@ -366,10 +416,10 @@
         activeNobles().filter(n=>!b.nobles.includes(n.id)&&n.trait==='vain').forEach(n=>n.favor=clamp(n.favor-4));
         a.prestige=clamp(a.prestige+6*f);
         const host=PLANETS[b.venue.planetId];if(host){host.dissent=clamp((Number(host.dissent)||0)-5*f);if(f>0&&window.addDissentRelief)addDissentRelief(host,Math.round(4*f),10,'Baile no palácio');}
-        const summary={id:b.id,theme:b.theme,scale:b.scale,score:q,tier:t.label,color:t.color,at:now(),notes:b.notes.slice(),diamonds:D.length,nobles:N.length,early:!!b.endNow};
+        const summary={id:b.id,theme:b.theme,scale:b.scale,score:q,tier:t.label,color:t.color,at:now(),notes:b.notes.slice(),diamonds:D.length,nobles:N.length,early:!!b.endNow,occasion:occ?occ.title:null,authority:gains,grace:graceSecs,interruptions:(b.interruptions||[]).length};
         a.balls.unshift(summary);a.balls.length=Math.min(a.balls.length,8);
         a.ball=null;a.ballReadyAt=now()+BALL_COOLDOWN*1000;
-        log('O baile "'+THEMES[b.theme].label+'" terminou: '+t.label+' ('+q+').',(f>=0?'+':'')+Math.round(6*f)+' prestígio imperial',t.color);
+        log('O baile "'+THEMES[b.theme].label+'" terminou: '+t.label+' ('+q+').'+(gains.length?' Autoridade: '+gains.join(', ')+'.':'')+(graceSecs?' Graça do baile: '+dur(graceSecs)+'.':''),(f>=0?'+':'')+Math.round(6*f)+' prestígio imperial',t.color);
         chronicle('Baile '+t.label,'O baile "'+THEMES[b.theme].label+'" reuniu '+D.length+' Diamante(s) e '+N.length+' nobre(s).','Prestígio '+(f>=0?'+':'')+Math.round(6*f));
         notify('Baile encerrado: '+t.label+'.',t.f<0);
     }
@@ -605,7 +655,7 @@
         if(!state||!dt)return;
         acc+=dt;ui+=dt;
         updateBall(dt);
-        if(acc>=5){const step=acc;acc=0;sync();scanLeaders();updateNobles(step);updateTrials();updateJustice(step);}
+        if(acc>=5){const step=acc;acc=0;sync();scanLeaders();updateNobles(step);updateTrials();updateJustice(step);updateAuthority(step);A().occasions=A().occasions.filter(o=>o.expires>now());}
         if(ui>=1){ui=0;if(uiGate(1000))renderIfVisible();}
     }
     function refresh(){try{updateHUD();}catch(e){}const el=document.getElementById('governance-content');if(el&&state.currentScreen==='governance'&&state.governanceSection==='aristocracy')render(el);}
@@ -651,10 +701,11 @@
     function renderBalls(){
         const a=A(),v=venue(),b=a.ball,plan=a.plan;
         let h='';
+        if(a.grace&&a.grace.until>now())h+='<div class="ar-grace ar-wide">✨ <b>Graça do baile</b> por mais '+dur((a.grace.until-now())/1000)+': '+a.grace.diamonds.map(id=>esc(diamondById(id)?.name||'')).filter(Boolean).join(', ')+' não perdem lealdade nem obediência; as Gems de '+a.grace.planets.map(id=>esc(PLANETS[id]?.shortName||'')).join(' e ')+' não se voltam contra o Império.</div>';
         if(b){
             const S=SCALES[b.scale],t=tierOf(b.score);
             h+='<section class="card card-amber ar-ball ar-wide"><div class="card-header"><span class="card-title title-font">♪ '+THEMES[b.theme].label+'</span><span class="badge">'+S.label+' · '+esc(b.venue.label)+'</span></div>'+
-                bar('Noite',b.progress*100,'#f2cf86')+'<div class="court-row"><span>Qualidade atual: <b style="color:'+t.color+'">'+Math.round(b.score)+' · '+t.label+'</b></span><small class="governance-muted">'+b.diamonds.length+' Diamante(s) · '+b.nobles.length+' nobre(s)</small></div>';
+                bar('Noite',b.progress*100,'#f2cf86')+'<div class="court-row"><span>Qualidade atual: <b style="color:'+t.color+'">'+Math.round(b.score)+' · '+t.label+'</b></span><small class="governance-muted">'+b.diamonds.length+' Diamante(s) · '+b.nobles.length+' nobre(s)'+((b.interruptions||[]).length?' · '+b.interruptions.length+' interrupção(ões)':'')+'</small></div>'+(b.occasion?'<small class="governance-muted">'+OCCASIONS[b.occasion.kind].icon+' Celebrando: '+esc(b.occasion.title)+'</small>':'');
             if(b.event){h+='<div class="ar-event ar-moment"><b>'+esc(b.event.title)+'</b><span>'+esc(b.event.text)+'</span><small class="governance-muted">Sem resposta em '+dur((b.event.deadline-now())/1000)+', o salão decide por você.</small><div class="court-actions">'+b.event.choices.map((c,i)=>'<button class="btn'+(i===0?' btn-emerald':'')+'" onclick="GempireAristocracy.choose('+i+')">'+esc(c)+'</button>').join('')+'</div></div>';}
             else if(b.peek){const nxt=EVENTS.filter(e=>!b.used.includes(e.id)&&e.when(ctxNames()));h+='<small class="governance-muted">A Safira prevê: '+(nxt.length?esc(nxt.map(e=>e.id==='dance'?'uma dança':e.id==='quarrel'?'uma discussão':e.id==='fusion'?'uma fusão':e.id==='crisis'?'notícias ruins':e.id==='toast'?'um brinde':e.id==='water'?'um espetáculo':'algo inesperado').slice(0,2).join(' ou ')):'uma noite tranquila')+'.</small>';}
             h+='<div class="ar-notes">'+b.notes.map(n=>'<small>'+esc(n)+'</small>').join('')+'</div></section>';
@@ -662,6 +713,9 @@
             const cost=ballCost(plan.scale),ready=a.ballReadyAt<=now();
             h+='<section class="card card-amber ar-wide"><div class="card-header"><span class="card-title title-font">Organizar um baile</span><span class="badge">'+(v?esc(v.label):'Sem salão')+'</span></div>';
             if(!v)h+='<p class="governance-muted">Bailes acontecem no Palácio Real de Homeworld ou num Palácio de Recepção construído pelas Morganitas.</p>';
+            a.occasions=a.occasions.filter(o=>o.expires>now());
+            const occSel=a.occasions.find(o=>o.id===plan.occasionId)||a.occasions[0]||null;
+            h+='<div class="court-subtitle">Motivo</div>'+(a.occasions.length?'<div class="ar-choice">'+a.occasions.map(o=>'<button class="btn'+(occSel===o?' active':'')+'" onclick="GempireAristocracy.plan(\'occasionId\',\''+o.id+'\')">'+OCCASIONS[o.kind].icon+' '+esc(o.title)+'<small style="display:block">'+(o.responsible.length?'Responsáveis: '+o.responsible.map(id=>esc(diamondById(id)?.name||'')).join(', '):'Sem responsável')+' · expira em '+dur((o.expires-now())/1000)+'</small></button>').join('')+'</div>':'<small class="governance-muted">Nenhum motivo agora. Vitórias em combate, conquistas de planetas e desastres graves abrem uma ocasião; sem ela, o baile quase não dá autoridade.</small>');
             h+='<div class="court-subtitle">Tema</div><div class="ar-choice">'+Object.entries(THEMES).map(([k,t])=>'<button class="btn'+(plan.theme===k?' active':'')+'" onclick="GempireAristocracy.plan(\'theme\',\''+k+'\')" title="'+esc(t.desc)+'">'+t.label+'</button>').join('')+'</div><small class="governance-muted">'+esc(THEMES[plan.theme]?.desc||'')+'</small>';
             h+='<div class="court-subtitle">Porte</div><div class="ar-choice">'+Object.entries(SCALES).map(([k,s])=>{const c=ballCost(k);return '<button class="btn'+(plan.scale===k?' active':'')+'" onclick="GempireAristocracy.plan(\'scale\',\''+k+'\')">'+s.label+'<small style="display:block">'+fmt(c.minerals)+' min · '+fmt(c.essence)+' ess · '+s.moments+' momentos</small></button>';}).join('')+'</div>';
             const D=presentDiamonds();
@@ -670,10 +724,11 @@
             if(inv.length)h+='<div class="court-subtitle">Homenageada</div><div class="ar-choice"><button class="btn'+(!plan.honoree?' active':'')+'" onclick="GempireAristocracy.plan(\'honoree\',null)">Nenhuma</button>'+inv.map(m=>'<button class="btn'+(plan.honoree===m.id?' active':'')+'" onclick="GempireAristocracy.plan(\'honoree\',\''+m.id+'\')">'+esc(m.name)+'</button>').join('')+'</div>';
             const N=guestNobles(plan.scale);
             h+='<div class="court-subtitle">Nobres convidadas (as de maior prestígio)</div><small class="governance-muted">'+(N.length?N.map(n=>esc(n.name)).join(', '):'nenhuma')+'. Vaidosas deixadas de fora perdem favor.</small>';
-            h+='<small class="governance-muted" style="display:block;margin-top:6px">Atrações: '+Math.min(6,empireCount('jade'))+' Jade(s)'+(A().offices.ceremonies?' + Mestra de Cerimônias':'')+' · '+Math.min(5,empireCount('pearl'))+' Pérola(s)'+(A().offices.architect?' · Arquiteta dos Salões (−30% custo)':'')+'</small>';
+            {const nD=inv.length,rivals=inv.filter((x,i)=>inv.slice(i+1).some(y=>relation(x.id,y.id)<=-10)).length,est=25+(v?v.bonus:0)+({intimate:0,grand:5,imperial:10})[plan.scale]+Math.min(60,nD*12)+(occSel?5:0)+(A().offices.ceremonies?8:0),jades=empireCount('jade');
+             h+='<div class="ar-preview"><span>Qualidade prevista <b style="color:'+tierOf(est).color+'">'+est+' · '+tierOf(est).label+'</b></span><span>Graça do baile <b>'+dur(jades*10)+'</b> <small>('+jades+' Jade(s) × 10 s)</small></span>'+(rivals?'<span class="ar-warn">⚔ Há rivais entre as convidadas: brigas podem interromper o salão (−10 cada).</span>':'')+'<small class="governance-muted">Ataques rebeldes e desastres durante o baile custam −15 cada.'+(A().offices.architect?' Arquiteta dos Salões: −30% no custo.':'')+'</small></div>';}
             h+='<div class="court-actions"><button class="btn btn-emerald" '+(v&&ready&&canPay(cost)?'':'disabled')+' onclick="GempireAristocracy.startBall()">Abrir o baile · '+fmt(cost.minerals)+' minerais · '+fmt(cost.essence)+' essência</button></div>'+(ready?'':'<small class="governance-muted">O salão estará pronto em '+dur((a.ballReadyAt-now())/1000)+'.</small>')+'</section>';
         }
-        if(a.balls.length)h+='<section class="card"><div class="card-header"><span class="card-title">Bailes anteriores</span></div>'+a.balls.map(x=>'<div class="court-log" style="border-left-color:'+x.color+'"><span><b>'+esc(THEMES[x.theme]?.label||'')+'</b> · '+SCALES[x.scale].label+' · <b style="color:'+x.color+'">'+x.tier+' ('+x.score+')</b>'+(x.early?' · encerrado cedo':'')+'</span><small>'+x.diamonds+' Diamante(s) · '+x.nobles+' nobre(s)</small></div>').join('')+'</section>';
+        if(a.balls.length)h+='<section class="card"><div class="card-header"><span class="card-title">Bailes anteriores</span></div>'+a.balls.map(x=>'<div class="court-log" style="border-left-color:'+x.color+'"><span><b>'+esc(THEMES[x.theme]?.label||'')+'</b> · '+SCALES[x.scale].label+' · <b style="color:'+x.color+'">'+x.tier+' ('+x.score+')</b>'+(x.early?' · encerrado cedo':'')+(x.occasion?' · '+esc(x.occasion):'')+(x.authority&&x.authority.length?' · autoridade '+esc(x.authority.join(', ')):'')+(x.grace?' · graça '+dur(x.grace):'')+'</span><small>'+x.diamonds+' Diamante(s) · '+x.nobles+' nobre(s)</small></div>').join('')+'</section>';
         return h;
     }
     function scaleHTML(c){const b=balanceOf(c),deg=Math.round((b-.5)*40);return '<div class="ar-scale"><span>Defesa</span><div class="ar-beam" style="transform:rotate('+deg+'deg)"><i></i><i></i></div><span>Acusação</span></div><small class="governance-muted" style="display:block;text-align:center">A balança mostra o peso dos argumentos diante da Corte ('+Math.round(b*100)+'% pela acusação).</small>';}
@@ -718,6 +773,8 @@
     }
     window.GempireAristocracy={update,render,throneCard,view:setView,honor,reprimand,appoint,dismiss,exile:exileAction,accuse:accuseAction,petition:resolvePetition,plan:setPlan,startBall,choose,startTrial,act,dismissCase,
         summary:()=>({nobles:activeNobles().length,cases:A().cases.length,ball:!!A().ball,justice:A().justice,prestige:A().prestige}),
+        occasion,interrupt,graced,gracedPlanet,authorityOf,
         _debug:{A,sync,openCase,intrigue,finishBall,defect,nobleById,EVENTS}};
+    window.diamondBallGrace=m=>graced(m);window.planetBallGrace=id=>gracedPlanet(id);
     window.renderAristocracyTab=render;
 })();

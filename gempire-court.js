@@ -128,7 +128,11 @@
     function superiorOf(m){return m.superiorId&&m.superiorId!=='first'?byId(m.superiorId):null;}
     function relationLabel(v){return v>=60?'Aliadas':v>=20?'Próximas':v<=-40?'Rivais':v<=-10?'Tensas':'Neutras';}
     // Lealdade com efeito em cadeia: aliadas sentem parte do gesto, rivais sentem o oposto.
+    // Graça do baile: Diamantes presentes não perdem lealdade nem obediência enquanto ela durar.
+    const graced=m=>!!(window.diamondBallGrace&&window.diamondBallGrace(m));
+    const obeyDelta=(m,d)=>d<0&&graced(m)?0:d;
     function changeLoyalty(m,d,spill=true){
+        if(d<0&&graced(m))return;
         m.loyalty=clamp((Number(m.loyalty)||0)+d);
         if(!spill||!d)return;
         matriarchs().forEach(o=>{if(o===m)return;const r=relation(m.id,o.id);if(r>=60)o.loyalty=clamp(o.loyalty+d*.3);else if(r<=-40)o.loyalty=clamp(o.loyalty-d*.2);});
@@ -229,7 +233,7 @@
             if(Math.random()<.35+m.obedience/200){const d=Math.round(r.reward*.3);changeLoyalty(m,d,false);changeRelation(sup.id,m.id,3);log(sup.name+' negociou com '+m.name+' e ela aceitou metade.','+'+d+' lealdade',sup.colorHex);closeRequest(r);return;}
         }
         // Recusa (ou negociação rejeitada): a menor pode apelar diretamente à fundadora.
-        changeLoyalty(m,-Math.round(r.penalty*.4),false);changeRelation(sup.id,m.id,-12);m.obedience=clamp(m.obedience-3);
+        changeLoyalty(m,-Math.round(r.penalty*.4),false);changeRelation(sup.id,m.id,-12);m.obedience=clamp(m.obedience+obeyDelta(m,-3));
         log(sup.name+' '+(decision==='negotiate'?'não chegou a um acordo com':'recusou o pedido de')+' '+m.name+': '+r.title+'.','Relação pior',sup.colorHex);
         if(m.obedience<50&&Math.random()<(50-m.obedience)/50*.9){openAppeal(r,m,sup,'refused',m.name+' não aceitou a decisão de '+sup.name+' e apela diretamente a você: '+r.title+'.');return;}
         say(m,lines(m).refused);closeRequest(r);
@@ -255,12 +259,12 @@
                 const rr=c.requests.find(x=>x===r);if(rr)closeRequest(rr);else{const mm=byId(r.ownerId);if(mm)mm.requestTimer=240+Math.random()*240;}
             }
         }else if(choice==='overrule'){
-            if(a.kind==='bypass'){r.handledBy=null;c.requests.push(r);m.obedience=clamp(m.obedience-6);if(sup)changeLoyalty(sup,-5,false);impact='Você assumiu o pedido · −6 obediência · '+supName+' ofendida';}
+            if(a.kind==='bypass'){r.handledBy=null;c.requests.push(r);m.obedience=clamp(m.obedience+obeyDelta(m,-6));if(sup)changeLoyalty(sup,-5,false);impact='Você assumiu o pedido · −6 obediência · '+supName+' ofendida';}
             else{
                 if(r.type==='pay'){if(!canPay(r.cost)){notify('Recursos insuficientes para atender: '+costText(r.cost)+'.',true);return;}pay(r.cost);}
                 else if(r.type==='autonomy')m.autonomy=clamp(m.autonomy+15);
                 else if(r.type==='govern'){const pl=PLANETS[r.planetId];if(pl&&pl.colonized&&(!pl.governor||pl.governor==='none'))pl.governor='matriarch_'+m.id;}
-                changeLoyalty(m,r.reward,false);m.obedience=clamp(m.obedience-8);if(sup){changeLoyalty(sup,-8,false);changeRelation(sup.id,m.id,-10);}
+                changeLoyalty(m,r.reward,false);m.obedience=clamp(m.obedience+obeyDelta(m,-8));if(sup){changeLoyalty(sup,-8,false);changeRelation(sup.id,m.id,-10);}
                 say(m,lines(m).fulfilled);impact='Você revogou '+supName+' · +'+r.reward+' lealdade de '+m.name+' · −8 obediência · '+supName+' −8 lealdade';
                 const mm=byId(r.ownerId);if(mm)mm.requestTimer=240+Math.random()*240;
             }
@@ -275,7 +279,7 @@
     function updateAppeals(dt){
         const c=ensureCourt();
         c.appeals.slice().forEach(a=>{a.remaining-=dt;if(a.remaining>0)return;const m=byId(a.subId);c.appeals=c.appeals.filter(x=>x!==a);
-            if(m){changeLoyalty(m,-6,false);m.obedience=clamp(m.obedience-4);m.grievances++;m.requestTimer=240;log('O apelo de '+m.name+' ficou sem resposta.','−6 lealdade · −4 obediência · +1 queixa',m.colorHex);notify(m.name+' sentiu-se ignorada pela fundadora.',true);}});
+            if(m){changeLoyalty(m,-6,false);m.obedience=clamp(m.obedience+obeyDelta(m,-4));m.grievances++;m.requestTimer=240;log('O apelo de '+m.name+' ficou sem resposta.','−6 lealdade · −4 obediência · +1 queixa',m.colorHex);notify(m.name+' sentiu-se ignorada pela fundadora.',true);}});
     }
     function setSuperior(id,supId){
         const m=byId(id);if(!m)return;if(!validSuperiors(m).includes(supId)){notify('A superiora precisa estar acima na hierarquia.',true);return;}
@@ -559,7 +563,8 @@
     }
     function missionChance(m,type){
         const aff=MISSION_TYPES[type].affinity.includes(m.personalityId)?.15:0;
-        return clamp(.58+(m.loyalty-50)/150+((Number(m.diamondPower)||1.8)-1.8)*.08+aff,.1,.95);
+        // Autoridade conquistada em bailes torna as missões mais certeiras.
+        return clamp(.58+(m.loyalty-50)/150+((Number(m.diamondPower)||1.8)-1.8)*.08+aff+((Number.isFinite(m.authority)?m.authority:50)-50)/250,.1,.95);
     }
     function missionDuration(type,targetId){
         if(type==='explore'){const p=PLANETS[targetId];return Math.max(40,Math.round((typeof getSpaceTravelSeconds==='function'?getSpaceTravelSeconds('homeworld',targetId):300)*.6));}
@@ -582,7 +587,7 @@
         m.courtStatus=m.courtStatus==='mission'?'court':m.courtStatus;
         const ok=Math.random()<x.chance,power=Number(m.diamondPower)||1.8,p=PLANETS[x.targetId];let result='';
         if(x.type==='explore'&&p){if(ok){p.scouted=true;p.travelUnlocked=true;p.reconnaissance=typeof createRedEyeReport==='function'?createRedEyeReport(p):p.reconnaissance;result='reconheceu '+p.shortName;}else result='não conseguiu mapear '+p.shortName;}
-        else if(x.type==='pacify'&&p){if(window.GempireResistance)GempireResistance.reduce(p,ok?30:8,'Missão de '+m.name);if(window.addDissentRelief)addDissentRelief(p,ok?25:8,ok?15:6,'Pacificação de '+m.name);if(ok){p.dissent=Math.max(0,(Number(p.dissent)||0)-50);if(!window.GempireResistance)p.rebellionActive=false;result='pacificou '+p.shortName+' (−50 dissidência)';}else{p.dissent=Math.max(0,(Number(p.dissent)||0)-10);result='acalmou parcialmente '+p.shortName+' (−10 dissidência)';}}
+        else if(x.type==='pacify'&&p){if(window.GempireResistance)GempireResistance.reduce(p,ok?30:8,'Missão de '+m.name);if(window.addDissentRelief)addDissentRelief(p,ok?25:8,ok?15:6,'Pacificação de '+m.name);if(ok&&window.GempireAristocracy&&GempireAristocracy.occasion)GempireAristocracy.occasion('combat',p.id,[m.id],'Pacificação de '+p.shortName);if(ok){p.dissent=Math.max(0,(Number(p.dissent)||0)-50);if(!window.GempireResistance)p.rebellionActive=false;result='pacificou '+p.shortName+' (−50 dissidência)';}else{p.dissent=Math.max(0,(Number(p.dissent)||0)-10);result='acalmou parcialmente '+p.shortName+' (−10 dissidência)';}}
         else if(x.type==='extract'&&p){const want=Math.round(300*power*(ok?1:.4)),got=Math.min(want,Math.max(0,Number(p.resourcesRemaining)||0));p.resourcesRemaining=Math.max(0,(Number(p.resourcesRemaining)||0)-got);
             // A supervisão de uma Diamante aproveita mais do minério (60%) que o Extrator comum (40%).
             const gain=Math.round(got*.6);
@@ -705,6 +710,7 @@
         let html='<section id="court-card-'+esc(m.id)+'" class="card court-diamond'+(c.ui?.focus===m.id?' court-focus':'')+'" style="border-left:4px solid '+esc(m.colorHex)+'"><div class="card-header"><span class="card-title"><i class="diamond-icon" style="background:'+esc(m.colorHex)+';margin-right:6px"></i>'+esc(m.name)+'</span><span class="badge">'+MOOD_LABEL[mood]+'</span></div>';
         html+='<small style="display:block;color:var(--text-muted)">'+esc(m.personalityName||'')+' · temperamento '+TONE_LABEL[tone]+' · '+status+(g?' · governa '+esc(g.shortName):'')+' · '+fmt(m.essence)+' essência própria'+(m.grievances?' · <b style="color:#fb923c">'+m.grievances+' queixa(s)</b>':'')+'</small>';
         if(P)html+='<small class="court-ideology">💠 <b>'+esc(P.ideology)+'</b> · governando: '+esc(P.govText)+'</small>';
+        html+=bar('Autoridade',Number.isFinite(m.authority)?m.authority:50,'#f2cf86')+(graced(m)?'<small class="court-grace">✨ Graça do baile: lealdade e obediência protegidas</small>':'');
         html+=bar('Lealdade',m.loyalty,m.loyalty<35?'#fb7185':m.loyalty<70?'#f2cf86':'#6ee7b7')+bar('Autonomia',m.autonomy,'#7dd3fc')+bar('Obediência',m.obedience,m.obedience<35?'#fb7185':m.obedience<60?'#f2cf86':'#c9a6ff');
         html+='<small style="display:block;color:var(--text-muted);margin-top:4px">Posição '+rankOf(m)+' · responde a '+(superiorOf(m)?'<b>'+esc(superiorOf(m).name)+'</b>':'<b>fundadora</b>')+(m.delegated.length?' · delega '+m.delegated.map(t=>DELEGABLE[t]).join(', '):'')+'</small>';
         html+='<div class="court-speech">“'+esc(m.currentSpeech||lines(m).greet[mood])+'”</div>';
@@ -782,7 +788,7 @@
         list.splice(from,1);list.splice(to,0,m);
         if(up){const d=Math.min(12,3+2*steps);changeLoyalty(m,d,false);passed.forEach(o=>{changeLoyalty(o,-3,false);o.obedience=clamp(o.obedience-2);});
             log(m.name+' foi promovida para a posição Nº '+(to+1)+', acima de '+passed.map(o=>shortName(o.name)).join(', ')+'.','+'+d+' lealdade · ultrapassadas −3 lealdade',m.colorHex);}
-        else{const d=Math.min(12,3+2*steps);changeLoyalty(m,-d,false);m.obedience=clamp(m.obedience-4);passed.forEach(o=>changeLoyalty(o,2,false));
+        else{const d=Math.min(12,3+2*steps);changeLoyalty(m,-d,false);m.obedience=clamp(m.obedience+obeyDelta(m,-4));passed.forEach(o=>changeLoyalty(o,2,false));
             log(m.name+' foi rebaixada para a posição Nº '+(to+1)+'.','−'+d+' lealdade · −4 obediência',m.colorHex);}
         ensureCourt();
         notify(m.name+' agora ocupa a posição Nº '+(to+1)+' da Autoridade Diamante.');
@@ -798,7 +804,7 @@
         if(!m||!other||list.indexOf(m)===index)return;
         ensureCourt();
         if(direction<0){changeLoyalty(m,5,false);changeLoyalty(other,-4,false);other.obedience=clamp(other.obedience-3);log(m.name+' foi promovida acima de '+other.name+'.','+5 lealdade · '+other.name+' −4',m.colorHex);}
-        else{changeLoyalty(m,-6,false);m.obedience=clamp(m.obedience-4);changeLoyalty(other,4,false);log(m.name+' foi rebaixada abaixo de '+other.name+'.','−6 lealdade · −4 obediência',m.colorHex);}
+        else{changeLoyalty(m,-6,false);m.obedience=clamp(m.obedience+obeyDelta(m,-4));changeLoyalty(other,4,false);log(m.name+' foi rebaixada abaixo de '+other.name+'.','−6 lealdade · −4 obediência',m.colorHex);}
         ensureCourt();refresh();
     };
 })();

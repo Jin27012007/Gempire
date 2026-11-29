@@ -87,7 +87,7 @@
     function removeWalkers(planet,caste,n,pred){if(!Array.isArray(planet.walkingGems))return;for(let i=planet.walkingGems.length-1;i>=0&&n>0;i--){const g=planet.walkingGems[i];if(g&&(g.caste||g.type)===caste&&(!pred||pred(g))){planet.walkingGems.splice(i,1);n--;}}}
     function chronicle(t,d,i){if(typeof addChronicle==='function')addChronicle(t,d,i);}
     function notify(t,e){if(typeof setStatusTicker==='function')setStatusTicker(t,!!e);}
-    function courtLoyalty(fn){(state.matriarchs||[]).forEach(m=>{const d=fn(TONE[m.personalityId]||'grand',m);if(d)m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
+    function courtLoyalty(fn){(state.matriarchs||[]).forEach(m=>{const d=fn(TONE[m.personalityId]||'grand',m);if(d&&!(d<0&&(window.diamondBallGrace&&window.diamondBallGrace(m))))m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
 
     // Chamado quando uma off-color emerge (já contada no censo da casta e em census.offcolor).
     function onEmerge(planet,caste,gem){
@@ -100,6 +100,8 @@
     }
     // Lotes dos Injetores: parte das Gems pode sair off-color, conforme o planeta.
     function offColorChance(planet){
+        // No prólogo o Jardim de Infância é novo: nada de off-colors enquanto a Diamante aprende o básico.
+        if(state.prologue&&state.prologue.active)return 0;
         const stage=Number(planet.resourceTotal)>0?1-(Number(planet.resourcesRemaining)||0)/Number(planet.resourceTotal):0;
         let p=.035+stage*.06+(Number(planet.seismicHeat)>55?.03:0)+(Number(planet.dissent)>50?.02:0);
         if(planet.demantoidSupervisor||Number(censusOf(planet).demantoid)>0)p*=.6;

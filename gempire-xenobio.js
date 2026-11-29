@@ -65,7 +65,7 @@
     function essence(){return typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0;}
     const matriarchs=()=>Array.isArray(state.matriarchs)?state.matriarchs:[];
     const toneOf=m=>TONE[m?.personalityId]||'grand';
-    function loyalty(m,d){if(m)m.loyalty=clamp((Number(m.loyalty)||0)+d);}
+    function loyalty(m,d){if(m){if(d<0&&(window.diamondBallGrace&&window.diamondBallGrace(m)))return;m.loyalty=clamp((Number(m.loyalty)||0)+d);}}
     function byTone(map){matriarchs().forEach(m=>{const d=map[toneOf(m)]||0;if(d)loyalty(m,d);});}
     function lifeWorlds(){return Object.values(PLANETS).filter(p=>p&&p.organicLifePresent);}
     function depletion(p){const t=Math.max(1,Number(p.resourceTotal)||1);return clamp(1-(Number(p.resourcesRemaining)||0)/t,0,1);}

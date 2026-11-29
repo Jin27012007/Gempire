@@ -122,6 +122,7 @@
     // Recrutamento rebelde: Afrontosas e Covardes desertam primeiro.
     function desert(p,caste,n){const t=store(p)[caste];if(!t)return {};return removeFrom(t,n,['afrontosa','covarde']);}
     function shift(p,from,to,frac,min){
+        if((to==='afrontosa'||to==='covarde')&&window.planetBallGrace&&window.planetBallGrace(p.id))return 0;
         let moved=0;Object.entries(store(p)).forEach(([caste,t])=>{const f=(to==='afrontosa'||to==='covarde')?frac*rebelFactor(caste):frac;const n=Math.floor((Number(t[from])||0)*f+(Math.random()<((Number(t[from])||0)*f%1)?1:0));const m=Math.min(Number(t[from])||0,Math.max(n,min&&t[from]>0?1:0));if(m>0){t[from]-=m;t[to]=(Number(t[to])||0)+m;moved+=m;}});
         return moved;
     }

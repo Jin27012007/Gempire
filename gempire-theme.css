@@ -703,3 +703,7 @@ details.court-fold>summary .card-title::before{content:'▸ ';color:#a5b4c8}
 details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .court-ideology{display:block;font-size:11.5px;color:#d8c8ff;margin:3px 0 6px}
 .court-ideology b{color:#fff;font-weight:600}
+.ar-preview{display:grid;gap:4px;background:rgba(242,207,134,.08);border:1px solid rgba(242,207,134,.25);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12.5px;color:#e2e8f0}
+.ar-preview small{color:#a5b4c8}.ar-warn{color:#fca5a5}
+.court-grace{display:block;font-size:11px;color:#fde68a;margin:-2px 0 4px}
+.ar-grace{background:linear-gradient(90deg,rgba(253,230,138,.18),rgba(196,181,253,.12));border:1px solid rgba(253,230,138,.4);border-radius:9px;padding:8px 10px;margin-bottom:8px;font-size:12.5px;color:#fef3c7}

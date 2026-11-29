@@ -43,7 +43,7 @@
     function freeSpace(p){return Math.max(0,capacity(p)-bubbledCount(p));}
     const bkey=(caste,origin,off,defect)=>[caste,origin,off?1:0,defect||''].join('|');
     const parseKey=k=>{const [caste,origin,off,defect]=k.split('|');return {caste,origin,off:off==='1',defect:defect||null};};
-    function courtReact(perGemGentle,perGemHarsh,n){(state.matriarchs||[]).forEach(m=>{const t=TONE[m.personalityId]||'grand';const d=t==='gentle'?Math.max(-6,perGemGentle*n):t==='harsh'?Math.min(3,perGemHarsh*n):0;if(d)m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
+    function courtReact(perGemGentle,perGemHarsh,n){(state.matriarchs||[]).forEach(m=>{const t=TONE[m.personalityId]||'grand';const d=t==='gentle'?Math.max(-6,perGemGentle*n):t==='harsh'?Math.min(3,perGemHarsh*n):0;if(d&&!(d<0&&(window.diamondBallGrace&&window.diamondBallGrace(m))))m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
     function offApi(){return window.GempireOffColors;}
     function resApi(){return window.GempireResistance;}
 
