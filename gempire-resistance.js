@@ -74,6 +74,7 @@
     }
     // Temperamento da governante (Matriarca) sobre a resistência da colônia que ela administra.
     const TONE_OF={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
+    Object.assign(TONE_OF,window.DIAMOND_TONES||{});
     const STANCE={harsh:{label:'Linha-dura',growth:.15,contain:.1},gentle:{label:'Conciliadora',growth:-.2,contain:-.05},cerebral:{label:'Pragmática',growth:-.05,contain:.05},grand:{label:'Indiferente',growth:.05,contain:0}};
     function governorOf(p){const g=String(p.governor||'');if(!g.startsWith('matriarch_'))return null;return (state.matriarchs||[]).find(x=>'matriarch_'+x.id===g)||null;}
     function stanceOf(m){return m?STANCE[TONE_OF[m.personalityId]||'grand']:null;}
@@ -253,6 +254,7 @@
     const LEADER_TYPES={radical:{label:'Radical',desc:'Exige muito e não aceita meio-termo.'},pragmatic:{label:'Pragmática',desc:'Aceita recursos e acordos parciais.'},idealist:{label:'Idealista',desc:'Quer mudar a lei e libertar as desertoras.'}};
     const COURT_REACTION={assault:{harsh:3,cerebral:0,grand:-1,gentle:-4},negotiate:{harsh:-3,cerebral:1,grand:1,gentle:3},amnesty:{harsh:-2,cerebral:1,grand:1,gentle:2}};
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
+    Object.assign(TONE,window.DIAMOND_TONES||{});
     function courtReact(kind){const t=COURT_REACTION[kind];(state.matriarchs||[]).forEach(m=>{const d=t[TONE[m.personalityId]||'grand']||0;if(d)m.loyalty=clamp((Number(m.loyalty)||0)+d);});}
     function casteName(c){return FOUNDING_GEM_DATA?.[c]?.label||c;}
     function ensureLeader(p,r){

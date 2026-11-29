@@ -19,6 +19,7 @@
     'use strict';
     const uiGate=(()=>{let last=0;return ms=>{const t=performance.now();if(t-last<ms)return false;last=t;return true;};})();
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
+    Object.assign(TONE,window.DIAMOND_TONES||{});
     const TONE_LABEL={harsh:'Dura',gentle:'Gentil',cerebral:'Racional',grand:'Grandiosa'};
     const TONE_AFFINITY={'harsh|harsh':20,'gentle|gentle':20,'cerebral|cerebral':20,'grand|grand':20,'gentle|harsh':-30,'cerebral|grand':-12,'cerebral|harsh':0,'gentle|grand':10,'grand|harsh':5,'cerebral|gentle':0};
     const LINES={
@@ -51,10 +52,10 @@
     const CASTE_GOALS={harsh:['quartz','ruby','topaz','nephrite'],gentle:['lapis','pearl','peridot'],cerebral:['sapphire','peridot','demantoid'],grand:['morganite','jade','pearl','emerald']};
     const MISSION_TYPES={
         explore:{label:'Expedição de reconhecimento',desc:'Reconhece um planeta desconhecido.',affinity:['visionary','scholar','artist'],target:'unscouted'},
-        pacify:{label:'Pacificar colônia',desc:'Reduz a dissidência e encerra rebeliões.',affinity:['militarist','empathic','melancholic','naturalist'],target:'colony'},
-        extract:{label:'Supervisionar extração',desc:'Extrai minerais de uma colônia (consome reservas).',affinity:['technocrat','militarist','hedonist'],target:'colony'},
-        meditate:{label:'Retiro de essência',desc:'A Diamante medita e produz essência própria.',affinity:['melancholic','artist','scholar','naturalist'],target:null},
-        diplomacy:{label:'Diplomacia na corte',desc:'Aproxima esta Diamante de outra.',affinity:['manipulator','empathic','reformer'],target:'matriarch'}
+        pacify:{label:'Pacificar colônia',desc:'Reduz a dissidência e encerra rebeliões.',affinity:['militarist','empathic','melancholic','naturalist','guardian','zealot'],target:'colony'},
+        extract:{label:'Supervisionar extração',desc:'Extrai minerais de uma colônia (consome reservas).',affinity:['technocrat','militarist','hedonist','architect'],target:'colony'},
+        meditate:{label:'Retiro de essência',desc:'A Diamante medita e produz essência própria.',affinity:['melancholic','artist','scholar','naturalist','ascetic'],target:null},
+        diplomacy:{label:'Diplomacia na corte',desc:'Aproxima esta Diamante de outra.',affinity:['manipulator','empathic','reformer','guardian','traditionalist'],target:'matriarch'}
     };
     const PROPOSALS=[
         {id:'extract',title:'Intensificar a extração em todas as colônias',text:'Mais Injetores, turnos dobrados e metas maiores de minerais.',pref:{harsh:1,cerebral:.6,grand:0,gentle:-1},
@@ -105,7 +106,7 @@
             m.cooldowns=m.cooldowns&&typeof m.cooldowns==='object'?m.cooldowns:{};
             if(!['court','mission','rebel','bubbled','poofed'].includes(m.courtStatus))m.courtStatus='court';
             if(!Number.isFinite(m.requestTimer))m.requestTimer=90+Math.random()*120;
-            if(!Number.isFinite(m.obedience))m.obedience=clamp((OBEDIENCE_BASE[m.personalityId]??55)+(Math.random()-.5)*20);
+            if(!Number.isFinite(m.obedience))m.obedience=clamp((OBEDIENCE_BASE[m.personalityId]??window.DIAMOND_PERSONALITY?.[m.personalityId]?.obedience??55)+(Math.random()-.5)*20);
             if(!Array.isArray(m.delegated))m.delegated=[];
         });
         c.appeals=Array.isArray(c.appeals)?c.appeals:[];
@@ -115,7 +116,7 @@
         const ms=matriarchs();
         for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){
             const k=relKey(ms[i].id,ms[j].id);
-            if(!Number.isFinite(c.relations[k])){const t=[toneOf(ms[i]),toneOf(ms[j])].sort().join('|');c.relations[k]=clamp((TONE_AFFINITY[t]||0)+(Math.random()-.5)*30,-100,100);}
+            if(!Number.isFinite(c.relations[k])){const t=[toneOf(ms[i]),toneOf(ms[j])].sort().join('|'),kind=window.diamondRelationKind?diamondRelationKind(ms[i].personalityId,ms[j].personalityId):'neutral';c.relations[k]=clamp((kind==='ally'?40:kind==='rival'?-40:(TONE_AFFINITY[t]||0)/2)+(Math.random()-.5)*20,-100,100);}
         }
         return c;
     }
@@ -599,6 +600,8 @@
     function present(){return matriarchs().filter(available);}
     function updatePolitics(dt){
         const c=ensureCourt();
+        // Ideologia: aliadas tendem a +35 e rivais a −35 com o tempo; decisões da jogadora deslocam esse caminho.
+        if(window.diamondRelationKind){const ms=matriarchs();for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const kind=diamondRelationKind(ms[i].personalityId,ms[j].personalityId);if(kind==='neutral')continue;const k=relKey(ms[i].id,ms[j].id),cur=Number(c.relations[k])||0,target=kind==='ally'?35:-35;c.relations[k]=clamp(cur+(target-cur)*Math.min(1,dt*.002),-100,100);}}
         if(!c.dispute){c.timers.dispute-=dt;if(c.timers.dispute<=0){c.timers.dispute=240+Math.random()*180;startDispute();}}
         else{c.dispute.remaining-=dt;if(c.dispute.remaining<=0)resolveDispute('ignore');}
         if(!c.vote){c.timers.vote-=dt;if(c.timers.vote<=0){c.timers.vote=330+Math.random()*210;startVote();}}
@@ -696,10 +699,12 @@
     }
     function renderMatriarch(m){
         const c=ensureCourt(),mood=moodOf(m),tone=toneOf(m),g=governedPlanet(m),mission=c.missions.find(x=>x.ownerId===m.id);
-        const rels=matriarchs().filter(o=>o!==m).map(o=>{const r=relation(m.id,o.id);return '<span class="badge" style="border-color:'+(r>=20?'#6ee7b7':r<=-10?'#fb7185':'rgba(201,166,255,.4)')+'">'+esc(o.name)+' · '+relationLabel(r)+'</span>';}).join(' ');
+        const rels=matriarchs().filter(o=>o!==m).map(o=>{const r=relation(m.id,o.id),kind=window.diamondRelationKind?diamondRelationKind(m.personalityId,o.personalityId):'neutral';return '<span class="badge" title="'+(kind==='ally'?'Ideologias complementares':kind==='rival'?'Ideologias em conflito':'Ideologias neutras')+'" style="border-color:'+(r>=20?'#6ee7b7':r<=-10?'#fb7185':'rgba(201,166,255,.4)')+'">'+(kind==='ally'?'★ ':kind==='rival'?'⚔ ':'')+esc(o.name)+' · '+relationLabel(r)+'</span>';}).join(' ');
+        const P=window.DIAMOND_PERSONALITY?.[m.personalityId];
         const status=m.courtStatus==='poofed'?'<b style="color:#fb923c">Poofada</b>':isolated(m)?'<b style="color:#94a3b8">Isolada</b>':m.courtStatus==='bubbled'?'<b style="color:#f0abfc">Embolhada</b>':m.courtStatus==='rebel'?'<b style="color:#fb7185">Rebelde</b>':m.courtStatus==='mission'?'<b style="color:#7dd3fc">Em missão</b>':'<b style="color:#6ee7b7">Na corte</b>';
         let html='<section id="court-card-'+esc(m.id)+'" class="card court-diamond'+(c.ui?.focus===m.id?' court-focus':'')+'" style="border-left:4px solid '+esc(m.colorHex)+'"><div class="card-header"><span class="card-title"><i class="diamond-icon" style="background:'+esc(m.colorHex)+';margin-right:6px"></i>'+esc(m.name)+'</span><span class="badge">'+MOOD_LABEL[mood]+'</span></div>';
         html+='<small style="display:block;color:var(--text-muted)">'+esc(m.personalityName||'')+' · temperamento '+TONE_LABEL[tone]+' · '+status+(g?' · governa '+esc(g.shortName):'')+' · '+fmt(m.essence)+' essência própria'+(m.grievances?' · <b style="color:#fb923c">'+m.grievances+' queixa(s)</b>':'')+'</small>';
+        if(P)html+='<small class="court-ideology">💠 <b>'+esc(P.ideology)+'</b> · governando: '+esc(P.govText)+'</small>';
         html+=bar('Lealdade',m.loyalty,m.loyalty<35?'#fb7185':m.loyalty<70?'#f2cf86':'#6ee7b7')+bar('Autonomia',m.autonomy,'#7dd3fc')+bar('Obediência',m.obedience,m.obedience<35?'#fb7185':m.obedience<60?'#f2cf86':'#c9a6ff');
         html+='<small style="display:block;color:var(--text-muted);margin-top:4px">Posição '+rankOf(m)+' · responde a '+(superiorOf(m)?'<b>'+esc(superiorOf(m).name)+'</b>':'<b>fundadora</b>')+(m.delegated.length?' · delega '+m.delegated.map(t=>DELEGABLE[t]).join(', '):'')+'</small>';
         html+='<div class="court-speech">“'+esc(m.currentSpeech||lines(m).greet[mood])+'”</div>';

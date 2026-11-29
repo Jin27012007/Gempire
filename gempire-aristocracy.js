@@ -26,6 +26,7 @@
     const CASTES=['sapphire','jade','morganite','aquamarine','emerald','lapis','zircon'];
     const PER_PLANET=3,MAX_NOBLES=30;
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
+    Object.assign(TONE,window.DIAMOND_TONES||{});
     const TRAITS={
         vain:{label:'Vaidosa',desc:'Adora bailes e honrarias; se ofende quando é esquecida.'},
         scheming:{label:'Intrigante',desc:'Acusa rivais, às vezes sem razão.'},

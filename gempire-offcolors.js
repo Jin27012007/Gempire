@@ -35,6 +35,7 @@
     };
     // Reação de cada temperamento à lei (lealdade por minuto, enquanto houver off-colors no império).
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
+    Object.assign(TONE,window.DIAMOND_TONES||{});
     const OPINION={recycle:{harsh:.25,cerebral:.05,grand:-.05,gentle:-.35},tolerate:{harsh:-.05,cerebral:.05,grand:.05,gentle:.1},sanctuary:{harsh:-.2,cerebral:0,grand:.1,gentle:.3},citizen:{harsh:-.35,cerebral:.1,grand:.15,gentle:.35},purge:{harsh:.3,cerebral:-.15,grand:-.2,gentle:-.5},bubble:{harsh:.1,cerebral:.1,grand:-.05,gentle:-.15}};
     const INTENSITY={rare:{label:'Rara',mult:.5,desc:'Rebeliões e off-colors são incomuns.'},moderate:{label:'Moderada',mult:1,desc:'Surgem quando o império abusa.'},constant:{label:'Constante',mult:1.8,desc:'Sempre há tensão a administrar.'}};
     const LEGACY_POLICY={'Embolhamento':'bubble','Reciclagem':'recycle','Reciclagem Estrita':'recycle','Toleradas':'tolerate','Santuário Protegido':'sanctuary','Cidadania Integrada':'citizen','Expurgo Total':'purge'};

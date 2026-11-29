@@ -176,14 +176,14 @@
         const census=censusOf(p),soldiers=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.5+(Number(census.topaz)||0)*3;if(soldiers<5){notify('Tropas insuficientes para repelir os nativos.',true);return;}
         const losses=hitGems(p,Math.max(1,Math.round(N.hostility/12)),0,['quartz','ruby','topaz']);
         N.hostility=Math.max(0,N.hostility-50);p.organicLifePopulation=Math.round((Number(p.organicLifePopulation)||0)*.85);
-        (state.matriarchs||[]).forEach(m=>{const t={militarist:'h',isolationist:'h',manipulator:'h',melancholic:'g',empathic:'g',naturalist:'g'}[m.personalityId];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)-4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)+2);});
+        (state.matriarchs||[]).forEach(m=>{const t=({harsh:'h',gentle:'g'})[(window.DIAMOND_TONES||{})[m.personalityId]];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)-4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)+2);});
         log(p,'natives','Tropas repeliram os nativos: '+losses.poofed+' soldado(s) poofado(s); a população nativa caiu 15%.','Hostilidade −50');chronicle('Nativos repelidos em '+p.shortName,'A força imperial dispersou os nativos.','População nativa −15%');refresh();
     }
     function treatyNatives(planetId){
         const p=PLANETS[planetId],N=p&&hz(p).natives;if(!N)return;
         const ess=typeof essenceValue==='function'?essenceValue(state.essence):0;if((Number(state.minerals)||0)<200||ess<50){notify('O tratado exige 200 minerais e 50 de essência.',true);return;}
         state.minerals-=200;state.essence=ess-50;N.truceUntil=now()+30*60000;N.hostility=Math.max(0,N.hostility-60);
-        (state.matriarchs||[]).forEach(m=>{const t={melancholic:'g',empathic:'g',naturalist:'g',militarist:'h'}[m.personalityId];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)+4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)-2);});
+        (state.matriarchs||[]).forEach(m=>{const t=({harsh:'h',gentle:'g'})[(window.DIAMOND_TONES||{})[m.personalityId]];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)+4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)-2);});
         log(p,'natives','Tratado de convivência com os nativos por 30 minutos.','Hostilidade −60');chronicle('Tratado com nativos em '+p.shortName,'O Império firmou um tratado de convivência.','Trégua de 30 minutos');refresh();
     }
 

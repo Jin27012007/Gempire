@@ -424,7 +424,7 @@
             return 'Há uma lembrança registrada em minha história: ' + String(diamond.originStory || history[0] || 'uma experiência pessoal registrada') + '.';
         }
         const factual = themes[topicId] || themes.empire;
-        const pool = (PERSONALITY_RESPONSES[diamond.personalityId] || PERSONALITY_RESPONSES.technocrat).converse;
+        const pool = (PERSONALITY_RESPONSES[diamond.personalityId] || PERSONALITY_RESPONSES[({harsh:'militarist',gentle:'empathic',cerebral:'technocrat',grand:'hedonist'})[(window.DIAMOND_TONES||{})[diamond.personalityId]]||'technocrat']).converse;
         const lead = pool[Math.floor(Math.random() * pool.length)];
         return lead + ' ' + factual;
     }
@@ -534,7 +534,7 @@
             if (openness >= 65) { friendship += 2; trust += 1; tension -= 2; }
             else { tension += 3; respect += get('discipline') * 0.015; mood = 'tense'; }
         }
-        const responsePool = PERSONALITY_RESPONSES[diamond.personalityId] || PERSONALITY_RESPONSES.technocrat;
+        const responsePool = PERSONALITY_RESPONSES[diamond.personalityId] || PERSONALITY_RESPONSES[({harsh:'militarist',gentle:'empathic',cerebral:'technocrat',grand:'hedonist'})[(window.DIAMOND_TONES||{})[diamond.personalityId]]||'technocrat'];
         const lines = responsePool[actionId] || EXTRA_DIALOGUES[actionId] || (['reprimand','duty','revoke'].includes(actionId) ? ['Compreendo a sanção, mas não esquecerei a forma como foi aplicada.', 'A autoridade foi exercida. Minha confiança, porém, foi abalada.', 'Cumprirei a determinação, embora discorde dela.'] : responsePool.converse);
         let response = lines[Math.floor(Math.random() * lines.length)];
         if (actionId === 'topic') response = buildTopicResponse(diamond, item?.topicId);

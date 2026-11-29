@@ -23,6 +23,7 @@
     const ORIGIN_LABEL={rebel:'Prisioneira rebelde',leader:'Líder rebelde',offcolor:'Off-color',empire:'Gem imperial'};
     const BUBBLE_CAPACITY=40;
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
+    Object.assign(TONE,window.DIAMOND_TONES||{});
     const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,Number(v)||0));
     const fmt=n=>Math.round(Number(n)||0).toLocaleString('pt-BR');
     const esc=s=>typeof escapeHTML==='function'?escapeHTML(String(s??'')):String(s??'');

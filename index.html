@@ -886,20 +886,42 @@
         };
 
 
+        // Personalidades das Diamantes: cada uma tem tom de corte, cores afins, ideologia, efeito de governo
+        // e afinidades (aliadas complementares, rivais conflitantes; as demais são neutras).
+        // gov: min/tech multiplicam a renda do planeta governado; ess soma essência/s; dissent desloca o equilíbrio.
         const DIAMOND_PERSONALITY_POOL=[
-            {id:'militarist',name:'Militarista Implacável',badge:'⚔️ Punho de Ferro',desc:'Busca expansão, disciplina e supremacia militar.',quotes:['A expansão não será interrompida.','A ordem nasce da força.']},
-            {id:'melancholic',name:'Diplomata Melancólica',badge:'💧 Guardiã da Tradição',desc:'Valoriza estabilidade, memória e diplomacia.',quotes:['Toda conquista tem um preço.','A paz exige paciência.']},
-            {id:'empathic',name:'Curiosa & Empática',badge:'🌸 Fascínio Orgânico',desc:'Demonstra curiosidade por outras formas de vida e compaixão.',quotes:['Há beleza no que ainda não compreendemos.','Nem tudo precisa ser conquistado.']},
-            {id:'technocrat',name:'Tecnocrata Calculista',badge:'🔬 Lógica Fria',desc:'Prioriza eficiência, pesquisa e planejamento.',quotes:['Cada variável deve ser compreendida.','A eficiência é uma forma de elegância.']},
-            {id:'visionary',name:'Visionária Expansionista',badge:'🌌 Horizonte Infinito',desc:'Sonha com descobertas e expansão para além das fronteiras conhecidas.',quotes:['O universo ainda está por ser escrito.','Não fomos feitas para permanecer aqui.']},
-            {id:'isolationist',name:'Isolacionista Cautelosa',badge:'🛡️ Fortaleza Silenciosa',desc:'Desconfia de estrangeiros e prefere proteger o que já existe.',quotes:['Nem toda porta precisa ser aberta.','Primeiro, fortaleça nossas muralhas.']},
-            {id:'artist',name:'Artista Perfeccionista',badge:'🎨 Geometria Viva',desc:'Valoriza beleza, arquitetura e expressão individual.',quotes:['Uma obra imperfeita ainda pode ser bela.','Que nossas cidades expressem quem somos.']},
-            {id:'scholar',name:'Erudita Obsessiva',badge:'📚 Arquivo Eterno',desc:'Procura respostas, preserva conhecimento e questiona dogmas.',quotes:['O desconhecido não é uma ameaça, é uma pergunta.','Registre tudo. O esquecimento é irreversível.']},
-            {id:'hedonist',name:'Hedonista Extravagante',badge:'✨ Esplendor Absoluto',desc:'Busca conforto, celebração e demonstrações de poder.',quotes:['Se podemos criar algo magnífico, por que aceitar menos?','A eternidade merece ser celebrada.']},
-            {id:'reformer',name:'Reformista Radical',badge:'⚖️ Nova Ordem',desc:'Questiona hierarquias e defende mudanças estruturais.',quotes:['Tradição não é justificativa para injustiça.','Uma ordem melhor pode nascer das ruínas.']},
-            {id:'manipulator',name:'Estrategista Manipuladora',badge:'♟️ Véu de Cristal',desc:'Prefere influência indireta, intriga e controle político.',quotes:['O poder mais eficiente raramente precisa ser exibido.','Deixe que pensem que a decisão foi deles.']},
-            {id:'naturalist',name:'Naturalista Primitivista',badge:'🌿 Voz da Crosta',desc:'Respeita os ecossistemas e rejeita a exploração indiscriminada.',quotes:['O planeta não é apenas um depósito.','Podemos prosperar sem consumir tudo.']}
+            {id:'militarist',name:'Militarista Implacável',badge:'⚔️ Punho de Ferro',tone:'harsh',colors:['red','yellow'],ideology:'Supremacia pela força',desc:'Busca expansão, disciplina e supremacia militar.',quotes:['A expansão não será interrompida.','A ordem nasce da força.'],allies:['isolationist','zealot','traditionalist'],rivals:['empathic','naturalist','reformer'],gov:{min:1.08,dissent:3},govText:'+8% minerais · +3 dissidência',obedience:80,office:'defense',profile:{ambition:94,discipline:92,empathy:20,caution:34,research:36,sociability:42}},
+            {id:'melancholic',name:'Diplomata Melancólica',badge:'💧 Guardiã da Tradição',tone:'gentle',colors:['blue','violet'],ideology:'Estabilidade e memória',desc:'Valoriza estabilidade, memória e diplomacia.',quotes:['Toda conquista tem um preço.','A paz exige paciência.'],allies:['scholar','guardian','ascetic'],rivals:['hedonist','visionary'],gov:{ess:.8,dissent:-3},govText:'+0,8 essência/s · −3 dissidência',obedience:70,office:'diplomacy',profile:{ambition:38,discipline:72,empathy:78,caution:86,research:58,sociability:76}},
+            {id:'empathic',name:'Curiosa & Empática',badge:'🌸 Fascínio Orgânico',tone:'gentle',colors:['pink','emerald'],ideology:'Compaixão por toda forma de vida',desc:'Demonstra curiosidade por outras formas de vida e compaixão.',quotes:['Há beleza no que ainda não compreendemos.','Nem tudo precisa ser conquistado.'],allies:['naturalist','guardian','reformer'],rivals:['militarist','zealot','manipulator'],gov:{ess:.8,dissent:-4},govText:'+0,8 essência/s · −4 dissidência',obedience:60,office:'diplomacy',profile:{ambition:44,discipline:48,empathy:96,caution:50,research:54,sociability:88}},
+            {id:'technocrat',name:'Tecnocrata Calculista',badge:'🔬 Lógica Fria',tone:'cerebral',colors:['white','teal'],ideology:'Eficiência acima de tudo',desc:'Prioriza eficiência, pesquisa e planejamento.',quotes:['Cada variável deve ser compreendida.','A eficiência é uma forma de elegância.'],allies:['scholar','architect','manipulator'],rivals:['naturalist','hedonist'],gov:{tech:1.10,min:1.03},govText:'+10% tecnologia · +3% minerais',obedience:70,office:'science',profile:{ambition:56,discipline:94,empathy:24,caution:78,research:98,sociability:32}},
+            {id:'visionary',name:'Visionária Expansionista',badge:'🌌 Horizonte Infinito',tone:'grand',colors:['violet','orange'],ideology:'Expansão sem fronteiras',desc:'Sonha com descobertas e expansão para além das fronteiras conhecidas.',quotes:['O universo ainda está por ser escrito.','Não fomos feitas para permanecer aqui.'],allies:['architect','reformer','hedonist'],rivals:['isolationist','traditionalist','melancholic'],gov:{tech:1.05,min:1.04,dissent:1},govText:'+5% tecnologia · +4% minerais',obedience:45,office:'expansion',profile:{ambition:92,discipline:58,empathy:66,caution:28,research:82,sociability:64}},
+            {id:'isolationist',name:'Isolacionista Cautelosa',badge:'🛡️ Fortaleza Silenciosa',tone:'harsh',colors:['black','blue'],ideology:'Proteger o que já existe',desc:'Desconfia de estrangeiros e prefere proteger o que já existe.',quotes:['Nem toda porta precisa ser aberta.','Primeiro, fortaleça nossas muralhas.'],allies:['militarist','ascetic','traditionalist'],rivals:['visionary','hedonist','manipulator'],gov:{dissent:-2,min:.98},govText:'−2 dissidência · colônia fechada',obedience:40,office:'defense',profile:{ambition:42,discipline:82,empathy:34,caution:96,research:48,sociability:22}},
+            {id:'artist',name:'Artista Perfeccionista',badge:'🎨 Geometria Viva',tone:'grand',colors:['pink','orange','violet'],ideology:'Beleza como dever imperial',desc:'Valoriza beleza, arquitetura e expressão individual.',quotes:['Uma obra imperfeita ainda pode ser bela.','Que nossas cidades expressem quem somos.'],allies:['hedonist','architect','empathic'],rivals:['zealot','technocrat'],gov:{ess:.3,dissent:-2},govText:'+0,3 essência/s · −2 dissidência',obedience:55,office:'administration',profile:{ambition:52,discipline:54,empathy:74,caution:44,research:62,sociability:82}},
+            {id:'scholar',name:'Erudita Obsessiva',badge:'📚 Arquivo Eterno',tone:'cerebral',colors:['blue','white'],ideology:'Conhecimento sem dogmas',desc:'Procura respostas, preserva conhecimento e questiona dogmas.',quotes:['O desconhecido não é uma ameaça, é uma pergunta.','Registre tudo. O esquecimento é irreversível.'],allies:['technocrat','melancholic','naturalist'],rivals:['zealot','hedonist'],gov:{tech:1.12},govText:'+12% tecnologia',obedience:65,office:'science',profile:{ambition:50,discipline:78,empathy:62,caution:76,research:100,sociability:54}},
+            {id:'hedonist',name:'Hedonista Extravagante',badge:'✨ Esplendor Absoluto',tone:'grand',colors:['yellow','pink'],ideology:'A eternidade merece ser celebrada',desc:'Busca conforto, celebração e demonstrações de poder.',quotes:['Se podemos criar algo magnífico, por que aceitar menos?','A eternidade merece ser celebrada.'],allies:['artist','visionary','manipulator'],rivals:['ascetic','isolationist','melancholic'],gov:{ess:.6,min:.95,dissent:2},govText:'+0,6 essência/s · −5% minerais · +2 dissidência',obedience:40,office:'industry',profile:{ambition:72,discipline:32,empathy:62,caution:26,research:34,sociability:94}},
+            {id:'reformer',name:'Reformista Radical',badge:'⚖️ Nova Ordem',tone:'cerebral',colors:['emerald','orange'],ideology:'Derrubar hierarquias injustas',desc:'Questiona hierarquias e defende mudanças estruturais.',quotes:['Tradição não é justificativa para injustiça.','Uma ordem melhor pode nascer das ruínas.'],allies:['empathic','visionary'],rivals:['traditionalist','zealot','militarist'],gov:{tech:1.04,dissent:-4},govText:'+4% tecnologia · −4 dissidência',obedience:30,office:'diplomacy',profile:{ambition:82,discipline:50,empathy:92,caution:38,research:78,sociability:72}},
+            {id:'manipulator',name:'Estrategista Manipuladora',badge:'♟️ Véu de Cristal',tone:'harsh',colors:['black','violet'],ideology:'Poder invisível',desc:'Prefere influência indireta, intriga e controle político.',quotes:['O poder mais eficiente raramente precisa ser exibido.','Deixe que pensem que a decisão foi deles.'],allies:['hedonist','technocrat'],rivals:['empathic','guardian','zealot','isolationist'],gov:{min:1.05,dissent:1},govText:'+5% minerais · +1 dissidência',obedience:35,office:'administration',profile:{ambition:92,discipline:84,empathy:28,caution:66,research:72,sociability:94}},
+            {id:'naturalist',name:'Naturalista Primitivista',badge:'🌿 Voz da Crosta',tone:'gentle',colors:['emerald','teal'],ideology:'O planeta não é um depósito',desc:'Respeita os ecossistemas e rejeita a exploração indiscriminada.',quotes:['O planeta não é apenas um depósito.','Podemos prosperar sem consumir tudo.'],allies:['empathic','scholar','ascetic'],rivals:['technocrat','militarist','architect'],gov:{min:.9,dissent:-5},govText:'−10% minerais · −5 dissidência',obedience:55,office:'diplomacy',profile:{ambition:36,discipline:70,empathy:96,caution:94,research:72,sociability:58}},
+            {id:'zealot',name:'Inquisidora da Pureza',badge:'🔥 Corte Perfeito',tone:'harsh',colors:['white','red'],ideology:'Pureza de corte e de casta',desc:'Cultua o corte perfeito, despreza off-colors e vê heresia em toda mudança.',quotes:['Um corte imperfeito é uma ofensa à luz.','A pureza não se negocia.'],allies:['traditionalist','militarist'],rivals:['reformer','empathic','manipulator','scholar','artist'],gov:{min:1.05,dissent:5},govText:'+5% minerais · +5 dissidência',obedience:85,office:'defense',profile:{ambition:70,discipline:98,empathy:12,caution:60,research:30,sociability:40}},
+            {id:'architect',name:'Arquiteta Monumental',badge:'🏛️ Pedra Eterna',tone:'grand',colors:['yellow','orange'],ideology:'Construir para durar eras',desc:'Ergue monumentos, cidades e infraestrutura grandiosa; mede o império em obras.',quotes:['O que construímos fala por nós quando nos calamos.','Uma colônia sem monumentos é só um acampamento.'],allies:['artist','visionary','technocrat'],rivals:['naturalist','ascetic'],gov:{min:1.06,dissent:-1},govText:'+6% minerais · −1 dissidência',obedience:60,office:'industry',profile:{ambition:84,discipline:76,empathy:46,caution:44,research:60,sociability:66}},
+            {id:'guardian',name:'Protetora Maternal',badge:'🕊️ Escudo das Gems',tone:'gentle',colors:['pink','blue'],ideology:'Cada Gem merece proteção',desc:'Cuida das Gems sob seu comando como de si mesma; recusa sacrifícios inúteis.',quotes:['Nenhuma Gem minha será deixada para trás.','Proteger também é governar.'],allies:['empathic','melancholic'],rivals:['manipulator','zealot'],gov:{min:.95,dissent:-6},govText:'−5% minerais · −6 dissidência',obedience:75,office:'diplomacy',profile:{ambition:34,discipline:66,empathy:98,caution:80,research:44,sociability:84}},
+            {id:'traditionalist',name:'Tradicionalista Ortodoxa',badge:'📜 Protocolo Sagrado',tone:'cerebral',colors:['violet','white','blue'],ideology:'A hierarquia é a ordem natural',desc:'Defende protocolo, castas e costumes; toda mudança precisa de precedente.',quotes:['Sempre foi assim, e por boas razões.','O protocolo existe para nos proteger de nós mesmas.'],allies:['zealot','isolationist','militarist'],rivals:['reformer','visionary'],gov:{tech:.97,dissent:-2},govText:'−2 dissidência · −3% tecnologia',obedience:90,office:'administration',profile:{ambition:46,discipline:96,empathy:40,caution:88,research:52,sociability:58}},
+            {id:'ascetic',name:'Asceta Silenciosa',badge:'🌑 Luz Contida',tone:'gentle',colors:['teal','black'],ideology:'Menos é eterno',desc:'Vive de contemplação e austeridade; despreza luxo e desperdício de essência.',quotes:['A luz mais pura é a que não se exibe.','Desejar menos é possuir mais.'],allies:['melancholic','naturalist','isolationist'],rivals:['hedonist','architect'],gov:{ess:.5,min:.92,dissent:-3},govText:'+0,5 essência/s · −8% minerais · −3 dissidência',obedience:65,office:'diplomacy',profile:{ambition:20,discipline:88,empathy:70,caution:84,research:66,sociability:30}}
         ];
+        const DIAMOND_PERSONALITY=Object.fromEntries(DIAMOND_PERSONALITY_POOL.map(p=>[p.id,p]));
+        window.DIAMOND_PERSONALITY=DIAMOND_PERSONALITY;
+        window.DIAMOND_TONES=Object.fromEntries(DIAMOND_PERSONALITY_POOL.map(p=>[p.id,p.tone]));
+        // Afinidade entre duas personalidades: aliadas complementares, rivais conflitantes ou neutras.
+        function diamondRelationKind(a,b){const A=DIAMOND_PERSONALITY[a],B=DIAMOND_PERSONALITY[b];if(!A||!B||a===b)return a===b?'ally':'neutral';
+            if(A.rivals.includes(b)||B.rivals.includes(a))return 'rival';if(A.allies.includes(b)||B.allies.includes(a))return 'ally';return 'neutral';}
+        window.diamondRelationKind=diamondRelationKind;
+        // A cor da gema inclina a personalidade: cores afins pesam seis vezes mais; repetidas pesam menos.
+        function pickDiamondPersonality(colorKey){
+            const taken=new Set((state.matriarchs||[]).map(m=>m.personalityId));
+            const w=DIAMOND_PERSONALITY_POOL.map(p=>(p.colors.includes(colorKey)?6:1)*(taken.has(p.id)?.35:1));
+            let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return DIAMOND_PERSONALITY_POOL[i];}
+            return DIAMOND_PERSONALITY_POOL[0];
+        }
 
         const COLOR_PALETTES = {
             white: { name: 'Branco Prismático', hex: '#f8fafc', glow: '#38bdf8' },
@@ -907,8 +929,13 @@
             blue: { name: 'Azul Abissal', hex: '#38bdf8', glow: '#6366f1' },
             pink: { name: 'Rosa Estelar', hex: '#fb7185', glow: '#f43f5e' },
             violet: { name: 'Violeta Cósmico', hex: '#c084fc', glow: '#a855f7' },
-            emerald: { name: 'Esmeralda Imperial', hex: '#34d399', glow: '#10b981' }
+            emerald: { name: 'Esmeralda Imperial', hex: '#34d399', glow: '#10b981' },
+            red: { name: 'Carmesim Ardente', hex: '#ef4444', glow: '#b91c1c' },
+            black: { name: 'Ônix Profundo', hex: '#475569', glow: '#94a3b8' },
+            orange: { name: 'Âmbar Solar', hex: '#fb923c', glow: '#ea580c' },
+            teal: { name: 'Turquesa Abissal', hex: '#2dd4bf', glow: '#0d9488' }
         };
+        const DIAMOND_COLOR_NAMES={white:'Branca',yellow:'Amarela',blue:'Azul',pink:'Rosa',violet:'Violeta',emerald:'Verde',red:'Vermelha',black:'Negra',orange:'Âmbar',teal:'Turquesa'};
 
         const STRUCTURE_CATALOG = [
             {id:'essence_chamber',name:'Câmara de Extração de Essência',category:'Essência e Criação',desc:'Uma sauna ou piscina de essência onde a Diamante toma um banho. O banho básico dura 30 segundos e rende 10.000 de essência; até 3 aprimoramentos alongam o banho e multiplicam o rendimento.',cost:{minerals:20,tech:0},buildTime:18,prerequisites:[],workers:{peridot:1},interaction:'Desbloqueia o banho de essência de 30 segundos. Cada Diamante pode possuir sua própria Câmara.',maxCount:12},
@@ -3189,7 +3216,7 @@
             if(patrol)t-=add('Patrulhas',-Math.min(30,Math.min(patrol,quartz)/Math.max(1,quartz)*45))*-1;
             const comfort=typeof getMorganitePlanetStats==='function'?getMorganitePlanetStats(planet.id).comfort:0;if(comfort)t-=add('Conforto das obras',-Math.min(25,comfort*.8))*-1;
             // Governante Matriarca: uma rebelde inflama a colônia; o temperamento dela pesa no dia a dia.
-            {const g=String(planet.governor||'');if(g.startsWith('matriarch_')){const m=(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g);if(m&&m.courtStatus==='rebel')t+=add('Governante rebelde',45);else if(m&&window.GempireResistance){const st=GempireResistance.stanceOf(m);if(st&&st.label==='Linha-dura')t+=add('Governante linha-dura',4);else if(st&&st.label==='Conciliadora')t-=add('Governante conciliadora',-6)*-1;}}}
+            {const g=String(planet.governor||'');if(g.startsWith('matriarch_')){const m=(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g);if(m&&m.courtStatus==='rebel')t+=add('Governante rebelde',45);else if(m){const g=DIAMOND_PERSONALITY[m.personalityId]?.gov?.dissent||0;if(g)t+=add('Governo de '+m.name,g);}}}
             if(planet.governor==='agate')t-=add('Governo Ágata',-15)*-1;
             if(planet.governor==='pearl')t-=add('Governo Pérola',-18)*-1;
             if(state.researchedTechs?.orbital_pacification)t-=add('Pacificação orbital',-10)*-1;
@@ -4737,12 +4764,13 @@ ${hasAristocrats ? `
             }
             const consumed={};
             let planetToConsume=planetCost;
+            // O núcleo é consumido na proporção da composição do planeta (antes esgotava o primeiro mineral da lista).
             for(const [key,value] of poolEntries){
-                if(planetToConsume<=0)break;
-                const amount=Math.max(0,Number(pools[key])||0),take=Math.min(amount,planetToConsume);
+                const amount=Math.max(0,Number(pools[key])||0),take=Math.min(amount,planetCost*amount/Math.max(1,compositionTotal));
                 if(take<=0)continue;
                 pools[key]=Math.max(0,amount-take);consumed[key]=(consumed[key]||0)+take;planetToConsume-=take;
             }
+            for(const [key] of poolEntries){if(planetToConsume<=0.001)break;const amount=Math.max(0,Number(pools[key])||0),take=Math.min(amount,planetToConsume);if(take>0){pools[key]=amount-take;consumed[key]=(consumed[key]||0)+take;planetToConsume-=take;}}
             if(planetToConsume>0.001){
                 forge.progress=100;forge.waitingForResources=true;
                 setStatusTicker('A composição mineral mudou durante a forja. Verifique as reservas do planeta e tente novamente.',true);
@@ -4765,12 +4793,18 @@ ${hasAristocrats ? `
             forge.waitingForResources=false;
             const actualCost=forge.mineralCost;
             const dominant=Object.entries(consumed).sort((a,b)=>b[1]-a[1])[0]?.[0]||'quartz';
-            const mineralColors={quartz:'violet',silicate:'emerald',corundum:'blue',metallic:'yellow',nacre:'white',garnet:'pink',olivine:'emerald',lapisrock:'blue'};
-            const colorKey=mineralColors[dominant]||'white';
+            // A cor vem do mineral dominante consumido no núcleo; a personalidade tende às cores afins.
+            const mineralColors={quartz:'violet',silicate:'teal',corundum:'blue',metallic:'yellow',nacre:'white',garnet:'red',olivine:'emerald',lapisrock:'blue',pyroxene:'teal',beryllium:'pink',obsidian:'black',topaz:'orange'};
+            // O mineral dominante tende a dar a cor, mas minerais secundários do núcleo também podem tingir a gema
+            // (peso pelo quadrado da quantidade consumida): núcleos variados geram Diamantes variadas.
+            const colorWeights={};Object.entries(consumed).forEach(([k,v])=>{const c=mineralColors[k];if(c&&v>0)colorWeights[c]=(colorWeights[c]||0)+Math.pow(Number(v)||0,2);});
+            let colorKey=mineralColors[dominant]||'white';
+            {const tot=Object.values(colorWeights).reduce((a,b)=>a+b,0);if(tot>0){let r=Math.random()*tot;for(const [c,w] of Object.entries(colorWeights)){r-=w;if(r<=0){colorKey=c;break;}}}}
             const palette=COLOR_PALETTES[colorKey]||COLOR_PALETTES.white;
-            const pers=DIAMOND_PERSONALITY_POOL[Math.floor(Math.random()*DIAMOND_PERSONALITY_POOL.length)];
+            const pers=pickDiamondPersonality(colorKey);
+            const sameColor=state.matriarchs.filter(m=>m.colorKey===colorKey).length;
             const matriarch={
-                id:'m_'+Date.now(),name:'Diamante '+['Áurea','Celeste','Rubi','Esmeralda','Violeta','Pérola'][state.matriarchs.length%6],
+                id:'m_'+Date.now()+'_'+Math.floor(Math.random()*1e6),name:'Diamante '+(DIAMOND_COLOR_NAMES[colorKey]||'Branca')+(sameColor?' '+['II','III','IV','V','VI'][Math.min(4,sameColor-1)]:''),
                 colorKey,colorHex:palette.hex,glowHex:palette.glow,gemCut:'lozenge',gemPos:'chest',
                 personalityId:pers.id,personalityName:pers.name,badge:pers.badge,personalityDesc:pers.desc,
                 loyalty:84,autonomy:35,currentSpeech:pers.quotes[0],consumedPlanet:planet.id,consumedMinerals:consumed,
@@ -4972,10 +5006,11 @@ ${hasAristocrats ? `
                 const id = governor.slice('matriarch_'.length);
                 const matriarch = state.matriarchs.find(m => m.id === id);
                 if (matriarch) {
-                    if (matriarch.personalityId === 'militarist') result.min *= 1.08;
-                    if (matriarch.personalityId === 'technocrat') result.tech *= 1.10;
-                    if (matriarch.personalityId === 'empathic') result.pink += 0.8;
-                    if (matriarch.personalityId === 'melancholic') result.blue += 0.8;
+                    // Efeito de governo da personalidade (registro DIAMOND_PERSONALITY).
+                    const gov = DIAMOND_PERSONALITY[matriarch.personalityId]?.gov || {};
+                    if (gov.min) result.min *= gov.min;
+                    if (gov.tech) result.tech *= gov.tech;
+                    if (gov.ess) result.pink += gov.ess;
                 }
             }
 

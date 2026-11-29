@@ -22,6 +22,8 @@
         manipulator: { ambition: 92, discipline: 84, empathy: 28, caution: 66, research: 72, sociability: 94 },
         naturalist: { ambition: 36, discipline: 70, empathy: 96, caution: 94, research: 72, sociability: 58 }
     };
+    // Perfis das personalidades novas vêm do registro central.
+    Object.entries(window.DIAMOND_PERSONALITY||{}).forEach(([id,p])=>{if(!PROFILES[id]&&p.profile)PROFILES[id]=p.profile;});
     const OFFICES = {
         administration: { label: 'Administração geral', desc: 'Equilibra recursos, estabilidade e necessidades da colônia.' },
         industry: { label: 'Indústria e produção', desc: 'Prioriza investimentos produtivos e reservas minerais.' },
@@ -79,7 +81,7 @@
                     artist: 'administration', scholar: 'science', hedonist: 'industry',
                     reformer: 'diplomacy', manipulator: 'administration', naturalist: 'diplomacy'
                 };
-                admin.office = officeDefaults[diamond.personalityId] || 'administration';
+                admin.office = officeDefaults[diamond.personalityId] || window.DIAMOND_PERSONALITY?.[diamond.personalityId]?.office || 'administration';
             }
             if (!AUTHORITIES[admin.authority]) admin.authority = 'supervised';
             if (!Number.isFinite(Number(admin.lastDecisionCycle))) admin.lastDecisionCycle = -999;
