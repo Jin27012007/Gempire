@@ -707,12 +707,12 @@
 
             <div class="drawer-header">
                 <div class="drawer-tabs">
-                    <button id="tab-context" class="btn active" onclick="switchDrawerTab('context')">🧭 Visão geral</button>
-                    <button id="tab-structures" class="btn" onclick="switchDrawerTab('structures')">🏗️ Estruturas</button>
-                    <button id="tab-gems" class="btn" onclick="switchDrawerTab('gems')">💎 Gems</button>
-                    <button id="tab-dynasty" class="btn" onclick="switchDrawerTab('dynasty')">👑 Dinastia</button>
-                    <button id="tab-map" class="btn" onclick="switchDrawerTab('map')">🗺️ Mapa</button>
-                    <button id="tab-chronicle" class="btn" onclick="switchDrawerTab('chronicle')">📜 Crônicas</button>
+                    <button id="tab-context" class="btn active" onclick="switchDrawerTab('context')" title="Visão geral"><span class="ti">🧭</span><span class="tl"> Visão geral</span></button>
+                    <button id="tab-structures" class="btn" onclick="switchDrawerTab('structures')" title="Estruturas"><span class="ti">🏗️</span><span class="tl"> Estruturas</span></button>
+                    <button id="tab-gems" class="btn" onclick="switchDrawerTab('gems')" title="Gems"><span class="ti">💎</span><span class="tl"> Gems</span></button>
+                    <button id="tab-dynasty" class="btn" onclick="switchDrawerTab('dynasty')" title="Dinastia"><span class="ti">👑</span><span class="tl"> Dinastia</span></button>
+                    <button id="tab-map" class="btn" onclick="switchDrawerTab('map')" title="Mapa"><span class="ti">🗺️</span><span class="tl"> Mapa</span></button>
+                    <button id="tab-chronicle" class="btn" onclick="switchDrawerTab('chronicle')" title="Crônicas"><span class="ti">📜</span><span class="tl"> Crônicas</span></button>
                 </div>
                 <button class="btn" onclick="toggleDrawer()" title="Fechar Painel">✕</button>
             </div>
@@ -1439,10 +1439,10 @@
             });
             const total=counts.reduce((a,c)=>a+c[1],0);if(!total)return null;
             const capacity=600*Math.max(8,Number(planet.sphereRadius)||30);
-            const coverage=Math.round(Math.min(.9,1-Math.exp(-total/capacity))*400)/400;
+            const coverage=Math.round(Math.min(.9,1-Math.exp(-total/capacity))*80)/80;
             if(coverage<.0025)return null;
             counts.sort((a,b)=>b[1]-a[1]);
-            const parts=counts.map(([id,n,color])=>({id,share:Math.round(n/total*50)/50,color:ruler?mixHexColor(color,ruler,.3):color})).filter(p=>p.share>0).slice(0,12);
+            const parts=counts.map(([id,n,color])=>({id,share:Math.round(n/total*20)/20,color:ruler?mixHexColor(color,ruler,.3):color})).filter(p=>p.share>0).slice(0,12);
             if(!parts.length)parts.push({id:counts[0][0],share:1,color:ruler?mixHexColor(counts[0][2],ruler,.3):counts[0][2]});
             return {coverage,parts,key:coverage+':'+parts.map(p=>p.id+'='+p.share+p.color).join(',')};
         }

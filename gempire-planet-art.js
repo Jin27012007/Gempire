@@ -254,7 +254,7 @@
     // Cada casta cresce a partir de um ponto próprio do globo; quanto maior a
     // fatia da população, mais território ela toma das vizinhas. Com poucas
     // gems surge só uma mancha pequena; com muitas, a cor domina o planeta.
-    const GEM_COVER_CACHE=new Map();
+    const GEM_COVER_CACHE=new Map(),GEM_COVER_LAST=new Map();
     function ensureGemCoverField(root){
         if(root.gcPos)return;
         const W=root.W,H=root.H,N=W*H,pos=new Float32Array(N*3),warp=new Float32Array(N),area=new Float32Array(H);
@@ -279,6 +279,10 @@
         if(!parts.length||!(cover.coverage>0))return base;
         const key=base.key+'|gc|'+(cover.key||JSON.stringify(cover));
         if(GEM_COVER_CACHE.has(key))return GEM_COVER_CACHE.get(key);
+        // A população muda o tempo todo: refaz a cobertura no máximo a cada 12 s por planeta e,
+        // enquanto isso, mostra a versão anterior (evita travadas em velocidade alta).
+        const prev=GEM_COVER_LAST.get(base.key);
+        if(prev&&performance.now()-prev.at<12000)return prev.tex;
         const root=base.root||base;ensureGemCoverField(root);
         const W=base.W,H=base.H,N=W*H,pos=root.gcPos,warp=root.gcWarp,area=root.gcArea;
         // Ponto de origem de cada casta (estável por planeta + casta).
@@ -325,6 +329,7 @@
         const result=Object.assign({},base,{root,rgba,key});
         if(GEM_COVER_CACHE.size>24)GEM_COVER_CACHE.delete(GEM_COVER_CACHE.keys().next().value);
         GEM_COVER_CACHE.set(key,result);
+        GEM_COVER_LAST.set(base.key,{tex:result,at:performance.now()});
         return result;
     }
 
@@ -1250,7 +1255,7 @@
         function setQuality(q){
         if(!QUALITY[q])q='medium';if(q===QUALITY_KEY)return false;
         QUALITY_KEY=q;TEX_W=QUALITY[q].w;TEX_H=QUALITY[q].h;MAX_RES=QUALITY[q].max;
-        TEXTURE_CACHE.clear();GEM_COVER_CACHE.clear();DAMAGE_CACHE.clear();SPHERE_CACHE.clear();PENDING.clear();LAST_GLOBE=null;
+        TEXTURE_CACHE.clear();GEM_COVER_CACHE.clear();GEM_COVER_LAST.clear();DAMAGE_CACHE.clear();SPHERE_CACHE.clear();PENDING.clear();LAST_GLOBE=null;
         try{window.dispatchEvent(new CustomEvent('gempire-quality',{detail:q}));}catch(e){}
         return true;
     }

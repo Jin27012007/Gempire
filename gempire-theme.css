@@ -557,6 +557,11 @@ details.ui-more p{margin-top:4px}
     .drawer-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
     .drawer-tabs::-webkit-scrollbar{display:none}
     .drawer-tabs .btn{flex:0 0 auto;white-space:nowrap}
+    /* Deitado: abas inativas só com o ícone, para as seis caberem sem rolar. */
+    .drawer-tabs .btn:not(.active) .tl{display:none}
+    .drawer-tabs .btn{padding:5px 8px}
+    /* Deitado sobra espaço ao lado do painel: a notificação fica sobre o planeta, sem cobrir as abas. */
+    body:has(#right-drawer:not(.closed)) #hud-banners{left:calc((100% - min(330px,40vw))/2)!important;width:min(460px,calc(100% - min(330px,40vw) - 16px))!important}
     #drawer-body{padding-top:6px}
     #hud-banners{top:auto!important;bottom:6px;max-width:46vw}
     .banner-pill{font-size:10px;padding:4px 8px}
@@ -690,3 +695,5 @@ details.ui-more p{margin-top:4px}
 .q-ranks .btn b{color:var(--rk);font-size:14px}.q-ranks .btn small{font-size:9.5px;color:#cbd5e1}
 .q-pyro{display:flex;align-items:center;gap:8px;background:rgba(185,28,28,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;padding:7px 9px;margin-bottom:6px}
 .q-pyro>div{flex:1;min-width:0}.q-pyro b{font-size:12.5px;color:#fecaca}.q-pyro small{display:block;font-size:11px;color:#fca5a5}
+/* Telas largas: com o painel aberto, a notificação se centraliza na área livre ao lado dele. */
+@media (min-width:700px){body:has(#right-drawer:not(.closed)) #hud-banners{left:calc((100% - 360px)/2)!important;width:min(520px,calc(100% - 360px - 24px))!important}}
