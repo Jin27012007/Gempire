@@ -2702,7 +2702,7 @@
                 (typeof buildDiamondColonyCommandHTML==='function'?buildDiamondColonyCommandHTML():'')+'</div>';
         }
         function renderOverviewTab(body){
-            body.innerHTML=buildPrologueCard()+buildAlertsCard()+buildPetitionCard()+buildCurrentPlanetCard()+buildEssenceBathCard()+
+            body.innerHTML=buildPrologueCard()+buildAlertsCard()+(window.GempireTemperament?GempireTemperament.wishCard():'')+buildPetitionCard()+buildCurrentPlanetCard()+buildEssenceBathCard()+
                 (structureCount('injector')>0?buildGemProductionReportCard():'')+
                 '<div class="card"><div class="card-header"><span class="card-title title-font">⚗️ Refinaria de Essências</span><span class="badge">40 minerais</span></div><button class="btn btn-block" onclick="distillEssence()">+25 de essência</button></div>';
         }
@@ -4007,7 +4007,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -4086,12 +4086,12 @@
                     while(state.mineralExtractorFastAccumulator>=5&&accelerated>0){
                         state.mineralExtractorFastAccumulator-=5;
                         extractMinerals(accelerated);
-                        planet.dissent=Math.min(100,(Number(planet.dissent)||0)+0.1*accelerated);
+                        planet.dissent=Math.min(100,(Number(planet.dissent)||0)+0.1*accelerated*(window.GempireTemperament?GempireTemperament.dissentFactor(planet):1));
                     }
                     while(state.mineralExtractorRegularAccumulator>=10&&regular>0){
                         state.mineralExtractorRegularAccumulator-=10;
                         extractMinerals(regular);
-                        planet.dissent=Math.min(100,(Number(planet.dissent)||0)+0.1*regular);
+                        planet.dissent=Math.min(100,(Number(planet.dissent)||0)+0.1*regular*(window.GempireTemperament?GempireTemperament.dissentFactor(planet):1));
                     }
                     if(accelerated===0)state.mineralExtractorFastAccumulator=0;
                     if(regular===0)state.mineralExtractorRegularAccumulator=0;
@@ -6526,6 +6526,7 @@ ${hasAristocrats ? `
             const ownerRows=targets.map(([id,label])=>'<div class="stat-box" style="display:flex;justify-content:space-between"><span>'+escapeHTML(label)+'</span><b>'+Number(objects.byOwner&&objects.byOwner[id]||0)+' objetos · '+Number(objects.influenceByOwner&&objects.influenceByOwner[id]||0)+' influência</b></div>').join('');
             const objectCard='<div class="card card-amber"><div class="card-header"><span class="card-title">Objetos Gem de Berílio</span><span class="badge">'+Number(objects.total||0)+' objetos</span></div><div class="stat-box">Cada objeto acrescenta 5 pontos de influência e reputação ao proprietário.</div>'+ownerRows+'<label class="stat-label" for="gem-object-owner">Proprietária da próxima obra</label><select id="gem-object-owner">'+targets.map(([id,label])=>'<option value="'+id+'">'+escapeHTML(label)+'</option>').join('')+'</select><button class="btn btn-block" onclick="createGemObject(document.getElementById(\'gem-object-owner\').value)" '+(Number(state.refinedResources&&state.refinedResources.beryllium||0)<1?'disabled':'')+'>Criar objeto · 1 Berílio refinado local</button></div>';
             container.innerHTML=tabs+'<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">👥 Relatório populacional · '+title+'</span><span class="badge">'+(state.populationSubtab==='empire'?'Visão imperial':'Visão local')+'</span></div><div class="stat-box">População total: <b>'+total.toLocaleString('pt-BR')+' Gems</b><small style="display:block;color:#94a3b8">Diamantes: '+diamondTotal+'</small></div><div class="grid-2"><div class="stat-box">Cortes Rank S: <b>'+rankS+'</b></div><div class="stat-box">Off-Colors: <b>'+offcolors+'</b></div></div></div>'+tiers+((inventories.length||assignments.length||structureCount('reef')>0)?pearlCard:'')+(counts.sapphire>0?forecastCard:'')+commandCard+(localMorganites>0?morganiteCard:'')+((Number(objects.total||0)>0||Number(state.refinedResources&&state.refinedResources.beryllium||0)>0)?objectCard:'');
+            if(window.GempireTemperament){const first=container.querySelector('.card.card-cyan');if(first)first.insertAdjacentHTML('afterend',GempireTemperament.card(reportPlanets));}
         }
 
         function renderGemGuide(container){
@@ -8800,6 +8801,7 @@ function drawColony(time){
     <script src="gempire-gemfate.js"></script>
     <script src="gempire-offcolors.js"></script>
     <script src="gempire-resistance.js"></script>
+    <script src="gempire-temperament.js"></script>
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-xenobio.js"></script>

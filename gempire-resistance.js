@@ -67,6 +67,8 @@
         const n=k=>Math.max(0,(Number(c[k])||0)-offBy(k));
         let power=n('quartz')+n('ruby')*1.5+n('topaz')*3+n('agate')*4+n('nephrite')*.5;
         power*=1+Math.min(.6,(n('hessonite')+n('pyrope')+n('emerald'))*.1);
+        // Covardes fogem e Afrontosas hesitam; Devotas lutam sem questionar.
+        if(window.GempireTemperament)power*=GempireTemperament.garrisonFactor(p);
         return power;
     }
     // Temperamento da governante (Matriarca) sobre a resistência da colônia que ela administra.
@@ -92,6 +94,7 @@
         if(rebelGovernor(p))g+=2;
         else{const gs=stanceOf(governorOf(p));if(gs)g+=gs.growth;}
         if(r.phase>=3)g+=.2; // insurreição se alimenta
+        if(window.GempireTemperament)g+=GempireTemperament.growthBonus(p);
         if(g>0)g*=mult();else g*=1/Math.max(.5,mult());
         if(dissent<15&&!rebelGovernor(p))g-=.6;
         if(r.truceUntil>gameNow())g=Math.min(g,-.4);
@@ -123,6 +126,7 @@
                 if(offKey){off[offKey]=Math.max(0,off[offKey]-n);if(!off[offKey])delete off[offKey];if(window.GempireOffColors)GempireOffColors.sync(p);}
                 for(let i=(p.walkingGems||[]).length-1,k=n;i>=0&&k>0;i--){const g=p.walkingGems[i];if(g&&(g.caste||g.type)===caste){p.walkingGems.splice(i,1);k--;}}
                 const key=caste+(offKey?'|off':'');r.memberCastes[key]=(r.memberCastes[key]||0)+n;
+                if(window.GempireTemperament){const t=GempireTemperament.desert(p,caste,n);r.memberTemper=r.memberTemper||{};Object.entries(t).forEach(([k,v])=>r.memberTemper[k]=(r.memberTemper[k]||0)+v);}
                 r.members+=n;text=n+' '+(FOUNDING_GEM_DATA?.[caste]?.label||caste)+(offKey?' off-color':'')+' desertaram para os rebeldes em '+p.shortName;
             }
         }
@@ -292,7 +296,10 @@
     }
     // Ataque militar: decisivo, mas brutal.
     function assaultStats(p){
-        const r=res(p),attack=garrison(p)+deployedSoldiers(p)*1.3,defense=r.strength*5+r.members*3+(Number(p.offColors?.hidden)||0)*2;
+        const r=res(p),attack=garrison(p)+deployedSoldiers(p)*1.3;
+        // Desertoras Afrontosas lutam com fúria; Covardes quase não resistem.
+        const mt=r.memberTemper||{},mtot=Object.values(mt).reduce((a,b)=>a+(Number(b)||0),0),fury=mtot?((Number(mt.afrontosa)||0)*1.8+(Number(mt.covarde)||0)*.35+(mtot-(Number(mt.afrontosa)||0)-(Number(mt.covarde)||0)))/mtot:1;
+        const defense=r.strength*5+r.members*3*fury+(Number(p.offColors?.hidden)||0)*2;
         const intelBonus=r.intelUntil>gameNow()?.15:0;
         return {attack,defense,chance:clamp(.2+attack/(attack+defense+1)*.7+intelBonus,.05,.95),duration:Math.round(90+r.strength),cost:30,intel:intelBonus>0};
     }
@@ -388,7 +395,7 @@
         dt=Math.max(0,Math.min(5,Number(dt)||0));acc+=dt;uiAcc+=dt;
         if(acc>=5){const step=acc;acc=0;updateNet(step);
             Object.values(PLANETS).filter(p=>p&&p.colonized).forEach(p=>{
-                const r=res(p);
+                const r=res(p);if(!r.members&&r.memberTemper)r.memberTemper={};
                 if(r.operation){r.operation.progress+=step*100/Math.max(1,r.operation.duration);if(r.operation.progress>=100)finishOperation(p,r);}
                 if(r.assault){r.assault.progress+=step*100/Math.max(1,r.assault.duration);if(r.assault.progress>=100)finishAssault(p,r);}
                 if(r.negotiation){r.negotiation.remaining-=step;if(r.negotiation.remaining<=0)closeDeal(p.id,true);}
@@ -430,6 +437,7 @@
         html+='<small style="display:block;color:var(--text-muted)">'+esc(ph.desc)+(k.exact?' · tendência '+(g>0.05?'subindo':g<-0.05?'caindo':'estável'):'')+(r.members?' · '+fmt(r.members)+' desertora(s)':'')+(r.sabotageUntil>gameNow()?' · produção sabotada':'')+(k.exact?'':' · Safiras na colônia revelariam a força exata')+'</small>';
         if(r.operation)html+='<div class="stat-box">Operação de contenção<div class="founding-progress"><div style="width:'+r.operation.progress+'%"></div></div><small>Chance '+Math.round(r.operation.chance*100)+'% · faltam '+dur(r.operation.duration*(100-r.operation.progress)/100)+'</small></div>';
         else if(r.strength>=10||p.rebellionActive)html+='<button class="btn btn-pink btn-block" onclick="GempireResistance.contain(\''+p.id+'\')">Operação de contenção · '+st.cost+' essência · '+dur(st.duration)+' · '+Math.round(st.chance*100)+'%</button><small style="display:block;color:var(--text-muted)">Guarnição: '+fmt(st.garrison)+' (Quartzos, Rubis, Topázios e Ágatas; generais reforçam). A missão "Pacificar" da Corte também enfraquece a resistência.</small>';
+        if(window.GempireTemperament)html+=GempireTemperament.line(p);
         html+=renderResponses(p,r);
         if(r.log.length)html+='<div class="resist-log">'+r.log.slice(0,4).map(e=>'<small>'+esc(e.text)+'</small>').join('')+'</div>';
         return html+'</div>';
