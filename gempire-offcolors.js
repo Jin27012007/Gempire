@@ -156,7 +156,7 @@
     function extraYield(planet){
         if(policy()!=='citizen')return {tech:0};
         const r=registry(planet);let power=0,total=0;Object.entries(r.groups).forEach(([k,n])=>{total+=n;if(k.endsWith('|power'))power+=n;});
-        return {tech:power*1.2+total*.15};
+        return {tech:power*.12+total*.015};
     }
 
     // Efeitos contínuos da lei e das galerias.

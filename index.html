@@ -914,7 +914,7 @@
             {id:'essence_chamber',name:'Câmara de Extração de Essência',category:'Essência e Criação',desc:'Uma sauna ou piscina de essência onde a Diamante toma um banho. O banho básico dura 30 segundos e rende 10.000 de essência; até 3 aprimoramentos alongam o banho e multiplicam o rendimento.',cost:{minerals:20,tech:0},buildTime:18,prerequisites:[],workers:{peridot:1},interaction:'Desbloqueia o banho de essência de 30 segundos. Cada Diamante pode possuir sua própria Câmara.',maxCount:12},
             {id:'injector',name:'Injetor',category:'Essência e Criação',desc:'Cada unidade opera em paralelo em um setor do planeta, formando lotes simultâneos de Gems do material presente.',cost:{minerals:35,tech:0},buildTime:28,prerequisites:['essence_chamber'],workers:{peridot:1},interaction:'Produção paralela: cada Injetor acrescenta cinco Gems por ciclo.',maxCount:12},
             {id:'reef',name:'Recife de Pérolas',category:'Essência e Criação',desc:'Berçário nacarado que fabrica Pérolas automaticamente a partir de Nácar e as armazena antes da distribuição automática às Diamantes e aos Aristocratas.',cost:{minerals:65,tech:12},buildTime:36,prerequisites:[],workers:{lapis:1,peridot:1},interaction:'Produção automática de Pérolas com Nácar e distribuição automática às donas elegíveis.',maxCount:5},
-            {id:'mineral_extractor',name:'Extrator Mineral',category:'Extração, Indústria e Energia',desc:'Exige um Peridoto operador. Todos os Quartzos da população extraem 1 mineral a cada 10 segundos, em paralelo. Cada Ágata coordena até 20 Quartzos e reduz o intervalo desse grupo para 5 segundos (2×).',cost:{minerals:25,tech:0},buildTime:20,prerequisites:[],workers:{peridot:1},interaction:'Todos os Quartzos mineram automaticamente; Ágatas aceleram até 2×.',maxCount:3},
+            {id:'mineral_extractor',name:'Extrator Mineral',category:'Extração, Indústria e Energia',desc:'Exige um Peridoto operador. Todos os Quartzos da população extraem 1 mineral a cada 25 segundos, em paralelo. Cada Ágata coordena até 20 Quartzos e reduz o intervalo desse grupo para 12 segundos (2×).',cost:{minerals:25,tech:0},buildTime:20,prerequisites:[],workers:{peridot:1},interaction:'Todos os Quartzos mineram automaticamente; Ágatas aceleram até 2×.',maxCount:3},
             {id:'workshop',name:'Centro de Logística',category:'Extração, Indústria e Energia',desc:'Centro autônomo que transporta minerais em alta velocidade por todo o planeta. Seu anel logístico cresce conforme o estoque mineral aumenta e diminui conforme os recursos são consumidos. Exige manutenção de 1.000 unidades de metal a cada 10 minutos de operação.',cost:{minerals:40,tech:0},buildTime:24,prerequisites:['mineral_extractor'],workers:{},interaction:'Distribui recursos rapidamente pelo planeta; futuramente permitirá transporte interplanetário.',maxCount:1},
             {id:'refinery',name:'Refinaria',category:'Extração, Indústria e Energia',desc:'Exige 1 Peridoto e 5 Bismutos operadores. Refina até 5% de cada matéria-prima coletada em seu tipo refinado.',cost:{minerals:45,tech:0},buildTime:26,prerequisites:['mineral_extractor','workshop'],workers:{peridot:1,bismuth:5},interaction:'Converte até 5% dos minerais coletados em materiais refinados.',maxCount:2},
             {id:'research_center',name:'Centro de Pesquisa',category:'Extração, Indústria e Energia',desc:'Requer a presença de uma Demantoide ou de um Piropo. Não exige Safira nem Peridoto como operador. Usa 50 unidades de Essência Diamante para desenvolver armamentos exclusivos, determinados pela cinese da Diamante governante. É requisito para Torres de Defesa.',cost:{minerals:55,tech:8},buildTime:30,prerequisites:['workshop','refinery'],workers:{},interaction:'Demantoides ou Piropos supervisionam a pesquisa e as Demantoides administram automaticamente os Injetores.',maxCount:2},
@@ -944,11 +944,11 @@
         ];
 
         const IMPERIAL_TECHS = [
-            { id: 'diamond_drills', name: 'Brocas de Diamante Sintético', cost: 90, desc: '+35% velocidade de perfuração em todos os Injetores sem perder pureza.' },
-            { id: 'automated_reefs', name: 'Recifes de Pérolas Automatizados', cost: 110, desc: 'Reduz o consumo de Essência em todas as injeções em 25%.' },
-            { id: 'harmonic_resonance', name: 'Ressonância Harmônica das Cortes', cost: 140, desc: '+18 pontos de pureza em todas as injeções para obter Rank [S].' },
-            { id: 'geothermal_shield', name: 'Escudo Geotérmico Planetário', cost: 120, desc: 'Reduz pela metade o Calor Sísmico gerado por Injetores.' },
-            { id: 'orbital_pacification', name: 'Rede de Vigilância Ágata', cost: 100, desc: 'Reduz passivamente a Dissidência em todas as colônias a cada ciclo.' }
+            { id: 'diamond_drills', name: 'Brocas de Diamante Sintético', cost: 360, desc: '+35% velocidade de perfuração em todos os Injetores sem perder pureza.' },
+            { id: 'automated_reefs', name: 'Recifes de Pérolas Automatizados', cost: 440, desc: 'Reduz o consumo de Essência em todas as injeções em 25%.' },
+            { id: 'harmonic_resonance', name: 'Ressonância Harmônica das Cortes', cost: 560, desc: '+18 pontos de pureza em todas as injeções para obter Rank [S].' },
+            { id: 'geothermal_shield', name: 'Escudo Geotérmico Planetário', cost: 480, desc: 'Reduz pela metade o Calor Sísmico gerado por Injetores.' },
+            { id: 'orbital_pacification', name: 'Rede de Vigilância Ágata', cost: 400, desc: 'Reduz passivamente a Dissidência em todas as colônias a cada ciclo.' }
         ];
 
         // --- 3. FUNÇÃO AUXILIAR DE CRIAÇÃO DE ESTRATOS RADIAIS 360° ---
@@ -3043,6 +3043,15 @@
             setStatusTicker('Gem liberada da estrutura.');
             updateStructureUI();
         }
+        // Custo efetivo: obras avançadas custam o dobro e cada cópia extra do mesmo tipo fica 50% mais cara.
+        const LATE_STRUCTURES=new Set(['galaxy_warp','shipyard','zoo','red_eye','royal_palace','diamond_quarters','lunar_base','shield_generator','bubble_room','reef','research_center']);
+        function structureCost(def){
+            if(!def)return {minerals:0,tech:0};
+            const built=def.id==='red_eye'?redEyeCountForPlanet(state.activeColonyPlanetId||'homeworld'):structureCount(def.id);
+            const queued=(state.constructionQueue||[]).filter(j=>j&&j.active&&j.id===def.id).length;
+            const k=(LATE_STRUCTURES.has(def.id)?2:1)*(1+.5*(built+queued));
+            return {minerals:Math.round((def.cost.minerals||0)*k),tech:Math.round((def.cost.tech||0)*k)};
+        }
         function canBuildStructure(def) {
             if (!state.firstGameStarted || !state.founding || !state.founding.firstGemCreated) return 'A primeira Gem precisa nascer antes da construção.';
             if(def.id==='lunar_base'&&!(PLANETS[state.activeColonyPlanetId||'homeworld']?.moons||[]).length)return 'Indisponível: este planeta não possui uma lua natural para receber uma Base Lunar.';
@@ -3058,8 +3067,9 @@
             const requiredPrerequisites=def.id==='lunar_base'?['reactor']:(def.prerequisites||[]);
             const missing = requiredPrerequisites.filter(id => id==='red_eye'&&def.id==='royal_palace' ? redEyeCountForPlanet('homeworld')<1 : id==='galaxy_warp'&&def.id==='red_eye' ? !PLANETS[state.activeColonyPlanetId||'homeworld']?.galaxyWarpBuilt : structureCount(id) < 1);
             if (missing.length) return 'Requer: ' + missing.map(id => structureDefinition(id).name).join(', ');
-            if (state.minerals < (def.cost.minerals || 0)) return 'Minerais insuficientes.';
-            if (state.tech < (def.cost.tech || 0)) return 'Tecnologia insuficiente.';
+            const cost=structureCost(def);
+            if (state.minerals < cost.minerals) return 'Minerais insuficientes.';
+            if (state.tech < cost.tech) return 'Tecnologia insuficiente.';
             if(def.id==='defense_tower'&&!structureIsOperational('research_center'))return 'Requer um Centro de Pesquisa operacional para desenvolver armamentos.';
             
             if(def.id==='diamond_quarters'&&structureCount('diamond_quarters')>=getDiamondOwners().length)return 'Cada Diamante pode possuir apenas um Quarto próprio.';
@@ -3086,8 +3096,9 @@
             }
             const reason = canBuildStructure(def);
             if (reason) { setStatusTicker(reason, true); return; }
-            state.minerals -= def.cost.minerals || 0;
-            state.tech -= def.cost.tech || 0;
+            const cost=structureCost(def);
+            state.minerals -= cost.minerals;
+            state.tech -= cost.tech;
             if(!Array.isArray(state.constructionQueue))state.constructionQueue=state.construction&&state.construction.active?[state.construction]:[];
             state.constructionQueue.push({id:id,...(['red_eye','lunar_base'].includes(id)?{planetId:state.activeColonyPlanetId||'homeworld'}:{}),progress:0,active:true,builder:'bismuth',supervisor:Number(state.census.morganite||0)>0?'morganite':null});
             state.construction=state.constructionQueue[0]||null;
@@ -3865,6 +3876,8 @@
             ruby:{name:'Nave Rubi',cost:{minerals:85,tech:35},speed:'FTL extremo',capacity:5,description:'Nave compacta permanentemente vermelha, sem armamento, feita para esquadrões de até cinco Rubis ou transporte urgente de Gems.',operator:'ruby',shape:'red'},
             cargo:{name:'Nave de Carga',cost:{minerals:210,tech:100},speed:'FTL moderado',capacity:5,description:'Transporta até cinco estruturas físicas; piloto Peridot ou Nefrita. A Bismuto inicia a instalação no destino.',operator:'cargo',shape:'cargo'}
         };
+        // Economia: naves custam o dobro da tabela original.
+        Object.values(SHIP_BLUEPRINTS).forEach(bp=>{if(bp&&bp.cost){bp.cost.minerals*=2;bp.cost.tech*=2;}});
         function getDiamondOwnersWithoutShip(){return [{id:'first',name:state.firstDiamond.name},...(state.matriarchs||[]).map(m=>({id:m.id,name:m.name}))].filter(o=>!(state.shipFleet||[]).some(x=>x.type==='diamond'&&x.ownerId===o.id));}
         // Quantas naves deste projeto podem ser construídas agora (recursos e, para a Nave Diamante, uma por Diamante).
         function getMaxShipBuildCount(type){
@@ -3995,7 +4008,7 @@
             for(const [id,cond] of wants){
                 const def=structureDefinition(id);if(!def||has(id)>=(def.maxCount||1)||!cond())continue;
                 if(canBuildStructure(def)!=='')continue;
-                if((Number(state.minerals)||0)-(def.cost.minerals||0)<Math.max(40,(Number(state.minerals)||0)*0.4))continue;
+                if((Number(state.minerals)||0)-structureCost(def).minerals<Math.max(40,(Number(state.minerals)||0)*0.4))continue;
                 const staffOk=Object.entries(def.workers||{}).every(([t,k])=>t==='quartz'||t==='bismuth'&&id==='refinery'||free(t)>=k+(t==='bismuth'?1:0));
                 if(!staffOk)continue;
                 return def;
@@ -4134,18 +4147,19 @@
                         }
                         const extracted=actual-left;
                         planet.resourcesRemaining=Math.max(0,available-extracted);
-                        state.minerals+=extracted;
+                        // O substrato vai inteiro para o estoque dos Injetores; só parte vira minerais de construção.
+                        state.minerals+=extracted*ECONOMY.extractionToMinerals;
                         if(planet.resourcesRemaining<=0)planet.resourceDepleted=true;
                     };
                     state.mineralExtractorFastAccumulator=(Number(state.mineralExtractorFastAccumulator)||0)+dt;
                     state.mineralExtractorRegularAccumulator=(Number(state.mineralExtractorRegularAccumulator)||0)+dt;
-                    while(state.mineralExtractorFastAccumulator>=5&&accelerated>0){
-                        state.mineralExtractorFastAccumulator-=5;
+                    while(state.mineralExtractorFastAccumulator>=12&&accelerated>0){
+                        state.mineralExtractorFastAccumulator-=12;
                         extractMinerals(accelerated);
                         
                     }
-                    while(state.mineralExtractorRegularAccumulator>=10&&regular>0){
-                        state.mineralExtractorRegularAccumulator-=10;
+                    while(state.mineralExtractorRegularAccumulator>=25&&regular>0){
+                        state.mineralExtractorRegularAccumulator-=25;
                         extractMinerals(regular);
                         
                     }
@@ -4209,7 +4223,7 @@
                 const reason=canBuildStructure(def),canMore=!reason;
                 const op=count>0&&structureIsOperational(def.id);
                 const kind=count>0?'built':(!reason||AVAIL_REASONS.test(reason))?'avail':'locked';
-                const costText=(def.cost.minerals||0)+'⛏'+((def.cost.tech||0)?' · '+def.cost.tech+'🔬':'');
+                const sc=structureCost(def),costText=sc.minerals+'⛏'+(sc.tech?' · '+sc.tech+'🔬':'');
                 const stateText=count>0?(op?'<span class="st-ok">● Operacional</span>':'<span class="st-idle">● Parada</span>'):kind==='avail'?(reason?'<span class="st-idle">'+reason.replace(/\.$/,'')+'</span>':'<span class="st-ok">Disponível</span>'):'<span class="st-lock">'+escapeHTML(reason.replace(/\.$/,''))+'</span>';
                 const open=state.structureOpenId===def.id;
                 const showBtn=kind!=='locked'&&(count===0||canMore);
@@ -4234,7 +4248,7 @@
                     const count = def.id==='galaxy_warp'?(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt?1:0):structureCount(def.id);
                     const reason = canBuildStructure(def);
                     const prereqs = def.prerequisites.length ? def.prerequisites.map(id => structureDefinition(id).name).join(' + ') : 'Nenhuma';
-                    const costText = (def.cost.minerals || 0) + ' minerais' + ((def.cost.tech || 0) ? ' · ' + def.cost.tech + ' tecnologia' : '');
+                    const sc = structureCost(def), costText = sc.minerals + ' minerais' + (sc.tech ? ' · ' + sc.tech + ' tecnologia' : '');
                     html += '<div class="structure-meta"><span>Requer: ' + prereqs + '</span><span>Custo: ' + costText + '</span></div><details class="ui-more"><summary>Sobre</summary><p class="structure-desc">' + def.desc + '</p></details>';
                     if (count > 0) {
                         html += '<div class="structure-status ' + (structureIsOperational(def.id) ? 'is-operational' : 'is-idle') + '">' +
@@ -4893,6 +4907,8 @@ ${hasAristocrats ? `
         }
 
         // --- 13. SISTEMAS DE PRODUÇÃO, COLONIZAÇÃO E ADMINISTRAÇÃO ---
+        // Tabela da economia em um só lugar para facilitar o balanceamento.
+        const ECONOMY={extractionToMinerals:.4,bismuthFreeMin:.3,peridotTech:.06,sapphireTech:.3,sapphireEssence:.05,lapisEssence:.05,pearlEssence:.03,researchCenterTech:1};
         function calculatePlanetYield(planet) {
             const result = { min: 0, tech: 0, white: 0, yellow: 0, blue: 0, pink: 0, order: 0 };
             if (!planet || !planet.colonized) return result;
@@ -4901,16 +4917,24 @@ ${hasAristocrats ? `
             // A Lei Off-Color define quanto as off-colors trabalham.
             const localCensus=window.GempireOffColors?GempireOffColors.adjustCensus(planet,rawCensus):rawCensus;
             if(window.GempireOffColors)result.tech+=GempireOffColors.extraYield(planet).tech;
-            result.tech += Math.max(0,Number(localCensus.peridot)||0)*6;
-            result.min += Math.max(0,Number(localCensus.bismuth)||0)*10;
-            result.tech += Math.max(0,Number(localCensus.sapphire)||0)*8;
-            result.white += Math.max(0,Number(localCensus.sapphire)||0)*4;
-            result.blue += Math.max(0,Number(localCensus.lapis)||0)*5;
-            result.white += Math.max(0,Number(localCensus.pearl)||0)*5;
+            // Economia (por segundo): o Extrator é a fonte principal de minerais. As castas rendem pouco
+            // por conta própria; Bismutos só fabricam quando não estão presos a uma estrutura.
+            const eco=planet.id===(state.activeColonyPlanetId||'homeworld')?state:ensurePlanetEconomy(planet,false);
+            const assignedOf=t=>Object.values(eco.structureAssignments||{}).reduce((a,j)=>a+Math.max(0,Number(j&&j[t])||0),0);
+            const freeBismuth=Math.max(0,(Number(localCensus.bismuth)||0)-assignedOf('bismuth'));
+            result.min += freeBismuth*ECONOMY.bismuthFreeMin;
+            result.tech += Math.max(0,Number(localCensus.peridot)||0)*ECONOMY.peridotTech;
+            result.tech += Math.max(0,Number(localCensus.sapphire)||0)*ECONOMY.sapphireTech;
+            result.white += Math.max(0,Number(localCensus.sapphire)||0)*ECONOMY.sapphireEssence;
+            result.blue += Math.max(0,Number(localCensus.lapis)||0)*ECONOMY.lapisEssence;
+            result.white += Math.max(0,Number(localCensus.pearl)||0)*ECONOMY.pearlEssence;
             result.order += Math.max(0,Number(localCensus.pearl)||0)*2;
+            // Centros de Pesquisa operacionais são a fonte principal de tecnologia.
+            const research=Math.max(0,Number(eco.structures?.research_center)||0);
+            if(research>0&&((Number(localCensus.demantoid)||0)>0||(Number(localCensus.pyrope)||0)>0))result.tech+=research*ECONOMY.researchCenterTech;
 
             result.min += (planet.spiresCount || 0) * 0.35;
-            if (planet.hasOrbitalRing) result.min += 15;
+            if (planet.hasOrbitalRing) result.min += 2;
             if (planet.governor === 'emerald') result.min *= 1.35;
             if (planet.governor === 'sapphire') result.tech *= 1.12;
             if (planet.governor === 'pearl') result.order += 1.5;
@@ -7882,6 +7906,8 @@ function drawColony(time){
             Object.entries(starter).forEach(([caste,n])=>{const have=home.walkingGems.filter(g=>g.caste===caste).length;for(let i=have;i<n;i++)home.walkingGems.push({id:'gem_start_'+caste+'_'+i,ownerId:'first',caste,color:FOUNDING_GEM_DATA[caste]?.color||'#fff',grade:'A',bubbleText:'✨ Despertou com a Diamante',angle:Math.random()*Math.PI*2,dir:Math.random()<.5?1:-1,speed:0.0017,bobPhase:Math.random()*6});});
             return starter;
         }
+        // Economia v2: colonizar custa o triplo de minerais. Aplicado uma única vez por partida.
+        function applyEconomyV2(){if(state.economyV2)return;state.economyV2=true;Object.values(PLANETS).forEach(pl=>{if(pl&&!pl.colonized&&pl.unlockCost)pl.unlockCost.minerals=Math.round(Number(pl.unlockCost.minerals||0)*3);});}
         function beginPrimitiveEra() {
             if (state.firstGameStarted) return;
             state.firstGameStarted = true;
@@ -7926,6 +7952,7 @@ function drawColony(time){
             home.crustHealth = 100; home.seismicHeat = 0; home.dissent = 0;
             // Prólogo guiado: a Diamante desperta com um punhado de Gems e recursos para os primeiros objetivos.
             const starter=grantPrologueStart(home,true);
+            applyEconomyV2();
             state.chronicleLog[0].desc=state.firstDiamond.name+' despertou em '+(home.shortName||'Homeworld')+' com as primeiras Gems: '+starter.quartz+' Quartzos, '+starter.peridot+' Peridotos e '+starter.bismuth+' Bismutos.';
             state.drawerTab='context';
             setStatusTicker('As primeiras Gems despertaram com a Diamante. Siga os objetivos em Visão geral.');
@@ -8760,6 +8787,7 @@ function drawColony(time){
                 state.aquamarineTerraforming=state.aquamarineTerraforming||{teams:[],completed:[],nextId:1,uiAccumulator:0};
                 ensureAquamarineTerraformingState();
                 if (state.firstGameStarted && state.founding && (!state.founding.firstGemCreated || ['gathering','essence'].includes(state.founding.stage) && !state.prologue && !Object.entries(state.census||{}).some(([k,v])=>k!=='prime'&&k!=='offcolor'&&Number(v)>0))) grantPrologueStart(PLANETS.homeworld,false);
+                applyEconomyV2();
                 applyGameSettings();
                 saveGame(slotId,true);
                 ['throne','starmap','colony'].forEach(screen=>{const button=document.getElementById('nav-'+screen);if(button)button.classList.toggle('active',screen===state.currentScreen);});
