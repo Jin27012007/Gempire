@@ -141,7 +141,9 @@
             r.hidden+=fled;r.recycled=(Number(r.recycled)||0)+destroyed;if(window.GempireGemFate)GempireGemFate.stats().shattered+=destroyed;
             planet.dissent=Math.min(100,(Number(planet.dissent)||0)+(destroyed*1.2+fled*.6)*mult());
             courtLoyalty(t=>t==='gentle'?-.6*destroyed:0);
-            if(destroyed)chronicle(pol==='purge'?'Off-color caçada':'Off-color reciclada',n+' '+casteLabel(caste)+' off-color'+(n>1?'s':'')+' em '+planet.shortName+': '+destroyed+' poofada(s) e estilhaçada(s)'+(fled?', '+fled+' fugiu(ram) para as galerias':'')+'.',pol==='purge'?'Expurgo':'Reciclagem');
+            // Reciclagens rotineiras ficam na notificação; só as grandes entram nas Crônicas.
+            if(destroyed&&destroyed<10)notify(destroyed+' '+casteLabel(caste)+' off-color'+(destroyed>1?'s':'')+(pol==='purge'?' caçada(s)':' reciclada(s)')+' em '+planet.shortName+'.');
+            if(destroyed>=10)chronicle(pol==='purge'?'Off-color caçada':'Off-color reciclada',n+' '+casteLabel(caste)+' off-color'+(n>1?'s':'')+' em '+planet.shortName+': '+destroyed+' poofada(s) e estilhaçada(s)'+(fled?', '+fled+' fugiu(ram) para as galerias':'')+'.',pol==='purge'?'Expurgo':'Reciclagem');
             else if(fled)notify(fled+' off-color(s) fugiu(ram) para as galerias de '+planet.shortName+'.',true);
             return;
         }

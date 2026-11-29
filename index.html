@@ -3104,7 +3104,6 @@
             state.constructionQueue.push({id:id,...(['red_eye','lunar_base'].includes(id)?{planetId:state.activeColonyPlanetId||'homeworld'}:{}),progress:0,active:true,builder:'bismuth',supervisor:Number(state.census.morganite||0)>0?'morganite':null});
             state.construction=state.constructionQueue[0]||null;
             setStatusTicker('Construção iniciada: ' + def.name + '. '+state.constructionQueue.length+' obra(s) em andamento.');
-            addChronicle('Construção iniciada', def.name + ' está sendo construída em Homeworld.', 'Infraestrutura em desenvolvimento');
             updateStructureUI();
         }
         function finishStructureConstruction(job) {
@@ -3135,7 +3134,8 @@
                     state.founding.collectedMinerals=Object.assign({},state.founding.gatheredMinerals,state.founding.collectedMinerals||{});
                     setStatusTicker('Extrator construído: todos os Quartzos da população passam a minerar automaticamente.');
                 }
-                addChronicle('Estrutura concluída', def.name + ' foi concluída. ' + def.interaction, Object.keys(def.workers||{}).length?'Aguardando operadores':'Instalação autônoma');
+                // Só a primeira de cada tipo entra nas Crônicas; as demais ficam na notificação.
+                if(structureCount(def.id)<=1)addChronicle('Estrutura concluída', def.name + ' foi concluída em '+(PLANETS[state.activeColonyPlanetId||'homeworld']?.shortName||'Homeworld')+'. ' + def.interaction, Object.keys(def.workers||{}).length?'Aguardando operadores':'Instalação autônoma');
                 setStatusTicker(def.id==='workshop'?'Centro de Logística concluído. Requer apenas um Reator operacional para funcionar.':def.name + ' concluída.'+(Object.keys(def.workers||{}).length?' Designe Gems com a função adequada para operá-la.':''));
             }
             state.constructionQueue=(Array.isArray(state.constructionQueue)?state.constructionQueue:[]).filter(item=>item!==job);
