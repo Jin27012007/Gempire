@@ -608,3 +608,49 @@ details.ui-more p{margin-top:4px}
 .quality-pick{display:flex;gap:4px;flex-shrink:0}
 .quality-pick .btn{min-width:58px;justify-content:center;padding:6px 8px;font-size:11px}
 @media(max-width:600px){.menu-option{flex-wrap:wrap}.quality-pick{width:100%}.quality-pick .btn{flex:1}}
+
+/* ===== Notificações sempre no topo, por cima do painel ===== */
+#hud-banners,#viewport.governance-active #hud-banners{position:absolute!important;top:8px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:min(560px,calc(100% - 16px))!important;max-width:none!important;align-items:center;z-index:60!important}
+#hud-banners .banner-pill{max-width:100%}
+@media (max-width:640px){#hud-banners .banner-pill{font-size:11px}}
+
+/* ===== Painel: subabas ===== */
+.drawer-subtabs{display:flex;gap:6px;padding:0 0 8px}
+.drawer-subtabs .btn{flex:1;padding:5px 8px;font-size:12px}
+#drawer-subtabs:empty{display:none}
+
+/* ===== Visão geral ===== */
+.ov-step{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;color:#cbd5e1}
+.ov-step:last-of-type{border-bottom:0}
+.ov-step i{font-style:normal;width:16px;text-align:center;color:#94a3b8}
+.ov-step>div{flex:1;min-width:0}
+.ov-step small{display:block;color:#a5b4c8;font-size:11px;margin-top:2px}
+.ov-step.ok{color:#86efac;opacity:.7}.ov-step.ok i{color:#86efac}
+.ov-step.cur{color:#fff}.ov-step.cur i{color:#fcd34d}
+.ov-step .btn{padding:4px 12px}
+.ov-alert{display:flex;align-items:center;gap:8px;width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:#e2e8f0;padding:7px 9px;margin-top:5px;font-size:12.5px;text-align:left;cursor:pointer}
+.ov-alert:hover{background:rgba(167,139,250,.14)}
+.ov-alert i{font-style:normal}.ov-alert span{flex:1}.ov-alert b{color:#a78bfa}
+.ov-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:#a5b4c8;margin-bottom:6px}
+.ov-stats b{color:#fff}
+
+/* ===== Estruturas: lista compacta ===== */
+.st-group{margin-top:10px}
+.st-gtitle{display:block;width:100%;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a5b4c8;margin:0 0 5px;padding:2px 2px;background:none;border:0;text-align:left}
+.st-toggle{cursor:pointer}.st-toggle:hover{color:#fff}
+.st-row{border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(20,12,40,.55);margin-bottom:5px;overflow:hidden}
+.st-row.open{border-color:rgba(167,139,250,.45)}
+.st-row.locked{opacity:.62}
+.st-head{display:flex;align-items:center;gap:8px;padding:5px 7px;cursor:pointer}
+.st-icon{width:46px;height:33px;flex:none;border-radius:6px;background:rgba(0,0,0,.2)}
+.st-main{flex:1;min-width:0}
+.st-main b{display:block;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-main b em{font-style:normal;color:#c4b5fd;font-weight:600}
+.st-main small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-ok{color:#86efac}.st-idle{color:#fcd34d}.st-lock{color:#94a3b8}
+.st-build{flex:none;padding:4px 8px!important;font-size:11.5px!important;white-space:nowrap}
+.st-chev{flex:none;color:#a5b4c8;width:14px;text-align:center}
+.st-detail{padding:4px 9px 9px;border-top:1px solid rgba(255,255,255,.06)}
+.st-detail .structure-meta{font-size:11px}
+#hud-banners .banner-pill{transition:opacity .45s ease,transform .45s ease}
+#hud-banners .banner-pill.ticker-hidden{opacity:0;transform:translateY(-8px)}

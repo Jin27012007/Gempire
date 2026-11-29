@@ -558,7 +558,7 @@
         #governance-content>.card:first-child{grid-column:1/-1}
         #governance-content .card{overflow-wrap:anywhere}
         #governance-content .governance-traits{grid-template-columns:repeat(2,minmax(0,1fr))}
-        #viewport.governance-active #hud-banners{top:auto;bottom:10px}
+
         @media(max-width:600px){.governance-screen{padding:8px}.governance-screen-title h2{font-size:17px}#governance-content{grid-template-columns:minmax(0,1fr);padding-top:8px}#governance-content>.card:first-child{grid-column:auto}.governance-screen-tabs{width:100%}.governance-screen-tabs .btn{flex:1;padding:8px 5px;font-size:10px}}
         .governance-traits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
         .governance-trait{min-width:0;padding:7px 8px;border:1px solid rgba(148,163,184,.16);border-radius:8px;background:rgba(15,23,42,.48)}
@@ -707,17 +707,17 @@
 
             <div class="drawer-header">
                 <div class="drawer-tabs">
-                    <button id="tab-context" class="btn active" onclick="switchDrawerTab('context')">🎯 Contexto</button>
-                    <button id="tab-chronicle" class="btn" onclick="switchDrawerTab('chronicle')">📜 Crônicas</button>
-                    <button id="tab-dynasty" class="btn" onclick="switchDrawerTab('dynasty')">👑 Dinastia</button>
+                    <button id="tab-context" class="btn active" onclick="switchDrawerTab('context')">🧭 Visão geral</button>
                     <button id="tab-structures" class="btn" onclick="switchDrawerTab('structures')">🏗️ Estruturas</button>
-                    <button id="tab-guide" class="btn" onclick="switchDrawerTab('guide')">📖 Guia de Gems</button>
-                    <button id="tab-population" class="btn" onclick="switchDrawerTab('population')">👥 Relatório populacional</button>
-                    <button id="tab-social" class="btn" onclick="switchDrawerTab('social')">♡ Convívio</button>
+                    <button id="tab-gems" class="btn" onclick="switchDrawerTab('gems')">💎 Gems</button>
+                    <button id="tab-dynasty" class="btn" onclick="switchDrawerTab('dynasty')">👑 Dinastia</button>
+                    <button id="tab-map" class="btn" onclick="switchDrawerTab('map')">🗺️ Mapa</button>
+                    <button id="tab-chronicle" class="btn" onclick="switchDrawerTab('chronicle')">📜 Crônicas</button>
                 </div>
                 <button class="btn" onclick="toggleDrawer()" title="Fechar Painel">✕</button>
             </div>
 
+            <div id="drawer-subtabs"></div>
             <div id="drawer-body"></div>
         </aside>
     </main>
@@ -1877,9 +1877,17 @@
             if (state.chronicleLog.length > 35) state.chronicleLog.pop();
         }
 
+        // A notificação aparece por cima de tudo e some sozinha após alguns segundos.
         function setStatusTicker(msg) {
             const el = document.getElementById('status-ticker');
-            if (el) el.textContent = msg;
+            if (!el) return;
+            const pill = el.closest('.banner-pill');
+            if (el.textContent === msg) return;
+            el.textContent = msg;
+            if (!pill) return;
+            pill.classList.remove('ticker-hidden');
+            clearTimeout(setStatusTicker.timer);
+            setStatusTicker.timer = setTimeout(() => pill.classList.add('ticker-hidden'), Math.min(9000, 4200 + String(msg||'').length * 35));
         }
 
         // --- 7. MOTOR PROCEDURAL DE QUESTÕES DA CORTE (LONGO PRAZO) ---
@@ -2228,7 +2236,6 @@
             if (viewport) viewport.classList.toggle('governance-active', screenId === 'governance');
             if (drawer) drawer.classList.toggle('hidden', screenId === 'governance');
             if (drawerButton) drawerButton.classList.toggle('hidden', screenId === 'governance');
-            state.drawerTab = 'context';
             syncDrawerTabButtons();
             renderBottomBar();
             if (screenId === 'governance') renderGovernanceScreen();
@@ -2533,6 +2540,8 @@
                 setStatusTicker('A central militar exige ao menos uma Hessonita no Império.', true);
                 return;
             }
+            if (tabId === 'gems') tabId = state.gemsView || 'population';
+            if (tabId === 'population' || tabId === 'guide') state.gemsView = tabId;
             state.drawerTab = tabId;
             if (!state.drawerOpen) toggleDrawer(true);
             syncDrawerTabButtons();
@@ -2547,12 +2556,10 @@
             if (!isInjectorManagerActive() && state.drawerTab === 'demantoid') state.drawerTab = 'context';
             if (!(window.isHessoniteCommandActive && window.isHessoniteCommandActive()) && state.drawerTab === 'hessonite') state.drawerTab = 'context';
             if (['governance', 'quarters', 'demantoid', 'hessonite'].includes(state.drawerTab)) state.drawerTab = 'context';
-            ['context', 'chronicle', 'dynasty', 'structures', 'guide', 'population', 'social'].forEach(t => {
+            const group={population:'gems',guide:'gems',social:'dynasty'}[state.drawerTab]||state.drawerTab;
+            ['context', 'structures', 'gems', 'dynasty', 'map', 'chronicle'].forEach(t => {
                 const btn = document.getElementById('tab-' + t);
-                if (!btn) return;
-                if (t === 'demantoid') btn.classList.toggle('hidden', !isInjectorManagerActive());
-                if (t === 'hessonite') btn.classList.toggle('hidden', !(window.isHessoniteCommandActive && window.isHessoniteCommandActive()));
-                btn.classList.toggle('active', state.drawerTab === t);
+                if (btn) btn.classList.toggle('active', group === t);
             });
         }
 
@@ -2630,6 +2637,73 @@
         }
 
         // --- 10. RENDERIZAÇÃO DO PAINEL LATERAL DIREITO (3 SUB-ABAS) ---
+        // ---------- Painel: subabas dentro de Gems e Dinastia ----------
+        function renderDrawerSubtabs(){
+            const el=document.getElementById('drawer-subtabs');if(!el)return;
+            const t=state.drawerTab,sets={population:[['population','👥 População'],['guide','📖 Guia']],guide:[['population','👥 População'],['guide','📖 Guia']],dynasty:[['dynasty','👑 Diamantes'],['social','♡ Convívio']],social:[['dynasty','👑 Diamantes'],['social','♡ Convívio']]};
+            const items=sets[t];
+            el.innerHTML=items?'<div class="drawer-subtabs">'+items.map(([k,l])=>'<button class="btn'+(t===k?' active':'')+'" onclick="switchDrawerTab(\''+k+'\')">'+l+'</button>').join('')+'</div>':'';
+        }
+
+        // ---------- Prólogo guiado (substitui a formação manual da Era Primitiva) ----------
+        const PROLOGUE_STEPS=[
+            {id:'chamber',title:'Construa a Câmara de Essência',hint:'Ela gera essência com banhos da Diamante.',target:'essence_chamber',done:()=>structureCount('essence_chamber')>0},
+            {id:'chamberOp',title:'Designe uma Peridoto para a Câmara',hint:'Toque em + na linha da Câmara, em Estruturas.',target:'essence_chamber',done:()=>structureIsOperational('essence_chamber')},
+            {id:'injector',title:'Construa o primeiro Injetor',hint:'O Jardim de Infância que forma novas Gems.',target:'injector',done:()=>structureCount('injector')>0},
+            {id:'injectorOp',title:'Designe uma Peridoto ao Injetor',hint:'Sem operadora, o Injetor fica parado.',target:'injector',done:()=>structureIsOperational('injector')},
+            {id:'batch',title:'Produza o primeiro lote de Gems',hint:'Nos controles do Injetor, escolha a Gem e inicie o lote.',target:'@injector',done:()=>(Number(state.founding?.gemsCreatedCount)||0)>0},
+            {id:'extractor',title:'Ponha o Extrator Mineral para funcionar',hint:'Uma Peridoto opera; os Quartzos mineram.',target:'mineral_extractor',done:()=>structureIsOperational('mineral_extractor')}
+        ];
+        const PROLOGUE_REWARD={minerals:60,essence:24};
+        function checkPrologue(){
+            const pr=state.prologue;if(!pr||!pr.active)return;
+            pr.done=pr.done||{};let changed=false;
+            PROLOGUE_STEPS.forEach(st=>{if(!pr.done[st.id]&&st.done()){pr.done[st.id]=true;changed=true;state.minerals=(Number(state.minerals)||0)+PROLOGUE_REWARD.minerals;state.essence=essenceValue(state.essence)+PROLOGUE_REWARD.essence;setStatusTicker('Objetivo concluído: '+st.title+' · +'+PROLOGUE_REWARD.minerals+' minerais, +'+PROLOGUE_REWARD.essence+' essência.');}});
+            if(PROLOGUE_STEPS.every(st=>pr.done[st.id])){pr.active=false;pr.completed=true;if(state.founding)state.founding.stage='colony';
+                addChronicle('Fim da Era Primitiva','Homeworld já forma, opera e minera sozinho. O Império começa de verdade.','Era Primitiva concluída');setStatusTicker('Era Primitiva concluída! O Império está pronto para crescer.');changed=true;}
+            if(changed&&state.drawerTab==='context')renderDrawerContent();
+        }
+        function goToStructure(id){state.structureOpenId=id;switchDrawerTab('structures');setTimeout(()=>{const row=document.querySelector('.st-row[data-id="'+id+'"]');if(row)row.scrollIntoView({block:'center',behavior:'smooth'});},60);}
+        function buildPrologueCard(){
+            const pr=state.prologue;if(!pr||!pr.active)return '';
+            const next=PROLOGUE_STEPS.find(st=>!pr.done?.[st.id]);const n=PROLOGUE_STEPS.filter(st=>pr.done?.[st.id]).length;
+            return '<div class="card card-amber ov-prologue"><div class="card-header"><span class="card-title title-font">🌑 Despertar de '+escapeHTML(PLANETS.homeworld?.shortName||'Homeworld')+'</span><span class="badge">'+n+' / '+PROLOGUE_STEPS.length+'</span></div>'+
+                PROLOGUE_STEPS.map(st=>{const ok=!!pr.done?.[st.id],cur=st===next;return '<div class="ov-step'+(ok?' ok':'')+(cur?' cur':'')+'"><i>'+(ok?'✓':cur?'▸':'·')+'</i><div><b>'+st.title+'</b>'+(cur?'<small>'+st.hint+'</small>':'')+'</div>'+(cur&&st.target?'<button class="btn" onclick="'+(st.target==='@injector'?'requestGemProductionReport()':'goToStructure(\''+st.target+'\')')+'">Ir</button>':'')+'</div>';}).join('')+
+                '<small class="governance-muted">Cada objetivo rende +'+PROLOGUE_REWARD.minerals+' minerais e +'+PROLOGUE_REWARD.essence+' de essência.</small></div>';
+        }
+
+        // ---------- Visão geral: o mesmo conteúdo em qualquer tela ----------
+        function buildAlertsCard(){
+            const items=[];
+            const c=window.GempireCourt&&GempireCourt.summary?GempireCourt.summary():null;
+            if(c){const n=(c.requests||0)+(c.dispute?1:0)+(c.vote?1:0);if(n)items.push(['👑',n+' assunto(s) na Corte','court']);}
+            const a=state.aristocracy;if(a){const n=(a.petitions||[]).length+(a.cases||[]).filter(x=>x.status==='pending').length;if(a.ball&&a.ball.event)items.push(['♪','Um momento do baile espera sua decisão','aristocracy']);else if(n)items.push(['🎭',n+' pedido(s) ou caso(s) da nobreza','aristocracy']);}
+            const x=state.xeno;if(x&&(x.requests||[]).length)items.push(['🧬',x.requests.length+' pedido(s) sobre espécies','xeno']);
+            const hot=Object.values(PLANETS).filter(p=>p.colonized&&p.hazards&&(p.hazards.lava||Number(p.hazards.blackoutUntil)>gameNow()));if(hot.length)items.push(['🌋','Desastre ativo em '+hot.map(p=>p.shortName).join(', '),'disasters']);
+            const reb=window.GempireResistance?Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&GempireResistance.phase(p)>=3):[];if(reb.length)items.push(['⚠️','Revolta em '+reb.map(p=>p.shortName).join(', '),'order']);
+            const jobs=(state.constructionQueue||[]).filter(j=>j&&j.active);if(jobs.length)items.push(['🏗️',jobs.length+' obra(s) em andamento',null,'structures']);
+            if(state.diamondForge)items.push(['💎','Forja de Diamante em andamento',null,'dynasty']);
+            if(!items.length)return '';
+            return '<div class="card"><div class="card-header"><span class="card-title title-font">🔔 Alertas</span><span class="badge">'+items.length+'</span></div>'+items.map(([ic,t,sec,tab])=>'<button class="ov-alert" onclick="'+(sec?'switchScreen(\'governance\');switchGovernanceSection(\''+sec+'\')':'switchDrawerTab(\''+tab+'\')')+'"><i>'+ic+'</i><span>'+escapeHTML(t)+'</span><b>›</b></button>').join('')+'</div>';
+        }
+        function buildPetitionCard(){
+            if(!((Number(state.census?.prime)||0)>0))return '';
+            if(!state.activePetition)state.activePetition=generateProceduralPetition();const pet=state.activePetition;if(!pet)return '';
+            return '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">⚖️ Conferência</span><span class="badge">'+escapeHTML(pet.arcTag||'')+'</span></div><p style="font-size:12px;line-height:1.45;color:#e2e8f0">'+pet.text+'</p><div style="display:flex;flex-direction:column;gap:5px">'+pet.choices.map((ch,i)=>'<button class="btn btn-block" onclick="resolvePetition('+i+')">▸ '+ch.label+'</button>').join('')+'</div></div>';
+        }
+        function buildCurrentPlanetCard(){
+            const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
+            const total=Object.entries(state.census||{}).filter(([k])=>k!=='prime'&&k!=='offcolor').reduce((a,[,v])=>a+(Number(v)||0),0);
+            return '<div class="card"><div class="card-header"><span class="card-title title-font">🌍 '+escapeHTML(p.shortName)+'</span><span class="badge">'+total.toLocaleString('pt-BR')+' Gems</span></div>'+
+                '<div class="ov-stats"><span>Minerais <b>'+Math.floor(state.minerals||0).toLocaleString('pt-BR')+'</b></span><span>Tecnologia <b>'+Math.floor(state.tech||0)+'</b></span><span>Crosta <b>'+(p.crustHealth??100)+'%</b></span><span>Dissidência <b>'+Math.round(Number(p.dissent)||0)+'%</b></span></div>'+
+                (typeof buildDiamondColonyCommandHTML==='function'?buildDiamondColonyCommandHTML():'')+'</div>';
+        }
+        function renderOverviewTab(body){
+            body.innerHTML=buildPrologueCard()+buildAlertsCard()+buildPetitionCard()+buildCurrentPlanetCard()+buildEssenceBathCard()+
+                (structureCount('injector')>0?buildGemProductionReportCard():'')+
+                '<div class="card"><div class="card-header"><span class="card-title title-font">⚗️ Refinaria de Essências</span><span class="badge">40 minerais</span></div><button class="btn btn-block" onclick="distillEssence()">+25 de essência</button></div>';
+        }
+
         function renderDrawerContent() {
             const body = document.getElementById('drawer-body');
             if (!body) return;
@@ -2638,28 +2712,19 @@
             if (hessoniteTab) hessoniteTab.classList.toggle('hidden', !hessoniteAvailable);
             if (!hessoniteAvailable && state.drawerTab === 'hessonite') state.drawerTab = 'context';
             if(document.activeElement&&/^injector-order-context-/.test(document.activeElement.id||''))return;
+            renderDrawerSubtabs();
             if (state.drawerTab === 'structures') { renderStructuresTab(body); return; }
             if (state.drawerTab === 'guide') { renderGemGuide(body); return; }
             if (state.drawerTab === 'population') { renderPopulationReport(body); return; }
             if (state.drawerTab === 'chronicle') { renderChronicleTab(body); return; }
             if (state.drawerTab === 'dynasty') { renderDynastyTab(body); return; }
             if (state.drawerTab === 'social') { renderSocialTab(body); return; }
-            if (state.currentScreen === 'governance') {
-                const gov=document.getElementById('governance-content'),t=performance.now();
-                if(gov&&gov.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
-                if(t-(renderDrawerContent.govAt||0)<750)return;
-                renderDrawerContent.govAt=t;renderGovernanceScreen();return;
+            if (state.drawerTab === 'map') { renderStarMapContext(body); return; }
+            if (state.drawerTab === 'context' || !state.drawerTab) {
+                if (state.currentScreen === 'governance') { const gov=document.getElementById('governance-content'),t=performance.now(); if(!(gov&&gov.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))&&t-(renderDrawerContent.govAt||0)>=750){renderDrawerContent.govAt=t;renderGovernanceScreen();} }
+                renderOverviewTab(body); return;
             }
-            // O painel de fundação pertence exclusivamente à Era Primitiva.
-            // Depois da primeira Gem, o Contexto volta a refletir a tela ativa
-            // (Trono, Mapa Estelar ou Globo 360°), sem recriar a coleta manual.
-            if (state.firstGameStarted && state.founding && !manualMineralGatheringCanEnd()) {
-                renderFoundingContext(body);
-                return;
-            }
-            if (state.currentScreen === 'throne') renderThroneContext(body);
-            else if (state.currentScreen === 'starmap') renderStarMapContext(body);
-            else renderColonyContext(body);
+            renderOverviewTab(body);
         }
 
 
@@ -3681,7 +3746,7 @@
                 }).join('')+'</div>';
         }
         function getPlanetsInStarSystem(id){return Object.values(PLANETS).filter(p=>(p.systemId||'home_system')===id);}
-        function selectStarSystem(id){if(id!=='home_system'&&!getStarSystem(id))return;const worlds=getPlanetsInStarSystem(id);if(!worlds.length)return;state.starMapView='system';state.selectedStarSystemId=id;state.selectedStarMapPlanetId=worlds[0].id;renderDrawerContent();renderBottomBar();}
+        function selectStarSystem(id){if(id!=='home_system'&&!getStarSystem(id))return;const worlds=getPlanetsInStarSystem(id);if(!worlds.length)return;state.starMapView='system';state.selectedStarSystemId=id;state.selectedStarMapPlanetId=worlds[0].id;state.drawerTab='map';syncDrawerTabButtons();renderDrawerContent();renderBottomBar();}
         function returnToGalaxyMap(){state.starMapView='galaxy';renderDrawerContent();renderBottomBar();}
 
         function resolveSpaceDiplomacyRequest(id,accept){const r=(state.spaceDiplomacyRequests||[]).find(x=>x.id===id&&x.status==='pending');if(!r)return;if(accept){if(freeGemWorkers('demantoid')<1){setStatusTicker('Não existe Demantoide livre.',true);return;}state.census.demantoid--;const p=PLANETS[r.planetId];if(p)p.demantoidSupervisor=true;r.status='accepted';}else r.status='rejected';updateHUD();renderDrawerContent();}
@@ -3984,19 +4049,40 @@
                 html+='</div>';
             }else html+='<small class="governance-muted">Nenhuma obra em andamento.</small>';
             html += '</div>';
-            categoryGroups.forEach(group => {
-                const open=!!state.structureCategoryOpen[group.key];
-                const groupDefs=STRUCTURE_CATALOG.filter(def=>group.categories.includes(def.category));
-                const groupBuilt=groupDefs.reduce((sum,def)=>sum+(def.id==='galaxy_warp'?(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt?1:0):structureCount(def.id)),0);
-                html += '<div class="structure-category"><button class="btn btn-block" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px" onclick="toggleStructureCategory(\''+group.key+'\')"><span>'+group.name+' · '+groupBuilt+' construídas</span><span>'+ (open?'▾ Recolher':'▸ Expandir')+'</span></button>';
-                if(open)groupDefs.forEach(def => {
+            const AVAIL_REASONS=/^(Minerais insuficientes|Tecnologia insuficiente|Requer uma Bismuto|A Morganita)/;
+            const groups={built:[],avail:[],locked:[]};
+            STRUCTURE_CATALOG.forEach(def=>{
+                const count=def.id==='galaxy_warp'?(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt?1:0):def.id==='red_eye'?redEyeCountForPlanet(state.activeColonyPlanetId||'homeworld'):structureCount(def.id);
+                const reason=canBuildStructure(def),canMore=!reason;
+                const op=count>0&&structureIsOperational(def.id);
+                const kind=count>0?'built':(!reason||AVAIL_REASONS.test(reason))?'avail':'locked';
+                const costText=(def.cost.minerals||0)+'⛏'+((def.cost.tech||0)?' · '+def.cost.tech+'🔬':'');
+                const stateText=count>0?(op?'<span class="st-ok">● Operacional</span>':'<span class="st-idle">● Parada</span>'):kind==='avail'?(reason?'<span class="st-idle">'+reason.replace(/\.$/,'')+'</span>':'<span class="st-ok">Disponível</span>'):'<span class="st-lock">'+escapeHTML(reason.replace(/\.$/,''))+'</span>';
+                const open=state.structureOpenId===def.id;
+                const showBtn=kind!=='locked'&&(count===0||canMore);
+                let row='<div class="st-row'+(open?' open':'')+(kind==='locked'?' locked':'')+'" data-id="'+def.id+'"><div class="st-head" onclick="toggleStructureRow(\''+def.id+'\')">'+
+                    '<canvas class="structure-preview st-icon" data-structure="'+def.id+'" width="56" height="40"></canvas>'+
+                    '<div class="st-main"><b>'+def.name+(count>1?' <em>×'+count+'</em>':'')+'</b><small>'+stateText+'</small></div>'+
+                    (showBtn?'<button class="btn st-build" onclick="event.stopPropagation();buildStructure(\''+def.id+'\')" '+(reason?'disabled':'')+' title="Construir · '+def.buildTime+'s">'+(count?'+':'🏗️')+' '+costText+'</button>':'<span class="st-chev">'+(open?'▾':'▸')+'</span>')+
+                    '</div>';
+                if(open)row+='<div class="st-detail">'+structureDetailHTML(def)+'</div>';
+                groups[kind].push(row+'</div>');
+            });
+            state.structureCategoryOpen=state.structureCategoryOpen||{};
+            const lockedOpen=!!state.structureCategoryOpen.locked;
+            if(groups.built.length)html+='<div class="st-group"><div class="st-gtitle">Construídas · '+groups.built.length+'</div>'+groups.built.join('')+'</div>';
+            if(groups.avail.length)html+='<div class="st-group"><div class="st-gtitle">Disponíveis · '+groups.avail.length+'</div>'+groups.avail.join('')+'</div>';
+            if(groups.locked.length)html+='<div class="st-group"><button class="st-gtitle st-toggle" onclick="toggleStructureCategory(\'locked\')">'+(lockedOpen?'▾':'▸')+' Bloqueadas · '+groups.locked.length+'</button>'+(lockedOpen?groups.locked.join(''):'')+'</div>';
+            container.innerHTML = html;
+        }
+        function toggleStructureRow(id){state.structureOpenId=state.structureOpenId===id?null:id;renderDrawerContent();}
+        function structureDetailHTML(def){
+            let html='';
                     const count = def.id==='galaxy_warp'?(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt?1:0):structureCount(def.id);
                     const reason = canBuildStructure(def);
                     const prereqs = def.prerequisites.length ? def.prerequisites.map(id => structureDefinition(id).name).join(' + ') : 'Nenhuma';
                     const costText = (def.cost.minerals || 0) + ' minerais' + ((def.cost.tech || 0) ? ' · ' + def.cost.tech + ' tecnologia' : '');
-                    html += '<div class="card structure-card"><div class="card-header"><span class="card-title">' + def.name + '</span><span class="badge">' + (count ? 'Construída × ' + count : 'Catálogo') + '</span></div>' + (def.id!=='red_eye'?'<canvas class="structure-preview" data-structure="'+def.id+'" width="160" height="104"></canvas>':'') +
-                        '<div class="structure-meta"><span>Requer: ' + prereqs + '</span><span>Custo: ' + costText + '</span></div>' +
-                        '<details class="ui-more"><summary>Sobre</summary><p class="structure-desc">' + def.desc + '</p></details>';
+                    html += '<div class="structure-meta"><span>Requer: ' + prereqs + '</span><span>Custo: ' + costText + '</span></div><details class="ui-more"><summary>Sobre</summary><p class="structure-desc">' + def.desc + '</p></details>';
                     if (count > 0) {
                         html += '<div class="structure-status ' + (structureIsOperational(def.id) ? 'is-operational' : 'is-idle') + '">' +
                             (structureIsOperational(def.id) ? '● Operacional' : def.id==='research_center'&&!(Number(state.census.demantoid||0)>0||Number(state.census.pyrope||0)>0) ? '● Requer Demantoide ou Piropo' : ['workshop','defense_tower','shield_generator'].includes(def.id)&&!structureIsOperational('reactor') ? '● Aguardando Reator de Energia' : '● Construída · aguardando operadores') + '</div><div class="structure-jobs">';
@@ -4069,11 +4155,7 @@
                         html += '<div class="structure-locked">' + (reason || 'Disponível para construção.') + '</div>' +
                             '<button class="btn btn-block" onclick="buildStructure(\'' + def.id + '\')" ' + (reason ? 'disabled' : '') + '>🏗️ Construir · ' + costText + ' · ' + def.buildTime + 's</button>';
                     }
-                    html += '</div>';
-                });
-                html += '</div>';
-            });
-            container.innerHTML = html;
+            return html;
         }
 
 
@@ -5095,6 +5177,8 @@ ${hasAristocrats ? `
         function selectStarMapPlanet(planetId) {
             if (!PLANETS[planetId]) return;
             state.selectedStarMapPlanetId = planetId;
+            state.drawerTab = 'map';
+            syncDrawerTabButtons();
             renderDrawerContent();
             renderBottomBar();
         }
@@ -5925,6 +6009,7 @@ ${hasAristocrats ? `
             uiRefreshAccumulator += dt;
             if (uiRefreshAccumulator >= 0.5) {
                 uiRefreshAccumulator = 0;
+                checkPrologue();
                 updateHUD();
                 updateInjectorProgressUI();
                 if (state.firstGameStarted && state.founding) updateFoundingLiveUI();
@@ -7601,7 +7686,7 @@ function drawColony(time){
                 menuActive = false;
                 const menu=document.getElementById('game-menu');
                 if(menu) menu.classList.add('hidden');
-                setStatusTicker('Homeworld é primitivo. Nenhuma Gem existe ainda.');
+                setStatusTicker('As primeiras Gems despertaram com a Diamante. Siga os objetivos em Visão geral.');
                 try { updateHUD(); } catch(error) { console.error('HUD inicial:',error); }
                 try { renderBottomBar(); } catch(error) { console.error('Barra inicial:',error); }
                 try { renderDrawerContent(); } catch(error) { console.error('Painel inicial:',error); }
@@ -7626,6 +7711,20 @@ function drawColony(time){
             return confirmFoundingSetup();
         };
 
+        // Concede as Gems e recursos iniciais do prólogo (também adapta saves presos na antiga Era Primitiva).
+        function grantPrologueStart(home,fresh){
+            const starter={quartz:6,peridot:3,bismuth:2};
+            state.census=state.census||{};
+            Object.entries(starter).forEach(([k,n])=>{state.census[k]=Math.max(Number(state.census[k])||0,n);});
+            state.founding.firstGemCreated=true;state.founding.stage='prologue';
+            state.founding.gatheredMinerals=Object.assign({},state.founding.gatheredMinerals||{});
+            Object.entries({quartz:20,olivine:6,metallic:6,corundum:4,silicate:4,nacre:2}).forEach(([k,n])=>{state.founding.gatheredMinerals[k]=Math.max(Number(state.founding.gatheredMinerals[k])||0,n);});
+            state.minerals=Math.max(Number(state.minerals)||0,220);state.tech=Math.max(Number(state.tech)||0,30);state.essence=Math.max(essenceValue(state.essence),60);
+            state.prologue={active:true,done:{},completed:false};
+            home=home||PLANETS.homeworld;home.walkingGems=home.walkingGems||[];
+            Object.entries(starter).forEach(([caste,n])=>{const have=home.walkingGems.filter(g=>g.caste===caste).length;for(let i=have;i<n;i++)home.walkingGems.push({id:'gem_start_'+caste+'_'+i,ownerId:'first',caste,color:FOUNDING_GEM_DATA[caste]?.color||'#fff',grade:'A',bubbleText:'✨ Despertou com a Diamante',angle:Math.random()*Math.PI*2,dir:Math.random()<.5?1:-1,speed:0.0017,bobPhase:Math.random()*6});});
+            return starter;
+        }
         function beginPrimitiveEra() {
             if (state.firstGameStarted) return;
             state.firstGameStarted = true;
@@ -7668,7 +7767,11 @@ function drawColony(time){
             const home = PLANETS.homeworld;
             home.spireCount = 0; home.spiresCount = 0; home.warpPadsCount = 0; home.thermalSinks = 0; home.hasOrbitalRing = false;
             home.crustHealth = 100; home.seismicHeat = 0; home.dissent = 0;
-            setStatusTicker('Homeworld é primitivo. Nenhuma Gem existe ainda.');
+            // Prólogo guiado: a Diamante desperta com um punhado de Gems e recursos para os primeiros objetivos.
+            const starter=grantPrologueStart(home,true);
+            state.chronicleLog[0].desc=state.firstDiamond.name+' despertou em '+(home.shortName||'Homeworld')+' com as primeiras Gems: '+starter.quartz+' Quartzos, '+starter.peridot+' Peridotos e '+starter.bismuth+' Bismutos.';
+            state.drawerTab='context';
+            setStatusTicker('As primeiras Gems despertaram com a Diamante. Siga os objetivos em Visão geral.');
             // A falha de uma atualização visual não pode impedir a abertura da partida.
             try { updateHUD(); } catch(error) { console.error('Falha ao atualizar HUD inicial:',error); }
             try { renderBottomBar(); } catch(error) { console.error('Falha ao montar a barra inicial:',error); }
@@ -8500,6 +8603,7 @@ function drawColony(time){
                 state.selectedVeinIndex = Math.max(0, Math.min(PLANETS[state.activeColonyPlanetId].veins.length - 1, Number(state.selectedVeinIndex) || 0));
                 state.aquamarineTerraforming=state.aquamarineTerraforming||{teams:[],completed:[],nextId:1,uiAccumulator:0};
                 ensureAquamarineTerraformingState();
+                if (state.firstGameStarted && state.founding && (!state.founding.firstGemCreated || ['gathering','essence'].includes(state.founding.stage) && !state.prologue && !Object.entries(state.census||{}).some(([k,v])=>k!=='prime'&&k!=='offcolor'&&Number(v)>0))) grantPrologueStart(PLANETS.homeworld,false);
                 applyGameSettings();
                 saveGame(slotId,true);
                 ['throne','starmap','colony'].forEach(screen=>{const button=document.getElementById('nav-'+screen);if(button)button.classList.toggle('active',screen===state.currentScreen);});
