@@ -5724,7 +5724,8 @@ ${hasAristocrats ? `
             if (!state.firstGameStarted || !state.founding?.firstGemCreated) return;
             const crises = state.resourceCrises = state.resourceCrises && typeof state.resourceCrises === 'object' ? state.resourceCrises : {};
             const home = PLANETS.homeworld;
-            if (home && home.colonized && !crises.homeworld && Number(home.resourceTotal) > 0 && (Number(home.resourcesRemaining) || 0) <= 0) {
+            const homePools = Object.values(home?.resourcesByType || {}).reduce((a, v) => a + Math.max(0, Number(v) || 0), 0);
+            if (home && home.colonized && !crises.homeworld && Number(home.resourceTotal) > 0 && ((Number(home.resourcesRemaining) || 0) <= Number(home.resourceTotal) * .005 || homePools < 1)) {
                 crises.homeworld = true;
                 advanceEra('Era do Planeta Exaurido', 'Esgotamento de ' + (home.shortName || 'Homeworld'));
             }

@@ -296,20 +296,24 @@
         if(hw&&hw.colonized&&(Number(structuresOf(hw).royal_palace)||0)>0)return {id:'royal',label:'Palácio Real · '+(hw.shortName||'Homeworld'),planetId:'homeworld',bonus:10};
         const done=(state.morganiteArchitecture?.completed||[]).find(r=>r&&r.projectId==='reception_palace'&&PLANETS[r.planetId]?.colonized);
         if(done)return {id:'reception',label:'Palácio de Recepção · '+PLANETS[done.planetId].shortName,planetId:done.planetId,bonus:6};
+        // Sem palácio: o Salão do Trono recebe bailes íntimos (o Palácio libera os portes maiores).
+        if(hw&&hw.colonized&&state.firstGameStarted)return {id:'throne',label:'Salão do Trono · '+(hw.shortName||'Homeworld'),planetId:'homeworld',bonus:0,intimateOnly:true};
         return null;
     }
     function ballCost(scale){const c=SCALES[scale].cost,f=A().offices.architect?.7:1;return {minerals:Math.round(c.minerals*f),essence:Math.round(c.essence*f)};}
     function guestNobles(scale){return activeNobles().filter(atCourt).sort((x,y)=>y.prestige-x.prestige).slice(0,SCALES[scale].nobles);}
-    function setPlan(key,value){const p=A().plan;if(key==='diamond'){p.diamonds[value]=!p.diamonds[value];}else p[key]=value;refresh();}
+    // Convite padrão: toda Diamante presente vai ao baile, a não ser que a jogadora a tire da lista.
+    const invited=(plan,id)=>plan.diamonds[id]!==false;
+    function setPlan(key,value){const p=A().plan;if(key==='diamond'){p.diamonds[value]=!invited(p,value);}else p[key]=value;refresh();}
     function startBall(){
         const a=A(),plan=a.plan,v=venue();
         if(a.ball){notify('Já há um baile em andamento.',true);return;}
         if(!v){notify('Bailes exigem o Palácio Real em Homeworld ou um Palácio de Recepção das Morganitas.',true);return;}
         if(a.ballReadyAt>now()){notify('O salão ainda está sendo preparado ('+dur((a.ballReadyAt-now())/1000)+').',true);return;}
-        const scale=SCALES[plan.scale]?plan.scale:'intimate',cost=ballCost(scale);
+        const scale=v.intimateOnly?'intimate':(SCALES[plan.scale]?plan.scale:'intimate'),cost=ballCost(scale);
         if(!canPay(cost)){notify('O baile custa '+fmt(cost.minerals)+' minerais e '+fmt(cost.essence)+' de essência.',true);return;}
         pay(cost);
-        const diamonds=presentDiamonds().filter(m=>plan.diamonds[m.id]).map(m=>m.id);
+        const diamonds=presentDiamonds().filter(m=>invited(plan,m.id)).map(m=>m.id);
         const honoree=plan.honoree&&diamonds.includes(plan.honoree)?plan.honoree:null;
         const nobles=guestNobles(scale).map(n=>n.id);
         a.occasions=a.occasions.filter(o=>o.expires>now());
@@ -718,14 +722,15 @@
             const occSel=a.occasions.find(o=>o.id===plan.occasionId)||a.occasions[0]||null;
             h+='<div class="court-subtitle">Motivo</div>'+(a.occasions.length?'<div class="ar-choice">'+a.occasions.map(o=>'<button class="btn'+(occSel===o?' active':'')+'" onclick="GempireAristocracy.plan(\'occasionId\',\''+o.id+'\')">'+OCCASIONS[o.kind].icon+' '+esc(o.title)+'<small style="display:block">'+(o.responsible.length?'Responsáveis: '+o.responsible.map(id=>esc(diamondById(id)?.name||'')).join(', '):'Sem responsável')+' · expira em '+dur((o.expires-now())/1000)+'</small></button>').join('')+'</div>':'<small class="governance-muted">Nenhum motivo agora. Vitórias em combate, conquistas de planetas e desastres graves abrem uma ocasião; sem ela, o baile quase não dá autoridade.</small>');
             h+='<div class="court-subtitle">Tema</div><div class="ar-choice">'+Object.entries(THEMES).map(([k,t])=>'<button class="btn'+(plan.theme===k?' active':'')+'" onclick="GempireAristocracy.plan(\'theme\',\''+k+'\')" title="'+esc(t.desc)+'">'+t.label+'</button>').join('')+'</div><small class="governance-muted">'+esc(THEMES[plan.theme]?.desc||'')+'</small>';
-            h+='<div class="court-subtitle">Porte</div><div class="ar-choice">'+Object.entries(SCALES).map(([k,s])=>{const c=ballCost(k);return '<button class="btn'+(plan.scale===k?' active':'')+'" onclick="GempireAristocracy.plan(\'scale\',\''+k+'\')">'+s.label+'<small style="display:block">'+fmt(c.minerals)+' min · '+fmt(c.essence)+' ess · '+s.moments+' momentos</small></button>';}).join('')+'</div>';
+            h+='<div class="court-subtitle">Porte</div><div class="ar-choice">'+Object.entries(SCALES).map(([k,s])=>{const c=ballCost(k);const lock=v&&v.intimateOnly&&k!=='intimate',on=(v&&v.intimateOnly?'intimate':plan.scale)===k;return '<button class="btn'+(on?' active':'')+'"'+(lock?' disabled title="Exige o Palácio Real"':'')+' onclick="GempireAristocracy.plan(\'scale\',\''+k+'\')">'+s.label+'<small style="display:block">'+fmt(c.minerals)+' min · '+fmt(c.essence)+' ess · '+s.moments+' momentos</small></button>';}).join('')+'</div>';
+            if(v&&v.intimateOnly)h+='<small class="governance-muted">No Salão do Trono só cabem bailes íntimos. O Palácio Real libera os portes Grandioso e Imperial.</small>';
             const D=presentDiamonds();
-            h+='<div class="court-subtitle">Diamantes convidadas</div>'+(D.length?'<div class="ar-choice">'+D.map(m=>{const on=!!plan.diamonds[m.id],fit=THEMES[plan.theme].pref[toneOf(m)]||0;return '<button class="btn'+(on?' active':'')+'" style="border-color:'+m.colorHex+'" onclick="GempireAristocracy.plan(\'diamond\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+m.colorHex+'"></i> '+esc(m.name)+'<small style="display:block">'+(fit>0?'gosta do tema':fit<0?'não gosta do tema':'indiferente')+'</small></button>';}).join('')+'</div><small class="governance-muted">Diamantes na Corte que não forem convidadas se sentem esnobadas (−2 lealdade).</small>':'<small class="governance-muted">Nenhuma Diamante disponível na Corte.</small>');
-            const inv=D.filter(m=>plan.diamonds[m.id]);
+            h+='<div class="court-subtitle">Diamantes convidadas</div>'+(D.length?'<div class="ar-choice">'+D.map(m=>{const on=invited(plan,m.id),fit=THEMES[plan.theme].pref[toneOf(m)]||0;return '<button class="btn'+(on?' active':'')+'" style="border-color:'+m.colorHex+'" onclick="GempireAristocracy.plan(\'diamond\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+m.colorHex+'"></i> '+esc(m.name)+'<small style="display:block">'+(fit>0?'gosta do tema':fit<0?'não gosta do tema':'indiferente')+'</small></button>';}).join('')+'</div><small class="governance-muted">Diamantes na Corte que não forem convidadas se sentem esnobadas (−2 lealdade).</small>':'<small class="governance-muted">Nenhuma Diamante disponível na Corte.</small>');
+            const inv=D.filter(m=>invited(plan,m.id));
             if(inv.length)h+='<div class="court-subtitle">Homenageada</div><div class="ar-choice"><button class="btn'+(!plan.honoree?' active':'')+'" onclick="GempireAristocracy.plan(\'honoree\',null)">Nenhuma</button>'+inv.map(m=>'<button class="btn'+(plan.honoree===m.id?' active':'')+'" onclick="GempireAristocracy.plan(\'honoree\',\''+m.id+'\')">'+esc(m.name)+'</button>').join('')+'</div>';
             const N=guestNobles(plan.scale);
             h+='<div class="court-subtitle">Nobres convidadas (as de maior prestígio)</div><small class="governance-muted">'+(N.length?N.map(n=>esc(n.name)).join(', '):'nenhuma')+'. Vaidosas deixadas de fora perdem favor.</small>';
-            {const nD=inv.length,rivals=inv.filter((x,i)=>inv.slice(i+1).some(y=>relation(x.id,y.id)<=-10)).length,est=25+(v?v.bonus:0)+({intimate:0,grand:5,imperial:10})[plan.scale]+Math.min(60,nD*12)+(occSel?5:0)+(A().offices.ceremonies?8:0),jades=empireCount('jade');
+            {const nD=inv.length,rivals=inv.filter((x,i)=>inv.slice(i+1).some(y=>relation(x.id,y.id)<=-10)).length,est=25+(v?v.bonus:0)+({intimate:0,grand:5,imperial:10})[v&&v.intimateOnly?'intimate':plan.scale]+Math.min(60,nD*12)+(occSel?5:0)+(A().offices.ceremonies?8:0),jades=empireCount('jade');
              h+='<div class="ar-preview"><span>Qualidade prevista <b style="color:'+tierOf(est).color+'">'+est+' · '+tierOf(est).label+'</b></span><span>Graça do baile <b>'+dur(jades*10)+'</b> <small>('+jades+' Jade(s) × 10 s)</small></span>'+(rivals?'<span class="ar-warn">⚔ Há rivais entre as convidadas: brigas podem interromper o salão (−10 cada).</span>':'')+'<small class="governance-muted">Ataques rebeldes e desastres durante o baile custam −15 cada.'+(A().offices.architect?' Arquiteta dos Salões: −30% no custo.':'')+'</small></div>';}
             h+='<div class="court-actions"><button class="btn btn-emerald" '+(v&&ready&&canPay(cost)?'':'disabled')+' onclick="GempireAristocracy.startBall()">Abrir o baile · '+fmt(cost.minerals)+' minerais · '+fmt(cost.essence)+' essência</button></div>'+(ready?'':'<small class="governance-muted">O salão estará pronto em '+dur((a.ballReadyAt-now())/1000)+'.</small>')+'</section>';
         }
