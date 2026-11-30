@@ -66,7 +66,7 @@
         'if(uHasClouds>0.5){float cl=texture2D(uClouds,vec2(uv.x+uCloudShift,uv.y)).r;col=mix(col,uCloudCol,cl*0.8*(1.0-uGloom*0.6));}}'+
         'col=gloom(col);'+
         'vec3 L=normalize(vec3(-0.55,0.55,0.65));float d=dot(n,L);float lit=smoothstep(-0.25,0.5,d);float band=floor(lit*3.0+0.5)/3.0;lit=mix(lit,band,0.3);'+
-        'if(vKind>0.5&&vKind<2.5)lit=mix(0.55,lit,0.35);'+'vec3 shaded=mix(col*0.24+uShadow*0.12,col,lit);'+'if(vKind<2.5||vKind>3.5)shaded*=mix(0.26,1.0,smoothstep(uSurf-0.48,uSurf-0.015,vR));'+
+        'if(vKind>0.5&&vKind<2.5)lit=mix(0.58,lit,0.25);'+'vec3 shaded=mix(col*0.24+uShadow*0.12,col,lit);'+'if(vKind<2.5||vKind>3.5)shaded*=mix(0.26,1.0,smoothstep(uSurf-0.48,uSurf-0.015,vR));'+
         'if(vKind<0.5){shaded+=vec3(pow(max(dot(reflect(-L,n),vec3(0.0,0.0,1.0)),0.0),24.0)*0.16*(1.0-uGloom));'+
         'float rim=pow(1.0-max(n.z,0.0),2.6);shaded=mix(shaded,uRim,rim*0.55*uRimK);}'+
         'gl_FragColor=vec4(shaded+em,1.0);}';
@@ -89,6 +89,17 @@
     const push=(a,p,n,c,r,k,d)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],r,k,d[0],d[1],d[2]);
     const sc=(p,k)=>[p[0]*k,p[1]*k,p[2]*k];
     function rngOf(seed){let s=(seed>>>0)||1;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+    function smoothBorders(V,F,plateOf){
+        const n=V.length,P=V.map(v=>v.slice()),adj=Array.from({length:n},()=>new Set()),bAdj=Array.from({length:n},()=>new Set()),vp=Array.from({length:n},()=>new Set()),ef=new Map();
+        F.forEach((f,fi)=>{for(let k=0;k<3;k++){const x=f[k],y=f[(k+1)%3];adj[x].add(y);adj[y].add(x);vp[x].add(plateOf[fi]);const key=x<y?x*65536+y:y*65536+x;const e=ef.get(key);if(e)e.push(fi);else ef.set(key,[fi]);}});
+        ef.forEach((fs,key)=>{if(fs.length===2&&plateOf[fs[0]]!==plateOf[fs[1]]){const x=Math.floor(key/65536),y=key%65536;bAdj[x].add(y);bAdj[y].add(x);}});
+        const onB=i=>bAdj[i].size>0,free=i=>bAdj[i].size===2&&vp[i].size===2;
+        const relax=(ok,nb,w,passes)=>{for(let it=0;it<passes;it++){const Q=P.map(v=>v.slice());for(let i=0;i<n;i++){if(!ok(i))continue;const N=nb(i);if(!N.size)continue;let x=0,y=0,z=0;N.forEach(j=>{x+=P[j][0];y+=P[j][1];z+=P[j][2];});
+            const m=N.size,q=[P[i][0]*(1-w)+x/m*w,P[i][1]*(1-w)+y/m*w,P[i][2]*(1-w)+z/m*w],h=Math.hypot(...q)||1;Q[i]=q.map(v=>v/h);}for(let i=0;i<n;i++)P[i]=Q[i];}};
+        relax(free,i=>bAdj[i],.5,3);
+        relax(i=>!onB(i),i=>adj[i],.5,3);
+        return P;
+    }
     // Epicentros de impacto (dependem só da semente).
     const epiCache=new Map();
     function epicenters(seed){let e=epiCache.get(seed);if(e)return e;const R=rngOf(Math.imul(seed^0x5bd1e995,2246822519)+3);
@@ -115,24 +126,28 @@
         for(let i=0;i<PLATES;i++){const y=1-2*(i+.5)/PLATES,rr=Math.sqrt(1-y*y),th=i*2.399963+R()*.9;const p=[Math.cos(th)*rr,y,Math.sin(th)*rr];
             if(ang(p,E1)>1.75&&(!E2K||ang(p,E2)>1.0))seeds.push(p);}
         const warp=c=>{const w=(a,b,f)=>Math.sin(a*f+ph[0])*Math.cos(b*f*1.13+ph[1]);const d=Math.min(ang(c,E1),E2K?ang(c,E2)/E2K:9),A=.25+Math.min(1,d)*.75;
-            return [c[0]+A*(.07*w(c[1],c[2],5.1)+.03*w(c[2],c[1],11.3))+.012*w(c[1],c[0],27),c[1]+A*(.07*w(c[2],c[0],5.4)+.03*w(c[0],c[2],10.7))+.012*w(c[2],c[1],29),c[2]+A*(.07*w(c[0],c[1],4.9)+.03*w(c[1],c[0],11.9))+.012*w(c[0],c[2],25)];};
+            return [c[0]+A*(.07*w(c[1],c[2],5.1)+.05*w(c[2],c[1],11.3))+.022*w(c[1],c[0],23),c[1]+A*(.07*w(c[2],c[0],5.4)+.05*w(c[0],c[2],10.7))+.022*w(c[2],c[1],26),c[2]+A*(.07*w(c[0],c[1],4.9)+.05*w(c[1],c[0],11.9))+.022*w(c[0],c[2],21)];};
         const plateOf=F.map(([a,b,c])=>{const m=[(V[a][0]+V[b][0]+V[c][0])/3,(V[a][1]+V[b][1]+V[c][1])/3,(V[a][2]+V[b][2]+V[c][2])/3],w=warp(m);let best=0,bv=-9;
             seeds.forEach((s,i)=>{const d=w[0]*s[0]+w[1]*s[1]+w[2]*s[2];if(d>bv){bv=d;best=i;}});return best;});
+        // Bordas suaves: a malha geodésica deixa as fronteiras em zigue-zague (parece feito de cubos).
+        // Os vértices ao longo de cada trinca deslizam para a média dos vizinhos da mesma trinca (junções ficam presas),
+        // e depois a malha em volta relaxa um pouco para acompanhar.
+        const VS=smoothBorders(V,F,plateOf);
         const rand=seeds.map((_,i)=>{let h=Math.imul(i+1+(seed%9973),2654435761)>>>0;h=(h^(h>>>15))>>>0;return (h%1000)/1000;});
         // Cada placa é uma cunha que desce até perto do centro, com profundidade própria.
         const rinOf=seeds.map((_,i)=>{let h=Math.imul(i+7+(seed%7919),2246822519)>>>0;h=(h^(h>>>13))>>>0;return .32+(h%1000)/1000*.22;});
         // Ordem no buffer: faces de cima, paredes, faces de baixo (assim um planeta intacto desenha só o começo).
         const a=[],under=[];
         F.forEach(([i0,i1,i2],fi)=>{const p=plateOf[fi],c=seeds[p],r=rand[p];
-            [i0,i1,i2].forEach(i=>push(a,V[i],V[i],c,r,0,V[i]));
-            [i0,i2,i1].forEach(i=>push(under,sc(V[i],rinOf[p]),sc(V[i],-1),c,r,1,V[i]));});
+            [i0,i1,i2].forEach(i=>push(a,VS[i],VS[i],c,r,0,VS[i]));
+            [i0,i2,i1].forEach(i=>push(under,sc(VS[i],rinOf[p]),sc(VS[i],-1),c,r,1,VS[i]));});
         const topCount=a.length/STRIDE;
         // Paredes: cada aresta entre placas diferentes ganha uma parede de cada lado.
         const edges=new Map();
         F.forEach((f,fi)=>{for(let k=0;k<3;k++){const x=f[k],y=f[(k+1)%3],key=x<y?x+'_'+y:y+'_'+x;const e=edges.get(key);if(e)e.push(fi);else edges.set(key,[fi,x,y]);}});
-        const cen=fi=>{const [a1,b1,c1]=F[fi];return [(V[a1][0]+V[b1][0]+V[c1][0])/3,(V[a1][1]+V[b1][1]+V[c1][1])/3,(V[a1][2]+V[b1][2]+V[c1][2])/3];};
+        const cen=fi=>{const [a1,b1,c1]=F[fi];return [(VS[a1][0]+VS[b1][0]+VS[c1][0])/3,(VS[a1][1]+VS[b1][1]+VS[c1][1])/3,(VS[a1][2]+VS[b1][2]+VS[c1][2])/3];};
         edges.forEach(e=>{if(e.length<4)return;const [fA,x,y,fB]=e;if(plateOf[fA]===plateOf[fB])return;
-            const e0=V[x],e1=V[y],mid=[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2,(e0[2]+e1[2])/2],dir=[e1[0]-e0[0],e1[1]-e0[1],e1[2]-e0[2]];
+            const e0=VS[x],e1=VS[y],mid=[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2,(e0[2]+e1[2])/2],dir=[e1[0]-e0[0],e1[1]-e0[1],e1[2]-e0[2]];
             let n=[dir[1]*mid[2]-dir[2]*mid[1],dir[2]*mid[0]-dir[0]*mid[2],dir[0]*mid[1]-dir[1]*mid[0]];const m=Math.hypot(...n)||1;n=n.map(v=>v/m);
             [[fA,fB],[fB,fA]].forEach(([own,other])=>{const oc=cen(other),toward=[oc[0]-mid[0],oc[1]-mid[1],oc[2]-mid[2]];const nn=(n[0]*toward[0]+n[1]*toward[1]+n[2]*toward[2]<0)?n:n.map(v=>-v);
                 const p=plateOf[own],c=seeds[p],r=rand[p],ri=rinOf[p];[sc(e0,ri),e0,e1,sc(e0,ri),e1,sc(e1,ri)].forEach(q=>push(a,q,nn,c,r,2,mid));});});
