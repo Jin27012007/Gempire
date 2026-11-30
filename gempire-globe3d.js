@@ -282,13 +282,13 @@
     const lerpTable=(tab,s)=>{const i=Math.max(0,Math.min(tab.length-1,Math.floor(s))),f=Math.max(0,Math.min(1,s-i)),b=tab[Math.min(tab.length-1,i+1)];return tab[i]+(b-tab[i])*f;};
     // Desenha o globo no contexto 2D; devolve false se não houver WebGL.
     // o: {cx,cy,radius,tex,seed,yaw,pitch,time,rim,stage(0–4, contínuo),depleted,shatter(0–1),gloom(0–1),debris,glow(cor da luz interna)}
-    let lastKey='',lastAt=0,lastK=1.08,statsLast=null,lastInterval=66;
+    let snap=null,snapCtx=null,lastKey='',lastAt=0,lastK=1.08,statsLast=null,lastInterval=66;
     function draw(ctx,o){
         if(!o||!o.tex||!init())return false;
         // Reaproveita o último quadro por alguns milissegundos, mesmo girando: o globo 3D é redesenhado a ~30 quadros/s
         // intacto, ~15 com dano e ~10 estilhaçado; a tela continua a 60. (O ângulo de câmera não entra na chave.)
         const key=[o.tex.key||'',o.seed,o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,o.size,o.biome,Math.round(o.radius)].join('|'),nowT=performance.now();
-        if(key===lastKey&&nowT-lastAt<lastInterval&&canvas.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
+        if(key===lastKey&&nowT-lastAt<lastInterval&&snap&&snap.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(snap,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
         lastKey=key;lastAt=nowT;
         const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0));
         const stage=shatter?4:Math.max(0,Math.min(4,Number(o.stage)||0));
@@ -323,11 +323,15 @@
         // Intacto: só a superfície. Com dano: paredes e corpo maciço; inclinado/estilhaçado: também as faces de baixo.
         const damaged=stage>0||shatter>0||!!o.depleted;
         
-        let nDraw=!damaged?g.top:g.walls;if(damaged&&crater>.01){const reach=crater+.3;nDraw=g.walls;for(const [dd,end] of g.subCut){if(dd>reach)break;nDraw=end;}}bind(g.buf);gl.drawArrays(gl.TRIANGLES,0,nDraw);lastInterval=nDraw<=g.top?33:nDraw>g.top*2?100:66;statsLast={verts:nDraw,top:g.top,walls:g.walls,subWalls:g.subWalls,total:g.count,size};
+        let nDraw=!damaged?g.top:g.walls;if(damaged&&crater>.01){const reach=crater+.3;nDraw=g.walls;for(const [dd,end] of g.subCut){if(dd>reach)break;nDraw=end;}}bind(g.buf);gl.drawArrays(gl.TRIANGLES,0,nDraw);lastInterval=nDraw<=g.top?50:nDraw>g.top*2?100:66;statsLast={verts:nDraw,top:g.top,walls:g.walls,subWalls:g.subWalls,total:g.count,size};
         // Corpo por último: o teste de profundidade descarta o que está escondido antes de sombrear.
         if(damaged){bind(body.buf);gl.drawArrays(gl.TRIANGLES,0,body.count);}
         const nr=rocks(debris,time,((Number(o.seed)||7)%100000)*13,ejecta&&crater>.03?{E:ep.E1,n:Math.min(14,Math.round(4+crater*8)),spread:Math.min(.9,crater+.15)}:null);if(nr){bind(rockBuf);gl.drawArrays(gl.TRIANGLES,0,nr);}
-        const R=o.radius*k;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R,o.cy-R,R*2,R*2);ctx.restore();
+        // Uma única leitura do WebGL por quadro 3D; os quadros reaproveitados copiam do instantâneo 2D (bem mais barato).
+        if(!snap){snap=document.createElement('canvas');snapCtx=snap.getContext('2d');}
+        if(snap.width!==canvas.width||snap.height!==canvas.height){snap.width=canvas.width;snap.height=canvas.height;}else snapCtx.clearRect(0,0,snap.width,snap.height);
+        snapCtx.drawImage(canvas,0,0);
+        const R=o.radius*k;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(snap,o.cx-R,o.cy-R,R*2,R*2);ctx.restore();
         return true;
     }
     window.GempireGlobe3D={stats:()=>statsLast,draw,available:()=>init(),epicenter:seed=>epicenters((Number(seed)||1)>>>0).E1.slice()};

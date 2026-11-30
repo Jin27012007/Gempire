@@ -38,13 +38,15 @@
     let prepared=0,preparing=false;
     function warmOne(i){const P=window.GempirePlanetArt;if(!P||!P.drawPlanet)return;const st=STEPS[i];if(!st)return;const c=document.createElement('canvas').getContext('2d'),z=sizes();
         try{
-            if(st.home)P.drawPlanet(c,{cx:0,cy:0,radius:z.PR,surface:HOME,rotation:.4,time:0,maxResolution:512});
-            else{const d=Object.assign({coreColor:CORE},st);delete d.big;P.drawPlanet(c,{cx:0,cy:0,radius:st.big?z.R1:z.R1,surface:ROCK,rotation:0,time:0,damage:d});}
+            if(st.home)P.drawPlanet(c,{cx:0,cy:0,radius:z.PR,surface:HOME,rotation:.4,time:0,maxResolution:512,globe3d:{yaw:-.4,pitch:.15,size:34}});
+            else{const d=Object.assign({coreColor:CORE},st);delete d.big;P.drawPlanet(c,{cx:0,cy:0,radius:st.big?z.R1:z.R1,surface:ROCK,rotation:0,time:0,damage:d,globe3d:{yaw:0,pitch:.25,size:18,glow:CORE}});}
         }catch(e){}}
     function prepare(){
         if(preparing||prepared>=DAMAGES.length)return;preparing=true;
-        const step=()=>{if(prepared>=STEPS.length){preparing=false;return;}warmOne(prepared++);setTimeout(step,150);};
-        setTimeout(step,250);
+        // Um passo por vez, só quando o navegador está ocioso: o editor da fundadora não engasga.
+        const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2000}):setTimeout(f,200);
+        const step=()=>{if(prepared>=STEPS.length){preparing=false;return;}warmOne(prepared++);setTimeout(()=>idle(step),400);};
+        setTimeout(()=>idle(step),1200);
     }
     function warmAllNow(){while(prepared<DAMAGES.length)warmOne(prepared++);}
     // Para a tela de carregamento: prepara um passo e devolve quantos faltam.
@@ -136,7 +138,8 @@
                 const zoom=1+.06*easeInOut(seg(t,0,3.5));
                 const crack=t<1.5?0:Math.min(4,Math.floor((t-1.5)/.45)+1),shat=t>=3.5,amt=shat?Math.max(.05,easeOut(seg(t,3.5,6))):0;
                 if(!shat&&prepared<STEPS.length-1&&t>1.2)while(prepared<STEPS.length-1)warmOne(prepared++);
-                if(P&&P.drawPlanet)P.drawPlanet(ctx,{cx,cy,radius:R1*zoom,surface:ROCK,rotation:t*.12,time:t*1000,atmosphere:'#7c5cc4',damage:{stage:crack,shattered:shat,shatterProgress:amt,coreColor:CORE}});
+                const crackC=t<1.5?0:Math.min(4,(t-1.5)/1.8*4);
+                if(P&&P.drawPlanet)P.drawPlanet(ctx,{cx,cy,radius:R1*zoom,surface:ROCK,rotation:t*.12,time:t*1000,atmosphere:'#7c5cc4',damage:{stage:crackC,shattered:shat,shatterProgress:amt,coreColor:coreHex},globe3d:{yaw:-t*.12,pitch:.25,size:18,glow:coreHex}});
                 if(crack&&!shat)glow(cx,cy,R1*(1.1+crack*.12),col,.12*crack);
                 if(shat&&!flags.boom){flags.boom=true;burst(cx,cy,220,R1*3.2,col,2.4);}
                 if(shat){const k=seg(t,3.5,5.1);ctx.strokeStyle=rgba(hot,.7*(1-k));ctx.lineWidth=6*(1-k)+1;ctx.beginPath();ctx.ellipse(cx,cy,R1*(1+k*4),R1*(1+k*4)*.85,0,0,TAU);ctx.stroke();}
@@ -161,7 +164,7 @@
                 const [sx,sy]=shakeAt(t,amp);ctx.translate(sx,sy);
                 background(t,streak);
                 const rise=easeOut(seg(t,7.2,8.8)),pcy=pyFinal+H*.65*(1-rise);
-                if(rise>0&&P&&P.drawPlanet)P.drawPlanet(ctx,{cx:pcx,cy:pcy,radius:PR,surface:home,rotation:.4+t*.015,time:t*1000,atmosphere:'#c9a6ff',maxResolution:512});
+                if(rise>0&&P&&P.drawPlanet)P.drawPlanet(ctx,{cx:pcx,cy:pcy,radius:PR,surface:home,rotation:.4+t*.015,time:t*1000,atmosphere:'#c9a6ff',maxResolution:512,globe3d:{yaw:-(.4+t*.015),pitch:.15,size:34}});
                 // Cometa: entra pela esquerda, cruza devagar e mergulha até o ponto de impacto.
                 const cruise=[W*(.18+.16*easeOut(seg(t,6.2,8.2))),H*(.36+Math.sin(t*1.7)*.012)];
                 const dive=easeIn(seg(t,8.3,9.7));
@@ -180,7 +183,7 @@
                 if(t<10.6)amp=12*(1-seg(t,9.7,10.6));
                 const [sx,sy]=shakeAt(t,amp);ctx.translate(sx,sy);
                 scroll+=dt*W*.05;background(t,0);
-                if(P&&P.drawPlanet)P.drawPlanet(ctx,{cx:pcx,cy:pyFinal,radius:PR,surface:home,rotation:.4+t*.015,time:t*1000,atmosphere:'#c9a6ff',maxResolution:512});
+                if(P&&P.drawPlanet)P.drawPlanet(ctx,{cx:pcx,cy:pyFinal,radius:PR,surface:home,rotation:.4+t*.015,time:t*1000,atmosphere:'#c9a6ff',maxResolution:512,globe3d:{yaw:-(.4+t*.015),pitch:.15,size:34}});
                 const k=seg(t,9.7,11.7);ctx.strokeStyle=rgba(hot,.8*(1-k));ctx.lineWidth=5*(1-k)+1;ctx.beginPath();ctx.ellipse(impact[0],impact[1],PR*.05+k*PR*.7,(PR*.05+k*PR*.7)*.18,0,0,TAU);ctx.stroke();
                 glow(impact[0],impact[1],PR*.25*(1-k*.6),col,.8*(1-k*.5));
                 const pill=1-seg(t,11.5,13.1),pw=(60+80*(1-seg(t,9.7,11.5)))*Math.max(.15,pill);

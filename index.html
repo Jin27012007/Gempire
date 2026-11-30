@@ -5704,7 +5704,7 @@
         function resizeGameCanvas() {
             if (!canvas || !ctx) return;
             const rect = canvas.getBoundingClientRect();
-            const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+            const dpr = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1));
             canvasWidth = Math.max(1, rect.width);
             canvasHeight = Math.max(1, rect.height);
             canvas.width = Math.round(canvasWidth * dpr);
@@ -5790,10 +5790,14 @@
             const cfg=DIAMOND_VITRAL_STYLES[style]||DIAMOND_VITRAL_STYLES.regal;
             if(DIAMOND_VITRAL_IMAGES[style])return DIAMOND_VITRAL_IMAGES[style];
             const image=new Image();
+            // Ao carregar: redesenha uma vez a galeria e a Diamante do editor (que define a área de toque da gema).
             image.onload=()=>{
-                DIAMOND_VITRAL_TINTS.clear();
-                const gallery=document.getElementById('founder-vitral-gallery');
-                if(gallery)renderDiamondVitralGallery(gallery);
+                clearTimeout(loadDiamondVitralImage.t);
+                loadDiamondVitralImage.t=setTimeout(()=>{
+                    const gallery=document.getElementById('founder-vitral-gallery');
+                    if(gallery)renderDiamondVitralGallery(gallery);
+                    if(document.getElementById('founder-preview-canvas'))drawFounderPreview();
+                },60);
             };
             image.onerror=()=>setGameMenuStatus('Não foi possível carregar o modelo visual '+cfg.label+'.',true);
             image.src='assets/diamond-silhouettes/'+cfg.asset;
@@ -5808,10 +5812,11 @@
             const stops=[0,1,2].map(i=>/^#[0-9a-f]{6}$/i.test(colors[i]||'')?colors[i]:(colors[0]||'#f8fafc'));
             const key=style+'|'+stops.join('|').toLowerCase();
             if(DIAMOND_VITRAL_TINTS.has(key))return DIAMOND_VITRAL_TINTS.get(key);
-            const canvas=document.createElement('canvas');
-            canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+            // Tinge no tamanho em que é exibida (no máximo ~420 px de altura), não no tamanho original da imagem.
+            const canvas=document.createElement('canvas'),H=Math.min(420,image.naturalHeight);
+            canvas.height=H;canvas.width=Math.max(1,Math.round(image.naturalWidth*H/image.naturalHeight));
             const c=canvas.getContext('2d',{willReadFrequently:true});
-            c.drawImage(image,0,0);
+            c.drawImage(image,0,0,canvas.width,canvas.height);
             const frame=c.getImageData(0,0,canvas.width,canvas.height);
             const pixels=frame.data;
             const rgb=stops.map(t=>[parseInt(t.slice(1,3),16),parseInt(t.slice(3,5),16),parseInt(t.slice(5,7),16)]);
@@ -5828,6 +5833,7 @@
             }
             c.putImageData(frame,0,0);
             DIAMOND_VITRAL_TINTS.set(key,canvas);
+            if(DIAMOND_VITRAL_TINTS.size>36)DIAMOND_VITRAL_TINTS.delete(DIAMOND_VITRAL_TINTS.keys().next().value);
             return canvas;
         }
 
@@ -6582,7 +6588,8 @@ function drawColony(time){
             // Durante a cutscene de abertura o mundo fica parado.
             if (window.GEMPIRE_CUTSCENE || window.GEMPIRE_LOADING) { lastFrameTime = timestamp; requestAnimationFrame(animationFrame); return; }
             if (!lastFrameTime) lastFrameTime = timestamp;
-            const frameInterval=state.currentScreen==='colony'?1000/30:1000/60;
+            // 30 quadros/s bastam para as cenas do jogo e aliviam o celular.
+            const frameInterval=1000/30;
             const elapsed=timestamp-lastFrameTime;
             if(elapsed<frameInterval){requestAnimationFrame(animationFrame);return;}
             const delta=elapsed;
@@ -6609,7 +6616,8 @@ function drawColony(time){
                     if (autoSaveAccumulator >= 90000) { autoSaveAccumulator = 0; saveGame('autosave', true); }
                 }
             }
-            drawGame(timestamp);
+            // O canvas não é desenhado quando está coberto (menu, editor da fundadora, Governo Imperial).
+            if (!menuActive && state.currentScreen !== 'governance') drawGame(timestamp);
             requestAnimationFrame(animationFrame);
         }
 
@@ -6786,7 +6794,8 @@ function drawColony(time){
             c.fillStyle='rgba(201,166,255,.18)';c.beginPath();c.ellipse(w/2,h*.93,w*.34,h*.035,0,0,Math.PI*2);c.fill();
             const scale=1.24,img=getTintedDiamondVitral(fd.bodySilhouette,colors);
             drawDiamondVitral(c,w/2,h*.47,scale,fd.bodySilhouette,colors,fd.gemPos,fd.gemCut,fd.gemSize);
-            if(img){const hh=320*scale,ww=hh*(img.width/img.height);founderPreviewBox={x:w/2-ww/2,y:h*.47-hh/2,w:ww,h:hh};}
+            // Área de toque da gema: existe mesmo antes da imagem terminar de carregar.
+            {const raw=loadDiamondVitralImage(fd.bodySilhouette),ar=img?img.width/img.height:(raw&&raw.naturalWidth?raw.naturalWidth/raw.naturalHeight:.75);const hh=320*scale,ww=hh*ar;founderPreviewBox={x:w/2-ww/2,y:h*.47-hh/2,w:ww,h:hh};}
             const nm=document.getElementById('founder-preview-name');if(nm)nm.textContent=(document.getElementById('founder-name')?.value||fd.name||'').trim()||'Primeira Diamante';
         }
         function gemCutIcon(cut,color){const cv=document.createElement('canvas');cv.width=40;cv.height=40;const c=cv.getContext('2d');c.translate(20,0);traceGemCut(c,cut,20,10);const g=c.createLinearGradient(-10,10,10,30);g.addColorStop(0,'#fff');g.addColorStop(1,color);c.fillStyle=g;c.fill();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.4;c.stroke();return cv.toDataURL();}

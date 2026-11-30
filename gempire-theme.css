@@ -204,7 +204,7 @@ input[type="range"]{accent-color:var(--gx-lilac)}
 @keyframes gx-pulse{50%{opacity:.45}}
 
 /* ---------- Modais ---------- */
-.modal-backdrop{background:radial-gradient(ellipse at 50% 30%,rgba(70,40,120,.45),rgba(8,3,18,.88));backdrop-filter:blur(6px)}
+.modal-backdrop{background:radial-gradient(ellipse at 50% 30%,rgba(70,40,120,.45),rgba(8,3,18,.92))}
 .modal-window{
     position:relative;isolation:isolate;border:0;border-radius:0;background:none;box-shadow:0 30px 70px rgba(5,2,14,.75);
     --cut:18px;
@@ -592,7 +592,7 @@ details.ui-more p{margin-top:4px}
 
 /* ---------- Avisos sempre visíveis, por cima do painel ---------- */
 #hud-banners{z-index:45!important;pointer-events:none}
-#hud-banners .banner-pill{box-shadow:0 4px 18px rgba(8,3,20,.6);backdrop-filter:blur(3px)}
+#hud-banners .banner-pill{box-shadow:0 4px 18px rgba(8,3,20,.6)}
 @media(max-width:600px){
     #hud-banners{top:auto!important;bottom:8px!important;left:8px!important;right:8px!important;max-width:none!important}
     #hud-banners .banner-pill{font-size:11px}
@@ -747,7 +747,7 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .resist-fusions small{display:block;color:var(--text-muted)}
 
 /* ---------- Diálogos com as Diamantes ---------- */
-.dlg-overlay{position:fixed;inset:0;z-index:120;background:rgba(5,3,15,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;backdrop-filter:blur(2px)}
+.dlg-overlay{position:fixed;inset:0;z-index:120;background:rgba(5,3,15,.84);display:flex;align-items:flex-end;justify-content:center;padding:12px}
 @media (min-width:700px){.dlg-overlay{align-items:center}}
 .dlg-box{width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(40,22,70,.98),rgba(20,12,40,.98));border:1px solid rgba(240,171,252,.35);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;color:#f1e8ff}
 .dlg-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
