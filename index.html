@@ -4209,7 +4209,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -8454,6 +8454,7 @@ function drawColony(time){
     <script src="gempire-temperament.js"></script>
     <script src="gempire-conferences.js"></script>
     <script src="gempire-discipline.js"></script>
+    <script src="gempire-second.js"></script>
     <script src="gempire-quality.js"></script>
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>

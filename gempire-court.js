@@ -781,6 +781,7 @@
         const avg=ms.reduce((a,m)=>a+m.loyalty,0)/ms.length;
         html+='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Corte das Diamantes</span><span class="badge">'+ms.length+' Matriarca(s) · lealdade média '+Math.round(avg)+'%</span></div><details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">Atenda pedidos, conduza audiências, delegue missões e decida as disputas e votações. Lealdade abaixo de 35% leva a ações independentes; abaixo de 15% com 3 queixas, a Diamante se rebela.</p></details></section>';
         if(window.GempireTreasury)html+=GempireTreasury.card();
+        if(window.GempireSecond)html+=GempireSecond.card();
         if(window.GempireDiscipline)html+=GempireDiscipline.card();
         if(c.appeals.length)html+='<section class="card card-amber"><div class="card-header"><span class="card-title">Apelos à fundadora</span><span class="badge">'+c.appeals.length+'</span></div>'+c.appeals.map(a=>{const m=byId(a.subId),sup=byId(a.supId);if(!m)return '';const bypass=a.kind==='bypass';
             return '<div class="stat-box court-request" style="border-left:3px solid '+esc(m.colorHex)+'"><div class="court-row"><b>'+esc(bypass?'Hierarquia ignorada':'Apelo contra '+(sup?.name||'a superiora'))+'</b><span class="badge">'+formatDuration(a.remaining)+'</span></div><p class="structure-desc">'+esc(a.text)+'</p><small style="color:var(--text-muted)">Obediência de '+esc(shortName(m.name))+': '+Math.round(m.obedience)+'%. Sem resposta, ela se sente ignorada.</small><div class="court-actions">'+
@@ -812,7 +813,7 @@
         return {requests:c.requests.length+c.appeals.length,appeals:c.appeals.length,dispute:!!c.dispute,vote:!!c.vote,missions:c.missions.length,rebels:matriarchs().filter(m=>m.courtStatus==='rebel').length};
     }
 
-    window.GempireCourt={api:{changeLoyalty,relation,changeRelation,say,log,toneOf,governedPlanet},shatterDiamond,update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
+    window.GempireCourt={api:{changeLoyalty,relation,changeRelation,say,log,toneOf,governedPlanet,moveTo,refresh,DELEGABLE,superiorOf},shatterDiamond,update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
     window.renderDiamondCourtTab=render;
     // Mudança de várias posições de uma vez: efeitos somados, com limite, e reação de quem foi ultrapassada.
     function moveTo(from,to){

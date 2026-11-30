@@ -314,6 +314,18 @@
             return {text:mem?T(m,{harsh:'Lembro. "'+mem.title+'". Você disse: "'+mem.choice+'".',gentle:'Lembro sim. Foi sobre "'+mem.title+'". Você me disse: "'+mem.choice+'".',cerebral:'Registro: "'+mem.title+'". Sua resposta: "'+mem.choice+'".',grand:'Como esquecer? "'+mem.title+'". E você: "'+mem.choice+'".'}):T(m,{harsh:'Não conversamos de verdade ainda.',gentle:'Ainda não tivemos uma conversa de verdade...',cerebral:'Sem registros.',grand:'Nada memorável, ainda.'}),fx:{friendship:1}};});
         add('Sobre ela','promises','Tenho cumprido minhas promessas?',()=>{const mem=memories(m),ok=mem.filter(x=>x.title==='Promessa cumprida').length,bad=mem.filter(x=>x.title==='Promessa quebrada').length,open=D().promises.filter(x=>x.mid===m.id).length;
             return {text:bad>ok?T(m,{harsh:'Não. Quebrou '+bad+'. Lembro de cada uma.',gentle:'Nem sempre... '+bad+' ficaram pelo caminho.',cerebral:'Cumpridas: '+ok+'. Quebradas: '+bad+'. Saldo negativo.',grand:'Suas promessas andam opacas.'}):ok?T(m,{harsh:'Tem. '+ok+' cumpridas.',gentle:'Tem sim, e isso significa muito.',cerebral:'Cumpridas: '+ok+'. Quebradas: '+bad+'. Pendentes: '+open+'.',grand:'Tem. Uma Suprema de palavra.'}):T(m,{harsh:'Ainda não prometeu nada que eu possa cobrar.',gentle:'Ainda não houve promessas entre nós.',cerebral:'Sem histórico de promessas.',grand:'Promessas? Ainda nenhuma.'})};});
+        // Segunda Autoridade.
+        const SA=window.GempireSecond,sec=SA&&SA.current();
+        if(sec&&sec===m){
+            add('Segunda Autoridade','sa:report','Relatório do que você tem feito',()=>{const r=SA.reportData(false);return r?{lines:r.lines}:{text:'Ainda não há nada a relatar.'};});
+            add('Segunda Autoridade','sa:full','Relatório completo, sem omissões',()=>{const r=SA.reportData(true);return r?{lines:r.lines}:{text:'Nada a relatar.'};});
+            add('Segunda Autoridade','sa:worst','Quem está te dando mais trabalho?',()=>{const o=matriarchs().filter(x=>x!==m&&['court','mission'].includes(x.courtStatus)).sort((a,b)=>a.obedience-b.obedience)[0];
+                return {text:o?T(m,{harsh:o.name+'. Obediência em '+Math.round(o.obedience)+'%. Estou de olho.',gentle:'Talvez '+o.name+'... ela parece infeliz.',cerebral:o.name+': '+Math.round(o.obedience)+'% de obediência, relação '+relWord(rel(m.id,o.id))+'.',grand:o.name+', naturalmente.'}):T(m,{harsh:'Ninguém, por enquanto.',gentle:'Ninguém, felizmente.',cerebral:'Nenhum caso relevante.',grand:'Todas se comportam diante de mim.'})};});
+            add('Segunda Autoridade','sa:style','Como você decide as coisas no meu lugar?',()=>({text:T(m,{harsh:'Rápido e com firmeza. Quem hesita perde o Império.',gentle:'Penso primeiro nas Gems. Depois no resto.',cerebral:'Pesando custo e benefício em cada caso.',grand:'Como você decidiria, só que com mais estilo.'})+' '+(window.GempireDiscipline?'Nas punições, eu '+GempireDiscipline.styleOf(m).label+'.':'')+' Postura atual: '+SA.STANCES[SA.stance()].label.toLowerCase()+'.'}));
+        }else if(sec){
+            add('Sobre a Corte','sa:opinion','O que acha da Segunda Autoridade, '+sec.name+'?',()=>{const r=rel(m.id,sec.id),hits=(window.GempireDiscipline?GempireDiscipline.log():[]).filter(e=>e.byId===sec.id&&e.targetId===m.id).length;
+                return {text:(hits?T(m,{harsh:'Ela já me puniu '+hits+' vez(es). Não esqueço.',gentle:'Ela me puniu '+hits+' vez(es)... dói.',cerebral:'Punições dela contra mim: '+hits+'.',grand:'Ela ousou me punir '+hits+' vez(es).'})+' ':'')+(r>=30?T(m,{harsh:'Mas ela é competente.',gentle:'Mesmo assim, gosto dela.',cerebral:'Ainda assim, a escolha foi boa.',grand:'Tem lá seu brilho.'}):r<=-30?T(m,{harsh:'Ela não merece o cargo.',gentle:'Não me sinto segura com ela no comando.',cerebral:'Escolha questionável.',grand:'Aquele posto deveria ser meu.'}):T(m,{harsh:'Serve.',gentle:'Ainda estou me acostumando.',cerebral:'Desempenho aceitável.',grand:'Aceitável.'}))};});
+        }
         // Colônias.
         Object.values(PLANETS).filter(p=>p.colonized).forEach(p=>add('Sobre os mundos','planet:'+p.id,'O que você sabe de '+p.shortName+'?',()=>({text:opinionOfPlanet(m,p)+T(m,{harsh:'Situação: ',gentle:'Pelo que sei: ',cerebral:'Dados: ',grand:'Em resumo: '})+planetFacts(p)+'.'})));
         // Outras Diamantes.
@@ -342,6 +354,11 @@
         if(window.GempireTreasury&&GempireTreasury.projectOf(m.id))add('stopSpend','Pare de gastar o tesouro.',20,{tension:2},T(m,{harsh:'Projeto encerrado.',gentle:'Tudo bem, eu paro.',cerebral:'Projeto cancelado.',grand:'Que pena. Era magnífico.'}),()=>GempireTreasury.cancel(m.id));
         REWARDS.forEach(r=>{if(!r.ok(m))list.push({id:'rw:'+r.id,label:r.label+'.',reward:r});});
         SANCTIONS.forEach(x=>list.push({id:'pn:'+x.id,label:'Punir: '+x.label.toLowerCase()+'.',sanction:x,blocked:x.ok(m)}));
+        const SA=window.GempireSecond,sec=SA&&SA.current();
+        if(sec===m){
+            [['lenient','Seja mais branda nas punições.'],['strict','Seja mais firme nas punições.'],['consult','Consulte-me antes de punir alguém.'],['own','Use o seu julgamento.']].filter(([k])=>SA.stance()!==k).forEach(([k,l])=>list.push({id:'sa:'+k,label:l,weight:k==='lenient'&&toneOf(m)==='harsh'?20:k==='strict'&&toneOf(m)==='gentle'?20:5,fx:{},ok:'',run:()=>SA.stance(k),silent:true}));
+            list.push({id:'sa:revoke',label:'Revogo seu cargo de Segunda Autoridade.',weight:-100,fx:{},ok:T(m,{harsh:'Como queira.',gentle:'Entendo...',cerebral:'Registrado.',grand:'Que pena para a Corte.'}),run:()=>SA.dismiss()});
+        }else if(SA&&m.courtStatus==='court')list.push({id:'sa:appoint',label:'Nomeio você minha Segunda Autoridade.',weight:-100,fx:{},ok:T(m,{harsh:'Aceito. Ninguém vai sair da linha.',gentle:'Eu? Vou dar o meu melhor.',cerebral:'Cargo aceito.',grand:'Finalmente.'}),run:()=>SA.appoint(m.id)});
         add('gift','Aceite este presente (40 de essência).',-100,{essence:40,friendship:4,loyalty:3},T(m,{harsh:'Hm. Obrigada.',gentle:'Para mim? Obrigada!',cerebral:'Recurso recebido com gratidão.',grand:'Um presente digno.'}));
         return list;
     }
@@ -417,6 +434,7 @@
         const R=(re,id)=>re.test(s)?asks.find(a=>a.id===id):null;
         const q=R(/(leal|me trair|trairia|confia em mim)/,'loyal')||R(/(o que (voce )?(acha|pensa) de mim|gosta de mim)/,'me')||R(/(medo|teme|receio|preocupa)/,'fear')||R(/(o que (voce )?quer|deseja|ambic|sonho)/,'want')||R(/(escolta|topazio|guarda|segura)/,'escort')||R(/(tesouro|tecnologia|gastando|projeto)/,'treasury')||R(/(ultima conversa|lembra)/,'lastTalk')||R(/(promess)/,'promises')||R(/(corte diz|falam de mim|dizem de mim)/,'court')||R(/(rebeld|revolt|insurg)/,'rebels')||R(/(fusao|fundir)/,'fusionLaw')||R(/(off.?color|defeituos)/,'offcolors');
         if(q)return q.fn();
+        if(/relatorio|o que (voce )?(tem|andou) feito|prest\w* contas/.test(s)){const qq=asks.find(a=>a.id===(/complet|tudo|sem omiss/.test(s)?'sa:full':'sa:report'));if(qq)return qq.fn();}
         if(/guerra|batalha|frente/.test(s)){const w=asks.find(a=>a.id.startsWith('war:'));if(w)return w.fn();return {text:T(m,{harsh:'Não há guerra agora. Infelizmente.',gentle:'Não estamos em guerra, graças às estrelas.',cerebral:'Nenhum conflito ativo.',grand:'Paz. Entediante, mas elegante.'})};}
         if(/autonom|liberdade|independ/.test(s))return {text:T(m,{harsh:'Autonomia em '+Math.round(m.autonomy)+'%. Quero mais.',gentle:'Tenho '+Math.round(m.autonomy)+'% de autonomia. Às vezes queria um pouco mais.',cerebral:'Autonomia atual: '+Math.round(m.autonomy)+'%.',grand:'Minha liberdade? '+Math.round(m.autonomy)+'%. Pouco para quem brilha como eu.'}),node:{choices:[{label:'Concedo mais autonomia.',fx:{autonomy:10,loyalty:3,trust:2},reply:T(m,{harsh:'Bom.',gentle:'Obrigada!',cerebral:'Ampliada.',grand:'Era hora.'})},{label:'Por ora, não.',fx:{respect:1},next:'whyNot',nextData:{wants:'autonomy'}}]}};
         if(/^(oi|ola|bom dia|boa tarde|boa noite|saudacoes|salve|hey)\b/.test(s))return {text:T(m,{harsh:'Diga.',gentle:'Oi! Que bom ver você.',cerebral:'Saudações. Em que posso ajudar?',grand:'Você me procurou. Encantador.'}),fx:saidOnce(m,'greet')?{friendship:1}:null};
@@ -547,6 +565,7 @@
         if(res.fx0)session.log.push({who:'chips',chips:apply(m,res.fx0)});
         if(res.chips0&&res.chips0.length)session.log.push({who:'chips',chips:res.chips0});
         if(res.text){session.log.push({who:'her',text:res.text});if(C())C().say(m,res.text);}
+        if(Array.isArray(res.lines))res.lines.forEach(t=>session.log.push({who:'her',text:t}));
         const chips=apply(m,res.fx).concat(res.chips||[]);if(chips.length)session.log.push({who:'chips',chips});
         if(res.gone){session.log.push({who:'chips',chips:[m.name+' não pode mais conversar agora.']});session.node=null;render();refreshHUD();return;}
         if(res.tab)session.tab=res.tab;
@@ -569,7 +588,7 @@
         const block=can(o.fx);if(block){notify(block+'.',true);return;}
         session.log.push({who:'me',text:o.label});session.title='Ordem: '+o.label;
         const r=orderNode(m,o);
-        if(r.done){const chips=apply(m,o.fx);if(o.run)try{o.run();}catch(e){}session.log.push({who:'her',text:o.ok});if(C())C().say(m,o.ok);session.log.push({who:'chips',chips});remember(m,'Ordem',o.label,o.ok);if(C())C().log('Ordem a '+m.name+': '+o.label,chips.join(' · '),m.colorHex);session.node=null;render();refreshHUD();return;}
+        if(r.done){const chips=apply(m,o.fx);const sp0=m.currentSpeech;if(o.run)try{o.run();}catch(e){}const okText=o.silent?(m.currentSpeech!==sp0?m.currentSpeech:'Entendido.'):o.ok;session.log.push({who:'her',text:okText});if(C())C().say(m,o.ok);session.log.push({who:'chips',chips});remember(m,'Ordem',o.label,o.ok);if(C())C().log('Ordem a '+m.name+': '+o.label,chips.join(' · '),m.colorHex);session.node=null;render();refreshHUD();return;}
         session.pendingOrder=o;session.node=r;session.log.push({who:'her',text:r.text});render();
     }
     function say(text){
@@ -584,6 +603,7 @@
         session.node=null;handleResult(m,freeSpeech(m,t),'Conversa livre');
     }
     function tab(id){if(!session)return;session.tab=id;render();}
+    function present(mid,lines,title){open(mid);if(!session)return;const m=byId(mid);(lines||[]).forEach(t=>session.log.push({who:'her',text:t}));if(m)remember(m,title||'Relatório','—',(lines||[]).join(' '));render();}
     function close(){session=null;const el=document.getElementById('dlg-overlay');if(el)el.remove();refreshHUD();try{if(state.currentScreen==='governance'&&state.governanceSection==='court'&&window.renderDiamondCourtTab)renderDiamondCourtTab(document.getElementById('governance-content'));}catch(e){}}
     function back(){if(!session)return;session.node=null;session.topic=null;render();}
     function bar(label,v,color){return '<div class="dlg-bar"><span>'+label+'</span><i><b style="width:'+clamp(v)+'%;background:'+color+'"></b></i><em>'+Math.round(v)+'</em></div>';}
@@ -634,5 +654,5 @@
     function pendingFor(mid){return D().pending.find(x=>x.mid===mid)||null;}
     function alerts(){return D().pending.map(x=>{const m=byId(x.mid);return m?{id:x.id,mid:x.mid,text:m.name+' quer falar: '+TOPICS[x.kind].title,left:Math.max(0,(x.expires-now())/1000)}:null;}).filter(Boolean);}
     function courtBanner(m){const p=pendingFor(m.id);return p?'<button class="dlg-banner" onclick="GempireDialogue.open(\''+m.id+'\',\''+p.id+'\')">💬 '+esc(m.name)+' quer falar: <b>'+esc(TOPICS[p.kind].title)+'</b> <small>· '+dur(Math.max(0,(p.expires-now())/1000))+'</small></button>':'';}
-    window.GempireDialogue={open,close,choose,back,ask,order,say,tab,topic:id=>startTopic(id),update,alerts,pendingFor,courtBanner,trustBonus,request:(mid,kind,data)=>request(byId(mid),kind,data,true),_d:D,TOPICS};
+    window.GempireDialogue={open,close,choose,back,ask,order,say,tab,present,topic:id=>startTopic(id),update,alerts,pendingFor,courtBanner,trustBonus,request:(mid,kind,data)=>request(byId(mid),kind,data,true),_d:D,TOPICS};
 })();

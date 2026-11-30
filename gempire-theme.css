@@ -918,3 +918,10 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .ds-row>div:first-child{flex:1 1 220px;min-width:0}
 .ds-row b{display:block;font-size:12.5px;font-weight:600}
 .ds-row small{display:block;color:var(--gx-muted);font-size:11px}
+.sa-who{display:flex;align-items:center;gap:10px;margin:4px 0}
+.sa-who .dlg-gem{width:22px;height:22px;flex:0 0 22px}
+.sa-who b{display:block}
+.sa-who small{color:var(--gx-muted);font-size:11.5px}
+.ds-revenge{background:rgba(251,113,133,.07)}
+.ds-proposal{background:rgba(242,207,134,.08)}
+.ds-appeal{display:block;margin-top:3px;color:#fde68a!important}
