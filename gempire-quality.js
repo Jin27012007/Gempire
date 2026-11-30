@@ -150,7 +150,8 @@
         const sub=typeof injectorSubstrateAvailable==='function'?injectorSubstrateAvailable(caste):0;
         const fleetGems=Math.max(1,qty*(opts.batches||1));
         const subRatio=sub/Math.max(1,qty),essRatio=essencePool(true)/(fleetGems*12);
-        const plenty=Math.min(subRatio,essRatio);
+        // Doutrina Perfeccionista: as Piropos aceitam lotes melhores com menos folga.
+        const plenty=Math.min(subRatio,essRatio)*(typeof currentDoctrine==='function'&&currentDoctrine()==='perfectionist'?1.5:1);
         const phase=Number(p.resistance?.phase)||0,dissent=Number(p.dissent)||0;
         const tolerant=['tolerate','citizen'].includes(policy());
         let rank,reason;
@@ -178,7 +179,12 @@
             return {off:quantity,s:0,rank};
         }
         const off=window.GempireOffColors?GempireOffColors.onBatch(planet,batch.type,quantity,RANKS[rank].offMult):0;
-        const good=Math.max(0,quantity-off);let s=0;for(let i=0;i<good;i++)if(Math.random()<RANKS[rank].sChance)s++;
+        const good=Math.max(0,quantity-off);let s=0;
+        // Ressonância Harmônica triplica a chance de Rank S; a doutrina Perfeccionista dobra.
+        const sMult=(typeof techOn==='function'&&techOn('harmonic_resonance')?3:1)*(typeof currentDoctrine==='function'&&currentDoctrine()==='perfectionist'?2:1);
+        for(let i=0;i<good;i++)if(Math.random()<RANKS[rank].sChance*sMult)s++;
+        // Os lotes aquecem a crosta; Lápis e drenos térmicos resfriam; o Escudo Geotérmico corta pela metade.
+        planet.seismicHeat=Math.min(100,(Number(planet.seismicHeat)||0)+quantity*.3*(typeof techOn==='function'&&techOn('geothermal_shield')?.5:1));
         add(planet,batch.type,rank,good,s);
         if(s&&typeof addChronicle==='function'){const lb=FOUNDING_GEM_DATA?.[batch.type]?.label||batch.type;addChronicle('Gem Rank S',s+' '+lb+(s>1?'s':'')+' de corte excepcional emergiu'+(s>1?'ram':'')+' em '+planet.shortName+'.','Rank S');}
         return {off,s,rank};

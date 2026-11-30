@@ -135,7 +135,7 @@
             chronicle('Emboscada a '+m.name,'Rebeldes poofaram '+m.name+' em '+p.shortName+'. Ela culpa a falta de escolta.','Diamante poofada');notify(m.name+' foi emboscada e poofada em '+p.shortName+' sem a dupla de Topázios!',true);
             return;
         }
-        const targets=ARISTOCRATS.filter(k=>Number(census[k])>0);let n=Math.max(1,Math.round(power/Math.sqrt(guard)));
+        const targets=ARISTOCRATS.filter(k=>Number(census[k])>0);let n=Math.max(1,Math.round(power/Math.sqrt(guard)*(1-.12*(typeof planetDiamondWeapons==='function'?planetDiamondWeapons(p):0))));
         // Escolta de Rubis: completa, ela se funde e repele a emboscada; parcial, só reduz o golpe.
         if(targets.length&&window.GempireWar){const e=GempireWar.escort(p);
             if(e.coverage>=1){const lost=window.GempireGemFate?GempireGemFate.poof(p,'ruby',Math.min(e.standby,1+Math.floor(Math.random()*2)),{reason:'Defendendo as aristocratas'}):0;
@@ -181,7 +181,7 @@
         // Em guerra aberta os ataques avulsos dão lugar às batalhas da frente.
         if(window.GempireWar&&GempireWar.atWar(p.id))return;
         if(N.hostility>40&&Math.random()<(N.hostility-40)/60*.15*minutes){
-            const hit=hitGems(p,1+Math.floor(N.hostility/15),.05,WORKERS),lost=Math.random()<.25?destroyStructures(p,1):[];
+            const wpn=typeof planetDiamondWeapons==='function'?planetDiamondWeapons(p):0,hit=hitGems(p,Math.max(1,Math.round((1+Math.floor(N.hostility/15))*(1-.12*wpn))),.05,WORKERS),lost=Math.random()<.25?destroyStructures(p,1):[];
             p.dissent=Math.min(100,(Number(p.dissent)||0)+5);N.hostility=Math.max(0,N.hostility-10);N.lastAttack=now();ballInterrupt('disaster','ataque dos nativos em '+p.shortName);if(lost.length)ballOccasion(p,'Defesa contra os nativos de '+p.shortName);
             log(p,'natives','Os nativos atacaram as operações: '+hit.poofed+' Gem(s) poofada(s)'+(lost.length?', '+lost.join(', ')+' destruída(s)':'')+'.','Retaliação');
             chronicle('Retaliação de nativos em '+p.shortName,'A espécie nativa reagiu à colonização com violência.','Ataque');notify('Os nativos de '+p.shortName+' atacaram!',true);

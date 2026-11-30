@@ -473,7 +473,7 @@
             'Equipes designadas no Império (contagem por casta, não por indivíduo; o jogo ainda não identifica cada trabalhadora): ' + (assignments.join('; ') || 'nenhuma atribuição registrada'),
             'Construções ativas: ' + (jobs.map(job => (job.name || job.id || 'Obra') + ' ' + Math.floor(Number(job.progress) || 0) + '%').join('; ') || 'nenhuma obra ativa identificada'),
             'Propostas aguardando decisão: ' + (pending.map(item => item.title).join('; ') || 'nenhuma'),
-            'Ordens recentes: ' + (recentOrders.map(order => 'Ciclo ' + order.cycle + ' · ' + order.label + ' — ' + order.result).join('; ') || 'nenhuma ordem registrada'),
+            'Ordens recentes: ' + (recentOrders.map(order => 'Éon ' + (window.cycleToEon ? cycleToEon(order.cycle) : order.cycle) + ' · ' + order.label + ' — ' + order.result).join('; ') || 'nenhuma ordem registrada'),
             'Naves sob sua propriedade: ' + (fleet.map(ship => ship.name || ship.type).join(', ') || 'nenhuma'),
             'Câmara de essência: ' + (chamber ? (chamber.active ? 'banho em andamento (' + Math.floor(chamber.progress || 0) + '%)' : chamber.cooldown > 0 ? 'recuperação (' + Math.ceil(chamber.cooldown) + 's)' : 'disponível') : 'sem câmara própria')
         ];
@@ -831,7 +831,7 @@
                 '</div>' + (index === 0 ? '<div class="social-progress"><i style="width:' + clamp(item.progress) + '%"></i></div>' : '');
         }).join('') : '<p class="social-muted">Nenhuma interação agendada. Escolha uma ação para iniciar.</p>';
         const history = social.history.filter(item => item.diamondId === selected.id).slice(0, 5).map(item =>
-            '<div class="social-history-item"><small>Ciclo ' + item.cycle + ' · ' + escapeSocial(item.actionLabel) + '</small>' + (item.detail ? '<small class="social-muted">Contexto: ' + escapeSocial(item.detail) + '</small>' : '') + '<p>“' + escapeSocial(item.response) + '”</p><b>' + escapeSocial(item.relationship) + '</b></div>'
+            '<div class="social-history-item"><small>Éon ' + (window.cycleToEon ? cycleToEon(item.cycle) : item.cycle) + ' · ' + escapeSocial(item.actionLabel) + '</small>' + (item.detail ? '<small class="social-muted">Contexto: ' + escapeSocial(item.detail) + '</small>' : '') + '<p>“' + escapeSocial(item.response) + '”</p><b>' + escapeSocial(item.relationship) + '</b></div>'
         ).join('') || '<p class="social-muted">As conversas e encontros aparecerão aqui conforme o vínculo se desenvolver.</p>';
 
         container.innerHTML =

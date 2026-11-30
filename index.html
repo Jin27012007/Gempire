@@ -527,24 +527,6 @@
         @media(max-width:600px){.founding-grid{grid-template-columns:1fr}.founding-intro{gap:9px}.founding-gem-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.founding-gem-option{min-height:84px}.drawer-tabs{grid-template-columns:repeat(2,1fr)}}
 
         /* QUARTO DAS DIAMANTES · conversa persistente */
-        .diamond-chat-shell { display:flex; flex-direction:column; gap:9px; }
-        .diamond-chat-account { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; }
-        .diamond-chat-rooms { display:flex; flex-direction:column; gap:6px; }
-        .diamond-chat-room { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; background:var(--bg-sub); border:1px solid var(--border-light); border-radius:8px; color:var(--text-main); text-align:left; cursor:pointer; width:100%; }
-        .diamond-chat-room.active { border-color:var(--cyan); background:rgba(56,189,248,.09); }
-        .diamond-chat-room-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
-        .diamond-chat-room-info small { color:var(--text-muted); font-size:10px; }
-        .diamond-chat-input { width:100%; background:var(--bg-sub); color:var(--text-main); border:1px solid var(--border-light); border-radius:8px; padding:8px; font:inherit; font-size:12px; }
-        .diamond-chat-input:focus { outline:none; border-color:var(--cyan); box-shadow:0 0 0 2px rgba(56,189,248,.12); }
-        .diamond-chat-transcript { display:flex; flex-direction:column; gap:7px; max-height:340px; overflow-y:auto; padding:2px; }
-        .diamond-chat-message { max-width:94%; padding:8px 9px; border-radius:9px; border:1px solid var(--border-light); font-size:12px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-        .diamond-chat-message.user { align-self:flex-end; background:rgba(56,189,248,.12); border-color:rgba(56,189,248,.34); }
-        .diamond-chat-message.assistant { align-self:flex-start; background:var(--bg-sub); }
-        .diamond-chat-message small { display:block; color:var(--text-muted); font-size:9px; margin-bottom:4px; }
-        .diamond-chat-compose { display:flex; flex-direction:column; gap:6px; }
-        .diamond-chat-compose textarea { min-height:72px; max-height:150px; resize:vertical; }
-        .diamond-chat-hint { color:var(--text-muted); font-size:10px; line-height:1.45; }
-        .diamond-chat-status { min-height:14px; color:#7dd3fc; font-size:10px; line-height:1.4; }
         .governance-screen{position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;min-height:0;padding:clamp(10px,2vw,22px);background:radial-gradient(ellipse at 15% 0%,rgba(88,48,135,.24),transparent 42%),linear-gradient(145deg,rgba(5,8,20,.985),rgba(11,16,34,.985));}
         .governance-screen.hidden{display:none}
         .governance-screen-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border-light)}
@@ -773,7 +755,6 @@
         </div>
     </div>
 
-    <script src="supabase-config.js"></script>
     <script src="gempire-icons.js"></script>
     <script src="gempire-stepper.js"></script>
     <script src="gempire-planet-art.js"></script>
@@ -954,7 +935,6 @@
             {id:'shield_generator',name:'Gerador de Escudo',category:'Defesa Planetária',desc:'Barreira automática contra tempestades solares. Quando operacional e abastecido pelo Reator, o escudo protege a rede elétrica planetária e evita apagões durante eventos solares.',cost:{minerals:70,tech:25},buildTime:34,prerequisites:['reactor','defense_tower'],workers:{ruby:1,peridot:1},interaction:'Proteção automática da rede elétrica contra tempestades solares.',maxCount:2},
             {id:'red_eye',name:'Olho Vermelho',category:'Transporte e Exploração',desc:'Sonda orbital autônoma, visível como um planeta anão. Cada mundo pode abrigar até três Olhos Vermelhos em órbitas independentes. Pode ser enviada a mundos desconhecidos para retornar com dados de tamanho, distância, temperatura e composição; também rastreia Gems fugitivas e Off-Colors em colônias antigas.',cost:{minerals:150,tech:80},buildTime:60,prerequisites:['shipyard','galaxy_warp','reactor'],workers:{peridot:2,bismuth:1},interaction:'Envia sondas de reconhecimento e varreduras de rastreamento.',maxCount:3},
             {id:'royal_palace',name:'Palácio Real',category:'Corte e Residências',desc:'Construção exclusiva de Homeworld. Sua conclusão desbloqueia a janela do Palácio Real na aba Trono Diamante. Não exige Gems designadas para funcionar.',cost:{minerals:250,tech:150},buildTime:90,prerequisites:['red_eye','research_center'],workers:{},interaction:'Desbloqueia a janela do Palácio Real na aba Trono Diamante.',maxCount:1},
-            {id:'diamond_quarters',name:'Quarto de Diamante',category:'Corte e Residências',desc:'Residência individual e exclusiva de uma Diamante em Homeworld. O limite de quartos acompanha a quantidade de Diamantes e exige o Palácio Real.',cost:{minerals:120,tech:70},buildTime:55,prerequisites:['royal_palace'],workers:{peridot:1},interaction:'Um quarto exclusivo para cada Diamante da dinastia.',maxCount:99},
             {id:'lunar_base',name:'Base Lunar',category:'Corte e Residências',desc:'Habitat de uma Diamante ou elite em uma lua natural. Consolida relatórios resumidos, alertas e informações da colônia. Só pode ser construída em planetas com ao menos uma lua.',cost:{minerals:180,tech:90},buildTime:65,prerequisites:['royal_palace','reactor'],workers:{peridot:1},interaction:'Fornece residência avançada e relatórios resumidos da colônia.',maxCount:3}
         ];
         const GEM_ROLE_NAMES = {quartz:'Quartzo · extração e infantaria',peridot:'Peridoto · engenharia e jardins',bismuth:'Bismuto · construção',lapis:'Lápis-Lazúli · manipulação da água',obsidian:'Obsidiana · manipulação do calor',snowflake_obsidian:'Obsidiana Floco de Neve · manipulação do frio',sapphire:'Safira · previsão',ruby:'Rubi · guarda pessoal',pearl:'Pérola · assistência',hessonite:'Hessonita · general',demantoid:'Demantoide · supervisão científica',pyrope:'Piropo · general',zircon:'Zircônia · tribunal',agate:'Ágata · comando de esquadrões',nephrite:'Nefrita · pilotagem de guerra',jade:'Jade · corte e eventos sociais',morganite:'Morganita · comando de obras',aquamarine:'Água-marinha · engenharia planetária',emerald:'Esmeralda · comando militar',topaz:'Topázio · guarda palaciana'};
@@ -968,12 +948,62 @@
             {tier:'E',name:'Serventes',entries:[['pearl','Pérolas','Pérola mineral ×1,5; Pérola legítima de Recife ×2. Uma por dona.'],['bismuth','Bismutos','Construção de estruturas e fabricação de componentes, sob comando de Morganitas.']]}
         ];
 
+        // Tecnologias e doutrina sobre o sistema atual de lotes dos Injetores.
+        function techOn(id){return !!(state.researchedTechs&&state.researchedTechs[id]);}
+        function currentDoctrine(){return (state.firstDiamond&&state.firstDiamond.doctrine)||'emergent';}
+        const SOLDIER_CASTES=new Set(['quartz','ruby','topaz','agate','nephrite']);
+        function injectorBatchSeconds(type,quality,managed){
+            let s=(FOUNDING_GEM_DATA[type]&&FOUNDING_GEM_DATA[type].refinedMaterial?84:42)*(managed?0.75:1)*(window.GempireQuality?GempireQuality.RANKS[quality||'B'].time:1);
+            if(techOn('diamond_drills'))s/=1.35;
+            if(currentDoctrine()==='conqueror'&&SOLDIER_CASTES.has(type))s*=0.7;
+            return s;
+        }
+        function injectorEssenceFactor(){return techOn('automated_reefs')?0.75:1;}
+        window.techOn=techOn;window.currentDoctrine=currentDoctrine;
+        // Rank S vem do sistema de qualidade (planeta → casta → rank); o antigo contador 'prime' não é mais usado.
+        function empireRankS(planets){if(!window.GempireQuality)return 0;const list=(planets||Object.values(PLANETS).filter(p=>p&&p.colonized)).filter(Boolean);try{return Number(GempireQuality.distribution(list).S)||0;}catch(e){return 0;}}
+        window.empireRankS=empireRankS;
+        // Contador antigo de 60 s convertido para o calendário de Éons (600 s).
+        function cycleToEon(c){return Math.floor(Math.max(0,(Number(c)||1)-1)/10)+1;}
+        window.cycleToEon=cycleToEon;
+        // Doutrina da Fundadora: a primeira escolha é livre; trocar custa tecnologia e espera um Éon.
+        const DOCTRINES={
+            emergent:{name:'Emergente',icon:'◇',desc:'Sem dogma: nenhuma vantagem, nenhuma rejeição.',tone:null},
+            archivist:{name:'Arquivista',icon:'📚',desc:'+30% de tecnologia em todas as colônias.',tone:'cerebral'},
+            lifeseeder:{name:'Semeadora',icon:'🌱',desc:'+0,8 de essência por colônia; mundos com vida nativa têm −10 de dissidência.',tone:'gentle'},
+            perfectionist:{name:'Perfeccionista',icon:'💎',desc:'As Piropos escolhem lotes melhores e a chance de Rank S dobra.',tone:'grand'},
+            conqueror:{name:'Conquistadora',icon:'⚔️',desc:'Lotes de soldados (Quartzo, Rubi, Topázio, Ágata, Nefrita) 30% mais rápidos.',tone:'harsh'}
+        };
+        const DOCTRINE_CHANGE_TECH=150;
+        function chooseDoctrine(id){
+            const d=DOCTRINES[id],fd=state.firstDiamond;if(!d||!fd)return;
+            const cur=currentDoctrine();if(cur===id)return;
+            const first=!fd.doctrineChosen;
+            if(!first){
+                if(gameNow()<(Number(fd.doctrineCooldownUntil)||0)){setStatusTicker('A doutrina só pode mudar de novo em '+formatDuration((fd.doctrineCooldownUntil-gameNow())/1000)+'.',true);return;}
+                if((Number(state.tech)||0)<DOCTRINE_CHANGE_TECH){setStatusTicker('Mudar a doutrina custa '+DOCTRINE_CHANGE_TECH+' de tecnologia.',true);return;}
+                state.tech-=DOCTRINE_CHANGE_TECH;
+            }
+            fd.doctrine=id;fd.doctrineChosen=true;fd.doctrineCooldownUntil=gameNow()+600000;
+            // As Diamantes reagem conforme o temperamento: a doutrina afim agrada, as demais incomodam um pouco.
+            (state.matriarchs||[]).forEach(m=>{if(!d.tone)return;const t=(window.DIAMOND_TONES||{})[m.personalityId];const dl=t===d.tone?4:-2;if(dl<0&&window.diamondBallGrace&&window.diamondBallGrace(m))return;m.loyalty=Math.max(0,Math.min(100,(Number(m.loyalty)||0)+dl));});
+            addChronicle('Doutrina '+d.name,fd.name+' adotou a doutrina '+d.name+': '+d.desc,first?'Doutrina fundadora':'Mudança de doutrina');
+            setStatusTicker(d.icon+' Doutrina '+d.name+' adotada.');
+            updateHUD();renderDrawerContent();
+        }
+        function buildDoctrineCard(){
+            const fd=state.firstDiamond||{},cur=currentDoctrine(),cd=Math.max(0,((Number(fd.doctrineCooldownUntil)||0)-gameNow())/1000),first=!fd.doctrineChosen;
+            return '<div class="card card-amber"><div class="card-header"><span class="card-title title-font">📖 Doutrina da Fundadora</span><span class="badge">'+escapeHTML(DOCTRINES[cur].name)+'</span></div>'+
+                '<small class="governance-muted" style="display:block;margin-bottom:6px">'+(first?'A primeira escolha é livre.':'Mudar custa '+DOCTRINE_CHANGE_TECH+' de tecnologia'+(cd>0?' · disponível em '+formatDuration(cd):'')+'.')+' Diamantes de temperamento afim aprovam (+4 lealdade); as demais estranham (−2).</small>'+
+                Object.entries(DOCTRINES).map(([id,d])=>'<button class="doctrine-opt'+(id===cur?' active':'')+'" '+(id===cur||(!first&&cd>0)?'disabled':'')+' onclick="chooseDoctrine(\''+id+'\')"><b>'+d.icon+' '+d.name+'</b><small>'+escapeHTML(d.desc)+'</small></button>').join('')+'</div>';
+        }
+        window.chooseDoctrine=chooseDoctrine;
         const IMPERIAL_TECHS = [
-            { id: 'diamond_drills', name: 'Brocas de Diamante Sintético', cost: 360, desc: '+35% velocidade de perfuração em todos os Injetores sem perder pureza.' },
-            { id: 'automated_reefs', name: 'Recifes de Pérolas Automatizados', cost: 440, desc: 'Reduz o consumo de Essência em todas as injeções em 25%.' },
-            { id: 'harmonic_resonance', name: 'Ressonância Harmônica das Cortes', cost: 560, desc: '+18 pontos de pureza em todas as injeções para obter Rank [S].' },
-            { id: 'geothermal_shield', name: 'Escudo Geotérmico Planetário', cost: 480, desc: 'Reduz pela metade o Calor Sísmico gerado por Injetores.' },
-            { id: 'orbital_pacification', name: 'Rede de Vigilância Ágata', cost: 400, desc: 'Reduz passivamente a Dissidência em todas as colônias a cada ciclo.' }
+            { id: 'diamond_drills', name: 'Brocas de Diamante Sintético', cost: 360, desc: 'Lotes dos Injetores 35% mais rápidos, sem perder qualidade.' },
+            { id: 'automated_reefs', name: 'Recifes de Pérolas Automatizados', cost: 440, desc: 'Os lotes dos Injetores consomem 25% menos Essência.' },
+            { id: 'harmonic_resonance', name: 'Ressonância Harmônica das Cortes', cost: 560, desc: 'Triplica a chance de Gems Rank S nos lotes Rank A e B.' },
+            { id: 'geothermal_shield', name: 'Escudo Geotérmico Planetário', cost: 480, desc: 'Reduz pela metade o Calor Sísmico gerado pelos lotes dos Injetores.' },
+            { id: 'orbital_pacification', name: 'Rede de Vigilância Ágata', cost: 400, desc: 'Reduz continuamente a Dissidência em todas as colônias.' }
         ];
 
         // --- 3. FUNÇÃO AUXILIAR DE CRIAÇÃO DE ESTRATOS RADIAIS 360° ---
@@ -1555,7 +1585,6 @@
                 quartzVariantCounts: {carnelian:0,amethyst:0,jasper:0,rose:0,citrine:0,ruby:0,onyx:0,tigerEye:0,chalcedony:0,rutile:0},
                 gemsCreatedCount: 0,
                 terraformLevel: 0,
-                defenseLevel: 0,
                 selectedGem: 'quartz',
                 creationProgress: 0,
                 creationActive: false,
@@ -1572,8 +1601,7 @@
             ideologyAxis: 0,
             imperialLaws: {
                 offColorPolicy: 'Reciclagem',
-                fusionPolicy: 'Rubis e Topázios',
-                organicPolicy: 'Extração'
+                fusionPolicy: 'Rubis e Topázios'
             },
 
             // Primeira Diamante Customizável
@@ -2232,12 +2260,8 @@
                 if (event.arcTag.includes('Anomalia da Biosfera')) return (Number(state.census.lapis)||0)>0 && (Number(state.census.pearl)||0)>0 && (Number(randPlanet.terraformLevel)||0)>0;
                 return false;
             });
-            if (!eligibleEvents.length) return {
-                arcTag:'📜 Fundação em andamento',speaker:'Registro Imperial de Homeworld',
-                text:'A Corte ainda está consolidando sua população e infraestrutura. Nenhuma audiência extraordinária foi convocada.',
-                consequenceHint:'Continue criando Gems e construindo as estruturas necessárias para liberar novos assuntos da Corte.',
-                choices:[{label:'✓ Manter o foco na fundação',action:()=>addChronicle('Fundação em andamento','A Primeira Diamante manteve a prioridade na expansão da população e da infraestrutura.','Progressão mantida')}]
-            };
+            // Sem assunto elegível, não há Conferência (antes havia um aviso genérico de preenchimento).
+            if (!eligibleEvents.length) return null;
             return eligibleEvents[Math.floor(Math.random()*eligibleEvents.length)];
         }
 
@@ -2636,7 +2660,7 @@
                     <span style="font-size:11px; color:#7dd3fc;">🌊 Lápis: <b>${state.census.lapis}</b></span>
                     <span style="font-size:11px; color:#a5b4fc;">👁️ Safiras: <b>${state.census.sapphire}</b></span>
                     <span style="font-size:11px; color:#fde047;">🔨 Bismutos: <b>${state.census.bismuth}</b></span>
-                    <span style="font-size:11px; color:#fda4af;">👑 Rank [S]: <b>${state.census.prime}</b></span>
+                    <span style="font-size:11px; color:#fda4af;">👑 Rank [S]: <b>${empireRankS()}</b></span>
                 `;
             } else if (state.currentScreen === 'starmap') {
                 const systemView=state.starMapView==='system';
@@ -2731,6 +2755,7 @@
             const x=state.xeno;if(x&&(x.requests||[]).length)items.push(['🧬',x.requests.length+' pedido(s) sobre espécies','xeno']);
             const hot=Object.values(PLANETS).filter(p=>p.colonized&&p.hazards&&(p.hazards.lava||Number(p.hazards.blackoutUntil)>gameNow()));if(hot.length)items.push(['🌋','Desastre ativo em '+hot.map(p=>p.shortName).join(', '),'disasters']);
             const reb=window.GempireResistance?Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&GempireResistance.phase(p)>=3):[];if(reb.length)items.push(['⚠️','Revolta em '+reb.map(p=>p.shortName).join(', '),'order']);
+            if(state.firstDiamond&&!state.firstDiamond.doctrineChosen&&!(state.prologue&&state.prologue.active))items.push(['📖','Escolha a doutrina da Fundadora',null,'chronicle']);
             if(window.GempireDialogue)GempireDialogue.alerts().forEach(x=>items.push(['💬',x.text+' · '+formatDuration(x.left),'js:GempireDialogue.open(\''+x.mid+'\',\''+x.id+'\')']));
             if(window.GempireWar)GempireWar.summary().forEach(w=>items.push(['⚔️',(w.fallen?'Diamante caída! ':'')+w.title+' · frente '+Math.round(w.front)+'%','war']));
             const jobs=(state.constructionQueue||[]).filter(j=>j&&j.active);if(jobs.length)items.push(['🏗️',jobs.length+' obra(s) em andamento',null,'structures']);
@@ -2739,15 +2764,24 @@
             return '<div class="card"><div class="card-header"><span class="card-title title-font">🔔 Alertas</span><span class="badge">'+items.length+'</span></div>'+items.map(([ic,t,sec,tab])=>'<button class="ov-alert" onclick="'+(sec&&sec.startsWith('js:')?sec.slice(3):sec?'switchScreen(\'governance\');switchGovernanceSection(\''+sec+'\')':'switchDrawerTab(\''+tab+'\')')+'"><i>'+ic+'</i><span>'+escapeHTML(t)+'</span><b>›</b></button>').join('')+'</div>';
         }
         function buildPetitionCard(){
-            if(!((Number(state.census?.prime)||0)>0))return '';
-            if(!state.activePetition)state.activePetition=generateProceduralPetition();const pet=state.activePetition;if(!pet)return '';
+            // Conferências: dilemas do Conselho depois do prólogo, espaçados (antes dependiam do contador antigo de Rank S).
+            if(state.prologue&&state.prologue.active)return '';
+            const pet=state.activePetition;if(!pet)return '';
             return '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">⚖️ Conferência</span><span class="badge">'+escapeHTML(pet.arcTag||'')+'</span></div><p style="font-size:12px;line-height:1.45;color:#e2e8f0">'+pet.text+'</p><div style="display:flex;flex-direction:column;gap:5px">'+pet.choices.map((ch,i)=>'<button class="btn btn-block" onclick="resolvePetition('+i+')">▸ '+ch.label+'</button>').join('')+'</div></div>';
+        }
+        // Acesso às Tecnologias Imperiais e à Logística de Castas também no celular (o botão da barra some em telas pequenas).
+        function buildTechAccessCard(){
+            if(state.prologue&&state.prologue.active)return '';
+            const done=IMPERIAL_TECHS.filter(t=>techOn(t.id)).length,next=IMPERIAL_TECHS.filter(t=>!techOn(t.id)).sort((a,b)=>a.cost-b.cost)[0];
+            return '<div class="card"><div class="card-header"><span class="card-title title-font">🔬 Tecnologias & Logística</span><span class="badge">'+done+'/'+IMPERIAL_TECHS.length+'</span></div>'+
+                (next?'<small class="governance-muted" style="display:block;margin-bottom:6px">Próxima: <b>'+escapeHTML(next.name)+'</b> · '+next.cost+' tecnologia'+((Number(state.tech)||0)>=next.cost?' · <b style="color:#6ee7b7">disponível</b>':'')+'</small>':'<small class="governance-muted" style="display:block;margin-bottom:6px">Todas as tecnologias pesquisadas.</small>')+
+                '<button class="btn btn-emerald btn-block" onclick="toggleModal(\'tech-modal\')">Abrir tecnologias e transferências de Gems</button></div>';
         }
         function buildCurrentPlanetCard(){
             const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
             const total=Object.entries(state.census||{}).filter(([k])=>k!=='prime'&&k!=='offcolor').reduce((a,[,v])=>a+(Number(v)||0),0);
             return '<div class="card"><div class="card-header"><span class="card-title title-font">🌍 '+escapeHTML(p.shortName)+'</span><span class="badge">'+total.toLocaleString('pt-BR')+' Gems</span></div>'+
-                '<div class="ov-stats"><span>Minerais <b>'+Math.floor(state.minerals||0).toLocaleString('pt-BR')+'</b></span><span>Tecnologia <b>'+Math.floor(state.tech||0)+'</b></span><span>Crosta <b>'+(p.crustHealth??100)+'%</b></span><span>Dissidência <b>'+Math.round(Number(p.dissent)||0)+'%</b>'+(Number.isFinite(p.dissentTarget)&&Math.abs(p.dissentTarget-(Number(p.dissent)||0))>=2?' <small>→ '+p.dissentTarget+'%</small>':'')+'</span></div>'+buildDissentBreakdown(p)+
+                '<div class="ov-stats"><span>Minerais <b>'+Math.floor(state.minerals||0).toLocaleString('pt-BR')+'</b></span><span>Tecnologia <b>'+Math.floor(state.tech||0)+'</b></span><span>Dissidência <b>'+Math.round(Number(p.dissent)||0)+'%</b>'+(Number.isFinite(p.dissentTarget)&&Math.abs(p.dissentTarget-(Number(p.dissent)||0))>=2?' <small>→ '+p.dissentTarget+'%</small>':'')+'</span></div>'+buildDissentBreakdown(p)+
                 (typeof buildDiamondColonyCommandHTML==='function'?buildDiamondColonyCommandHTML():'')+'</div>';
         }
         function buildDissentBreakdown(p){
@@ -2756,7 +2790,7 @@
             return '<details class="ui-more"><summary>Equilíbrio da dissidência: '+t.target+'%</summary><div class="ov-diss">'+up.map(([l,v])=>'<span class="up">+'+Math.round(v)+' '+l+'</span>').join('')+down.map(([l,v])=>'<span class="down">'+Math.round(v)+' '+l+'</span>').join('')+'</div></details>';
         }
         function renderOverviewTab(body){
-            body.innerHTML=buildPrologueCard()+buildAlertsCard()+(window.GempireTemperament?GempireTemperament.wishCard():'')+buildPetitionCard()+buildCurrentPlanetCard()+buildEssenceBathCard()+
+            body.innerHTML=buildPrologueCard()+buildAlertsCard()+(window.GempireTemperament?GempireTemperament.wishCard():'')+buildPetitionCard()+buildCurrentPlanetCard()+buildTechAccessCard()+buildEssenceBathCard()+(!(state.prologue&&state.prologue.active)&&!structureIsOperational('injector')?buildManualFormationCard():'')+
                 (structureCount('injector')>0?buildGemProductionReportCard():'')+
                 '<div class="card"><div class="card-header"><span class="card-title title-font">⚗️ Refinaria de Essências</span><span class="badge">40 minerais</span></div><button class="btn btn-block" onclick="distillEssence()">+25 de essência</button></div>';
         }
@@ -2961,7 +2995,7 @@
             ).join('') || '<p class="structure-desc">Ainda não existem lotes registrados pelos Injetores.</p>';
             const reportHtml = reports.map(report =>
                 '<div class="stat-box"><b>' + escapeHTML(report.gemLabel || FOUNDING_GEM_DATA[report.type]?.label || report.type) + ' × ' + Number(report.quantity || 0) + '</b>' +
-                '<small style="display:block;color:var(--text-muted)">Injetor #' + (Number(report.injectorIndex) + 1) + ' · Ciclo ' + Number(report.cycle || 0) + ' · Destino: ' + escapeHTML(getDemantoidOwnerName(report.targetOwnerId || 'first')) + '</small>' +
+                '<small style="display:block;color:var(--text-muted)">Injetor #' + (Number(report.injectorIndex) + 1) + ' · Éon ' + cycleToEon(report.cycle) + ' · Destino: ' + escapeHTML(getDemantoidOwnerName(report.targetOwnerId || 'first')) + '</small>' +
                 '<small>' + escapeHTML(report.description || 'Lote concluído.') + '</small></div>'
             ).join('') || '<p class="structure-desc">Nenhum lote concluído ainda.</p>';
             const stockByKey = {};
@@ -3076,7 +3110,7 @@
             updateStructureUI();
         }
         // Custo efetivo: obras avançadas custam o dobro e cada cópia extra do mesmo tipo fica 50% mais cara.
-        const LATE_STRUCTURES=new Set(['galaxy_warp','shipyard','zoo','red_eye','royal_palace','diamond_quarters','lunar_base','shield_generator','bubble_room','reef','research_center']);
+        const LATE_STRUCTURES=new Set(['galaxy_warp','shipyard','zoo','red_eye','royal_palace','lunar_base','shield_generator','bubble_room','reef','research_center']);
         function structureCost(def){
             if(!def)return {minerals:0,tech:0};
             const built=def.id==='red_eye'?redEyeCountForPlanet(state.activeColonyPlanetId||'homeworld'):structureCount(def.id);
@@ -3088,14 +3122,12 @@
             if (!state.firstGameStarted || !state.founding || !state.founding.firstGemCreated) return 'A primeira Gem precisa nascer antes da construção.';
             if(def.id==='lunar_base'&&!(PLANETS[state.activeColonyPlanetId||'homeworld']?.moons||[]).length)return 'Indisponível: este planeta não possui uma lua natural para receber uma Base Lunar.';
             if(def.id==='lunar_base'&&PLANETS[state.activeColonyPlanetId||'homeworld']?.lunarBaseBuilt)return 'Este planeta já possui uma Base Lunar concluída.';
-            if(def.id==='galaxy_warp'){if(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt)return 'Este planeta já possui um Galaxy Warp.';}else if (!['diamond_quarters','red_eye'].includes(def.id) && structureCount(def.id) >= (def.maxCount || 1)) return 'Limite desta estrutura atingido.';
+            if(def.id==='galaxy_warp'){if(PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt)return 'Este planeta já possui um Galaxy Warp.';}else if (!['red_eye'].includes(def.id) && structureCount(def.id) >= (def.maxCount || 1)) return 'Limite desta estrutura atingido.';
             if(def.id==='red_eye'){
                 const planetId=state.activeColonyPlanetId||'homeworld',queued=(state.constructionQueue||[]).filter(job=>job&&job.active&&job.id==='red_eye'&&(job.planetId||'homeworld')===planetId).length;
                 if(redEyeCountForPlanet(planetId)+queued>=3)return 'Este mundo já possui três Olhos Vermelhos construídos ou em construção.';
             }
             if(def.id==='royal_palace'&&state.activeColonyPlanetId!=='homeworld')return 'O Palácio Real só pode ser construído em Homeworld.';
-            if(def.id==='diamond_quarters'&&state.activeColonyPlanetId!=='homeworld')return 'Os Quartos de Diamante só podem ser construídos em Homeworld.';
-            if(def.id==='diamond_quarters'&&structureCount('diamond_quarters')+(state.constructionQueue||[]).filter(job=>job&&job.active&&job.id==='diamond_quarters').length>=getDiamondOwners().length)return 'Cada Diamante já possui um Quarto construído ou em construção.';
             const requiredPrerequisites=def.id==='lunar_base'?['reactor']:(def.prerequisites||[]);
             const missing = requiredPrerequisites.filter(id => id==='red_eye'&&def.id==='royal_palace' ? redEyeCountForPlanet('homeworld')<1 : id==='galaxy_warp'&&def.id==='red_eye' ? !PLANETS[state.activeColonyPlanetId||'homeworld']?.galaxyWarpBuilt : structureCount(id) < 1);
             if (missing.length) return 'Requer: ' + missing.map(id => structureDefinition(id).name).join(', ');
@@ -3104,7 +3136,6 @@
             if (state.tech < cost.tech) return 'Tecnologia insuficiente.';
             if(def.id==='defense_tower'&&!structureIsOperational('research_center'))return 'Requer um Centro de Pesquisa operacional para desenvolver armamentos.';
             
-            if(def.id==='diamond_quarters'&&structureCount('diamond_quarters')>=getDiamondOwners().length)return 'Cada Diamante pode possuir apenas um Quarto próprio.';
             if(def.id==='essence_chamber'){
                 const queuedChambers=(state.constructionQueue||[]).filter(job=>job&&job.active&&job.id==='essence_chamber').length;
                 if(structureCount('essence_chamber')+queuedChambers>=getDiamondOwners().length)return 'Todas as Diamantes já possuem uma Câmara construída ou em construção.';
@@ -3152,11 +3183,6 @@
                     state.diamondChambers=state.diamondChambers||[];
                     const owner=getDiamondOwners().find(o=>!state.diamondChambers.some(c=>c.ownerId===o.id));
                     if(owner)state.diamondChambers.push({ownerId:owner.id,ownerName:owner.name,active:false,progress:0,cooldown:0});
-                }
-                if(def.id==='diamond_quarters'){
-                    state.diamondQuartersOwners=state.diamondQuartersOwners||[];
-                    const owner=getDiamondOwners().find(o=>!state.diamondQuartersOwners.includes(o.id));
-                    if(owner)state.diamondQuartersOwners.push(owner.id);
                 }
                 if(def.id==='galaxy_warp'){const p=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;p.galaxyWarpBuilt=true;}
                 if(def.id==='workshop'){state.logisticsMaintenanceTimer=0;state.logisticsActive=true;}
@@ -3225,7 +3251,7 @@
             if(planet.governor==='agate')t-=add('Governo Ágata',-15)*-1;
             if(planet.governor==='pearl')t-=add('Governo Pérola',-18)*-1;
             if(state.researchedTechs?.orbital_pacification)t-=add('Pacificação orbital',-10)*-1;
-            if(state.firstDiamond?.doctrine==='lifeseeder'&&planet.id==='terra_veritas')t-=add('Doutrina semeadora',-10)*-1;
+            if(state.firstDiamond?.doctrine==='lifeseeder'&&planet.organicLifePresent&&Number(planet.organicLifePopulation)>0)t-=add('Doutrina Semeadora',-10)*-1;
             {const now=Number(state.gameClock)||0,rel=(planet.dissentReliefs||[]).filter(r=>r&&r.until>now);
              if(rel.length){const sum=Math.min(35,rel.reduce((a,r)=>a+(Number(r.amount)||0),0));t-=add('Medidas recentes',-sum)*-1;}}
             // Colônias pequenas não têm massa para se revoltar; Homeworld tem carência no início.
@@ -3523,7 +3549,7 @@
                 batch.quality=decision.rank;state.founding.lastQualityDecision=decision;
                 const subCost=Math.round(batch.quantity*rank.sub*100)/100;
                 if(available<subCost){waitingReasons.push(gem.label+': substrato insuficiente para Rank '+decision.rank);continue;}
-                const essenceCost=batch.quantity*rank.ess;
+                const essenceCost=Math.ceil(batch.quantity*rank.ess*injectorEssenceFactor());
                 if(remainingEssence<essenceCost){waitingReasons.push(gem.label+': essência insuficiente');continue;}
                 if(refined){
                     remainingRefined[material]=available-subCost;
@@ -3547,7 +3573,7 @@
             const fromChamber=Math.min(essenceCost,Math.max(0,Number(state.founding.injectorEssence)||0));
             state.founding.injectorEssence=Math.max(0,(Number(state.founding.injectorEssence)||0)-fromChamber);
             if(essenceCost>fromChamber)state.essence=Math.max(0,essenceValue(state.essence)-(essenceCost-fromChamber));
-            state.founding.creationBatches=readyBatches.map(batch=>({injectorIndex:batch.injectorIndex,type:batch.type,quantity:batch.quantity,quality:batch.quality||'B',targetOwnerId:batch.targetOwnerId||null,demandId:batch.demandId||null,progress:0,duration:(FOUNDING_GEM_DATA[batch.type].refinedMaterial?84:42)*(managed?0.75:1)*(window.GempireQuality?GempireQuality.RANKS[batch.quality||'B'].time:1),completed:false}));
+            state.founding.creationBatches=readyBatches.map(batch=>({injectorIndex:batch.injectorIndex,type:batch.type,quantity:batch.quantity,quality:batch.quality||'B',targetOwnerId:batch.targetOwnerId||null,demandId:batch.demandId||null,progress:0,duration:injectorBatchSeconds(batch.type,batch.quality||'B',managed),completed:false}));
             state.founding.creationBatchCount=totalGems;
             state.founding.creationDuration=Math.max(...state.founding.creationBatches.map(batch=>batch.duration));
             state.founding.creationTarget=readyBatches[0].type;
@@ -3996,16 +4022,6 @@
                 case 'shipyard':
                     setStatusTicker('Escolha uma classe de nave na seção do Estaleiro.');
                     break;
-                case 'defense_tower':{
-                    const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
-                    const ruler=(planet.governor||'none').startsWith('matriarch_')?state.matriarchs.find(m=>'matriarch_'+m.id===planet.governor):state.firstDiamond;
-                    const weapon=(state.diamondWeapons||[]).slice().reverse().find(w=>w.owner===ruler.name);
-                    if(!weapon){setStatusTicker('Desenvolva primeiro uma arma da cinese de '+ruler.name+' no Centro de Pesquisa.',true);return;}
-                    state.founding.defenseLevel=(state.founding.defenseLevel||0)+1;
-                    state.founding.defenseWeapon={name:weapon.name,kinesis:weapon.kinesis,potency:weapon.potency,owner:ruler.name};
-                    setStatusTicker('Torre calibrada com '+weapon.name+' ('+weapon.kinesis+'). Defesa local: nível '+state.founding.defenseLevel+'.');
-                    break;
-                }
                 case 'shield_generator':
                     if (state.energy < 5) { setStatusTicker('O escudo exige 5 unidades de energia armazenada.'); return; }
                     state.energy -= 5; state.founding.shieldActive = true;
@@ -4022,9 +4038,6 @@
                 case 'royal_palace':
                     state.founding.royalPalaceLevel=(state.founding.royalPalaceLevel||0)+1;
                     setStatusTicker('O Palácio Real está disponível para bailes e reuniões da Corte.');
-                    break;
-                case 'diamond_quarters':
-                    setStatusTicker('Quarto de Diamante estabelecido. A comunicação privada entre Diamantes será adicionada futuramente.');
                     break;
                 case 'lunar_base':
                     setStatusTicker('Base Lunar estabelecida para centralizar relatórios da colônia.');
@@ -4334,14 +4347,11 @@
                         } else if(def.id==='lunar_base'){
                             const p=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld,env=PLANET_ENVIRONMENT[p.id]||{};
                             html+='<div class="founding-note">Base Lunar ativa em '+escapeHTML(p.shortName)+'. População: '+Object.values(state.census||{}).reduce((a,v)=>a+(Number(v)||0),0)+' Gems · Recursos restantes: '+Math.floor(p.resourcesRemaining||0).toLocaleString('pt-BR')+' · Temperatura: '+(env.temperatureC??'—')+' °C · Pressão: '+(env.atmosphericPressureAtm??'—')+' atm.</div>';
-                        } else if(def.id==='diamond_quarters'){
-                            html+='<div class="founding-note">Quartos construídos: '+count+' / '+(state.matriarchs.length+1)+' Diamantes. O canal privado de mensagens está planejado, mas ainda não ativo.</div>';
-                            (state.diamondQuartersOwners||[]).forEach(id=>{const o=getDiamondOwners().find(x=>x.id===id);if(o)html+='<div class="stat-box">👑 Quarto de '+escapeHTML(o.name)+'</div>';});
                         } else if(def.id==='research_center'){
                             const weapons=state.diamondWeapons||[];
                             const ruler=(PLANETS[state.activeColonyPlanetId]?.governor||'none').startsWith('matriarch_')?state.matriarchs.find(m=>'matriarch_'+m.id===PLANETS[state.activeColonyPlanetId].governor):state.firstDiamond;
                             const availableEssence=ruler===state.firstDiamond?Number(state.founding.diamondEssence||0):Number(ruler.essence||0);
-                            html+='<div class="founding-note">Cinese da Diamante: <b>'+ensureDiamondKinesis(ruler).name+'</b><br>Essência Diamante disponível: <b>'+availableEssence.toFixed(1)+'</b> · Custo por arma: 50<br>Armas desenvolvidas: '+weapons.length+'</div><button class="btn btn-block" onclick="developDiamondWeapon()" '+(!structureIsOperational('research_center')||availableEssence<50?'disabled':'')+'>⚔️ Desenvolver arma exclusiva · 50 Essências</button>';
+                            html+='<div class="founding-note">Cinese da Diamante: <b>'+ensureDiamondKinesis(ruler).name+'</b><br>Essência Diamante disponível: <b>'+availableEssence.toFixed(1)+'</b> · Custo por arma: 50<br>Armas de '+escapeHTML(ruler.name)+': '+diamondWeaponsOf(ruler.name)+' (efeito até 4)<br><small>Cada arma: Torres de Defesa +25% nos planetas dela, −12% de estragos de nativos e emboscadas, +15 de força quando ela comanda uma frente; as da Suprema somam +3 à intervenção por cinese (até 5).</small></div><button class="btn btn-block" onclick="developDiamondWeapon()" '+(!structureIsOperational('research_center')||availableEssence<50?'disabled':'')+'>⚔️ Desenvolver arma exclusiva · 50 Essências</button>';
                             weapons.slice(-5).reverse().forEach(w=>{html+='<div class="stat-box"><b>'+escapeHTML(w.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(w.owner)+' · '+escapeHTML(w.kinesis)+' · Potência '+Number(w.potency||1).toFixed(3)+'×</small>'+escapeHTML(w.effect)+'</div>';});
                         } else if(def.id==='galaxy_warp'){
                             const nodes=Object.values(PLANETS).filter(p=>p.galaxyWarpBuilt);
@@ -4387,86 +4397,6 @@
         }
 
 
-        function renderThroneContext(container) {
-            if (!state.activePetition) state.activePetition = generateProceduralPetition();
-            const pet = state.activePetition;
-            const hasAristocrats = (Number(state.census.prime)||0)>0;
-            const admin = getAdminStats();
-            const doc = null;
-
-            const matriarchsList = state.matriarchs.length === 0
-                ? `<small class="governance-muted">Nenhuma Diamante subordinada ainda.</small>`
-                : state.matriarchs.map((m, idx) => `
-                    <div class="stat-box" style="display:flex; flex-direction:column; gap:5px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-weight:700; color:#ffffff;">
-                                <i class="diamond-icon" style="background:${m.colorHex}; margin-right:5px;"></i>${m.name}
-                            </span>
-                            <span class="badge" style="color:#fef08a;">${m.badge}</span>
-                        </div>
-                        <div style="font-size:11px; color:#cbd5e1; font-style:italic;">"${m.currentSpeech}"</div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--text-muted);">
-                            <span>Lealdade: <b style="color:${m.loyalty < 45 ? '#fb7185' : '#6ee7b7'}">${Math.round(m.loyalty)}%</b></span>
-                            <span>Autonomia: <b style="color:#7dd3fc">${Math.round(m.autonomy)}%</b></span>
-                            <button class="btn" style="padding:2px 6px; font-size:10px;" onclick="openDiamondCourt()">👑 Corte</button>
-                        </div>
-                    </div>
-                `).join('');
-
-            container.innerHTML = `
-                <div class="card">
-                    <div class="card-header">
-                        <div>
-                            <span style="font-size:10px; color:var(--cyan); font-weight:700; text-transform:uppercase;">${state.firstDiamond.title}</span>
-                            <div class="title-font" style="font-size:14px; font-weight:700; color:#ffffff;">${state.firstDiamond.name}</div>
-                        </div>
-                        <button class="btn btn-pink" onclick="openDrawerDynasty()">🎨 Customizar</button>
-                    </div>
-                    <div class="stat-box" style="display:flex; justify-content:space-between;">
-                        <span>Personalidade: <b style="color:#fde047">em formação</b></span>
-                        <span>ADM: <b style="color:${admin.overload > 0 ? '#fb7185' : '#6ee7b7'}">${admin.colonizedCount}/${admin.maxCap} Colônias</b></span>
-                    </div>
-                </div>
-
-
-${hasAristocrats ? `
-                <!-- Conferência exclusiva das Gems Aristocratas -->
-                <div class="card card-cyan">
-                    <div class="card-header">
-                        <span class="card-title title-font">⚖️ Conferência de Diamantes</span>
-                        <span class="badge">${pet.arcTag}</span>
-                    </div>
-                    <div style="font-size:11px;font-weight:700;color:var(--cyan);">◇ Gems Aristocratas · Rank S</div>
-                    <p style="font-size:12px;line-height:1.45;color:#e2e8f0;">${pet.text}</p>
-                    <div class="stat-box" style="color:#fde08a;border-color:rgba(250,204,21,0.25);">💡 <b>Impacto:</b> ${pet.consequenceHint}</div>
-                    <div style="display:flex;flex-direction:column;gap:5px;">${pet.choices.map((c,i)=>`
-                        <button class="btn btn-block" onclick="resolvePetition(${i})">▸ ${c.label}</button>
-                    `).join('')}</div>
-                </div>` : ''}
-
-                ${window.GempireAristocracy?GempireAristocracy.throneCard():''}
-                ${(()=>{const c=window.GempireCourt&&GempireCourt.summary();if(!c)return '';const pending=c.requests+(c.dispute?1:0)+(c.vote?1:0);return '<div class="card card-amber"><div class="card-header"><span class="card-title title-font">👑 Corte das Diamantes</span><span class="badge">'+(pending?pending+' pendente(s)':'Em ordem')+'</span></div><p class="structure-desc">'+c.requests+' pedido(s) · '+(c.dispute?'1 disputa · ':'')+(c.vote?'1 votação · ':'')+c.missions+' missão(ões) em andamento'+(c.rebels?' · <b style="color:#fb7185">'+c.rebels+' rebelde(s)</b>':'')+'</p><button class="btn btn-block" onclick="openDiamondCourt()">Abrir a Corte</button></div>';})()}
-                <!-- Dinastia de Diamantes Autônomas -->
-                <div class="card">
-                    <div class="card-header">
-                        <span class="card-title title-font">💎 Dinastia (${state.matriarchs.length} Criadas)</span>
-                        <button class="btn active" onclick="openDrawerDynasty()">➕ Forjar Diamante</button>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:6px;">${matriarchsList}</div>
-                </div>
-
-                <!-- Refinaria Real -->
-                <div class="card">
-                    <div class="card-header">
-                        <span class="card-title title-font">⚗️ Refinaria de Essências</span>
-                        <span style="font-size:10px; color:var(--text-muted);">Custo: 40 MAT</span>
-                    </div>
-                    <div class="grid-2">
-                        <button class="btn" onclick="distillEssence()">+25 Essência</button>
-                    </div>
-                </div>
-            `;
-        }
 
         // 10B. Contexto do Mapa Estelar
         function renderStarMapContext(container){
@@ -4530,18 +4460,6 @@ ${hasAristocrats ? `
                 '<button id="founder-activity-button" class="btn btn-pink btn-block" onclick="performFounderActivity()" '+(f.bathActive||f.creationActive||(chamberBuilt&&cooldown>0)||(chamberBuilt&&!chamberReady)||(!chamberBuilt&&(Number(f.essenceCooldown)||0)>0)?'disabled':'')+'>'+(chamberBuilt?(f.bathActive?'🛁 Banho em andamento':chamberReady?(cooldown>0?'⏳ Próximo banho em '+formatDuration(cooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):(Number(f.essenceCooldown)||0)>0?'⏳ Recuperando fôlego':'💪 Exercício físico · produzir 2 essência')+'</button></div>';
         }
 
-        function renderColonyContext(container) {
-            const p=PLANETS[state.activeColonyPlanetId];
-            container.innerHTML=`
-                ${state.activeDiamondColonyOwnerId?'<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">🌙 Base Lunar · '+escapeHTML(getDiamondOwnerById(state.activeDiamondColonyOwnerId)?.name||'Diamante')+'</span></div><button class="btn btn-block" onclick="returnDiamondToHomeworld()">Retornar a Homeworld</button></div>':''}
-                ${buildDiamondColonyCommandHTML()}
-                <div class="card"><div class="card-header"><span class="card-title title-font">🌍 ${p.shortName}</span><span class="badge">Crosta: ${p.crustHealth}%</span></div>
-                <div class="grid-2"><div class="stat-box" style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Calor Sísmico:</span><b style="color:${p.seismicHeat>=75?'#fb7185':'#fde047'}">${Math.round(p.seismicHeat)}%</b></div><div class="stat-box" style="display:flex;justify-content:space-between;"><span style="color:var(--text-muted)">Dissidência:</span><b style="color:${p.dissent>=70?'#fb7185':'#7dd3fc'}">${Math.round(p.dissent)}%</b></div></div></div>
-                ${buildEssenceBathCard()}
-                ${buildGemProductionReportCard()}
-                ${buildManualFormationCard()}
-            `;
-        }
         // Formação manual sempre ao alcance: evita ficar preso sem Gems operadoras (ex.: sem Peridoto livre).
         function buildManualFormationCard(){
             const found=state.founding||{};if(!found.gatheredMinerals)return '';
@@ -4552,38 +4470,7 @@ ${hasAristocrats ? `
                 '<button class="btn btn-emerald btn-block" onclick="startFirstGemCreation()" '+(found.creationActive||found.bathActive?'disabled':'')+'>Formar '+selected.label+' à mão</button>')+'</div>';
         }
 
-        function buildForecastHTML(evalData) {
-            const gradeColor = evalData.grade === 'S' ? '#fde047' : (evalData.grade === 'A' ? '#7dd3fc' : evalData.grade === 'B' ? '#c4b5fd' : evalData.grade === 'C' ? '#86efac' : '#fb7185');
-            const matchNote = !evalData.veinMatches
-                ? `<div style="color:#fb7185; font-size:10px;">⚠️ Veio incompatível (Requer ${evalData.recipe.veinLabel})</div>`
-                : (evalData.isOptimalPlanet
-                    ? `<div style="color:#6ee7b7; font-size:10px;">✓ Bioma e Veio Ideais (+Pureza [S])</div>`
-                    : `<div style="color:#fde047; font-size:10px;">⚖️ Veio correto, bioma secundário</div>`);
 
-            return `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
-                    <span style="font-size:10px; color:var(--text-muted); font-weight:700;">PREVISÃO DA EMERGÊNCIA:</span>
-                    <b style="font-size:10px; color:${gradeColor};">${evalData.gradeLabel}</b>
-                </div>
-                <div style="font-size:12px; font-weight:700; color:#ffffff;">${evalData.displayTitle}</div>
-                ${matchNote}
-                <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-top:4px;">
-                    <span>Duração: <b>${evalData.durationSec}s</b></span>
-                    <span>Calor: <b>+${evalData.heatAdded}%</b></span>
-                    <span>Crosta: <b>-${evalData.crustDrain}%</b></span>
-                </div>
-            `;
-        }
-
-        function buildInjectorActionHTML(vein) {
-            if(vein.rebelBlocked)return `<div class="stat-box" style="border-color:#fb7185;color:#fecdd3;"><div style="font-weight:700;margin-bottom:4px;">🚩 ESTRATO TOMADO POR REBELDES!</div><button class="btn btn-pink" style="width:100%;" onclick="pacifyPlanetRebellion()">⚔️ Operação de contenção</button></div>`;
-            if(!vein.injector){
-                if(freeGemWorkers('peridot')<1)return `<div class="stat-box" style="color:var(--text-muted);">${(Number(state.census.peridot)||0)>0?'Todos os Peridots estão ocupados. Libere um operador para implantar o injetor.':'É necessário criar uma Peridot antes de implantar e operar este injetor.'}</div>`;
-                return `<button class="btn active" style="width:100%;padding:9px;" onclick="startConfiguredInjection()">💚 Designar Peridot e implantar no Nodo #${vein.id+1}</button>`;
-            }
-            const pct=Math.min(100,Math.round(vein.injector.progress));
-            return `<div class="stat-box" style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:#6ee7b7;font-weight:700;">💚 Peridot operando • ${vein.injector.evalData.recipe.shortName}</span><b style="color:#fff;">${pct}%</b></div><div style="width:100%;height:7px;background:#090d16;border-radius:99px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#34d399,#38bdf8);"></div></div><div style="font-size:10px;color:var(--text-muted);">Bacteriófago ancorado na borda do planeta durante a maturação.</div></div>`;
-        }
 
         // 10D. Sub-Aba 2: Crônicas & Doutrina
         function buildCalendarCard(){
@@ -4598,7 +4485,7 @@ ${hasAristocrats ? `
             const pct = Math.round(((state.ideologyAxis + 100) / 200) * 100);
             const axisName = state.ideologyAxis <= -25 ? 'Dogma de Perfeição Absoluta' : (state.ideologyAxis >= 25 ? 'Evolução Livre & Simbiose' : 'Equilíbrio Pragmático');
 
-            container.innerHTML = buildCalendarCard() + `
+            container.innerHTML = buildCalendarCard() + buildDoctrineCard() + `
                 <div class="card card-amber">
                     <div class="card-header">
                         <span class="card-title title-font">📜 Bússola Ideológica</span>
@@ -4632,7 +4519,7 @@ ${hasAristocrats ? `
                             <div class="stat-box">
                                 <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--cyan); margin-bottom:2px;">
                                     <span>${c.title}</span>
-                                    <span style="font-size:10px; color:var(--text-muted);">${c.eon ? 'Éon ' + c.eon + ' · Era ' + (c.era ?? 0) : 'Ciclo ' + c.cycle}</span>
+                                    <span style="font-size:10px; color:var(--text-muted);">${c.eon ? 'Éon ' + c.eon + ' · Era ' + (c.era ?? 0) : 'Éon ' + cycleToEon(c.cycle)}</span>
                                 </div>
                                 <p style="font-size:11px; color:#cbd5e1; line-height:1.35;">${c.desc}</p>
                                 <div style="font-size:10px; color:#fde047; font-weight:700; margin-top:3px;">▸ ${c.impact}</div>
@@ -4684,6 +4571,11 @@ ${hasAristocrats ? `
             }
             return diamond.kinesis;
         }
+        // Armas das Diamantes: reforçam as Torres e a guarnição nos planetas da dona, a comandante
+        // na frente de guerra e a intervenção por cinese da Suprema.
+        function diamondWeaponsOf(name){return (state.diamondWeapons||[]).filter(w=>w&&w.owner===name).length;}
+        function planetDiamondWeapons(p){const g=String(p&&p.governor||'none');const r=g.startsWith('matriarch_')?(state.matriarchs||[]).find(m=>'matriarch_'+m.id===g):state.firstDiamond;return Math.min(4,r?diamondWeaponsOf(r.name):0);}
+        window.diamondWeaponsOf=diamondWeaponsOf;window.planetDiamondWeapons=planetDiamondWeapons;
         function developDiamondWeapon(){
             if(!structureIsOperational('research_center')){setStatusTicker('O Centro de Pesquisa exige Demantoide ou Piropo e seus operadores.',true);return;}
             const cost=50,planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
@@ -4959,8 +4851,6 @@ ${hasAristocrats ? `
                 const el = document.getElementById('lbl-s-time');
                 if (el) el.textContent = state.sliders.maturation === 1 ? '⚡ Rápida (5s)' : (state.sliders.maturation === 2 ? '⚖️ Padrão (11s)' : '💎 Lenta (18s)');
             }
-            const fBox = document.getElementById('forecast-box');
-            if (fBox) fBox.innerHTML = buildForecastHTML(evaluateAlchemicalFormula());
         }
 
         function applyFormulaPreset(recipeKey) {
@@ -5015,9 +4905,6 @@ ${hasAristocrats ? `
 
             result.min += (planet.spiresCount || 0) * 0.35;
             if (planet.hasOrbitalRing) result.min += 2;
-            if (planet.governor === 'emerald') result.min *= 1.35;
-            if (planet.governor === 'sapphire') result.tech *= 1.12;
-            if (planet.governor === 'pearl') result.order += 1.5;
 
             const governor = String(planet.governor || '');
             if (governor.startsWith('matriarch_')) {
@@ -5129,137 +5016,8 @@ ${hasAristocrats ? `
             return true;
         }
 
-        function evaluateAlchemicalFormula() {
-            const planet = PLANETS[state.activeColonyPlanetId] || PLANETS.homeworld;
-            const vein = planet.veins[state.selectedVeinIndex] || planet.veins[0];
-            const values = {
-                white: Number(state.sliders.white) || 0,
-                yellow: Number(state.sliders.yellow) || 0,
-                blue: Number(state.sliders.blue) || 0,
-                pink: Number(state.sliders.pink) || 0
-            };
-            const recipes = Object.values(GEM_RECIPES).filter(candidate=>gemRecipeAllowedOnPlanet(candidate,planet));
-            let recipe = recipes[0] || GEM_RECIPES.quartz;
-            let bestScore = Infinity;
-            for (const candidate of recipes) {
-                const climateAllowed=gemRecipeAllowedOnPlanet(candidate,planet);
-                const veinPenalty = candidate.requiredVein === vein.type ? 0 : 35;
-                const climatePenalty=climateAllowed?0:1000;
-                const formulaPenalty = ['white', 'yellow', 'blue', 'pink'].reduce((sum, key) => {
-                    return sum + Math.abs(values[key] - candidate.essence[key]);
-                }, 0);
-                const score = veinPenalty + formulaPenalty + climatePenalty;
-                if (score < bestScore) {
-                    bestScore = score;
-                    recipe = candidate;
-                }
-            }
 
-            if(recipe.requiredVein==='garnet'){
-                const roll=Math.random();
-                recipe=roll<0.10?GEM_RECIPES.demantoid:roll<0.38?GEM_RECIPES.pyrope:GEM_RECIPES.hessonite;
-            }
-            const climateMatches=gemRecipeAllowedOnPlanet(recipe,planet);
-            const veinMatches = recipe.requiredVein === vein.type && climateMatches;
-            const isOptimalPlanet = recipe.optimalPlanets.includes(planet.id) && climateMatches;
-            const formulaPenalty = ['white', 'yellow', 'blue', 'pink'].reduce((sum, key) => {
-                return sum + Math.abs(values[key] - recipe.essence[key]);
-            }, 0);
-            let purity = vein.purity - formulaPenalty * 0.22;
-            if (veinMatches) purity += 5;
-            else purity -= 30;
-            if (isOptimalPlanet) purity += 6;
-            if (state.firstDiamond.doctrine === 'perfectionist') purity += 15;
-            if (planet.governor === 'sapphire') purity += 15;
-            if (planet.spiresCount > 0) purity += Math.min(10, planet.spiresCount * 3);
-            if (state.researchedTechs.harmonic_resonance) purity += 18;
-            purity = Math.max(0, Math.min(100, Math.round(purity)));
 
-            const grade = purity >= 90 ? 'S' : (purity >= 75 ? 'A' : (purity >= 58 ? 'B' : (purity >= 40 ? 'C' : 'D')));
-            const gradeLabel = grade === 'S' ? 'CORTE PERFEITA • RANK [S]' :
-                grade === 'A' ? 'CORTE ESTÁVEL • RANK [A]' :
-                grade === 'B' ? 'CORTE IRREGULAR • RANK [B]' :
-                grade === 'C' ? 'CORTE LIMITADA • RANK [C]' : 'OFF-COLOR • ABAIXO DO RANK [C]';
-            const maturation = Math.max(1, Math.min(3, Number(state.sliders.maturation) || 2));
-            let durationSec = [5, 11, 18][maturation - 1];
-            if (state.firstDiamond.doctrine === 'conqueror') durationSec *= 0.75;
-            if (state.researchedTechs.diamond_drills) durationSec *= 0.65;
-            durationSec = Math.max(3, Math.round(durationSec * 10) / 10);
-            const totalEssence = values.white + values.yellow + values.blue + values.pink;
-            let heatAdded = Math.max(2, Math.round(totalEssence / 24));
-            if (state.researchedTechs.geothermal_shield) heatAdded = Math.ceil(heatAdded / 2);
-            if (recipe.id === 'lapis') heatAdded = Math.max(1, heatAdded - 2);
-            const crustDrain = Math.max(1, Math.round(totalEssence / 32));
-
-            return {
-                recipe,
-                grade,
-                gradeLabel,
-                displayTitle: grade === 'S' ? recipe.primeTitle : grade === 'D' ? recipe.offcolorTitle : (recipe.name + ' [Rank ' + grade + ']'),
-                purity,
-                veinMatches,
-                isOptimalPlanet,
-                durationSec,
-                heatAdded,
-                crustDrain,
-                costs: { ...values },
-                totalEssence
-            };
-        }
-
-        function hasEnoughEssence(costs) {
-            return essenceValue(state.essence) >= Object.values(costs).reduce((a,v)=>a+(Number(v)||0),0);
-        }
-
-        function startConfiguredInjection() {
-            if (state.firstGameStarted && !state.founding.firstGemCreated) { setStatusTicker('A tecnologia dos Injetores ainda não existe. Crie a primeira Gem manualmente.'); return; }
-            const planet = PLANETS[state.activeColonyPlanetId];
-            const vein = planet && planet.veins[state.selectedVeinIndex];
-            if (!planet || !planet.colonized || !vein) return;
-            if (vein.rebelBlocked) {
-                setStatusTicker('🚩 Este estrato está bloqueado por forças rebeldes. Pacifique a colônia primeiro.');
-                return;
-            }
-            if (vein.injector) {
-                setStatusTicker('⚠️ Já existe um Injetor ativo neste estrato.');
-                return;
-            }
-            if (freeGemWorkers('peridot') < 1) { setStatusTicker('É necessário ter uma Peridot livre para operar e implantar o injetor.', true); return; }
-            const evaluation = evaluateAlchemicalFormula();
-            const costs = { ...evaluation.costs };
-            if(evaluation.recipe.id==='pearl'&&!structureIsOperational('reef')){setStatusTicker('A produção de Pérolas exige um Recife operacional para armazenar as Pérolas sem dona.',true);return;}
-            const refinedMaterial=evaluation.recipe.refinedMaterial||null;
-            const refinedCost=refinedMaterial?1:0;
-            if(refinedMaterial&&Number(state.refinedResources&&state.refinedResources[refinedMaterial]||0)<refinedCost){setStatusTicker('A receita exige '+refinedMaterial+' refinado na Refinaria.',true);return;}
-            const mineralCost=refinedMaterial?0:Math.max(25,Math.ceil((Number(planet.resourceTotal)||10000)*0.002));
-            const mineralType=evaluation.recipe.requiredVein||vein.type;
-            const mineralAvailable=Math.max(0,Number(planet.resourcesByType&&planet.resourcesByType[mineralType])||0);
-            if(mineralAvailable<mineralCost){setStatusTicker('O veio não possui '+mineralCost+' unidades de '+mineralType+' disponíveis para formar esta Gem.',true);return;}
-            if (state.researchedTechs.automated_reefs) costs.white = Math.ceil(costs.white * 0.75);
-            if (!hasEnoughEssence(costs)) {
-                setStatusTicker('⚠️ Essências insuficientes para iniciar esta injeção.');
-                return;
-            }
-            state.essence = Math.max(0, essenceValue(state.essence) - Object.values(costs).reduce((a,v)=>a+(Number(v)||0),0));
-            vein.injector = {
-                progress: 0,
-                evalData: evaluation,
-                durationSec: evaluation.durationSec,
-                mineralType,
-                mineralCost,
-                refinedMaterial,
-                refinedCost,
-                speedMultiplier: 1,
-                stabilized: false
-            };
-            planet.seismicHeat = Math.min(100, planet.seismicHeat + evaluation.heatAdded);
-            planet.crustHealth = Math.max(5, planet.crustHealth - evaluation.crustDrain);
-            if (planet.seismicHeat > 55) planet.dissent = Math.min(100, planet.dissent + 2);
-            setStatusTicker(`💉 Injeção iniciada em ${planet.shortName}: ${evaluation.displayTitle}.`);
-            updateHUD();
-            renderDrawerContent();
-            renderBottomBar();
-        }
 
         function modifyActiveInjectorSpeed(mode) {
             const planet = PLANETS[state.activeColonyPlanetId];
@@ -5287,81 +5045,6 @@ ${hasAristocrats ? `
             renderDrawerContent();
         }
 
-        function finishInjection(planet, vein) {
-            const injector = vein.injector;
-            if (!injector) return;
-            const result = injector.evalData;
-            const recipe = result.recipe;
-            const mineralType=vein.type;
-            const mineralCost=Math.max(0,Number(injector.mineralCost)||0);
-            const refinedMaterial=injector.refinedMaterial||null,refinedCost=Math.max(0,Number(injector.refinedCost)||0);
-            const mineralAvailable=Math.max(0,Number(planet.resourcesByType&&planet.resourcesByType[mineralType])||0);
-            if(mineralAvailable<mineralCost||(refinedMaterial&&Number(state.refinedResources&&state.refinedResources[refinedMaterial]||0)<refinedCost)){
-                state.essence=essenceValue(state.essence)+Object.values(result.costs||{}).reduce((a,v)=>a+(Number(v)||0),0);
-                vein.injector=null;
-                setStatusTicker('Injeção cancelada: o veio não tinha mais matéria-prima suficiente. As essências foram devolvidas.',true);
-                updateHUD();renderDrawerContent();renderBottomBar();return;
-            }
-            if(mineralCost>0){planet.resourcesByType[mineralType]-=mineralCost;planet.resourcesRemaining=Math.max(0,Object.values(planet.resourcesByType||{}).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0));}
-            if(refinedMaterial)state.refinedResources[refinedMaterial]=Math.max(0,(Number(state.refinedResources[refinedMaterial])||0)-refinedCost);
-            if(planet.resourcesRemaining<=0)planet.resourceDepleted=true;
-            const isPrime = result.grade === 'S';
-            const isOffColor = result.grade === 'D';
-            if(recipe.id==='pearl') state.pearlOriginPlanetId=planet.id;
-            let color = recipe.color;
-            if (isOffColor) {
-                const offColors = ['#a855f7', '#64748b', '#ec4899', '#84cc16'];
-                color = offColors[Math.floor(Math.random() * offColors.length)];
-                state.census.offcolor++;
-            } else if (isPrime) {
-                state.census.prime++;
-            }
-            const censusKey = recipe.id;
-            const governorValue=String(planet.governor||'');
-            const courtOwner=governorValue.startsWith('matriarch_')?governorValue:'first';
-            if(typeof window.recordDiamondCourtGem==='function')window.recordDiamondCourtGem(courtOwner,censusKey,1);
-            if(!Object.prototype.hasOwnProperty.call(state.census,censusKey))state.census[censusKey]=0;
-            state.census[censusKey]++;
-            if(recipe.id==='pearl'){
-                if(!Array.isArray(state.founding.reefPearlInventory))state.founding.reefPearlInventory=[];
-                state.founding.reefPearlInventory.push({ownerId:courtOwner,planetId:planet.id,originOcean:planet.hasOcean===true,source:'reef',quality:isPrime?'S':result.grade,assignedTo:null});distributeStoredPearlsAutomatically();
-            }
-            const gem = {
-                id:'gem_'+Date.now()+'_'+Math.floor(Math.random()*1000000),
-                ownerId: courtOwner,
-                caste: recipe.id,
-                variant: recipe.id==='quartz'?getQuartzVariantForPlanet(planet,Number(state.census.quartz)||0):recipe.id==='ruby'?'ruby':null,
-                color,
-                grade: result.grade,
-                isOrbiting: recipe.id === 'lapis',
-                bubbleText: recipe.bubbleText,
-                angle: Math.random() * Math.PI * 2,
-                dir: Math.random() > 0.5 ? 1 : -1,
-                speed: recipe.id === 'lapis' ? 0.0036 : 0.0017,
-                bobPhase: Math.random() * Math.PI * 2
-            };
-            if((recipe.id==='quartz'||recipe.id==='ruby')&&gem.variant){
-                const variants=state.founding.quartzVariantCounts||(state.founding.quartzVariantCounts={});
-                variants[gem.variant]=(Number(variants[gem.variant])||0)+1;
-            }
-            if(recipe.id!=='pearl')planet.walkingGems.push(gem);
-            if(isOffColor&&window.GempireOffColors)GempireOffColors.onEmerge(planet,recipe.id,recipe.id!=='pearl'?gem:null);
-            planet.emergedHoles.push({ angle: vein.angle, size: 7 + Math.random() * 4 });
-            vein.injector = null;
-            if (recipe.id === 'ruby') planet.dissent = Math.max(0, planet.dissent - 5);
-            if (recipe.id === 'lapis') planet.seismicHeat = Math.max(0, planet.seismicHeat - 8);
-            if (recipe.id === 'pearl') state.order = Math.min(100, state.order + 2);
-            addChronicle(
-                `${isOffColor ? 'Emergência Off-Color' : 'Emergência Rank ' + result.grade}: ${recipe.shortName}`,
-                `${recipe.name} emergiu em ${planet.shortName} com pureza alquímica de ${result.purity}%.`,
-                `${result.grade} • ${isOffColor ? 'Gem Off-Color' : isPrime ? 'Gem de Corte Perfeito' : 'Gem de corte regular'}`
-            );
-            state.thronePulseEffects.push({ radius: 18, alpha: 0.9 });
-            setStatusTicker(`${isOffColor ? '⚠️' : '💎'} ${result.displayTitle} emergiu em ${planet.shortName}!`);
-            updateHUD();
-            renderDrawerContent();
-            renderBottomBar();
-        }
 
         function channelRoyalEssence() {
             const fd = state.firstDiamond;
@@ -5486,17 +5169,6 @@ ${hasAristocrats ? `
             switchScreen('colony');
         }
 
-        function setPlanetGovernor(governorId) {
-            const planet = PLANETS[state.selectedStarMapPlanetId];
-            if (!planet || !planet.colonized) return;
-            planet.governor = governorId;
-            const name = governorId === 'none' ? state.firstDiamond.name :
-                governorId.startsWith('matriarch_') ? (state.matriarchs.find(m => m.id === governorId.slice(10))?.name || 'Matriarca') : governorId;
-            addChronicle(`Governança de ${planet.shortName}`, `${name} assumiu a supervisão administrativa do mundo.`, 'Governança atualizada');
-            setStatusTicker(`👑 Supervisão de ${planet.shortName} atualizada.`);
-            updateHUD();
-            renderDrawerContent();
-        }
 
         function changeActiveColonyPlanet(planetId) {
             const planet = PLANETS[planetId];
@@ -5684,6 +5356,7 @@ ${hasAristocrats ? `
             }
             addChronicle(petition.arcTag, `${petition.speaker}: ${choice.label}`, 'Decisão da Primeira Diamante');
             state.activePetition = null;
+            state.nextPetitionAt = gameNow() + (240 + Math.random() * 180) * 1000;
             updateHUD();
             renderDrawerContent();
             renderBottomBar();
@@ -6057,7 +5730,7 @@ ${hasAristocrats ? `
                             // Ferimento: a integrante é poofada. Sem escolta, os agressores podem estilhaçar a gema caída.
                             const home=PLANETS[state.activeColonyPlanetId||'homeworld'];
                             const shattered=Math.random()<(escorted?0.08:0.28);
-                            if(shattered){state.census[team.caste]=Math.max(0,(Number(state.census[team.caste])||0)-1);if(victim.grade==='S')state.census.prime=Math.max(0,(Number(state.census.prime)||0)-1);if(victim.grade==='D')state.census.offcolor=Math.max(0,(Number(state.census.offcolor)||0)-1);if(window.GempireGemFate)GempireGemFate.stats().shattered++;}
+                            if(shattered){state.census[team.caste]=Math.max(0,(Number(state.census[team.caste])||0)-1);if(victim.grade==='D')state.census.offcolor=Math.max(0,(Number(state.census.offcolor)||0)-1);if(window.GempireGemFate)GempireGemFate.stats().shattered++;}
                             else if(window.GempireGemFate)GempireGemFate.poof(home,team.caste,1,{reason:'Poofada durante a terraformação de '+planet.shortName,off:victim.grade==='D'});
                             else state.census[team.caste]=Math.max(0,(Number(state.census[team.caste])||0)-1);
                             team.reason=shattered?'Uma integrante foi poofada e sua gema estilhaçada durante um ataque hostil.':'Uma integrante foi poofada num ataque hostil; a gema foi resgatada e vai se reformar.';
@@ -6275,13 +5948,6 @@ ${hasAristocrats ? `
                         setStatusTicker(`🚨 Insurgência em ${planet.shortName}! Um estrato foi tomado por rebeldes.`);
                         addChronicle(`Insurgência em ${planet.shortName}`, 'A dissidência atingiu o limite e forças locais bloquearam um estrato.', 'Rebelião ativa');
                     }
-                    for (const vein of planet.veins) {
-                        if (vein.injector) {
-                            const injector = vein.injector;
-                            injector.progress += (dt * 100 / injector.durationSec) * injector.speedMultiplier;
-                            if (injector.progress >= 100) finishInjection(planet, vein);
-                        }
-                    }
                 }
             }
 
@@ -6314,9 +5980,10 @@ ${hasAristocrats ? `
             }
 
             petitionAccumulator += dt;
-            if (!state.activePetition && petitionAccumulator >= 35) {
+            if (!state.activePetition && petitionAccumulator >= 35 && !(state.prologue && state.prologue.active) && gameNow() >= (Number(state.nextPetitionAt) || 0)) {
                 petitionAccumulator = 0;
                 state.activePetition = generateProceduralPetition();
+                if (state.activePetition && typeof setStatusTicker === 'function') setStatusTicker('⚖️ Uma Conferência aguarda sua decisão: ' + (state.activePetition.arcTag || '') + '.');
                 if (state.currentScreen === 'throne' && state.drawerTab === 'context') renderDrawerContent();
             }
             uiRefreshAccumulator += dt;
@@ -6326,7 +5993,6 @@ ${hasAristocrats ? `
                 ensureEmergencyOperators();
                 checkResourceCrises();
                 updateHUD();
-                updateInjectorProgressUI();
                 if (state.firstGameStarted && state.founding) updateFoundingLiveUI();
                 if(document.getElementById('injector-production-window')&&!document.getElementById('injector-production-window').classList.contains('hidden'))updateInjectorProductionWindow();
                 syncDrawerTabButtons();
@@ -6337,14 +6003,6 @@ ${hasAristocrats ? `
             }
         }
 
-        function updateInjectorProgressUI() {
-            if (state.currentScreen !== 'colony') return;
-            const planet = PLANETS[state.activeColonyPlanetId];
-            const vein = planet && planet.veins[state.selectedVeinIndex];
-            const injector = vein && vein.injector;
-            const area = document.getElementById('injector-action-area');
-            if (area && injector) area.innerHTML = buildInjectorActionHTML(vein);
-        }
 
         // --- 16. RENDERIZAÇÃO CANVAS: TRONO, MAPA ESTELAR E PLANETAS 360° ---
         const canvas = document.getElementById('gameCanvas');
@@ -6707,7 +6365,7 @@ ${hasAristocrats ? `
                 container.innerHTML=tabs+'<div class="card"><b>Cortes das Diamantes</b><p class="structure-desc">Distribuição política da população por corte. A distribuição territorial é exibida nos filtros de império e colônia.</p></div>'+(cards||'<div class="card">Nenhuma corte disponível.</div>');return;
             }
             const keys=['quartz','peridot','bismuth','lapis','obsidian','snowflake_obsidian','sapphire','ruby','pearl','hessonite','pyrope','agate','nephrite','jade','morganite','aquamarine','emerald','topaz','zircon'];
-            const census=state.populationSubtab==='colony'?getPlanetCensus(activeId):getEmpireCensus(),counts={};keys.forEach(k=>counts[k]=Math.max(0,Number(census[k])||0));counts.prime=Math.max(0,Number(census.prime)||0);counts.offcolor=Math.max(0,Number(census.offcolor)||0);
+            const census=state.populationSubtab==='colony'?getPlanetCensus(activeId):getEmpireCensus(),counts={};keys.forEach(k=>counts[k]=Math.max(0,Number(census[k])||0));counts.prime=empireRankS(state.populationSubtab==='colony'?[PLANETS[activeId]]:null);counts.offcolor=Math.max(0,Number(census.offcolor)||0);
             const gemTotal=keys.reduce((sum,key)=>sum+counts[key],0),diamondTotal=state.populationSubtab==='empire'?(state.matriarchs||[]).length+1:(state.activeDiamondColonyOwnerId?1:(planet.id==='homeworld'?1:(String(planet.governor||'').startsWith('matriarch_')?1:0)));
             const total=gemTotal+diamondTotal,rankS=(state.populationSubtab==='colony'?Number(getPlanetCensus(activeId).prime)||0:Object.values(PLANETS).filter(p=>p.colonized).reduce((n,p)=>n+(Number(getPlanetCensus(p.id).prime)||0),0))+(window.GempireQuality?GempireQuality.distribution(state.populationSubtab==='colony'?[planet]:Object.values(PLANETS).filter(p=>p.colonized)).S:0);
             const offcolors=state.populationSubtab==='colony'?Number(getPlanetCensus(activeId).offcolor)||0:Object.values(PLANETS).filter(p=>p.colonized).reduce((n,p)=>n+(Number(getPlanetCensus(p.id).offcolor)||0),0);
@@ -7112,7 +6770,6 @@ ${hasAristocrats ? `
           refinery:{kind:'furnace',color:'#d97706',accent:'#fed7aa',glow:'#f97316'},
           research_center:{kind:'observatory',color:'#818cf8',accent:'#c7d2fe',glow:'#a5b4fc'},
           reactor:{kind:'reactor',color:'#22d3ee',accent:'#cffafe',glow:'#06b6d4'},
-          diamond_quarters:{kind:'chamber',color:'#e2e8f0',accent:'#fff',glow:'#cbd5e1'},
           defense_tower:{kind:'sentinel',color:'#ef4444',accent:'#fecaca',glow:'#f87171'},
           galaxy_warp:{kind:'portal',color:'#c084fc',accent:'#f5d0fe',glow:'#d8b4fe'},
           shipyard:{kind:'hangar',color:'#64748b',accent:'#cbd5e1',glow:'#94a3b8'},
@@ -7276,7 +6933,7 @@ ${hasAristocrats ? `
                     let angle,ratio,scale=1;
                     if(def.id==='injector'){angle=instance*2.399963229728653;ratio=.28+(instance%3)*.17;scale=.34;}
                     else if(def.id==='royal_palace'){angle=-Math.PI/2;ratio=.70;scale=1.28;}
-                    else if(def.id==='diamond_quarters'||def.id==='essence_chamber'){angle=instance*2.399963229728653;ratio=.38+(instance%4)*.12;scale=def.id==='diamond_quarters'?.88:1;}
+                    else if(def.id==='essence_chamber'){angle=instance*2.399963229728653;ratio=.38+(instance%4)*.12;scale=1;}
                     else{angle=index*2.399963229728653+.55+instance*.16;ratio=.39+(index%3)*.13+instance*.025;}
                     const sp=diskToSurface(angle,ratio),u=unitPoint(sp.lon,sp.lat);
                     list.push({id:def.id,instance,count,scale,lon:sp.lon,lat:sp.lat,u});
@@ -8054,7 +7711,6 @@ function drawColony(time){
             state.founding.injectorEssence = 0;
             state.founding.gemsCreatedCount = 0;
             state.founding.terraformLevel = 0;
-            state.founding.defenseLevel = 0;
             state.essence = 0;
             state.minerals = 0;
             state.tech = 0;
@@ -8523,37 +8179,6 @@ function drawColony(time){
             else state.founding.injectorGemType=type;
         }
 
-        function renderFoundingContext(container) {
-            const fd = state.firstDiamond, found = state.founding;
-            const mineralLabels = {quartz:'Quartzo',silicate:'Silicato',corundum:'Coríndon (Safiras/Rubis)',metallic:'Metal',nacre:'Nácar (Pérolas)',garnet:'Granada (Hessonita/Piropo)',olivine:'Olivina (Peridotos)',lapisrock:'Lápis-lazúli (Lápis)',pyroxene:'Piroxênio (Jade/Nefrita)',beryllium:'Berílio (Morganita/Água-marinha/Esmeralda)',obsidian:'Obsidiana vulcânica',topaz:'Topázio'};
-            const mineralCards = Object.entries(mineralLabels).filter(([key]) => (found.gatheredMinerals[key] || 0) > 0).map(([key,label]) => {
-                const n = Math.floor(found.gatheredMinerals[key] || 0);
-                return '<div class="stat-box" style="display:flex;justify-content:space-between;gap:6px;align-items:center"><span>' + label + '</span><b>' + n + '</b></div>';
-            }).join('');
-            const selected = FOUNDING_GEM_DATA[found.selectedGem] || FOUNDING_GEM_DATA.quartz;
-            const gemCatalog = Object.entries(FOUNDING_GEM_DATA).map(([key,g]) =>
-                '<button type="button" class="founding-gem-option ' + (found.selectedGem===key?'selected':'') + '" data-gem="' + key + '" onclick="selectFoundingGem(this.dataset.gem)" ' + (found.creationActive||found.injectorSpecializationLocked?'disabled':'') + ' aria-pressed="' + (found.selectedGem===key?'true':'false') + '">' +
-                '<strong>' + g.label + (found.selectedGem===key?' ✓':'') + '</strong><small>' + g.mineralName + '</small></button>'
-            ).join('');
-            const hasInjector = structureCount('injector')>0;
-            const hasChamber = structureIsOperational('essence_chamber')&&(!(found.bathCooldown>0)||found.bathActive);
-            container.innerHTML =
-                '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">🌑 Fundação de Homeworld</span><span class="badge">Era Primitiva</span></div>' +
-                '<div class="stat-box">Gems criadas: <b>' + (found.gemsCreatedCount || 0) + '</b> · Minerais brutos: <b>' + Math.floor(state.minerals) + '</b> · Materiais refinados: <b>' + Math.floor(state.refinedMaterials || 0) + '</b></div>' +
-                '</div>' +
-                '<div class="card"><div class="card-header"><span class="card-title title-font">⛏️ Exploração manual</span></div><div class="stat-box"><span class="stat-label">Próximo encontro</span><b>' + ((found.gatherCooldown||0)>0?'⏳ Disponível em '+found.gatherCooldown.toFixed(1)+'s':'Pronto para explorar') + '</b></div><button id="gather-mineral-button" class="btn btn-amber btn-block" onclick="gatherPrimitiveMineral()" ' + ((found.gatherCooldown||0)>0?'disabled':'') + '>⛏️ Procurar rochas · 5s entre encontros</button>' + (mineralCards ? '<div class="grid-2">' + mineralCards + '</div>' : '<small class="governance-muted">Nenhuma rocha encontrada ainda.</small>') + '</div>' +
-                '<div class="card"><div class="card-header"><span class="card-title title-font">✨ Essência da Diamante</span></div>' +
-                '<div class="stat-box">Essência armazenada: <b>' + essenceValue(state.essence).toFixed(1) + '</b> · Reserva interna da Diamante: <b>' + (found.diamondEssence || 0).toFixed(1) + '</b> · Recebida pelo Injetor: <b>' + (found.injectorEssence || 0).toFixed(1) + '</b></div>' +
-                (found.bathActive?'<div class="founding-progress"><div id="founder-bath-progress" style="width:'+Math.floor(found.bathProgress||0)+'%"></div></div><div id="founder-bath-label" style="font-size:10px;color:#cbd5e1">Banho de essência: '+Math.floor(found.bathProgress||0)+'% · '+Math.max(0,Math.ceil(30*(1-(Number(found.bathProgress)||0)/100)))+'s restantes</div>':(found.bathCooldown>0?'<div class="stat-box" style="color:#fbbf24">Próximo banho em: <b id="founder-bath-cooldown">'+formatDuration(found.bathCooldown)+'</b></div>':''))+
-                '<button id="founder-activity-button" class="btn btn-pink btn-block" onclick="performFounderActivity()" '+(found.bathActive||found.creationActive||(hasChamber&&found.bathCooldown>0)||(!hasChamber&&(found.essenceCooldown||0)>0)?'disabled':'')+'>'+(hasChamber?(found.bathActive?'🛁 Banho de essência em andamento':hasChamber?(found.bathCooldown>0?'⏳ Próximo banho em '+formatDuration(found.bathCooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):(found.essenceCooldown||0)>0?'⏳ Recuperando fôlego · '+found.essenceCooldown.toFixed(1)+'s':'💪 Exercício físico · produzir 2 essência')+'</button></div>' +
-                (hasInjector?'<div class="card"><div class="card-header"><span class="card-title title-font">📊 Programação dos Injetores</span><span class="badge">Produção paralela</span></div>'+buildInjectorProductionControlsHTML('context')+'<div class="stat-box">Lotes concluídos: <b>'+(found.productionReports||[]).length+'</b> · Gems produzidas: <b>'+(found.gemsCreatedCount||0)+'</b></div><button class="btn btn-emerald btn-block" onclick="requestGemProductionReport()">📄 Abrir relatório detalhado</button></div>':'') +
-                '<div class="card"><div class="card-header"><span class="card-title title-font">💎 Formação manual de Gems</span></div>' +
-                '<div class="founding-gem-catalog" role="group" aria-label="Catálogo de tipos de Gem">' + gemCatalog + '</div>' +
-                '<div class="founding-note" style="margin-top:8px"><b>' + selected.label + '</b> · ' + selected.role + '<br><small>Custa 12 de essência e 1 amostra de ' + selected.mineralName + '.</small></div>' +
-                (found.creationActive ? '<div class="founding-progress"><div id="founder-creation-progress" style="width:' + found.creationProgress + '%"></div></div><div id="founder-creation-progress-label" style="font-size:10px;color:#cbd5e1">Formação em andamento: ' + Math.floor(found.creationProgress) + '% · a Diamante não pode realizar outra atividade durante este processo.</div>' :
-                '<button class="btn btn-emerald btn-block" onclick="startFirstGemCreation()">🤲 Formar Gem manualmente</button>') +
-                '</div>';
-        }
 
         function updateFoundingLiveUI() {
             const found = state.founding;
@@ -8599,7 +8224,7 @@ function drawColony(time){
                 const slotsHtml = SAVE_SLOT_IDS.map(slotId => {
                     const info = getSaveInfo(slotId);
                     const label = slotId === 'autosave' ? 'Autosave' : 'Slot ' + slotId.slice(-1);
-                    const detail = info ? 'Salvo em ' + info.dateLabel + ' · Ciclo ' + info.cycle : 'Vazio — nenhum progresso salvo';
+                    const detail = info ? 'Salvo em ' + info.dateLabel + ' · Éon ' + cycleToEon(info.cycle) : 'Vazio — nenhum progresso salvo';
                     return `
                         <div class="save-slot"><div><strong>${label}</strong><small>${detail}</small></div>
                         <div class="save-slot-actions"><button class="btn btn-emerald" onclick="saveGame('${slotId}')">Salvar</button><button class="btn" onclick="loadGame('${slotId}')" ${info ? '' : 'disabled'}>Carregar</button></div></div>
@@ -8831,15 +8456,20 @@ function drawColony(time){
                 state.governanceSection = ['council','court','order','aristocracy','xeno','disasters','war','demantoid','hessonite','morganite','aquamarine'].includes(state.governanceSection) ? state.governanceSection : 'council';
                 state.morganiteAutoBuild = state.morganiteAutoBuild !== false;
                 ensureMorganiteArchitectureState();
-                state.structures.diamond_quarters=Number(state.structures.diamond_quarters)||0;
+                // Quarto de Diamante descontinuado: remove a estrutura, filas e dados do chat de saves antigos.
+                delete state.structures.diamond_quarters;if(state.structureAssignments)delete state.structureAssignments.diamond_quarters;
+                state.constructionQueue=(state.constructionQueue||[]).filter(j=>!j||j.id!=='diamond_quarters');
+                Object.values(PLANETS).forEach(pl=>{if(pl&&pl.economy&&pl.economy.structures)delete pl.economy.structures.diamond_quarters;if(pl&&Array.isArray(pl.remoteConstructionQueue))pl.remoteConstructionQueue=pl.remoteConstructionQueue.filter(j=>!j||j.id!=='diamond_quarters');});
+                delete state.diamondQuartersOwners;delete state.diamondChatSaveId;
+                // Injeção antiga por veios foi removida: libera veios presos em saves velhos.
+                Object.values(PLANETS).forEach(pl=>(pl&&pl.veins||[]).forEach(v=>{if(v&&v.injector)v.injector=null;}));
+                if(state.imperialLaws)delete state.imperialLaws.organicPolicy;
                 state.structures.lunar_base=Number(state.structures.lunar_base)||0;
                 state.logisticsMaintenanceTimer=Math.max(0,Number(state.logisticsMaintenanceTimer)||0);
                 state.diamondWeapons=Array.isArray(state.diamondWeapons)?state.diamondWeapons:[];
                 state.diamondChambers=Array.isArray(state.diamondChambers)?state.diamondChambers:[];
-                state.diamondQuartersOwners=Array.isArray(state.diamondQuartersOwners)?state.diamondQuartersOwners:[];
                 const owners=getDiamondOwners();
                 while(state.diamondChambers.length<Math.min(structureCount('essence_chamber'),owners.length)){const o=owners.find(x=>!state.diamondChambers.some(c=>c.ownerId===x.id));if(!o)break;state.diamondChambers.push({ownerId:o.id,ownerName:o.name,active:false,progress:0,cooldown:0});}
-                while(state.diamondQuartersOwners.length<Math.min(structureCount('diamond_quarters'),owners.length)){const o=owners.find(x=>!state.diamondQuartersOwners.includes(x.id));if(!o)break;state.diamondQuartersOwners.push(o.id);}
                 state.shipFleet=Array.isArray(state.shipFleet)?state.shipFleet:[];
                 state.cargoShipMissions=Array.isArray(state.cargoShipMissions)?state.cargoShipMissions:[];
                 state.spaceDiplomacyRequests=Array.isArray(state.spaceDiplomacyRequests)?state.spaceDiplomacyRequests:[];
@@ -9017,7 +8647,6 @@ function drawColony(time){
     <script src="hessonite-military.js"></script>
     <script src="diamond-governance.js"></script>
     <script src="diamond-social.js"></script>
-    <script src="diamond-chat.js"></script>
     <script src="gempire-court.js"></script>
     <script src="gempire-gemfate.js"></script>
     <script src="gempire-offcolors.js"></script>

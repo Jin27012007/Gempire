@@ -1183,7 +1183,6 @@
             const cy=-30;[[-11,cy+2],[-6,cy-6],[0,cy-9],[6,cy-6],[11,cy+2]].forEach(([x,y],i)=>face(c,[[x*.3,cy+6],[x,y],[x*.55,y-6],[0,cy-1]],i%2?P.main.light:'#ffffff'));
             face(c,[[-7,cy+6],[0,cy+1],[7,cy+6],[0,cy+10]],P.main.light);
             glowDot(c,0,cy-2,2.2,P.ruler,a);},
-        diamond_quarters(c,P,a,t){plate(c,P.main,16);block(c,0,8,7,3.5,30,P.main,10);windows(c,-5,-14,3,4,2.2,3,.7,'rgba(255,255,255,.55)');face(c,[[0,-32],[3,-28],[0,-24],[-3,-28]],P.ruler);},
         zoo(c,P,a,t){plate(c,P.blue);block(c,0,11,15,5,6,P.blue);
             [[-9,-2,7,'#4ade80'],[7,-4,8,'#38bdf8'],[-1,-14,7,'#f472b6']].forEach(([x,y,r,col],i)=>{
                 c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.clip();c.fillStyle='rgba(30,20,60,.55)';c.fillRect(x-r,y-r,2*r,2*r);

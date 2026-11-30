@@ -185,10 +185,10 @@ body{
 .structure-interaction{color:var(--gx-lilac-bright)}
 
 /* ---------- Formulários ---------- */
-input[type="text"],select,.founding-intro input,.founding-intro select,.diamond-chat-input{
+input[type="text"],select,.founding-intro input,.founding-intro select{
     background:rgba(18,10,36,.9);border:1px solid rgba(176,140,240,.35);border-radius:3px;color:#fff;
 }
-input[type="text"]:focus,select:focus,.diamond-chat-input:focus{outline:none;border-color:var(--gx-gold);box-shadow:0 0 0 2px rgba(242,207,134,.15)}
+input[type="text"]:focus,select:focus:focus{outline:none;border-color:var(--gx-gold);box-shadow:0 0 0 2px rgba(242,207,134,.15)}
 input[type="range"]{accent-color:var(--gx-lilac)}
 
 /* ---------- Banners ---------- */
@@ -269,10 +269,10 @@ input[type="range"]{accent-color:var(--gx-lilac)}
 .governance-meter i,.social-progress i,.founding-progress>div{background:linear-gradient(90deg,#8b5cf6,var(--gx-pink),var(--gx-gold))}
 
 /* ---------- Componentes de seleção ---------- */
-.founding-gem-option,.diamond-vitral-option,.silhouette-card,.social-person,.social-action,.diamond-chat-room{
+.founding-gem-option,.diamond-vitral-option,.silhouette-card,.social-person,.social-action{
     background:linear-gradient(170deg,rgba(50,30,92,.85),rgba(26,15,50,.95));border-color:rgba(176,140,240,.25);border-radius:4px;
 }
-.founding-gem-option.selected,.diamond-vitral-option.selected,.silhouette-card.selected,.social-person.selected,.diamond-chat-room.active{
+.founding-gem-option.selected,.diamond-vitral-option.selected,.silhouette-card.selected,.social-person.selected{
     border-color:var(--gx-gold);box-shadow:0 0 0 1px rgba(242,207,134,.25),0 0 18px rgba(201,166,255,.25);
 }
 .social-action-icon{background:rgba(201,166,255,.14);color:var(--gx-gold);border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
@@ -803,3 +803,8 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 #forge-cutscene .fc-row b{font-weight:600;text-align:right;color:#f6efff}
 #forge-cutscene .fc-close{display:block;width:100%;margin-top:14px;min-height:44px;border-radius:10px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);color:#fff;font:600 15px "Exo 2","Segoe UI",sans-serif;cursor:pointer}
 #forge-cutscene .fc-close:hover{background:color-mix(in srgb,var(--c) 38%,transparent)}
+.doctrine-opt{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 11px;min-height:44px;border-radius:10px;border:1px solid rgba(252,211,77,.3);background:rgba(252,211,77,.05);color:#fdf4d8;cursor:pointer}
+.doctrine-opt b{display:block;font-size:13px}
+.doctrine-opt small{display:block;color:#cdbf98;font-size:12px;margin-top:2px}
+.doctrine-opt.active{border-color:#fcd34d;background:rgba(252,211,77,.16)}
+.doctrine-opt[disabled]:not(.active){opacity:.5;cursor:not-allowed}
