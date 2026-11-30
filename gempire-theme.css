@@ -824,3 +824,6 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .rj-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .rj-actions select{flex:1 1 120px}
 .rj-actions .btn{flex:1 1 140px;min-height:40px}
+.starmap-back{position:absolute;left:12px;bottom:16px;z-index:30;padding:10px 16px;min-height:44px;border-radius:22px;border:1px solid rgba(233,221,255,.45);background:rgba(20,10,40,.78);color:#f1e8ff;font:700 14px "Exo 2","Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.starmap-back:hover{background:rgba(60,30,110,.85)}
+.starmap-back.hidden{display:none}

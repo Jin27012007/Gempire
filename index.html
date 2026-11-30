@@ -641,6 +641,7 @@
     <!-- ===================================================================== -->
     <main id="viewport">
         <canvas id="gameCanvas"></canvas>
+        <button id="starmap-back" class="starmap-back hidden" onclick="returnToGalaxyMap()">← Galáxia</button>
 
         <section id="governance-screen" class="governance-screen hidden" aria-label="Governo Imperial">
             <header class="governance-screen-header">
@@ -2274,6 +2275,7 @@
             if (!['throne', 'governance', 'starmap', 'colony'].includes(screenId)) screenId = 'throne';
             if(screenId==='throne'&&state.activeDiamondColonyOwnerId)screenId='colony';
             state.currentScreen = screenId;
+            if(typeof syncStarmapBack==='function')syncStarmapBack();
             const throneNav=document.getElementById('nav-throne');if(throneNav)throneNav.innerHTML=state.activeDiamondColonyOwnerId?'<span class="num">1. </span>Base<span class="lbl"> Lunar</span>':'<span class="num">1. </span>Trono<span class="lbl"> Diamante</span>';
             const colonyNav=document.getElementById('nav-colony');if(colonyNav)colonyNav.textContent=state.activeDiamondColonyOwnerId?'Colônia · '+(PLANETS[state.activeColonyPlanetId]?.shortName||'Mundo'):'4. Crosta';
             if(screenId==='starmap'&&!state.starMapView)state.starMapView='galaxy';
@@ -3952,7 +3954,7 @@
         }
         function getPlanetsInStarSystem(id){return Object.values(PLANETS).filter(p=>(p.systemId||'home_system')===id);}
         function selectStarSystem(id){if(id!=='home_system'&&!getStarSystem(id))return;const worlds=getPlanetsInStarSystem(id);if(!worlds.length)return;state.starMapView='system';state.selectedStarSystemId=id;state.selectedStarMapPlanetId=worlds[0].id;state.drawerTab='map';syncDrawerTabButtons();renderDrawerContent();renderBottomBar();}
-        function returnToGalaxyMap(){state.starMapView='galaxy';renderDrawerContent();renderBottomBar();}
+        function returnToGalaxyMap(){state.starMapView='galaxy';renderDrawerContent();renderBottomBar();syncStarmapBack();}
 
         function resolveSpaceDiplomacyRequest(id,accept){const r=(state.spaceDiplomacyRequests||[]).find(x=>x.id===id&&x.status==='pending');if(!r)return;if(accept){if(freeGemWorkers('demantoid')<1){setStatusTicker('Não existe Demantoide livre.',true);return;}state.census.demantoid--;const p=PLANETS[r.planetId];if(p)p.demantoidSupervisor=true;r.status='accepted';}else r.status='rejected';updateHUD();renderDrawerContent();}
                 const SHIP_BLUEPRINTS={
@@ -6743,7 +6745,10 @@
             ctx.save();ctx.textAlign='center';ctx.fillStyle='#f2cf86';ctx.font='800 14px "Exo 2", "Segoe UI", sans-serif';ctx.fillText(title,cx,30);
             ctx.font='500 11px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#b4a3d4';ctx.fillText(subtitle,cx,48);ctx.restore();
         }
+        // Botão flutuante para voltar ao mapa galáctico quando um sistema está aberto.
+        function syncStarmapBack(){const b=document.getElementById('starmap-back');if(!b)return;b.classList.toggle('hidden',!(state.currentScreen==='starmap'&&state.starMapView==='system'));}
         function drawStarMap(time){
+            syncStarmapBack();
             const {cx,cy}=getVisibleCenter(canvasWidth,canvasHeight);starMapHitTargets=[];
             if(state.starMapView!=='system'){
                 // Galáxia procedural: posições normalizadas (-1..1) projetadas na área visível.
@@ -6992,7 +6997,7 @@ function drawColony(time){
             // Detritos que passam atrás do planeta.
             // Desgaste: o planeta perde a cor e escurece conforme a colônia o consome; destroços viram pedras 3D.
             const use3d=!!(window.GempireGlobe3D&&GempireGlobe3D.available());
-            const gloom=Math.max(0,Math.min(1,(stats.totalResources>1?1-stats.remainingResources/stats.totalResources:0)*.9+stage*.04));
+            const gloom=Math.max(0,Math.min(1,(stats.totalResources>1?1-stats.remainingResources/stats.totalResources:0)*1.1+stage*.08));
             const debris=planet.id==='homeworld'&&structureCount('workshop')>0&&structureIsOperational('workshop')?([2,2,3,5,7][stage]||2):0;
             if(!use3d)drawPlanetDebris(planet,cx,cy,radius,time,cam,stage,false);
 

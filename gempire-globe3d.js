@@ -22,7 +22,7 @@
 (function(){
     'use strict';
     // Vértice: posição(3) normal(3) centro da placa(3) sorte(1) tipo(1) direção da textura(3).
-    const STRIDE=14,RIN=.9,BODY=.895,PLATES=30,LEVEL=5;
+    const STRIDE=14,RIN=.9,BODY=.895,PLATES=14,LEVEL=5;
     const VS='attribute vec3 aPos;attribute vec3 aNrm;attribute vec3 aCent;attribute float aRand;attribute float aKind;attribute vec3 aDir;'+
         'uniform mat3 uRot;uniform float uView;uniform float uGap;uniform float uTilt;uniform float uSink;uniform float uSinkFrac;uniform float uMiss;uniform float uExplode;'+
         'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;'+
@@ -33,7 +33,7 @@
         'if(r2<uSinkFrac)lift-=uSink*(0.6+r3);'+
         'if(r3<uMiss)lift-=0.16;'+
         'float ang=uTilt*(r-0.5)*2.0;'+
-        'if(uExplode>0.0){lift+=uExplode*(r2<0.22?0.9+r3*0.9:(r<0.45?0.03+r*0.08:0.18+r*0.45));ang+=uExplode*(r3-0.5)*1.4;}'+
+        'if(uExplode>0.0){lift+=uExplode*(r2<0.18?0.24+r3*0.2:(r<0.45?0.02+r*0.05:0.08+r*0.2));ang+=uExplode*(r3-0.5)*0.8;}'+
         'vec3 ax=normalize(cross(c,vec3(0.31,0.94,0.17))+vec3(0.0001));vec3 pc=c*0.7;'+
         'p=rotAx(p-pc,ax,ang)+pc;n=rotAx(n,ax,ang);p+=c*lift;}'+
         // Da convenção da textura (linha 0 = sul) para a vista, sem espelhar.
@@ -43,13 +43,13 @@
         'uniform vec3 uRim;uniform vec3 uCloudCol;uniform vec3 uShadow;uniform vec3 uRock;uniform vec3 uGlow;uniform float uGlowK;uniform float uTime;'+
         'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;'+
         'vec2 uvOf(vec3 d){d=normalize(d);return vec2(atan(d.x,d.z)/6.2831853+0.5,asin(clamp(d.y,-1.0,1.0))/3.14159265+0.5);}'+
-        'vec3 gloom(vec3 c){float l=dot(c,vec3(0.3,0.59,0.11));return mix(c,vec3(l)*vec3(0.86,0.84,0.95),uGloom*0.85)*(1.0-uGloom*0.38);}'+
+        'vec3 gloom(vec3 c){float l=dot(c,vec3(0.3,0.59,0.11));return mix(c,vec3(l)*vec3(0.86,0.84,0.95),min(1.0,uGloom*1.05))*(1.0-uGloom*0.45);}'+
         'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 col;vec3 em=vec3(0.0);float pulse=0.75+0.25*sin(uTime*0.005);'+
-        'if(vKind>3.5){col=uRock*0.34;em=uGlow*uGlowK*pulse;}'+
+        'if(vKind>3.5){col=uRock*0.42;em=uGlow*uGlowK*pulse;}'+
         'else if(vKind>2.5){col=uRock*0.95;}'+
-        'else if(vKind>1.5){float t=clamp((vRad-0.3)/0.7,0.0,1.0);col=mix(uRock*0.38,uRock*0.95,t);col*=0.95+0.05*step(0.5,fract(vRad*14.0));'+
-        'if(t>0.93)col=mix(col,uShadow*1.2+uRock*0.35,0.45);em=uGlow*uGlowK*(1.0-t)*0.7*pulse;}'+
-        'else if(vKind>0.5){col=uRock*0.42;em=uGlow*uGlowK*0.45*pulse;}'+
+        'else if(vKind>1.5){float t=clamp((vRad-0.3)/0.7,0.0,1.0);col=mix(uRock*0.45,uRock*0.85,t);'+
+        'em=uGlow*uGlowK*(1.0-t)*0.7*pulse;}'+
+        'else if(vKind>0.5){col=uRock*0.45;em=uGlow*uGlowK*0.45*pulse;}'+
         'else{vec2 uv=uvOf(vDir);col=texture2D(uTex,uv).rgb;'+
         'if(uHasClouds>0.5){float cl=texture2D(uClouds,vec2(uv.x+uCloudShift,uv.y)).r;col=mix(col,uCloudCol,cl*0.8*(1.0-uGloom*0.6));}}'+
         'col=gloom(col);'+
@@ -130,7 +130,7 @@
         if(!n)return 0;const a=[],Z=[0,0,0];
         for(let k=0;k<n;k++){
             const r=hash(seed+k*7),r2=hash(seed+k*13+1),r3=hash(seed+k*29+2);
-            const orbit=1.2+r*.42,inc=(r2-.5)*.9,ang=time*(.00004+r3*.00004)+k*2.399,size=.05+r2*.07,spin=time*.0004*(r-.5);
+            const orbit=1.12+r*.24,inc=(r2-.5)*.9,ang=time*(.00004+r3*.00004)+k*2.399,size=.05+r2*.07,spin=time*.0004*(r-.5);
             const cp=[Math.cos(ang)*orbit,Math.sin(ang)*orbit*Math.sin(inc),Math.sin(ang)*orbit*Math.cos(inc)],cs=Math.cos(spin),ss=Math.sin(spin);
             const deform=v=>{const h=hash(seed+k*31+Math.round((v[0]+2)*7)*97+Math.round((v[1]+2)*7)*13+Math.round((v[2]+2)*7));const s=size*(.7+h*.6);return [v[0]*s*1.3,v[1]*s*.8,v[2]*s];};
             const rot=v=>[v[0]*cs-v[2]*ss,v[1],v[0]*ss+v[2]*cs];
@@ -194,11 +194,11 @@
         if(!o||!o.tex||!init())return false;
         // Reaproveita o último quadro quando nada mudou e passou pouco tempo (no máximo ~15 quadros 3D por segundo).
         const key=[o.tex.key||'',o.seed,(+o.yaw||0).toFixed(3),(+o.pitch||0).toFixed(3),o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,Math.round(o.radius)].join('|'),nowT=performance.now();
-        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const kk=((+o.shatter||0)||(+o.debris||0))?1.75:1.08,R0=o.radius*kk;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
+        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const kk=((+o.shatter||0)||(+o.debris||0))?1.5:1.08,R0=o.radius*kk;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
         lastKey=key;lastAt=nowT;
-        const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0))+(shatter?10:0);
+        const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0))+(shatter?6:0);
         const stage=shatter?4:Math.max(0,Math.min(4,Number(o.stage)||0));
-        const k=(shatter||debris)?1.75:1.08;
+        const k=(shatter||debris)?1.5:1.08;
         const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1)),size=Math.max(64,Math.min(2048,Math.round(o.radius*2*k*dpr)));
         if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
         gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -208,7 +208,7 @@
         gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,t.clouds||blackTex);
         const y=Number(o.yaw)||0,p=Math.max(-1.25,Math.min(1.25,Number(o.pitch)||0)),cy=Math.cos(y),sy=Math.sin(y),cp=Math.cos(p),sp=Math.sin(p);
         gl.uniformMatrix3fv(loc.uRot,false,new Float32Array([cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy]));
-        const time=Number(o.time)||0,gloom=Math.max(0,Math.min(1,Number(o.gloom)||0));
+        const time=Number(o.time)||0,gloom=Math.max(0,Math.min(1,(Number(o.gloom)||0)+shatter*.6+stage*.05));
         const sh=norm(o.tex.shadow||[30,16,50]),rock=[sh[0]*.3+.5,sh[1]*.3+.48,sh[2]*.3+.55];
         gl.uniform1f(loc.uCloudShift,(time*.0000045)%1);gl.uniform1f(loc.uHasClouds,t.clouds&&!shatter&&stage<3?1:0);
         gl.uniform1f(loc.uGloom,gloom);gl.uniform1f(loc.uRimK,shatter?0:1-stage*.15);
