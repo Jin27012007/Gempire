@@ -8,11 +8,15 @@
  *    esfera geodésica). Cada placa é um bloco com espessura: face de cima com
  *    a textura, paredes de rocha em camadas e face de baixo. Por baixo há um
  *    corpo de rocha maciço, então o planeta nunca parece oco.
- *  - Degradação (estágios 0–4, contínuos): as placas se afastam e abrem vãos
- *    reais (as fissuras), se inclinam, algumas afundam e, no fim, outras cedem
- *    para dentro do corpo, deixando crateras.
- *  - Esgotamento: mais placas afundadas, como poços de extração.
- *  - Fragmentação: blocos se descolam e se inclinam; alguns voam para longe.
+ *  - Física de fratura por impacto: cada planeta tem um epicentro (às vezes um
+ *    segundo, menor). As placas são pequenas perto dele e grandes longe, em
+ *    anéis concêntricos com trincas radiais, como rocha quebrada de verdade.
+ *  - Degradação (estágios 0–4, contínuos): a frente de fratura se espalha a
+ *    partir do epicentro. Dentro dela as placas assentam (fissuras finas); as
+ *    próximas da cratera giram numa dobradiça na borda de fora e mergulham
+ *    para o buraco; as da cratera caem para dentro, mostrando a espessura.
+ *  - Esgotamento: mais placas afundadas dentro da área fraturada.
+ *  - Fragmentação: a cratera engole o planeta, tudo cede para dentro.
  *  - Desgaste: com o consumo da colônia, as cores se apagam e o planeta
  *    escurece (gloom).
  *  - Destroços em órbita são pedras 3D.
@@ -22,27 +26,34 @@
 (function(){
     'use strict';
     // Vértice: posição(3) normal(3) centro da placa(3) sorte(1) tipo(1) direção da textura(3).
-    const STRIDE=14,RIN=.9,BODY=.895,PLATES=14,LEVEL=5;
+    const STRIDE=14,RIN=.9,BODY=.895,PLATES=12,LEVEL=5;
     const VS='attribute vec3 aPos;attribute vec3 aNrm;attribute vec3 aCent;attribute float aRand;attribute float aKind;attribute vec3 aDir;'+
-        'uniform mat3 uRot;uniform float uView;uniform float uGap;uniform float uTilt;uniform float uSink;uniform float uSinkFrac;uniform float uMiss;uniform float uExplode;'+
-        'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;'+
+        'uniform mat3 uRot;uniform float uView;uniform float uSink;uniform float uSinkFrac;uniform vec3 uE1;uniform vec3 uE2;uniform float uE2K;uniform float uFront;uniform float uCrater;uniform float uCollapse;'+
+        'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;varying float vR;'+
         'vec3 rotAx(vec3 v,vec3 a,float t){float c=cos(t),s=sin(t);return v*c+cross(a,v)*s+a*dot(a,v)*(1.0-c);}'+
         'void main(){vec3 p=aPos;vec3 n=aNrm;vRad=length(aPos);vKind=aKind;vDir=aDir;'+
         'if(aKind<2.5){vec3 c=aCent;float r=aRand;float r2=fract(r*7.13+0.31);float r3=fract(r*3.71+0.17);'+
-        // Corrosão para dentro: cada placa afunda radialmente (as paredes da cunha são radiais, então não se cruzam).
-        'float sink=uGap*(0.15+r*0.85);'+
-        'if(r2<uSinkFrac)sink+=uSink*(0.6+r3);'+
-        'if(r3<uMiss)sink+=0.14;'+
-        'sink+=uExplode*(0.14+r*0.12+(r2<0.3?0.06:0.0));'+
-        'float ang=(uTilt+uExplode*0.05)*(r-0.5)*2.0;'+
-        'vec3 ax=normalize(cross(c,vec3(0.31,0.94,0.17))+vec3(0.0001));vec3 pc=c*0.55;'+
-        'p=rotAx(p-pc,ax,ang)+pc;n=rotAx(n,ax,ang);p*=1.0-min(sink,0.5);}'+
+        // Distância angular ao epicentro mais próximo (o segundo é menor: distância escalada).
+        'float d1=acos(clamp(dot(c,uE1),-1.0,1.0));float d2=uE2K>0.0?acos(clamp(dot(c,uE2),-1.0,1.0))/uE2K:9.0;'+
+        'vec3 E=d1<=d2?uE1:uE2;float d=min(d1,d2);float jag=(r-0.5)*0.22;'+
+        // Zona fraturada: assentamento diferencial (fissuras finas).
+        'float inF=clamp((uFront-d+jag)/0.22,0.0,1.0);'+
+        'float sink=inF*(0.006+r*0.016);'+
+        'if(r2<uSinkFrac)sink+=inF*uSink*(0.5+r3);'+
+        // Dobradiça: perto da cratera a placa gira na borda de fora e mergulha para o buraco.
+        'float near=inF*clamp(1.0-(d-uCrater)/0.8,0.0,1.0);float ang=near*near*(0.08+r*0.2);'+
+        // Cratera: as placas caem para dentro.
+        'float inC=clamp((uCrater-d+jag*0.6)/0.12,0.0,1.0);sink+=inC*(0.2+r3*0.2);ang+=inC*(r3-0.4)*0.4;'+
+        'sink+=uCollapse*(0.06+r*0.08);'+
+        'vec3 t=E-c*dot(E,c);float tl=length(t);vec3 tn=tl>0.0001?t/tl:vec3(1.0,0.0,0.0);'+
+        'vec3 ax=normalize(cross(c,tn)+vec3(0.00001));float sz=min(0.6,0.05+0.33*d);vec3 pc=normalize(c-tn*sz);'+
+        'p=rotAx(p-pc,ax,ang)+pc;n=rotAx(n,ax,ang);p*=1.0-min(sink,0.55);}'+
         // Da convenção da textura (linha 0 = sul) para a vista, sem espelhar.
-        'vec3 q=uRot*vec3(p.x,-p.y,-p.z);vN=uRot*vec3(n.x,-n.y,-n.z);'+
+        'vR=length(p);vec3 q=uRot*vec3(p.x,-p.y,-p.z);vN=uRot*vec3(n.x,-n.y,-n.z);'+
         'gl_Position=vec4(q.xy*uView,-q.z*0.2,1.0);}';
     const FS='precision mediump float;uniform sampler2D uTex;uniform sampler2D uClouds;uniform float uCloudShift;uniform float uHasClouds;uniform float uGloom;uniform float uRimK;'+
-        'uniform vec3 uRim;uniform vec3 uCloudCol;uniform vec3 uShadow;uniform vec3 uRock;uniform vec3 uGlow;uniform float uGlowK;uniform float uTime;'+
-        'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;'+
+        'uniform float uSurf;uniform vec3 uRim;uniform vec3 uCloudCol;uniform vec3 uShadow;uniform vec3 uRock;uniform vec3 uGlow;uniform float uGlowK;uniform float uTime;'+
+        'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;varying float vR;'+
         'vec2 uvOf(vec3 d){d=normalize(d);return vec2(atan(d.x,d.z)/6.2831853+0.5,asin(clamp(d.y,-1.0,1.0))/3.14159265+0.5);}'+
         'vec3 gloom(vec3 c){float l=dot(c,vec3(0.3,0.59,0.11));return mix(c,vec3(l)*vec3(0.86,0.84,0.95),min(1.0,uGloom*1.05))*(1.0-uGloom*0.45);}'+
         'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 col;vec3 em=vec3(0.0);float pulse=0.75+0.25*sin(uTime*0.005);'+
@@ -55,7 +66,7 @@
         'if(uHasClouds>0.5){float cl=texture2D(uClouds,vec2(uv.x+uCloudShift,uv.y)).r;col=mix(col,uCloudCol,cl*0.8*(1.0-uGloom*0.6));}}'+
         'col=gloom(col);'+
         'vec3 L=normalize(vec3(-0.55,0.55,0.65));float d=dot(n,L);float lit=smoothstep(-0.25,0.5,d);float band=floor(lit*3.0+0.5)/3.0;lit=mix(lit,band,0.3);'+
-        'vec3 shaded=mix(col*0.24+uShadow*0.12,col,lit);'+
+        'if(vKind>0.5&&vKind<2.5)lit=mix(0.55,lit,0.35);'+'vec3 shaded=mix(col*0.24+uShadow*0.12,col,lit);'+'if(vKind<2.5||vKind>3.5)shaded*=mix(0.26,1.0,smoothstep(uSurf-0.48,uSurf-0.015,vR));'+
         'if(vKind<0.5){shaded+=vec3(pow(max(dot(reflect(-L,n),vec3(0.0,0.0,1.0)),0.0),24.0)*0.16*(1.0-uGloom));'+
         'float rim=pow(1.0-max(n.z,0.0),2.6);shaded=mix(shaded,uRim,rim*0.55*uRimK);}'+
         'gl_FragColor=vec4(shaded+em,1.0);}';
@@ -78,14 +89,33 @@
     const push=(a,p,n,c,r,k,d)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],r,k,d[0],d[1],d[2]);
     const sc=(p,k)=>[p[0]*k,p[1]*k,p[2]*k];
     function rngOf(seed){let s=(seed>>>0)||1;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+    // Epicentros de impacto (dependem só da semente).
+    const epiCache=new Map();
+    function epicenters(seed){let e=epiCache.get(seed);if(e)return e;const R=rngOf(Math.imul(seed^0x5bd1e995,2246822519)+3);
+        const dir=()=>{const z=R()*2-1,a=R()*6.283,q=Math.sqrt(1-z*z);return [Math.cos(a)*q,z,Math.sin(a)*q];};
+        const E1=dir();let E2=dir();for(let i=0;i<8;i++){const c=E1[0]*E2[0]+E1[1]*E2[1]+E1[2]*E2[2];if(c<.2)break;E2=dir();}
+        e={E1,E2,E2K:R()<.5?.6:0};epiCache.set(seed,e);return e;}
     // Placas do planeta (dependem só da semente): blocos com espessura e paredes onde a vizinha é outra placa.
     function plateGeometry(seed){
         let g=geoCache.get(seed);if(g)return g;
         if(!ICO)ICO=icosphere(LEVEL);
         const {V,F}=ICO,R=rngOf(Math.imul(seed,2654435761)+17),ph=[R()*6,R()*6];
-        const seeds=[];for(let i=0;i<PLATES;i++){const y=1-2*(i+.5)/PLATES,rr=Math.sqrt(1-y*y),th=i*2.399963+R()*.9;const p=[Math.cos(th)*rr+(R()-.5)*.25,y+(R()-.5)*.25,Math.sin(th)*rr+(R()-.5)*.25],m=Math.hypot(...p);seeds.push(p.map(x=>x/m));}
-        const warp=c=>{const w=(a,b,f)=>Math.sin(a*f+ph[0])*Math.cos(b*f*1.13+ph[1]);
-            return [c[0]+.17*w(c[1],c[2],4.1)+.07*w(c[2],c[1],9.3),c[1]+.17*w(c[2],c[0],4.4)+.07*w(c[0],c[2],8.7),c[2]+.17*w(c[0],c[1],3.9)+.07*w(c[1],c[0],9.9)];};
+        const {E1,E2,E2K}=epicenters(seed);
+        const ang=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])));
+        // Ponto a distância angular d do epicentro E, na direção (azimute) th.
+        const around=(E,d,th)=>{const u=Math.abs(E[1])<.9?[0,1,0]:[1,0,0];let x=[E[1]*u[2]-E[2]*u[1],E[2]*u[0]-E[0]*u[2],E[0]*u[1]-E[1]*u[0]];const xm=Math.hypot(...x);x=x.map(v=>v/xm);
+            const y=[E[1]*x[2]-E[2]*x[1],E[2]*x[0]-E[0]*x[2],E[0]*x[1]-E[1]*x[0]];const cd=Math.cos(d),sd=Math.sin(d),ct=Math.cos(th),st=Math.sin(th);
+            return [E[0]*cd+(x[0]*ct+y[0]*st)*sd,E[1]*cd+(x[1]*ct+y[1]*st)*sd,E[2]*cd+(x[2]*ct+y[2]*st)*sd];};
+        // Anéis concêntricos com placas cada vez maiores: trincas radiais + concêntricas.
+        const seeds=[E1.slice()];
+        const rings=(E,scale,maxD)=>{for(let d=.17;d*scale<maxD;d*=1.55){const n=5+Math.floor(R()*3),off=R()*6.283;
+            for(let j=0;j<n;j++)seeds.push(around(E,Math.min(3,d*scale*(.82+R()*.36)),off+(j+(R()-.5)*.55)*6.283/n));}};
+        rings(E1,1,1.6);if(E2K>0){seeds.push(E2.slice());rings(E2,E2K,.9);}
+        // Longe dos epicentros, poucas placas grandes.
+        for(let i=0;i<PLATES;i++){const y=1-2*(i+.5)/PLATES,rr=Math.sqrt(1-y*y),th=i*2.399963+R()*.9;const p=[Math.cos(th)*rr,y,Math.sin(th)*rr];
+            if(ang(p,E1)>1.75&&(!E2K||ang(p,E2)>1.0))seeds.push(p);}
+        const warp=c=>{const w=(a,b,f)=>Math.sin(a*f+ph[0])*Math.cos(b*f*1.13+ph[1]);const d=Math.min(ang(c,E1),E2K?ang(c,E2)/E2K:9),A=.25+Math.min(1,d)*.75;
+            return [c[0]+A*(.07*w(c[1],c[2],5.1)+.03*w(c[2],c[1],11.3))+.012*w(c[1],c[0],27),c[1]+A*(.07*w(c[2],c[0],5.4)+.03*w(c[0],c[2],10.7))+.012*w(c[2],c[1],29),c[2]+A*(.07*w(c[0],c[1],4.9)+.03*w(c[1],c[0],11.9))+.012*w(c[0],c[2],25)];};
         const plateOf=F.map(([a,b,c])=>{const m=[(V[a][0]+V[b][0]+V[c][0])/3,(V[a][1]+V[b][1]+V[c][1])/3,(V[a][2]+V[b][2]+V[c][2])/3],w=warp(m);let best=0,bv=-9;
             seeds.forEach((s,i)=>{const d=w[0]*s[0]+w[1]*s[1]+w[2]*s[2];if(d>bv){bv=d;best=i;}});return best;});
         const rand=seeds.map((_,i)=>{let h=Math.imul(i+1+(seed%9973),2654435761)>>>0;h=(h^(h>>>15))>>>0;return (h%1000)/1000;});
@@ -127,12 +157,17 @@
     // Pedra irregular para os destroços em órbita.
     function buildRock(){const I=icosphere(1);return I.F.map(f=>f.map(i=>I.V[i]));}
     const hash=k=>{let h=Math.imul(k+1,2654435761)>>>0;h=(h^(h>>>15))>>>0;return (h%1000)/1000;};
-    function rocks(n,time,seed){
-        if(!n)return 0;const a=[],Z=[0,0,0];
-        for(let k=0;k<n;k++){
+    function rocks(n,time,seed,ej){
+        const total=n+(ej?ej.n:0);if(!total)return 0;const a=[],Z=[0,0,0];
+        for(let k=0;k<total;k++){
             const r=hash(seed+k*7),r2=hash(seed+k*13+1),r3=hash(seed+k*29+2);
-            const orbit=1.12+r*.24,inc=(r2-.5)*.9,ang=time*(.00004+r3*.00004)+k*2.399,size=.05+r2*.07,spin=time*.0004*(r-.5);
-            const cp=[Math.cos(ang)*orbit,Math.sin(ang)*orbit*Math.sin(inc),Math.sin(ang)*orbit*Math.cos(inc)],cs=Math.cos(spin),ss=Math.sin(spin);
+            const orbit=1.12+r*.24,inc=(r2-.5)*.9,ang=time*(.00004+r3*.00004)+k*2.399,spin=time*.0004*(r-.5);
+            let cp=[Math.cos(ang)*orbit,Math.sin(ang)*orbit*Math.sin(inc),Math.sin(ang)*orbit*Math.cos(inc)];let size=.05+r2*.07;
+            if(k>=n){// Ejeção: pedrinhas sobre a cratera, subindo devagar e voltando (ciclo), sem se afastar muito.
+                const E=ej.E,u=Math.abs(E[1])<.9?[0,1,0]:[1,0,0];let x=[E[1]*u[2]-E[2]*u[1],E[2]*u[0]-E[0]*u[2],E[0]*u[1]-E[1]*u[0]];const xm=Math.hypot(...x);x=x.map(v=>v/xm);
+                const y=[E[1]*x[2]-E[2]*x[1],E[2]*x[0]-E[0]*x[2],E[0]*x[1]-E[1]*x[0]],d=ej.spread*Math.sqrt(r),th=r3*6.283,cyc=((time*.00006+r2)%1),h=.96+.26*Math.sin(cyc*Math.PI)+r*.05;
+                const cd=Math.cos(d),sd=Math.sin(d);cp=[0,1,2].map(i=>(E[i]*cd+(x[i]*Math.cos(th)+y[i]*Math.sin(th))*sd)*h);size=.018+r2*.03;}
+            const cs=Math.cos(spin),ss=Math.sin(spin);
             const deform=v=>{const h=hash(seed+k*31+Math.round((v[0]+2)*7)*97+Math.round((v[1]+2)*7)*13+Math.round((v[2]+2)*7));const s=size*(.7+h*.6);return [v[0]*s*1.3,v[1]*s*.8,v[2]*s];};
             const rot=v=>[v[0]*cs-v[2]*ss,v[1],v[0]*ss+v[2]*cs];
             rockBase.forEach(tri=>{const P=tri.map(v=>rot(deform(v)));const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]];
@@ -155,7 +190,7 @@
             if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
             gl.useProgram(prog);
             ['aPos','aNrm','aCent','aRand','aKind','aDir'].forEach(k=>loc[k]=gl.getAttribLocation(prog,k));
-            ['uRot','uTex','uClouds','uCloudShift','uHasClouds','uGloom','uRimK','uRim','uCloudCol','uShadow','uRock','uGlow','uGlowK','uTime','uView','uGap','uTilt','uSink','uSinkFrac','uMiss','uExplode'].forEach(k=>loc[k]=gl.getUniformLocation(prog,k));
+            ['uRot','uTex','uClouds','uCloudShift','uHasClouds','uGloom','uRimK','uRim','uCloudCol','uShadow','uRock','uGlow','uGlowK','uTime','uView','uSurf','uSink','uSinkFrac','uE1','uE2','uE2K','uFront','uCrater','uCollapse'].forEach(k=>loc[k]=gl.getUniformLocation(prog,k));
             body=bodyGeometry();rockBase=buildRock();rockBuf=gl.createBuffer();
             gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
             gl.uniform1i(loc.uTex,0);gl.uniform1i(loc.uClouds,1);
@@ -190,16 +225,16 @@
     const lerpTable=(tab,s)=>{const i=Math.max(0,Math.min(tab.length-1,Math.floor(s))),f=Math.max(0,Math.min(1,s-i)),b=tab[Math.min(tab.length-1,i+1)];return tab[i]+(b-tab[i])*f;};
     // Desenha o globo no contexto 2D; devolve false se não houver WebGL.
     // o: {cx,cy,radius,tex,seed,yaw,pitch,time,rim,stage(0–4, contínuo),depleted,shatter(0–1),gloom(0–1),debris,glow(cor da luz interna)}
-    let lastKey='',lastAt=0;
+    let lastKey='',lastAt=0,lastK=1.08;
     function draw(ctx,o){
         if(!o||!o.tex||!init())return false;
         // Reaproveita o último quadro quando nada mudou e passou pouco tempo (no máximo ~15 quadros 3D por segundo).
         const key=[o.tex.key||'',o.seed,(+o.yaw||0).toFixed(3),(+o.pitch||0).toFixed(3),o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,Math.round(o.radius)].join('|'),nowT=performance.now();
-        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const kk=(+o.debris||0)?1.5:1.08,R0=o.radius*kk;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
+        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
         lastKey=key;lastAt=nowT;
         const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0));
         const stage=shatter?4:Math.max(0,Math.min(4,Number(o.stage)||0));
-        const k=debris?1.5:1.08;
+        const ejecta=stage>=1.8||shatter>0||(!!o.depleted&&stage>=1.5);const k=debris?1.5:(ejecta?1.32:1.08);lastK=k;
         const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1)),size=Math.max(64,Math.min(2048,Math.round(o.radius*2*k*dpr)));
         if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
         gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -216,20 +251,21 @@
         gl.uniform3fv(loc.uRim,norm(o.rim));gl.uniform3fv(loc.uCloudCol,norm(o.tex.cloudColor||[255,255,255]));gl.uniform3fv(loc.uShadow,sh);gl.uniform3fv(loc.uRock,rock);
         const glow=hexRGB(o.glow);gl.uniform3fv(loc.uGlow,glow?norm(glow):[0,0,0]);gl.uniform1f(loc.uGlowK,glow?Math.min(1,stage/2.5)*.9+shatter*.4:0);
         gl.uniform1f(loc.uTime,time);gl.uniform1f(loc.uView,1/k);
-        // Degradação contínua: vãos, inclinação, placas afundadas e placas que cederam.
-        gl.uniform1f(loc.uGap,lerpTable([0,.02,.04,.06,.085],stage));
-        gl.uniform1f(loc.uTilt,lerpTable([0,.01,.02,.03,.045],stage));
-        gl.uniform1f(loc.uSink,.08);gl.uniform1f(loc.uSinkFrac,lerpTable([0,0,.12,.2,.26],stage)+(o.depleted?.18:0));
-        gl.uniform1f(loc.uMiss,lerpTable([0,0,0,.08,.16],stage));
-        gl.uniform1f(loc.uExplode,shatter?.04+.96*shatter*shatter*(3-2*shatter):0);
+        // Degradação contínua: frente de fratura, cratera e colapso.
+        const seedN=(Number(o.seed)||Number(o.tex.seed)||1)>>>0,ep=epicenters(seedN),dep=o.depleted?1:0;
+        gl.uniform3fv(loc.uE1,ep.E1);gl.uniform3fv(loc.uE2,ep.E2);gl.uniform1f(loc.uE2K,stage>=2||shatter?ep.E2K:0);
+        const crater=lerpTable([0,0,.1,.28,.48],stage)+dep*.1+shatter*shatter*1.0;
+        gl.uniform1f(loc.uFront,lerpTable([0,.55,.95,1.45,2.1],stage)+dep*.3+shatter*1.2);gl.uniform1f(loc.uCrater,crater);
+        gl.uniform1f(loc.uSink,.07);gl.uniform1f(loc.uSinkFrac,lerpTable([0,0,.1,.16,.22],stage)+dep*.2);
+        gl.uniform1f(loc.uCollapse,shatter);gl.uniform1f(loc.uSurf,1-shatter*.13);
         // Corpo maciço, placas e pedras em órbita.
         // Intacto: só a superfície. Com dano: paredes e corpo maciço; inclinado/estilhaçado: também as faces de baixo.
         const damaged=stage>0||shatter>0||!!o.depleted;
         if(damaged){bind(body.buf);gl.drawArrays(gl.TRIANGLES,0,body.count);}
         bind(g.buf);gl.drawArrays(gl.TRIANGLES,0,!damaged?g.top:(stage>=1.5||shatter?g.count:g.walls));
-        const nr=rocks(debris,time,((Number(o.seed)||7)%100000)*13);if(nr){gl.uniform1f(loc.uExplode,0);bind(rockBuf);gl.drawArrays(gl.TRIANGLES,0,nr);}
+        const nr=rocks(debris,time,((Number(o.seed)||7)%100000)*13,ejecta&&crater>.03?{E:ep.E1,n:Math.min(14,Math.round(4+crater*8)),spread:Math.min(.9,crater+.15)}:null);if(nr){bind(rockBuf);gl.drawArrays(gl.TRIANGLES,0,nr);}
         const R=o.radius*k;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R,o.cy-R,R*2,R*2);ctx.restore();
         return true;
     }
-    window.GempireGlobe3D={draw,available:()=>init()};
+    window.GempireGlobe3D={draw,available:()=>init(),epicenter:seed=>epicenters((Number(seed)||1)>>>0).E1.slice()};
 })();
