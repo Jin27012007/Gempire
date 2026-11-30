@@ -168,6 +168,8 @@
         if(!p.organicLifePresent)return;const N=hz(p).natives,dep=depletion(p);
         if(N.truceUntil>now()){N.hostility=Math.max(0,N.hostility-minutes*1.5);return;}
         N.hostility=clamp(N.hostility+(dep*1.2+(count(p,'injector')>0?.3:0)+(count(p,'mineral_extractor')>0?.3:0)-.25)*minutes*mult());
+        // Em guerra aberta os ataques avulsos dão lugar às batalhas da frente.
+        if(window.GempireWar&&GempireWar.atWar(p.id))return;
         if(N.hostility>40&&Math.random()<(N.hostility-40)/60*.15*minutes){
             const hit=hitGems(p,1+Math.floor(N.hostility/15),.05,WORKERS),lost=Math.random()<.25?destroyStructures(p,1):[];
             p.dissent=Math.min(100,(Number(p.dissent)||0)+5);N.hostility=Math.max(0,N.hostility-10);N.lastAttack=now();ballInterrupt('disaster','ataque dos nativos em '+p.shortName);if(lost.length)ballOccasion(p,'Defesa contra os nativos de '+p.shortName);
@@ -247,6 +249,6 @@
         html+='<section class="card"><div class="card-header"><span class="card-title">Registro de desastres</span></div>'+(L.length?L.slice(0,14).map(e=>'<div class="court-log dz-'+e.kind+'"><span><b>'+esc(KIND[e.kind]||e.kind)+' · '+esc(e.planet)+':</b> '+esc(e.text)+'</span>'+(e.impact?'<small>'+esc(e.impact)+' · ciclo '+e.cycle+'</small>':'')+'</div>').join(''):'<p class="governance-muted">Nenhum desastre registrado.</p>')+'</section>';
         container.innerHTML=html;
     }
-    window.GempireDisasters={update,yieldFactor,offColorBonus,containLava,repelNatives,treatyNatives,render,trigger:{storm:solarStorm,quake:earthquake,asteroid,ambush:rebelAttack,eruption,natives:p=>{hz(p).natives.hostility=90;nativesTick(p,10);}},_hz:hz};
+    window.GempireDisasters={update,yieldFactor,offColorBonus,containLava,repelNatives,treatyNatives,render,trigger:{storm:solarStorm,quake:earthquake,asteroid,ambush:rebelAttack,eruption,natives:p=>{hz(p).natives.hostility=90;nativesTick(p,10);}},_hz:hz,hitGems,destroyStructures};
     window.renderDisastersTab=render;
 })();

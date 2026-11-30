@@ -673,6 +673,7 @@
                     <button id="governance-section-aristocracy" class="btn" onclick="switchGovernanceSection('aristocracy')">🎭 Aristocracia</button>
                     <button id="governance-section-xeno" class="btn" onclick="switchGovernanceSection('xeno')">🧬 Xenobiologia</button>
                     <button id="governance-section-disasters" class="btn" onclick="switchGovernanceSection('disasters')">🌋 Desastres</button>
+                    <button id="governance-section-war" class="btn hidden" onclick="switchGovernanceSection('war')">⚔️ Guerra</button>
                     <button id="governance-section-demantoid" class="btn hidden" onclick="switchGovernanceSection('demantoid')">🔬 Demantoide</button>
                     <button id="governance-section-hessonite" class="btn hidden" onclick="switchGovernanceSection('hessonite')">⚔️ Hessonita</button>
                     <button id="governance-section-morganite" class="btn hidden" onclick="switchGovernanceSection('morganite')">🏛 Morganita</button>
@@ -2512,26 +2513,29 @@
         }
 
         function switchGovernanceSection(section) {
-            const allowed = ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'demantoid', 'hessonite', 'morganite', 'aquamarine'];
+            const allowed = ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'war', 'demantoid', 'hessonite', 'morganite', 'aquamarine'];
             if (!allowed.includes(section)) section = 'council';
             if (section === 'demantoid' && !isInjectorManagerActive()) section = 'council';
             if (section === 'hessonite' && !(window.isHessoniteCommandActive && window.isHessoniteCommandActive())) section = 'council';
             if (section === 'morganite' && empireMorganites()<1) section = 'council';
             if (section === 'aquamarine' && Number(state.census.aquamarine||0)<1) section = 'council';
+            if (section === 'war' && !(window.GempireWar && GempireWar.visible())) section = 'council';
             state.governanceSection = section;
-            ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'demantoid', 'hessonite', 'morganite', 'aquamarine'].forEach(key => {
+            ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'war', 'demantoid', 'hessonite', 'morganite', 'aquamarine'].forEach(key => {
                 const button = document.getElementById('governance-section-' + key);
                 if (!button) return;
                 button.classList.toggle('hidden', key === 'demantoid' && !isInjectorManagerActive());
                 button.classList.toggle('hidden', key === 'hessonite' && !(window.isHessoniteCommandActive && window.isHessoniteCommandActive()));
                 button.classList.toggle('hidden', key === 'morganite' && empireMorganites()<1);
                 button.classList.toggle('hidden', key === 'aquamarine' && Number(state.census.aquamarine||0)<1);
+                if (key === 'war') button.classList.toggle('hidden', !(window.GempireWar && GempireWar.visible()));
                 button.classList.toggle('active', key === section);
             });
             const content = document.getElementById('governance-content');
             if (!content) return;
             if (section === 'xeno') { if (window.renderXenoTab) window.renderXenoTab(content); else content.innerHTML = '<div class="card">O módulo de Xenobiologia ainda não foi carregado.</div>'; }
             else if (section === 'aristocracy') { if (window.renderAristocracyTab) window.renderAristocracyTab(content); else content.innerHTML = '<div class="card">O módulo da Aristocracia ainda não foi carregado.</div>'; }
+            else if (section === 'war') { if (window.renderWarTab) window.renderWarTab(content); }
             else if (section === 'disasters') { if (window.renderDisastersTab) window.renderDisastersTab(content); else content.innerHTML = '<div class="card">O módulo de desastres ainda não foi carregado.</div>'; }
             else if (section === 'order') { if (window.renderOrderTab) window.renderOrderTab(content); else content.innerHTML = '<div class="card">O módulo de Ordem Pública ainda não foi carregado.</div>'; }
             else if (section === 'court') { if (window.renderDiamondCourtTab) window.renderDiamondCourtTab(content); else content.innerHTML = '<div class="card">O módulo da Corte ainda não foi carregado.</div>'; }
@@ -2729,6 +2733,7 @@
             const x=state.xeno;if(x&&(x.requests||[]).length)items.push(['🧬',x.requests.length+' pedido(s) sobre espécies','xeno']);
             const hot=Object.values(PLANETS).filter(p=>p.colonized&&p.hazards&&(p.hazards.lava||Number(p.hazards.blackoutUntil)>gameNow()));if(hot.length)items.push(['🌋','Desastre ativo em '+hot.map(p=>p.shortName).join(', '),'disasters']);
             const reb=window.GempireResistance?Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&GempireResistance.phase(p)>=3):[];if(reb.length)items.push(['⚠️','Revolta em '+reb.map(p=>p.shortName).join(', '),'order']);
+            if(window.GempireWar)GempireWar.summary().forEach(w=>items.push(['⚔️',(w.fallen?'Diamante caída! ':'')+w.title+' · frente '+Math.round(w.front)+'%','war']));
             const jobs=(state.constructionQueue||[]).filter(j=>j&&j.active);if(jobs.length)items.push(['🏗️',jobs.length+' obra(s) em andamento',null,'structures']);
             if(state.diamondForge)items.push(['💎','Forja de Diamante em andamento',null,'dynasty']);
             if(!items.length)return '';
@@ -3209,6 +3214,7 @@
             const dep=Number(planet.resourceTotal)>0?1-(Number(planet.resourcesRemaining)||0)/Number(planet.resourceTotal):0;t+=add('Planeta esgotado',dep*15);
             const order=Number(state.order)||100;if(order<50)t+=add('Ordem baixa',(50-order)*.3);
             const ph=Number(planet.resistance?.phase)||0;if(ph)t+=add('Resistência ativa',ph*5);
+            if(window.GempireWar)t+=add('Guerra',GempireWar.dissentPressure(planet));
             // Alívios
             const guards=(Number(census.ruby)||0)+(Number(census.topaz)||0)*2;
             t-=add('Guarda de Rubis',-Math.min(22,total?guards/total*220:0))*-1;
@@ -4127,7 +4133,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -5043,6 +5049,7 @@ ${hasAristocrats ? `
             if(window.GempireDisasters){const f=GempireDisasters.yieldFactor(planet);if(f!==1)['min','tech','white','yellow','blue','pink'].forEach(k=>result[k]*=f);}
             if(window.GempireXeno){const f=GempireXeno.yieldFactor(planet),e=GempireXeno.essenceFactor(planet);if(f!==1)['min','tech'].forEach(k=>result[k]*=f);if(e!==1)['white','yellow','blue','pink'].forEach(k=>result[k]*=e);}
             if(window.GempireResistance){const f=GempireResistance.yieldFactor(planet);if(f!==1)['min','tech','white','yellow','blue','pink'].forEach(k=>result[k]*=f);}
+            if(window.GempireWar){const f=GempireWar.yieldFactor(planet);if(f!==1)['min','tech','white','yellow','blue','pink'].forEach(k=>result[k]*=f);}
             return result;
         }
 
@@ -8818,7 +8825,7 @@ function drawColony(time){
                 state.constructionQueue=Array.isArray(state.constructionQueue)?state.constructionQueue:(state.construction&&state.construction.active?[state.construction]:[]);
                 state.construction=state.constructionQueue[0]||null;
                 state.currentScreen='throne';
-                state.governanceSection = ['council','court','order','aristocracy','xeno','disasters','demantoid','hessonite','morganite','aquamarine'].includes(state.governanceSection) ? state.governanceSection : 'council';
+                state.governanceSection = ['council','court','order','aristocracy','xeno','disasters','war','demantoid','hessonite','morganite','aquamarine'].includes(state.governanceSection) ? state.governanceSection : 'council';
                 state.morganiteAutoBuild = state.morganiteAutoBuild !== false;
                 ensureMorganiteArchitectureState();
                 state.structures.diamond_quarters=Number(state.structures.diamond_quarters)||0;
@@ -9017,6 +9024,7 @@ function drawColony(time){
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-xenobio.js"></script>
+    <script src="gempire-war.js"></script>
     <script src="gempire-intro.js"></script>
 </body>
 </html>

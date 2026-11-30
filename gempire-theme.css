@@ -716,3 +716,26 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .cal-era.cur{border-left-color:#fde68a;background:rgba(253,230,138,.08)}
 .cal-era b{font-size:12px;color:#c4b5fd}.cal-era span{font-size:12.5px;color:#fff}.cal-era small{grid-column:1/3;font-size:11px;color:#94a3b8}
 .time-cycle{cursor:pointer}
+
+/* ---------- Guerra ---------- */
+.war-card{border-left:4px solid #fb7185}
+.war-sub{display:block;color:var(--text-muted);font-size:12px;margin-top:4px;line-height:1.4}
+.war-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin:10px 0 4px}
+.war-front{position:relative;height:16px;border-radius:8px;background:rgba(148,163,184,.18);overflow:hidden}
+.war-front i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;transition:width .6s}
+.war-front span{position:absolute;inset:0;text-align:center;font-size:11px;font-weight:700;line-height:16px;color:#0f172a;mix-blend-mode:normal;text-shadow:0 0 3px rgba(255,255,255,.6)}
+.war-forces{display:flex;justify-content:space-between;gap:6px;font-size:12px;margin-top:6px}
+.war-stances,.war-orders{display:flex;flex-wrap:wrap;gap:6px}
+.war-stances .btn,.war-orders .btn{flex:1 1 140px;min-height:40px}
+.war-stances .btn.active{outline:2px solid #fb7185;outline-offset:-2px}
+.war-stances .diamond-icon,.war-cmd .diamond-icon{display:inline-block;width:12px;height:12px;transform:rotate(45deg);border-radius:2px;vertical-align:middle;margin-right:4px}
+.war-cmd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.war-cmd>span{flex:1 1 180px;font-size:13px}
+.war-cmd small{display:block;color:var(--text-muted)}
+.war-alert{margin-top:8px;padding:8px;border-radius:8px;background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4);font-size:13px}
+.war-alert .btn{margin-top:6px}
+.war-log{font-size:12px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,.12)}
+.war-hist{padding:6px 0;border-bottom:1px solid rgba(148,163,184,.14);font-size:13px}
+.war-hist small{display:block;color:var(--text-muted)}
+.war-help p{font-size:13px;margin:6px 0;line-height:1.45}
+.war-card .badge{white-space:nowrap}

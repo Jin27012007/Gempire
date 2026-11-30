@@ -1,0 +1,355 @@
+/* =========================================================================
+ * GEMPIRE · Guerra
+ *
+ * A guerra surge de duas crises que fugiram do controle:
+ *  - Guerra contra nativos: a hostilidade dos seres biológicos de um mundo
+ *    colonizado fica em 85 ou mais por 90 segundos.
+ *  - Guerra civil: a rebelião ganha escala imperial: duas colônias em
+ *    insurreição com uma delas rebelde, três em insurreição, ou uma Diamante
+ *    rebelde comandando uma colônia em insurreição.
+ *
+ * Cada guerra tem uma frente (0–100, controle imperial; começa em 50).
+ * A cada 10 segundos as forças se chocam: guarnição, batalhões das Hessonitas,
+ * naves em órbita, torres de defesa e a Diamante no comando contra o poder
+ * inimigo (hostilidade e população nativa, ou força e membros rebeldes).
+ * Postura: Defensiva (perdas menores, avança devagar), Ofensiva (decide rápido,
+ * sangra mais) e Cerco (exige Nave de Guerra: desgasta o inimigo com poucas perdas).
+ *
+ * Diamante no comando: reforça muito a frente, mas pode cair em combate quando
+ * a frente vai mal. Caída em campo inimigo, pode ser estilhaçada pelo inimigo
+ * (morte por terceiros: abre a Era do Luto). Se a frente se recupera, a gema
+ * é resgatada. A Suprema nunca vai à frente, mas pode intervir com a cinese.
+ *
+ * Fim: vitória (frente 100), derrota (frente 0) ou paz negociada (frente ≥ 30).
+ * Estado em state.war.
+ * ========================================================================= */
+(function(){
+    'use strict';
+    const TICK=10;
+    const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,Number(v)||0));
+    const fmt=n=>Math.round(Number(n)||0).toLocaleString('pt-BR');
+    const esc=s=>typeof escapeHTML==='function'?escapeHTML(String(s??'')):String(s??'');
+    const now=()=>typeof gameNow==='function'?gameNow():Date.now();
+    const dur=s=>typeof formatDuration==='function'?formatDuration(s):Math.ceil(s)+'s';
+    const activeId=()=>state.activeColonyPlanetId||'homeworld';
+    const notify=(t,e)=>{if(typeof setStatusTicker==='function')setStatusTicker(t,!!e);};
+    const chronicle=(t,d,i)=>{if(typeof addChronicle==='function')addChronicle(t,d,i);};
+    const econ=p=>p.id===activeId()?state:ensurePlanetEconomy(p,false);
+    const censusOf=p=>econ(p).census||{};
+    const structuresOf=p=>econ(p).structures||{};
+    const toneOf=m=>(window.DIAMOND_TONES||{})[m&&m.personalityId]||'grand';
+    const matriarchs=()=>state.matriarchs||[];
+    const byId=id=>matriarchs().find(m=>m.id===id)||null;
+    const essence=()=>typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0;
+    const STANCES={
+        defend:{label:'Defensiva',desc:'Segura a linha: perdas menores, avanço lento.',move:.6,cas:.7,attr:.8,risk:.7},
+        offensive:{label:'Ofensiva',desc:'Decide a guerra depressa, com mais baixas dos dois lados.',move:1.35,cas:1.4,attr:1.4,risk:1.5},
+        siege:{label:'Cerco orbital',desc:'Naves de Guerra bombardeiam: o inimigo se desgasta e quase não há baixas.',move:.5,cas:.4,attr:1.7,risk:.5}
+    };
+    const KIND={bio:{label:'Guerra contra nativos',icon:'🧬'},rebel:{label:'Guerra civil',icon:'⚑'}};
+    const SHIP_POWER={war:30,elite:10,excursion:4,diamond:45,ruby:2};
+
+    function W(){
+        const w=state.war=state.war&&typeof state.war==='object'?state.war:{};
+        w.active=Array.isArray(w.active)?w.active:[];w.history=Array.isArray(w.history)?w.history:[];
+        w.cooldowns=w.cooldowns&&typeof w.cooldowns==='object'?w.cooldowns:{};w.heat=w.heat&&typeof w.heat==='object'?w.heat:{};
+        w.reinforcements=Array.isArray(w.reinforcements)?w.reinforcements:[];
+        w.nextId=Math.max(1,Number(w.nextId)||1);w.acc=Number(w.acc)||0;w.check=Number(w.check)||0;w.kinesisAt=Number(w.kinesisAt)||0;
+        return w;
+    }
+    const natives=p=>window.GempireDisasters&&p.organicLifePresent?GempireDisasters._hz(p).natives:null;
+    const resistanceOf=p=>window.GempireResistance?GempireResistance._res(p):null;
+    const phase=p=>window.GempireResistance&&p.resistance?GempireResistance.phase(p):0;
+    function warOn(planetId){return W().active.find(x=>x.planets.includes(planetId))||null;}
+    function rebelDiamond(){return matriarchs().find(m=>m.courtStatus==='rebel'&&Object.values(PLANETS).some(p=>p.colonized&&p.governor==='matriarch_'+m.id))||null;}
+    // Homeworld nunca vira mundo rebelde (limite 79), como no módulo de Resistência.
+    function bumpRes(p,n){const r=p&&resistanceOf(p);if(r)r.strength=Math.min(p.id==='homeworld'?79:100,clamp(r.strength+n));}
+    function wlog(war,text){war.log.unshift({text,at:now()});war.log.length=Math.min(war.log.length,10);}
+
+    // ------------------------------------------------------------ deflagração
+    function checkOutbreak(sec){
+        const w=W(),t=now();
+        Object.values(PLANETS).forEach(p=>{
+            if(!p.colonized)return;const N=natives(p);if(!N)return;
+            const hot=N.hostility>=85&&!(N.truceUntil>t)&&!warOn(p.id)&&!(w.cooldowns['bio:'+p.id]>t);
+            w.heat[p.id]=hot?(Number(w.heat[p.id])||0)+sec:0;
+            if(w.heat[p.id]>=90){w.heat[p.id]=0;declare('bio',[p.id]);}
+        });
+        if(!W().active.some(x=>x.kind==='rebel')&&!(w.cooldowns.rebel>t)){
+            const hot=Object.values(PLANETS).filter(p=>p.colonized&&phase(p)>=3),rd=rebelDiamond();
+            const rdWorld=rd?hot.find(p=>p.governor==='matriarch_'+rd.id):null;
+            if((hot.length>=2&&hot.some(p=>phase(p)>=4))||hot.length>=3||rdWorld)declare('rebel',hot.map(p=>p.id),rd?rd.id:null);
+        }
+    }
+    function declare(kind,planetIds,rebelDiamondId){
+        const w=W(),main=PLANETS[planetIds[0]];if(!main)return null;
+        const rd=rebelDiamondId?byId(rebelDiamondId):null;
+        const enemyName=kind==='bio'?'os nativos de '+main.shortName:rd?'as rebeldes de '+rd.name:'a resistência rebelde';
+        const killerName=kind==='bio'?'pelos nativos de '+main.shortName:rd?'pelas rebeldes de '+rd.name:'pela resistência rebelde';
+        const war={id:'war'+(w.nextId++),kind,planets:planetIds.slice(),title:kind==='bio'?'Guerra contra os nativos de '+main.shortName:'Guerra civil'+(rd?' contra '+rd.name:''),
+            enemyName,killerName,front:50,stance:'defend',commanderId:null,fallen:null,startedAt:now(),eon:typeof imperialCalendar==='function'?imperialCalendar().eon:null,
+            rebelDiamondId:rebelDiamondId||null,battles:0,losses:{poofed:0,shattered:0,enemy:0},log:[],ratio:.5};
+        w.active.push(war);
+        wlog(war,'A guerra começou: '+enemyName+' pegaram em armas.');
+        chronicle(war.title,kind==='bio'?'A retaliação dos seres biológicos de '+main.shortName+' virou guerra aberta.':'A rebelião ganhou escala imperial em '+planetIds.map(id=>PLANETS[id]?.shortName).join(', ')+'.','Guerra declarada');
+        notify('⚔ '+war.title+'! Defina a postura e quem comanda a frente.',true);
+        if(window.GempireAristocracy&&GempireAristocracy.interrupt)GempireAristocracy.interrupt('rebels','a guerra em '+main.shortName);
+        // Duras veem glória; gentis temem a matança.
+        matriarchs().forEach(m=>{if(m.courtStatus!=='court')return;const t=toneOf(m),d=t==='harsh'?3:t==='gentle'?-3:0;if(d&&!(d<0&&window.diamondBallGrace&&diamondBallGrace(m)))m.loyalty=clamp((Number(m.loyalty)||0)+d);});
+        refresh();return war;
+    }
+
+    // ------------------------------------------------------------ forças
+    function shipsAt(p){return (state.shipFleet||[]).filter(s=>s&&s.planetId===p.id&&s.status!=='travelling');}
+    function warShips(war){return war.planets.reduce((a,id)=>a+shipsAt(PLANETS[id]||{}).filter(s=>s.type==='war').length,0);}
+    function commanderPower(m){
+        if(!m)return {flat:0,mult:1};
+        const au=Number.isFinite(m.authority)?m.authority:50,t=toneOf(m);
+        return {flat:(40+au*.8)*(t==='harsh'?1.3:t==='gentle'?.85:t==='cerebral'?1.1:1),mult:1.2};
+    }
+    function empirePower(war){
+        let f=0;
+        war.planets.forEach(id=>{const p=PLANETS[id];if(!p)return;
+            f+=window.GempireResistance?GempireResistance.garrison(p)+GempireResistance.deployedSoldiers(p)*1.3:0;
+            f+=shipsAt(p).reduce((a,s)=>a+(SHIP_POWER[s.type]||0),0);
+            const st=structuresOf(p);f+=(Number(st.defense_tower)||0)*12+(Number(st.shield_generator)||0)*8;
+        });
+        const c=commanderPower(byId(war.commanderId));
+        return (f+c.flat)*c.mult;
+    }
+    function enemyPower(war){
+        if(war.kind==='bio'){
+            const p=PLANETS[war.planets[0]],N=natives(p);if(!p||!N)return 0;
+            const pop=Math.max(0,Number(p.organicLifePopulation)||0),hf=window.GempireXeno?GempireXeno.hostilityFactor(p):1;
+            return N.hostility*1.2+Math.log10(pop+1)*8*hf;
+        }
+        let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+r.members*1.5+(Number(p.offColors?.hidden)||0):0);},0);
+        const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel')e+=80;
+        return e;
+    }
+    function stats(war){const F=empirePower(war),E=enemyPower(war);return {F,E,ratio:F/(F+E+1)};}
+
+    // ------------------------------------------------------------ batalha
+    function battle(war){
+        const t=now(),S=STANCES[war.stance]||STANCES.defend;
+        if(war.stance==='siege'&&!warShips(war))war.stance='defend';
+        const {F,E,ratio}=stats(war);war.ratio=ratio;war.battles++;
+        const move=(ratio-.5)*12*S.move+(Math.random()*3-1.5);
+        war.front=clamp(war.front+move);
+        // Baixas imperiais: Gems poofadas; em campo inimigo podem ser estilhaçadas depois.
+        const main=PLANETS[war.planets[Math.floor(Math.random()*war.planets.length)]];
+        const enemyField=war.front<40,cas=Math.round(Math.min(12,E/45)*(1-ratio)*S.cas*(.6+Math.random()*.8));
+        if(cas>0&&main&&window.GempireGemFate){const c=censusOf(main),caste=(Number(c.ruby)||0)>0&&Math.random()<.3?'ruby':'quartz';
+            const n=GempireGemFate.poof(main,caste,Math.min(Number(c[caste])||0,cas),{reason:'Poofada na guerra',enemyField});war.losses.poofed+=n;}
+        if(war.front<35&&main&&window.GempireGemFate&&Math.random()<.3){const s=GempireGemFate.enemyShatter(main,.15,'Campo de batalha');if(s){war.losses.shattered+=s;wlog(war,s+' Gem(s) caídas foram estilhaçadas pelo inimigo.');}}
+        // Desgaste do inimigo.
+        const attr=Math.min(8,F/60)*ratio*S.attr*(.6+Math.random()*.8);
+        war.losses.enemy+=attr;
+        if(war.kind==='bio'){const p=PLANETS[war.planets[0]],N=natives(p);if(N)N.hostility=clamp(N.hostility-attr*.6);if(p&&war.stance==='offensive')p.organicLifePopulation=Math.round((Number(p.organicLifePopulation)||0)*.995);
+            if(war.front<30&&p&&window.GempireDisasters&&Math.random()<.05){const lost=GempireDisasters.destroyStructures(p,1);if(lost.length)wlog(war,'Os nativos destruíram: '+lost.join(', ')+'.');}
+            if(N&&N.hostility<70)N.hostility=Math.min(70,N.hostility+.5); // a guerra mantém a fúria viva até acabar
+        }else war.planets.forEach(id=>{const p=PLANETS[id];if(!p||!window.GempireResistance)return;const r=resistanceOf(p);
+            if(war.front<30)bumpRes(p,1);else GempireResistance.reduce(p,attr/war.planets.length);
+            if(r.strength<20)r.strength=20; // a guerra só termina na frente
+        });
+        commanderRisk(war);
+        if(war.front>=100)end(war,'victory');else if(war.front<=0)end(war,'defeat');
+    }
+    function commanderRisk(war){
+        const S=STANCES[war.stance]||STANCES.defend,m=byId(war.commanderId);
+        if(m&&war.front<45){
+            const risk=(.012+Math.max(0,45-war.front)/45*.05)*S.risk*(toneOf(m)==='gentle'?.8:1);
+            if(Math.random()<risk){
+                m.prevStatus='court';m.courtStatus='poofed';m.poofCause='Caiu em combate em '+(PLANETS[war.planets[0]]?.shortName||'campo');m.reformAt=now()+(420+Math.random()*240)*1000;
+                war.fallen={id:m.id,name:m.name};war.commanderId=null;
+                wlog(war,m.name+' foi poofada em combate. A gema dela está no campo de batalha.');
+                chronicle(m.name+' caiu em combate',m.name+' foi poofada lutando contra '+war.enemyName+'. A gema ficou no campo.','Diamante poofada');
+                notify('⚠ '+m.name+' foi poofada na frente! Recupere a frente ou resgate a gema.',true);
+            }
+        }
+        const f=war.fallen;if(!f)return;const fm=byId(f.id);
+        if(!fm){war.fallen=null;return;}
+        if(fm.courtStatus!=='poofed'){
+            // Reformou-se: se o inimigo domina o campo, metade das vezes é estilhaçada antes de escapar.
+            if(war.front<30&&Math.random()<.5)kill(war,fm);else{wlog(war,fm.name+' se reformou e escapou do campo.');war.fallen=null;}
+            return;
+        }
+        if(war.front>=45){wlog(war,'As tropas recuperaram o campo e resgataram a gema de '+fm.name+'.');notify('A gema de '+fm.name+' foi resgatada.');war.fallen=null;return;}
+        if(war.front<30&&Math.random()<.06)kill(war,fm);
+    }
+    function kill(war,m){
+        war.fallen=null;const killer=war.killerName||('pelo inimigo');
+        if(window.GempireCourt&&GempireCourt.shatterDiamond)GempireCourt.shatterDiamond(m.id,{killer});
+        wlog(war,m.name+' foi estilhaçada '+killer+'.');
+        war.kind==='rebel'?war.planets.forEach(id=>bumpRes(PLANETS[id],10)):(()=>{const N=natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility+10);})();
+        war.front=clamp(war.front-10);
+    }
+
+    // ------------------------------------------------------------ fim da guerra
+    function end(war,result){
+        const w=W(),t=now(),main=PLANETS[war.planets[0]],cmd=byId(war.commanderId);
+        w.active=w.active.filter(x=>x!==war);
+        if(war.fallen){const fm=byId(war.fallen.id);if(fm&&result==='defeat'&&Math.random()<.6)kill(war,fm);else if(fm)wlog(war,'A gema de '+fm.name+' foi recolhida.');war.fallen=null;}
+        let summary='';
+        if(result==='victory'){
+            if(war.kind==='bio'){const N=natives(main);if(N){N.hostility=0;N.truceUntil=t+60*60000;}if(main)main.organicLifePopulation=Math.round((Number(main.organicLifePopulation)||0)*.75);summary='Os nativos foram subjugados: 60 min de paz forçada, população nativa −25%.';}
+            else{war.planets.forEach(id=>{const p=PLANETS[id];if(p&&window.GempireResistance)GempireResistance.reduce(p,60,'Derrotada na guerra civil');});
+                if(window.GempireTemperament)war.planets.forEach(id=>{const p=PLANETS[id];if(p)GempireTemperament.onRebelsLost(p,12,true);});
+                const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel'){rd.prevStatus='rebel';rd.courtStatus='poofed';rd.poofCause='Derrotada na guerra civil';rd.reformAt=t+600000;summary=rd.name+' foi derrotada e poofada: decida na Corte se ela será embolhada. ';}
+                summary+='A resistência perdeu 60 de força em todas as frentes.';}
+            if(cmd){cmd.authority=clamp((Number.isFinite(cmd.authority)?cmd.authority:50)+10);cmd.loyalty=clamp((Number(cmd.loyalty)||0)+5);}
+            if(window.GempireAristocracy&&GempireAristocracy.occasion)GempireAristocracy.occasion('combat',main?.id,[cmd?cmd.id:null],'Vitória: '+war.title);
+            matriarchs().forEach(m=>{if(m.courtStatus==='court'&&toneOf(m)==='harsh')m.loyalty=clamp((Number(m.loyalty)||0)+3);});
+            chronicle('Vitória: '+war.title,summary,'Guerra vencida');notify('Vitória! '+war.title+' terminou.');
+        }else if(result==='defeat'){
+            if(war.kind==='bio'){if(main){main.warOccupiedUntil=t+15*60000;if(window.GempireDisasters){const lost=GempireDisasters.destroyStructures(main,2);if(lost.length)summary='Destruídas: '+lost.join(', ')+'. ';}const N=natives(main);if(N)N.hostility=60;}summary+=(main?.shortName||'A colônia')+' ficou sitiada por 15 min: produção a 30%.';}
+            else{war.planets.forEach(id=>{const r=resistanceOf(PLANETS[id]);if(r)r.strength=Math.max(r.strength,PLANETS[id]?.id==='homeworld'?79:85);});Object.values(PLANETS).forEach(p=>{if(p.colonized)p.dissent=Math.min(100,(Number(p.dissent)||0)+15);});summary='Os rebeldes dominaram as frentes e a dissidência explodiu no Império.';}
+            if(cmd)cmd.authority=clamp((Number.isFinite(cmd.authority)?cmd.authority:50)-12);
+            matriarchs().forEach(m=>{if(m.courtStatus==='court')m.loyalty=clamp((Number(m.loyalty)||0)-4);});
+            chronicle('Derrota: '+war.title,summary,'Guerra perdida');notify('Derrota: '+war.title+'.',true);
+        }else{
+            summary=war.kind==='bio'?'Tratado de paz com os nativos: 45 min de trégua.':'Armistício com os rebeldes: 20 min de trégua e −20 de força rebelde.';
+            chronicle('Paz: '+war.title,summary,'Paz negociada');notify('Paz firmada: '+war.title+'.');
+        }
+        w.cooldowns[war.kind==='bio'?'bio:'+war.planets[0]:'rebel']=t+20*60000;
+        w.history.unshift({title:war.title,kind:war.kind,result,battles:war.battles,losses:war.losses,commander:cmd?cmd.name:null,endedAt:t,eon:typeof imperialCalendar==='function'?imperialCalendar().eon:null,summary});
+        w.history.length=Math.min(w.history.length,8);
+        refresh();
+    }
+
+    // ------------------------------------------------------------ ordens
+    function find(id){return W().active.find(x=>x.id===id)||null;}
+    function setStance(id,stance){const war=find(id);if(!war||!STANCES[stance])return;if(stance==='siege'&&!warShips(war)){notify('O cerco exige uma Nave de Guerra em órbita de um planeta da frente.',true);return;}war.stance=stance;wlog(war,'Postura: '+STANCES[stance].label+'.');refresh();}
+    function commanders(){return matriarchs().filter(m=>m.courtStatus==='court'&&!(Number(m.isolatedUntil)>now())&&!(state.court?.missions||[]).some(x=>x.ownerId===m.id)&&!W().active.some(w=>w.commanderId===m.id));}
+    function assign(id,mid){
+        const war=find(id);if(!war)return;
+        if(!mid){if(war.commanderId){const m=byId(war.commanderId);wlog(war,(m?m.name:'A comandante')+' voltou à Corte.');}war.commanderId=null;refresh();return;}
+        const m=byId(mid);if(!m||!commanders().includes(m)){notify('Essa Diamante não pode ir à frente agora.',true);return;}
+        war.commanderId=m.id;wlog(war,m.name+' assumiu o comando da frente.');
+        const t=toneOf(m);if(t==='harsh')m.loyalty=clamp((Number(m.loyalty)||0)+3);else if(t==='gentle'&&!(window.diamondBallGrace&&diamondBallGrace(m)))m.loyalty=clamp((Number(m.loyalty)||0)-2);
+        notify(m.name+' foi à frente da '+war.title.toLowerCase()+'.');refresh();
+    }
+    function reinforce(id){
+        const war=find(id);if(!war)return;const w=W();
+        if(w.reinforcements.some(r=>r.warId===id)){notify('Já há reforços a caminho.',true);return;}
+        if((Number(state.minerals)||0)<60){notify('Os reforços custam 60 minerais.',true);return;}
+        const src=Object.values(PLANETS).filter(p=>p.colonized&&!war.planets.includes(p.id)&&!warOn(p.id)).map(p=>({p,q:Math.max(0,(Number(censusOf(p).quartz)||0)-(p.id==='homeworld'?20:8))})).sort((a,b)=>b.q-a.q)[0];
+        if(!src||src.q<5){notify('Nenhuma colônia em paz tem Quartzos livres para enviar.',true);return;}
+        const n=Math.min(30,src.q),c=Object.assign({},censusOf(src.p));c.quartz=(Number(c.quartz)||0)-n;
+        if(src.p.id===activeId())state.census=c;else ensurePlanetEconomy(src.p,false).census=c;
+        state.minerals-=60;w.reinforcements.push({warId:id,from:src.p.id,to:war.planets[0],n,eta:now()+60000});
+        wlog(war,n+' Quartzos partiram de '+src.p.shortName+'. Chegam em 1 min.');notify(n+' Quartzos a caminho da frente.');refresh();
+    }
+    function arriveReinforcements(){
+        const w=W(),t=now();
+        w.reinforcements=w.reinforcements.filter(r=>{if(r.eta>t)return true;const p=PLANETS[r.to]||PLANETS[r.from];if(!p)return false;
+            const c=Object.assign({},censusOf(p));c.quartz=(Number(c.quartz)||0)+r.n;if(p.id===activeId())state.census=c;else ensurePlanetEconomy(p,false).census=c;
+            const war=find(r.warId);if(war)wlog(war,r.n+' Quartzos de reforço chegaram.');return false;});
+    }
+    function rescue(id){
+        const war=find(id);if(!war||!war.fallen)return;const fm=byId(war.fallen.id);if(!fm){war.fallen=null;return;}
+        if(essence()<40){notify('O resgate custa 40 de essência.',true);return;}
+        state.essence=essence()-40;
+        const p=PLANETS[war.planets[0]],chance=clamp(.25+war.ratio*.6,.1,.9,);
+        const lost=window.GempireGemFate?GempireGemFate.poof(p,'quartz',Math.min(Number(censusOf(p).quartz)||0,3+Math.floor(Math.random()*4)),{reason:'Resgate da Diamante',enemyField:true}):0;war.losses.poofed+=lost;
+        if(Math.random()<chance){wlog(war,'Um esquadrão resgatou a gema de '+fm.name+' ('+lost+' Quartzo(s) poofado(s)).');notify('A gema de '+fm.name+' foi resgatada!');war.fallen=null;}
+        else{wlog(war,'O resgate de '+fm.name+' fracassou ('+lost+' Quartzo(s) poofado(s)).');notify('O resgate fracassou.',true);if(war.front<30&&Math.random()<.25)kill(war,fm);}
+        refresh();
+    }
+    const KINESIS_COST=100,KINESIS_CD=300;
+    function kinesis(id){
+        const war=find(id),w=W();if(!war)return;
+        if(w.kinesisAt>now()){notify('A Suprema precisa recuperar a cinese: '+dur((w.kinesisAt-now())/1000)+'.',true);return;}
+        const f=state.founding||{},pool=Number(f.diamondEssence)||0;
+        if(pool<KINESIS_COST&&essence()<KINESIS_COST){notify('A intervenção consome '+KINESIS_COST+' de essência.',true);return;}
+        if(pool>=KINESIS_COST)f.diamondEssence=pool-KINESIS_COST;else state.essence=essence()-KINESIS_COST;
+        w.kinesisAt=now()+KINESIS_CD*1000;war.front=clamp(war.front+15);
+        const kin=typeof ensureDiamondKinesis==='function'&&state.firstDiamond?ensureDiamondKinesis(state.firstDiamond).name:'cinese';
+        if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility-10);}else war.planets.forEach(id=>window.GempireResistance&&GempireResistance.reduce(PLANETS[id],6/war.planets.length));
+        wlog(war,(state.firstDiamond?.name||'A Suprema')+' interveio com '+kin+': frente +15.');notify('A Suprema varreu a frente com '+kin+'.');
+        if(war.front>=100)end(war,'victory');refresh();
+    }
+    function peace(id){
+        const war=find(id);if(!war)return;
+        if(war.front<30){notify('O inimigo só aceita negociar com a frente em 30% ou mais.',true);return;}
+        const cost=war.kind==='bio'?{minerals:400,ess:80}:{minerals:250,ess:40};
+        if((Number(state.minerals)||0)<cost.minerals||essence()<cost.ess){notify('A paz custa '+cost.minerals+' minerais e '+cost.ess+' de essência.',true);return;}
+        state.minerals-=cost.minerals;state.essence=essence()-cost.ess;
+        if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N){N.truceUntil=now()+45*60000;N.hostility=Math.max(0,N.hostility-70);}}
+        else war.planets.forEach(id=>{const p=PLANETS[id],r=resistanceOf(p);if(r){r.truceUntil=now()+20*60000;}if(window.GempireResistance)GempireResistance.reduce(p,20,'Armistício');});
+        matriarchs().forEach(m=>{if(m.courtStatus!=='court')return;const t=toneOf(m),d=t==='gentle'?5:t==='harsh'?-5:0;if(d&&!(d<0&&window.diamondBallGrace&&diamondBallGrace(m)))m.loyalty=clamp((Number(m.loyalty)||0)+d);});
+        end(war,'peace');
+    }
+
+    // ------------------------------------------------------------ efeitos contínuos
+    function yieldFactor(p){
+        if(!p)return 1;let f=1;
+        if(Number(p.warOccupiedUntil)>now())f*=.3;
+        const war=warOn(p.id);if(war)f*=war.front>=50?.85:Math.max(.35,.85-(50-war.front)/100);
+        return f;
+    }
+    function dissentPressure(p){
+        const w=W();if(!w.active.length)return 0;
+        const war=warOn(p.id);if(war)return 8+Math.max(0,(50-war.front)/5);
+        return 3;
+    }
+    let ui=0;
+    function update(dt){
+        if(!state||!dt||!state.prologue||state.prologue.active)return;
+        const w=W();w.check+=dt;w.acc+=dt;ui+=dt;
+        if(w.check>=5){const s=w.check;w.check=0;checkOutbreak(s);arriveReinforcements();
+            // Rebeliões novas entram na guerra civil em curso.
+            w.active.filter(x=>x.kind==='rebel').forEach(war=>Object.values(PLANETS).forEach(p=>{if(p.colonized&&phase(p)>=3&&!war.planets.includes(p.id)){war.planets.push(p.id);wlog(war,'A revolta de '+p.shortName+' se juntou à guerra.');}}));
+            // Diamante rebelde voltou à Corte ou caiu: a guerra continua sem ela.
+            w.active.forEach(war=>{const m=byId(war.commanderId);if(war.commanderId&&(!m||m.courtStatus!=='court'))war.commanderId=null;});
+        }
+        while(w.acc>=TICK){w.acc-=TICK;w.active.slice().forEach(battle);}
+        if(ui>=2){ui=0;renderIfVisible();}
+    }
+
+    // ------------------------------------------------------------ interface
+    function bar(v,color){return '<div class="war-front"><i style="width:'+clamp(v)+'%;background:'+color+'"></i><span>'+Math.round(v)+'%</span></div>';}
+    function warCard(war){
+        const st=stats(war),S=STANCES[war.stance],cmd=byId(war.commanderId),K=KIND[war.kind];
+        const col=war.front>=60?'#6ee7b7':war.front>=35?'#f2cf86':'#fb7185';
+        let h='<section class="card war-card"><div class="card-header"><span class="card-title title-font">'+K.icon+' '+esc(war.title)+'</span><span class="badge">'+war.battles+' combate(s)</span></div>';
+        h+='<small class="war-sub">Frentes: '+war.planets.map(id=>esc(PLANETS[id]?.shortName||id)).join(', ')+' · contra '+esc(war.enemyName)+'</small>';
+        h+='<div class="war-label">Controle da frente</div>'+bar(war.front,col);
+        h+='<div class="war-forces"><span>Império <b>'+fmt(st.F)+'</b></span><span>'+(st.ratio>=.55?'▲ vantagem':st.ratio<=.45?'▼ desvantagem':'= equilíbrio')+'</span><span>Inimigo <b>'+fmt(st.E)+'</b></span></div>';
+        h+='<small class="war-sub">Baixas: '+fmt(war.losses.poofed)+' poofada(s) · '+fmt(war.losses.shattered)+' estilhaçada(s)</small>';
+        if(war.fallen)h+='<div class="war-alert">💔 A gema de <b>'+esc(war.fallen.name)+'</b> está no campo. Com a frente abaixo de 30% o inimigo pode estilhaçá-la; acima de 45% ela é resgatada.<button class="btn btn-pink btn-block" onclick="GempireWar.rescue(\''+war.id+'\')">Resgatar a gema · 40 essência</button></div>';
+        h+='<div class="war-label">Postura</div><div class="war-stances">'+Object.entries(STANCES).map(([k,s])=>'<button class="btn'+(war.stance===k?' active':'')+'" '+(k==='siege'&&!warShips(war)?'disabled title="Exige Nave de Guerra em órbita"':'')+' onclick="GempireWar.stance(\''+war.id+'\',\''+k+'\')">'+s.label+'</button>').join('')+'</div><small class="war-sub">'+esc(S.desc)+'</small>';
+        const free=commanders();
+        h+='<div class="war-label">Comando</div>';
+        if(cmd)h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc(cmd.colorHex||'#fff')+'"></i><span><b>'+esc(cmd.name)+'</b> comanda a frente · autoridade '+Math.round(Number.isFinite(cmd.authority)?cmd.authority:50)+'<small>Reforço +'+fmt(commanderPower(cmd).flat)+' e ×1,2. Pode cair em combate se a frente ficar abaixo de 45%.</small></span><button class="btn" onclick="GempireWar.assign(\''+war.id+'\',null)">Chamar de volta</button></div>';
+        else h+=free.length?'<div class="war-stances">'+free.map(m=>'<button class="btn" onclick="GempireWar.assign(\''+war.id+'\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+esc(m.colorHex||'#fff')+'"></i> '+esc(m.name)+'</button>').join('')+'</div><small class="war-sub">Uma Diamante na frente reforça muito o ataque, mas arrisca a própria vida.</small>':'<small class="war-sub">Nenhuma Diamante da Corte está disponível para comandar.</small>';
+        const w=W(),kcd=Math.max(0,(w.kinesisAt-now())/1000),coming=w.reinforcements.find(r=>r.warId===war.id);
+        h+='<div class="war-label">Ordens</div><div class="war-orders">'+
+            '<button class="btn" onclick="GempireWar.reinforce(\''+war.id+'\')" '+(coming?'disabled':'')+'>'+(coming?'Reforços chegam em '+dur((coming.eta-now())/1000):'Enviar reforços · 60 minerais')+'</button>'+
+            '<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' essência')+'</button>'+
+            '<button class="btn" onclick="GempireWar.peace(\''+war.id+'\')" '+(war.front<30?'disabled':'')+'>'+(war.kind==='bio'?'Tratado de paz · 400 min / 80 ess':'Armistício · 250 min / 40 ess')+'</button></div>';
+        if(war.log.length)h+='<details class="ui-more"><summary>Relatos da frente</summary>'+war.log.map(l=>'<div class="war-log">'+esc(l.text)+'</div>').join('')+'</details>';
+        return h+'</section>';
+    }
+    function render(container){
+        if(!container)return;const w=W();
+        let h='';
+        if(!w.active.length)h+='<section class="card"><div class="card-header"><span class="card-title title-font">⚔️ Guerra</span><span class="badge">Em paz</span></div><p class="war-sub">O Império não está em guerra.</p></section>';
+        w.active.forEach(war=>h+=warCard(war));
+        h+='<details class="ui-more"><summary>Como funciona</summary><div class="war-help">'+
+            '<p><b>Guerra contra nativos:</b> começa quando a hostilidade dos seres biológicos de uma colônia fica em 85 ou mais por 90 segundos.</p>'+
+            '<p><b>Guerra civil:</b> começa quando duas colônias estão em insurreição e uma delas já é um mundo rebelde, quando três estão em insurreição, ou quando uma Diamante rebelde governa uma colônia em insurreição.</p>'+
+            '<p><b>Frente:</b> a cada 10 segundos a força imperial (guarnição, batalhões, naves em órbita, torres, escudos e a Diamante no comando) enfrenta a inimiga. Vence quem levar a frente a 100%; a 0% o Império perde.</p>'+
+            '<p><b>Diamante no comando:</b> reforça muito a frente, mas com a frente abaixo de 45% pode ser poofada. Caída com a frente abaixo de 30%, o inimigo pode estilhaçá-la: é a morte por terceiros, que abre a Era do Luto.</p>'+
+            '<p><b>Paz:</b> com a frente em 30% ou mais, um tratado ou armistício encerra a guerra sem vencedor.</p></div></details>';
+        if(w.history.length)h+='<section class="card"><div class="card-header"><span class="card-title title-font">Guerras passadas</span></div>'+w.history.map(x=>'<div class="war-hist"><b>'+({victory:'Vitória',defeat:'Derrota',peace:'Paz'})[x.result]+'</b> · '+esc(x.title)+(x.eon?' · éon '+x.eon:'')+'<small>'+x.battles+' combates · '+fmt(x.losses.poofed)+' poofadas · '+fmt(x.losses.shattered)+' estilhaçadas'+(x.commander?' · comando de '+esc(x.commander):'')+(x.summary?'<br>'+esc(x.summary):'')+'</small></div>').join('')+'</section>';
+        container.innerHTML=h;
+    }
+    function renderIfVisible(){if(state.currentScreen!=='governance'||state.governanceSection!=='war')return;const el=document.getElementById('governance-content');if(el&&!el.contains(document.activeElement))render(el);}
+    function refresh(){try{updateHUD();}catch(e){}renderIfVisible();const b=document.getElementById('governance-section-war');if(b)b.classList.toggle('hidden',!visible());}
+    function summary(){return W().active.map(x=>({id:x.id,title:x.title,front:x.front,fallen:!!x.fallen}));}
+    function visible(){const w=W();return w.active.length>0||w.history.length>0;}
+
+    window.GempireWar={atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,rescue,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
+    window.renderWarTab=render;
+})();
