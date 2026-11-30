@@ -4835,6 +4835,8 @@ ${hasAristocrats ? `
             state.thronePulseEffects.push({radius:12,alpha:1});
             setStatusTicker('Uma nova Diamante emergiu do núcleo de '+planet.shortName+'. Uma nova vaga de Câmara de Extração de Essência foi liberada. Potência relativa: '+forge.power.toFixed(1)+'x.');
             updateHUD();switchDrawerTab('context');
+            // Cutscene da Gênese: o planeta racha na cor da nova Diamante, se fragmenta e ela surge.
+            if(window.GempireForgeScene&&!window.GEMPIRE_NO_CUTSCENES)GempireForgeScene.play({planet,matriarch});
         }
 
         function openDiamondCourt(){state.governanceSection='court';switchScreen('governance');switchGovernanceSection('court');}
@@ -9028,5 +9030,6 @@ function drawColony(time){
     <script src="gempire-war.js"></script>
     <script src="gempire-dialogue.js"></script>
     <script src="gempire-intro.js"></script>
+    <script src="gempire-forgescene.js"></script>
 </body>
 </html>

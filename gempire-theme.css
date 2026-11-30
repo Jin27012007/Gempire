@@ -785,3 +785,6 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .dlg-mem small{display:block;color:#a593c7;font-size:12px;margin-top:2px}
 .dlg-banner{display:block;width:100%;text-align:left;margin:6px 0;padding:8px 10px;border-radius:8px;border:1px solid #fcd34d;background:rgba(252,211,77,.12);color:#fde68a;font-size:13px;cursor:pointer}
 @media (max-width:420px){.dlg-bar{grid-template-columns:62px 1fr 22px}}
+#forge-cutscene{position:fixed;inset:0;z-index:100000;background:#05020d;overflow:hidden;transition:opacity .55s ease}
+#forge-cutscene.intro-out{opacity:0;pointer-events:none}
+#forge-cutscene canvas{display:block}
