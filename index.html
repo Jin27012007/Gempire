@@ -934,7 +934,7 @@
         const DIAMOND_COLOR_NAMES={white:'Branca',yellow:'Amarela',blue:'Azul',pink:'Rosa',violet:'Violeta',emerald:'Verde',red:'Vermelha',black:'Negra',orange:'Âmbar',teal:'Turquesa'};
 
         const STRUCTURE_CATALOG = [
-            {id:'essence_chamber',name:'Câmara de Extração de Essência',category:'Essência e Criação',desc:'Uma sauna ou piscina de essência onde a Diamante toma um banho. O banho básico dura 30 segundos e rende 10.000 de essência; até 3 aprimoramentos alongam o banho e multiplicam o rendimento.',cost:{minerals:20,tech:0},buildTime:18,prerequisites:[],workers:{peridot:1},interaction:'Desbloqueia o banho de essência de 30 segundos. Cada Diamante pode possuir sua própria Câmara.',maxCount:12},
+            {id:'essence_chamber',name:'Câmara de Extração de Essência',category:'Essência e Criação',desc:'Uma sauna ou piscina de essência onde a Diamante toma um banho. O banho básico dura 30 segundos e rende 2.500 de essência; até 3 aprimoramentos alongam o banho e multiplicam o rendimento.',cost:{minerals:20,tech:0},buildTime:18,prerequisites:[],workers:{peridot:1},interaction:'Desbloqueia o banho de essência de 30 segundos. Cada Diamante pode possuir sua própria Câmara.',maxCount:12},
             {id:'injector',name:'Injetor',category:'Essência e Criação',desc:'Cada unidade opera em paralelo em um setor do planeta, formando lotes simultâneos de Gems do material presente.',cost:{minerals:35,tech:0},buildTime:28,prerequisites:['essence_chamber'],workers:{peridot:1},interaction:'Produção paralela: cada Injetor acrescenta cinco Gems por ciclo.',maxCount:12},
             {id:'reef',name:'Recife de Pérolas',category:'Essência e Criação',desc:'Berçário nacarado que fabrica Pérolas automaticamente a partir de Nácar e as armazena antes da distribuição automática às Diamantes e aos Aristocratas.',cost:{minerals:65,tech:12},buildTime:36,prerequisites:[],workers:{lapis:1,peridot:1},interaction:'Produção automática de Pérolas com Nácar e distribuição automática às donas elegíveis.',maxCount:5},
             {id:'mineral_extractor',name:'Extrator Mineral',category:'Extração, Indústria e Energia',desc:'Exige um Peridoto operador. Todos os Quartzos da população extraem 1 mineral a cada 25 segundos, em paralelo. Cada Ágata coordena até 20 Quartzos e reduz o intervalo desse grupo para 12 segundos (2×).',cost:{minerals:25,tech:0},buildTime:20,prerequisites:[],workers:{peridot:1},interaction:'Todos os Quartzos mineram automaticamente; Ágatas aceleram até 2×.',maxCount:3},
@@ -8104,10 +8104,14 @@ function drawColony(time){
             targets.forEach(targetId=>{if(assigned.some(a=>a.targetId===targetId))return;const pearl=inventory.find(item=>!item.assignedTo);if(!pearl)return;pearl.assignedTo=targetId;assigned.push({targetId,planetId:pearl.planetId||'homeworld',source:pearl.source||'reef',pearlId:pearl.id||null});});
             return assigned;
         }
+        const REEF_SPARE_PEARLS=4;
         function processAutomaticPearlProduction(dt){
             if(!structureIsOperational('reef'))return;
             const f=state.founding||(state.founding={});f.pearlProductionTimer=(Number(f.pearlProductionTimer)||0)+Math.max(0,Number(dt)||0);
-            while(f.pearlProductionTimer>=60&&Number(f.gatheredMinerals?.nacre||0)>=1){
+            // O Recife só repõe Pérolas enquanto houver poucas sem dona: Pérolas servem à Corte, não são mão de obra infinita.
+            const spare=()=>(f.reefPearlInventory||[]).filter(x=>!x.assignedTo).length;
+            if(spare()>=REEF_SPARE_PEARLS){f.pearlProductionTimer=Math.min(f.pearlProductionTimer,60);return;}
+            while(f.pearlProductionTimer>=60&&Number(f.gatheredMinerals?.nacre||0)>=1&&spare()<REEF_SPARE_PEARLS){
                 f.pearlProductionTimer-=60;f.gatheredMinerals.nacre=Math.max(0,Number(f.gatheredMinerals.nacre)-1);
                 const planet=PLANETS[state.activeColonyPlanetId||'homeworld'];f.reefPearlInventory=Array.isArray(f.reefPearlInventory)?f.reefPearlInventory:[];
                 f.reefPearlInventory.push({id:'reef_pearl_'+Date.now()+'_'+Math.floor(Math.random()*1e6),planetId:planet?.id||'homeworld',originOcean:!!planet?.hasOcean,source:'reef',quality:'A',assignedTo:null});
@@ -8195,10 +8199,10 @@ function drawColony(time){
         // Câmara de Essência: nível 0 (construída) até 3 upgrades. Cada nível rende mais
         // essência por banho e exige um banho mais longo. O nível é de cada Diamante.
         const ESSENCE_CHAMBER_LEVELS=[
-            {label:'Câmara básica',duration:30,amount:10000,cooldown:10800},
-            {label:'Câmara refinada',duration:60,amount:25000,cooldown:10800,cost:{minerals:400,tech:150}},
-            {label:'Câmara cristalina',duration:120,amount:60000,cooldown:10800,cost:{minerals:1200,tech:500}},
-            {label:'Câmara soberana',duration:240,amount:150000,cooldown:10800,cost:{minerals:3000,tech:1500}}
+            {label:'Câmara básica',duration:30,amount:2500,cooldown:10800},
+            {label:'Câmara refinada',duration:60,amount:5000,cooldown:10800,cost:{minerals:400,tech:150}},
+            {label:'Câmara cristalina',duration:120,amount:9000,cooldown:10800,cost:{minerals:1200,tech:500}},
+            {label:'Câmara soberana',duration:240,amount:15000,cooldown:10800,cost:{minerals:3000,tech:1500}}
         ];
         function getEssenceChamberLevel(ownerId){return Math.max(0,Math.min(ESSENCE_CHAMBER_LEVELS.length-1,Math.floor(Number(state.essenceChamberLevels?.[ownerId])||0)));}
         function getEssenceChamberStats(ownerId){return ESSENCE_CHAMBER_LEVELS[getEssenceChamberLevel(ownerId)];}
