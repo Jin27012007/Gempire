@@ -338,6 +338,8 @@
         if(p){add('calm','Pacifique '+p.shortName+' sem violência.',10,{planet:{p,relief:10,rebels:-2,label:'Ordem de pacificar'}},T(m,{harsh:'Sem violência. Difícil, mas farei.',gentle:'Era o que eu queria fazer!',cerebral:'Abordagem branda em execução.',grand:'Com graça, então.'}));
             add('crush','Esmague a dissidência em '+p.shortName+'.',toneOf(m)==='gentle'?35:5,{planet:{p,relief:14,rebels:4,label:'Ordem de esmagar'},friendship:toneOf(m)==='gentle'?-3:0},T(m,{harsh:'Com prazer.',gentle:'Eu... farei. Não me peça para gostar.',cerebral:'Repressão em curso. Efeito colateral previsto.',grand:'Rigor elegante, prometo.'}));}
         if(window.GempireTreasury&&GempireTreasury.projectOf(m.id))add('stopSpend','Pare de gastar o tesouro.',20,{tension:2},T(m,{harsh:'Projeto encerrado.',gentle:'Tudo bem, eu paro.',cerebral:'Projeto cancelado.',grand:'Que pena. Era magnífico.'}),()=>GempireTreasury.cancel(m.id));
+        REWARDS.forEach(r=>{if(!r.ok(m))list.push({id:'rw:'+r.id,label:r.label+'.',reward:r});});
+        SANCTIONS.forEach(x=>list.push({id:'pn:'+x.id,label:'Punir: '+x.label.toLowerCase()+'.',sanction:x,blocked:x.ok(m)}));
         add('gift','Aceite este presente (40 de essência).',-100,{essence:40,friendship:4,loyalty:3},T(m,{harsh:'Hm. Obrigada.',gentle:'Para mim? Obrigada!',cerebral:'Recurso recebido com gratidão.',grand:'Um presente digno.'}));
         return list;
     }
@@ -351,12 +353,61 @@
             freeText:t=>{const s=norm(t);if(/ordem|cumpra|obedec|agora|faca/.test(s))return 0;if(/por que|porque|convenca|explique/.test(s))return 1;if(/esquec|tudo bem|deixa/.test(s))return 2;return null;}};
     }
 
+    // ------------------------------------------------------------ punições e recompensas de verdade (as mesmas da Corte)
+    function pearlsAssigned(m){const t='matriarch_'+m.id,list=[state.founding];Object.values(PLANETS).forEach(p=>{if(p.colonized&&p.economy&&p.economy.founding&&p.economy.founding!==state.founding)list.push(p.economy.founding);});return list.filter(Boolean).reduce((a,f)=>a+(f.assignedPearls||[]).filter(x=>x&&x.targetId===t).length,0);}
+    const SANCTIONS=[
+        {id:'pearl',label:'Retirar a Pérola dela',re:/perola/,ok:m=>pearlsAssigned(m)>0?'':'Ela não tem Pérola designada',run:id=>GempireCourt.pearl(id),snap:m=>m.pearlRevoked,
+            fear:m=>T(m,{harsh:'Minha Pérola? Faça. Eu não dependo dela.',gentle:'A minha Pérola...? Por favor, não.',cerebral:'Sem a Pérola, minha rotina perde eficiência. Você sabe disso.',grand:'Tirar minha Pérola?! Diante de toda a Corte? Você não ousaria.'})},
+        {id:'isolate',label:'Isolá-la da Corte por 10 minutos',re:/(isol|afast\w* da corte|bani\w* da corte|fora da corte|sozinha)/,ok:m=>m.courtStatus==='court'&&!(Number(m.isolatedUntil)>now())?'':'Ela já está isolada ou fora da Corte',run:id=>GempireCourt.isolate(id),snap:m=>Number(m.isolatedUntil)||0,
+            fear:m=>T(m,{harsh:'Isolada? Fico em silêncio, mas não esqueço.',gentle:'Sozinha... de novo? Não, por favor.',cerebral:'Isolamento corta minha influência nos votos. Entendido o recado.',grand:'Esconder-me da Corte? Seria um crime contra o salão.'})},
+        {id:'demote',label:'Rebaixá-la na hierarquia',re:/(rebaix|hierarquia|ultima da fila|demot|posto|abaixo de)/,ok:m=>matriarchs().indexOf(m)===matriarchs().length-1?'Ela já está na posição mais baixa':'',run:id=>GempireCourt.demote(id),snap:m=>matriarchs().indexOf(m),
+            fear:m=>T(m,{harsh:'Do fundo também se luta.',gentle:'Eu fiz algo tão errado assim?',cerebral:'Rebaixamento reduz minha autoridade formal. Estou ciente.',grand:'Eu, abaixo delas? Inaceitável.'})},
+        {id:'colony',label:'Tomar a colônia que ela governa',re:/((tir|retir|tom|perd|confisc)\w*.*(colonia|planeta|governo|mundo))|((colonia|governo|planeta).*(tir|retir|tom|confisc))/,ok:m=>governed(m)?'':'Ela não governa nenhuma colônia',run:id=>GempireCourt.takeColony(id),snap:m=>governed(m)?governed(m).id:null,
+            fear:m=>{const p=governed(m);return T(m,{harsh:(p?p.shortName:'Minha colônia')+' é minha por mérito. Tente.',gentle:'Não... as Gems de '+(p?p.shortName:'lá')+' confiam em mim.',cerebral:'Perder '+(p?p.shortName:'a colônia')+' desfaz meses de trabalho.',grand:'Arrancar meu mundo de mim? Que escândalo.'});}},
+        {id:'kinesis',label:'Ataque de cinese',re:/(cinese|kinesis|te poofar|vou te poofar)/,ok:m=>m.courtStatus==='court'?'':'Ela não está na Corte',run:id=>GempireCourt.kinesis(id),snap:m=>m.courtStatus+'|'+Math.round(m.loyalty),
+            fear:m=>T(m,{harsh:'Use sua cinese. Eu me reformo.',gentle:'Você... me atacaria? A mim?',cerebral:'Cinese contra uma Diamante. Um precedente perigoso.',grand:'Erguer a mão contra mim? Toda a Corte verá.'})},
+        {id:'bubble',label:'Embolhá-la',re:/(embolh|bolha)/,ok:m=>m.courtStatus==='court'?'':'Ela não está na Corte',run:id=>GempireCourt.punish(id),snap:m=>m.courtStatus+'|'+Math.round(m.loyalty),
+            fear:m=>T(m,{harsh:'Tente me embolhar. Vai precisar de mais que uma bolha.',gentle:'Uma bolha...? Por favor, não.',cerebral:'Embolhamento é irreversível sem sua vontade. Estou ouvindo.',grand:'Uma Diamante numa bolha? Que fim indigno.'})}
+    ];
+    const REWARDS=[
+        {id:'returnPearl',label:'Devolver a Pérola dela',re:/(devolv\w*.*perola|perola.*(de volta|devolv))/,ok:m=>m.pearlRevoked?'':'A Pérola dela não foi retirada',run:id=>GempireCourt.returnPearl(id),snap:m=>m.pearlRevoked,
+            happy:m=>T(m,{harsh:'Bom. Ela fazia falta.',gentle:'Obrigada! Senti tanta falta dela.',cerebral:'Rotina restabelecida. Obrigada.',grand:'Assim é que deve ser.'})}
+    ];
+    // Executa de fato e conta o que aconteceu.
+    function enforce(m,s){
+        const block=s.ok(m);if(block)return {text:null,chips:['Não foi possível: '+block.toLowerCase()],failed:true};
+        const before=s.snap(m),speech=m.currentSpeech,tick=(typeof state!=='undefined'?state.statusTicker:'');
+        try{s.run(m.id);}catch(e){console.warn(e);}
+        const mm=byId(m.id)||m,changed=s.snap(mm)!==before;
+        if(!changed)return {text:null,failed:true,chips:['Não foi possível aplicar agora: '+(document.getElementById('status-ticker')?.textContent||'veja o aviso da Corte').trim().slice(0,90)]};
+        const line=mm.currentSpeech!==speech?mm.currentSpeech:null;
+        return {text:line,chips:['Aplicado de verdade: '+s.label],gone:!['court','mission'].includes(mm.courtStatus)};
+    }
+    function sanctionNode(m,s,mode){
+        if(mode==='do'){const r=enforce(m,s);return {text:r.failed?null:(r.text||T(m,{harsh:'...Feito.',gentle:'...',cerebral:'Registrado.',grand:'Que seja.'})),chips:r.chips,gone:r.gone};}
+        const block=s.ok(m);if(block){const self={pearl:'eu nem tenho uma Pérola',isolate:'eu já estou longe da Corte',demote:'eu já estou no fim da hierarquia',colony:'eu nem governo uma colônia',kinesis:'eu nem estou na Corte agora',bubble:'eu nem estou na Corte agora'}[s.id]||block.toLowerCase();return {text:T(m,{harsh:'Ameaça vazia: ',gentle:'Mas... ',cerebral:'Ameaça inaplicável: ',grand:'Que ameaça curiosa: '})+self+'.',fx:{tension:1}};}
+        return {text:s.fear(m),fx0:saidOnce(m,'threat:'+s.id)?{obedience:3,tension:4,loyalty:-2}:null,choices:[
+            {label:'Cumprir agora: '+s.label.toLowerCase()+'.',enforce:s},
+            {label:'Fica como aviso. Na próxima, eu cumpro.',fx:{obedience:2,tension:2},reply:T(m,{harsh:'Aviso recebido.',gentle:'Entendi. Não vai precisar.',cerebral:'Aviso registrado.',grand:'Anotado. Com desagrado.'})},
+            {label:'Retiro o que disse.',fx:{tension:-3,loyalty:1,obedience:-1},reply:T(m,{harsh:'Melhor assim.',gentle:'Obrigada...',cerebral:'Ameaça retirada.',grand:'Sábia decisão.'})}],
+            freeText:t=>{const x=norm(t);if(/(cumpr|agora|faco|vou fazer|esta feito|feito)/.test(x))return 0;if(/(aviso|proxima|cuidado)/.test(x))return 1;if(/(retiro|desculp|esquec|nao vou)/.test(x))return 2;return null;}};
+    }
+    function sanctionFromText(m,s){
+        const S=SANCTIONS.find(x=>x.re.test(s)),R=REWARDS.find(x=>x.re.test(s));
+        if(R&&/(devolv|de volta|restituo|pode ter)/.test(s)){const r=enforce(m,R);return {text:r.failed?null:R.happy(m),chips0:r.chips};}
+        if(!S)return null;
+        // "vou retirar", "se você...", "posso" = ameaça; "retiro", "está isolada", "perdeu" = decisão tomada.
+        const threat=/(\bvou\b|\bse (voce|vc)\b|\bposso\b|\bcuidado\b|\bou eu\b|\bpensando em\b|\bmereceria\b|\bpoderia\b)/.test(s);
+        const decided=/(\bretiro\b|\btiro\b|\bconfisco\b|\btomo\b|\bestou (retirando|tirando|tomando)|\besta (isolada|rebaixada|embolhada)|\bperdeu\b|\bconsidere\b|\bdecidi\b|\bvoce sera\b|\bembolho\b|\bisolo\b|\brebaixo\b)/.test(s);
+        return sanctionNode(m,S,decided&&!threat?'do':'threat');
+    }
     // ------------------------------------------------------------ fala livre
     function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();}
     const SAID_CD=3*MIN;
     function saidOnce(m,kind){const d=D(),k=m.id+'|say|'+kind,ok=(Number(d.cd[k])||0)<=now();if(ok)d.cd[k]=now()+SAID_CD;return ok;}
     function freeSpeech(m,raw){
         const s=norm(raw);if(!s)return null;
+        const sc=sanctionFromText(m,s);if(sc)return sc;
         // Nomes e planetas citados viram perguntas.
         const asks=ASK(m);
         const o=matriarchs().find(x=>x!==m&&s.includes(norm(x.name)));if(o){const q=asks.find(a=>a.id==='dia:'+o.id);if(q)return q.fn();}
@@ -469,6 +520,7 @@
         session.log.push({who:'me',text:c.label});runChoice(m,c);
     }
     function runChoice(m,c){
+        if(c.enforce){const r=enforce(m,c.enforce);if(!r.failed&&r.text)session.log.push({who:'her',text:r.text});session.log.push({who:'chips',chips:r.chips});remember(m,'Punição',c.enforce.label,r.text||'');session.node=null;render();refreshHUD();return;}
         const chips=apply(m,c.fx);if(c.after)c.after();
         if(c.run&&session.pendingOrder){const o=session.pendingOrder;chips.push(...apply(m,o.fx));if(o.run)try{o.run();}catch(e){}session.pendingOrder=null;}
         if(c.drop)session.pendingOrder=null;
@@ -491,8 +543,10 @@
     function handleResult(m,res,title){
         if(!res)return;
         if(res.fx0)session.log.push({who:'chips',chips:apply(m,res.fx0)});
+        if(res.chips0&&res.chips0.length)session.log.push({who:'chips',chips:res.chips0});
         if(res.text){session.log.push({who:'her',text:res.text});if(C())C().say(m,res.text);}
-        const chips=apply(m,res.fx);if(chips.length)session.log.push({who:'chips',chips});
+        const chips=apply(m,res.fx).concat(res.chips||[]);if(chips.length)session.log.push({who:'chips',chips});
+        if(res.gone){session.log.push({who:'chips',chips:[m.name+' não pode mais conversar agora.']});session.node=null;render();refreshHUD();return;}
         if(res.tab)session.tab=res.tab;
         if(res.choices){session.node=res;session.title=title||session.title;}
         else if(res.node){session.node={text:null,choices:res.node.choices,freeText:res.node.freeText};session.title=title||session.title;}
@@ -507,6 +561,9 @@
     }
     function order(id){
         if(!session)return;const m=byId(session.mid);if(!m)return;const o=ORDERS(m).find(x=>x.id===id);if(!o)return;
+        if(o.sanction||o.reward){session.log.push({who:'me',text:o.label});session.title=o.label;const r=enforce(m,o.sanction||o.reward);
+            const txt=r.failed?null:(o.reward?o.reward.happy(m):r.text);if(txt)session.log.push({who:'her',text:txt});session.log.push({who:'chips',chips:r.chips});remember(m,o.sanction?'Punição':'Recompensa',o.label,txt||'');
+            if(r.gone)session.log.push({who:'chips',chips:[m.name+' não pode mais conversar agora.']});session.node=null;render();refreshHUD();return;}
         const block=can(o.fx);if(block){notify(block+'.',true);return;}
         session.log.push({who:'me',text:o.label});session.title='Ordem: '+o.label;
         const r=orderNode(m,o);
@@ -555,7 +612,7 @@
                 const qs=ASK(m),groups=[...new Set(qs.map(q=>q.group))];
                 h+='<div class="dlg-asks">'+groups.map(g=>'<div class="dlg-group">'+esc(g)+'</div><div class="dlg-qs">'+qs.filter(q=>q.group===g).map(q=>'<button class="dlg-q" onclick="GempireDialogue.ask(\''+esc(q.id)+'\')">'+esc(q.label)+'</button>').join('')+'</div>').join('')+'</div>';
             }else{
-                h+='<div class="dlg-qs">'+ORDERS(m).map(o=>{const block=can(o.fx);return '<button class="dlg-q dlg-order" '+(block?'disabled title="'+esc(block)+'"':'')+' onclick="GempireDialogue.order(\''+esc(o.id)+'\')">'+esc(o.label)+(block?' <small>('+esc(block)+')</small>':'')+'</button>';}).join('')+'</div><small class="dlg-note" style="color:#bfaee0">Ela obedece conforme a obediência e a lealdade. Pode recusar.</small>';
+                h+='<div class="dlg-qs">'+ORDERS(m).map(o=>{const block=o.blocked||can(o.fx);return '<button class="dlg-q dlg-order" '+(block?'disabled title="'+esc(block)+'"':'')+' onclick="GempireDialogue.order(\''+esc(o.id)+'\')">'+esc(o.label)+(block?' <small>('+esc(block)+')</small>':'')+'</button>';}).join('')+'</div><small class="dlg-note" style="color:#bfaee0">Ela obedece conforme a obediência e a lealdade. Pode recusar.</small>';
             }
         }
         h+='</div><form class="dlg-say" onsubmit="GempireDialogue.say(this.t.value);return false"><input name="t" type="text" maxlength="240" autocomplete="off" placeholder="'+esc(session.node?'Ou responda com suas palavras…':'Diga o que quiser a '+m.name+'…')+'"><button type="submit" class="btn btn-cyan">Dizer</button></form>';
