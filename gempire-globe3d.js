@@ -29,13 +29,14 @@
         'vec3 rotAx(vec3 v,vec3 a,float t){float c=cos(t),s=sin(t);return v*c+cross(a,v)*s+a*dot(a,v)*(1.0-c);}'+
         'void main(){vec3 p=aPos;vec3 n=aNrm;vRad=length(aPos);vKind=aKind;vDir=aDir;'+
         'if(aKind<2.5){vec3 c=aCent;float r=aRand;float r2=fract(r*7.13+0.31);float r3=fract(r*3.71+0.17);'+
-        'float lift=uGap*(0.35+r*0.9);'+
-        'if(r2<uSinkFrac)lift-=uSink*(0.6+r3);'+
-        'if(r3<uMiss)lift-=0.16;'+
-        'float ang=uTilt*(r-0.5)*2.0;'+
-        'if(uExplode>0.0){lift+=uExplode*(r2<0.18?0.24+r3*0.2:(r<0.45?0.02+r*0.05:0.08+r*0.2));ang+=uExplode*(r3-0.5)*0.8;}'+
-        'vec3 ax=normalize(cross(c,vec3(0.31,0.94,0.17))+vec3(0.0001));vec3 pc=c*0.7;'+
-        'p=rotAx(p-pc,ax,ang)+pc;n=rotAx(n,ax,ang);p+=c*lift;}'+
+        // Corrosão para dentro: cada placa afunda radialmente (as paredes da cunha são radiais, então não se cruzam).
+        'float sink=uGap*(0.15+r*0.85);'+
+        'if(r2<uSinkFrac)sink+=uSink*(0.6+r3);'+
+        'if(r3<uMiss)sink+=0.14;'+
+        'sink+=uExplode*(0.14+r*0.12+(r2<0.3?0.06:0.0));'+
+        'float ang=(uTilt+uExplode*0.05)*(r-0.5)*2.0;'+
+        'vec3 ax=normalize(cross(c,vec3(0.31,0.94,0.17))+vec3(0.0001));vec3 pc=c*0.55;'+
+        'p=rotAx(p-pc,ax,ang)+pc;n=rotAx(n,ax,ang);p*=1.0-min(sink,0.5);}'+
         // Da convenção da textura (linha 0 = sul) para a vista, sem espelhar.
         'vec3 q=uRot*vec3(p.x,-p.y,-p.z);vN=uRot*vec3(n.x,-n.y,-n.z);'+
         'gl_Position=vec4(q.xy*uView,-q.z*0.2,1.0);}';
@@ -87,9 +88,9 @@
             return [c[0]+.17*w(c[1],c[2],4.1)+.07*w(c[2],c[1],9.3),c[1]+.17*w(c[2],c[0],4.4)+.07*w(c[0],c[2],8.7),c[2]+.17*w(c[0],c[1],3.9)+.07*w(c[1],c[0],9.9)];};
         const plateOf=F.map(([a,b,c])=>{const m=[(V[a][0]+V[b][0]+V[c][0])/3,(V[a][1]+V[b][1]+V[c][1])/3,(V[a][2]+V[b][2]+V[c][2])/3],w=warp(m);let best=0,bv=-9;
             seeds.forEach((s,i)=>{const d=w[0]*s[0]+w[1]*s[1]+w[2]*s[2];if(d>bv){bv=d;best=i;}});return best;});
-        const rand=seeds.map((_,i)=>{let h=Math.imul(i+1+(seed%9973),2654435761)>>>0;h^=h>>>15;return (h%1000)/1000;});
+        const rand=seeds.map((_,i)=>{let h=Math.imul(i+1+(seed%9973),2654435761)>>>0;h=(h^(h>>>15))>>>0;return (h%1000)/1000;});
         // Cada placa é uma cunha que desce até perto do centro, com profundidade própria.
-        const rinOf=seeds.map((_,i)=>{let h=Math.imul(i+7+(seed%7919),2246822519)>>>0;h^=h>>>13;return .32+(h%1000)/1000*.22;});
+        const rinOf=seeds.map((_,i)=>{let h=Math.imul(i+7+(seed%7919),2246822519)>>>0;h=(h^(h>>>13))>>>0;return .32+(h%1000)/1000*.22;});
         // Ordem no buffer: faces de cima, paredes, faces de baixo (assim um planeta intacto desenha só o começo).
         const a=[],under=[];
         F.forEach(([i0,i1,i2],fi)=>{const p=plateOf[fi],c=seeds[p],r=rand[p];
@@ -125,7 +126,7 @@
     }
     // Pedra irregular para os destroços em órbita.
     function buildRock(){const I=icosphere(1);return I.F.map(f=>f.map(i=>I.V[i]));}
-    const hash=k=>{let h=Math.imul(k+1,2654435761)>>>0;h^=h>>>15;return (h%1000)/1000;};
+    const hash=k=>{let h=Math.imul(k+1,2654435761)>>>0;h=(h^(h>>>15))>>>0;return (h%1000)/1000;};
     function rocks(n,time,seed){
         if(!n)return 0;const a=[],Z=[0,0,0];
         for(let k=0;k<n;k++){
@@ -194,11 +195,11 @@
         if(!o||!o.tex||!init())return false;
         // Reaproveita o último quadro quando nada mudou e passou pouco tempo (no máximo ~15 quadros 3D por segundo).
         const key=[o.tex.key||'',o.seed,(+o.yaw||0).toFixed(3),(+o.pitch||0).toFixed(3),o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,Math.round(o.radius)].join('|'),nowT=performance.now();
-        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const kk=((+o.shatter||0)||(+o.debris||0))?1.5:1.08,R0=o.radius*kk;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
+        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const kk=(+o.debris||0)?1.5:1.08,R0=o.radius*kk;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
         lastKey=key;lastAt=nowT;
-        const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0))+(shatter?6:0);
+        const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0));
         const stage=shatter?4:Math.max(0,Math.min(4,Number(o.stage)||0));
-        const k=(shatter||debris)?1.5:1.08;
+        const k=debris?1.5:1.08;
         const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1)),size=Math.max(64,Math.min(2048,Math.round(o.radius*2*k*dpr)));
         if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
         gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -216,10 +217,10 @@
         const glow=hexRGB(o.glow);gl.uniform3fv(loc.uGlow,glow?norm(glow):[0,0,0]);gl.uniform1f(loc.uGlowK,glow?Math.min(1,stage/2.5)*.9+shatter*.4:0);
         gl.uniform1f(loc.uTime,time);gl.uniform1f(loc.uView,1/k);
         // Degradação contínua: vãos, inclinação, placas afundadas e placas que cederam.
-        gl.uniform1f(loc.uGap,lerpTable([0,.014,.024,.034,.045],stage));
-        gl.uniform1f(loc.uTilt,lerpTable([0,.03,.06,.09,.13],stage));
-        gl.uniform1f(loc.uSink,.05);gl.uniform1f(loc.uSinkFrac,lerpTable([0,0,.12,.2,.26],stage)+(o.depleted?.18:0));
-        gl.uniform1f(loc.uMiss,lerpTable([0,0,0,.07,.15],stage));
+        gl.uniform1f(loc.uGap,lerpTable([0,.02,.04,.06,.085],stage));
+        gl.uniform1f(loc.uTilt,lerpTable([0,.01,.02,.03,.045],stage));
+        gl.uniform1f(loc.uSink,.08);gl.uniform1f(loc.uSinkFrac,lerpTable([0,0,.12,.2,.26],stage)+(o.depleted?.18:0));
+        gl.uniform1f(loc.uMiss,lerpTable([0,0,0,.08,.16],stage));
         gl.uniform1f(loc.uExplode,shatter?.04+.96*shatter*shatter*(3-2*shatter):0);
         // Corpo maciço, placas e pedras em órbita.
         // Intacto: só a superfície. Com dano: paredes e corpo maciço; inclinado/estilhaçado: também as faces de baixo.
