@@ -87,12 +87,14 @@
         else if(action==='shatter'){stats().shattered+=g.n;if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,g.n,false);courtReact(-.5,.2,g.n);chronicle('Rebeldes estilhaçadas em '+p.shortName,g.n+' gema(s) rebelde(s) foram estilhaçadas.','Perda permanente');
             const r=p.resistance;if(r){p.dissent=Math.min(100,(Number(p.dissent)||0)+g.n*1.5);}g.n=0;notify('Gemas rebeldes estilhaçadas. A colônia reage.',true);}
         else if(action==='reform'){g.pending=false;}
+        else if(action==='rejuvenate'){if(!window.GempireRejuvenator)return;const k=GempireRejuvenator.absorb(p,g.caste,g.n,g.leader?'líder rebelde poofada':'rebeldes poofadas');if(!k)return;g.n-=k;stats().poofed=Math.max(0,stats().poofed);}
         f.poofed=f.poofed.filter(x=>x.n>0);refresh();
     }
     // Bolhas: soltar (anistia), trocar com os rebeldes ou estilhaçar.
     function releaseBubble(planetId,key,mode){
         const p=PLANETS[planetId];if(!p)return;const f=fate(p),n=Number(f.bubbles[key])||0;if(!n)return;const b=parseKey(key);
         if(String(b.origin).startsWith('diamond:'))return; // Diamantes são libertadas pela Corte
+        if(mode==='rejuvenate'){if(!window.GempireRejuvenator)return;const k=GempireRejuvenator.absorb(p,b.caste,n,'prisioneiras embolhadas');if(!k)return;if(n-k>0)f.bubbles[key]=n-k;else delete f.bubbles[key];refresh();return;}
         delete f.bubbles[key];
         if(mode==='shatter'){stats().shattered+=n;courtReact(-.5,.2,n);p.dissent=Math.min(100,(Number(p.dissent)||0)+n*(b.origin==='offcolor'?.8:1.2));chronicle('Bolhas estilhaçadas em '+p.shortName,n+' '+label(b.caste)+' ('+ORIGIN_LABEL[b.origin]+') estilhaçada(s).','Perda permanente');notify(n+' gema(s) embolhada(s) estilhaçada(s).',true);}
         else if(mode==='rebels'){const r=resApi()&&resApi()._res(p);if(r){const k=b.caste+(b.off?'|off':'');r.memberCastes[k]=(r.memberCastes[k]||0)+n;r.members+=n;}stats().released+=n;}
@@ -133,7 +135,7 @@
         f.poofed.forEach(g=>{
             const pct=Math.max(0,100-g.remaining/g.total*100);
             h+='<div class="stat-box"><div class="court-row"><b>'+fmt(g.n)+' '+esc(label(g.caste))+(g.off?' off-color':'')+(g.owner==='rebels'?(g.leader?' · líder rebelde':' · rebelde(s)'):' · imperial(is)')+'</b><small>reforma em '+dur(g.remaining)+'</small></div><div class="founding-progress"><div style="width:'+pct+'%"></div></div>';
-            if(g.owner==='rebels'&&g.pending)h+='<small style="display:block;color:var(--text-muted)">Gemas caídas e vulneráveis. Sem decisão, se reformam e voltam aos rebeldes.</small><div class="court-actions"><button class="btn btn-emerald" '+(freeSpace(p)?'':'disabled')+' onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'bubble\')">Embolhar como prisioneiras</button><button class="btn btn-pink" onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'shatter\')">Estilhaçar</button><button class="btn" onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'reform\')">Deixar reformar</button></div>';
+            if(g.owner==='rebels'&&g.pending)h+='<small style="display:block;color:var(--text-muted)">Gemas caídas e vulneráveis. Sem decisão, se reformam e voltam aos rebeldes.</small><div class="court-actions"><button class="btn btn-emerald" '+(freeSpace(p)?'':'disabled')+' onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'bubble\')">Embolhar como prisioneiras</button><button class="btn btn-pink" onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'shatter\')">Estilhaçar</button><button class="btn" onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'reform\')">Deixar reformar</button>'+(window.GempireRejuvenator&&GempireRejuvenator.researched()?'<button class="btn btn-pink" '+(GempireRejuvenator.needs(p.id)?'disabled title="'+esc(GempireRejuvenator.needs(p.id))+'"':'')+' onclick="GempireGemFate.decide(\''+p.id+'\','+g.id+',\'rejuvenate\')">🌀 Rejuvenescer (1 corte)</button>':'')+'</div>';
             else if(g.owner==='empire')h+='<small style="display:block;color:var(--text-muted)">'+(g.reason?esc(g.reason)+' · ':'')+'fora de ação até se reformar.</small>';
             h+='</div>';
         });
@@ -142,7 +144,7 @@
             const isPrisoner=b.origin==='rebel'||b.origin==='leader';
             h+='<div class="stat-box gemfate-bubble"><div class="court-row"><b>'+fmt(n)+' '+esc(label(b.caste))+(b.off?' off-color':'')+'</b><small>'+esc(ORIGIN_LABEL[b.origin]||b.origin)+' · em bolha</small></div><div class="court-actions">'+
                 '<button class="btn btn-emerald" onclick="GempireGemFate.release(\''+p.id+'\',\''+k+'\',\'free\')">'+(isPrisoner?'Anistia (libertar no censo)':'Libertar')+'</button>'+
-                '<button class="btn btn-pink" onclick="GempireGemFate.release(\''+p.id+'\',\''+k+'\',\'shatter\')">Estilhaçar</button></div></div>';});
+                '<button class="btn btn-pink" onclick="GempireGemFate.release(\''+p.id+'\',\''+k+'\',\'shatter\')">Estilhaçar</button>'+(isPrisoner&&window.GempireRejuvenator&&GempireRejuvenator.researched()?'<button class="btn btn-pink" '+(GempireRejuvenator.needs(p.id)?'disabled':'')+' onclick="GempireGemFate.release(\''+p.id+'\',\''+k+'\',\'rejuvenate\')">🌀 Rejuvenescer</button>':'')+'</div></div>';});
         return h+'</div>';
     }
     window.GempireGemFate={poof,poofRebels,enemyShatter,bubble,decide,release:releaseBubble,prisoners,releasePrisonersToRebels,capacity,freeSpace,update,render,reformTime,stats,_fate:fate};

@@ -397,8 +397,8 @@
             if (!ruler) return;
             const office = ruler.governance.office;
             if(economy&&office==='industry')economy.minerals+=0.035*dt;
-            if(economy&&office==='science')economy.tech+=0.025*dt;
-            if(economy&&planet.id===(state.activeColonyPlanetId||'homeworld')){state.minerals=economy.minerals;state.tech=economy.tech;}
+            if(economy&&office==='science')state.tech=(Number(state.tech)||0)+0.025*dt;
+            if(economy&&planet.id===(state.activeColonyPlanetId||'homeworld')){state.minerals=economy.minerals;}
             if (office === 'diplomacy') planet.dissent = Math.max(0, Number(planet.dissent || 0) - 0.025 * dt);
             if (office === 'defense') planet.dissent = Math.max(0, Number(planet.dissent || 0) - 0.012 * dt);
         });

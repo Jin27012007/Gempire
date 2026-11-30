@@ -64,7 +64,7 @@
                 const reserve=Math.max(60,(Number(eco.minerals)||0)*.25);
                 const want=x.queue>0||(x.auto&&demand>0);
                 if(want){
-                    if(!x.paid){if((Number(eco.minerals)||0)-PROSTHESIS.minerals>=(x.queue>0?0:reserve)&&(Number(eco.tech)||0)>=PROSTHESIS.tech){eco.minerals-=PROSTHESIS.minerals;eco.tech-=PROSTHESIS.tech;x.paid=true;x.progress=0;}}
+                    if(!x.paid){if((Number(eco.minerals)||0)-PROSTHESIS.minerals>=(x.queue>0?0:reserve)&&(Number(state.tech)||0)>=PROSTHESIS.tech){eco.minerals-=PROSTHESIS.minerals;state.tech-=PROSTHESIS.tech;x.paid=true;x.progress=0;}}
                     if(x.paid){x.progress+=step*labs/PROSTHESIS.seconds*100;if(x.progress>=100){x.paid=false;x.progress=0;x.stock++;x.made++;if(x.queue>0)x.queue--;}}
                 }
             }

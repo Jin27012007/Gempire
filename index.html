@@ -1003,7 +1003,8 @@
             { id: 'automated_reefs', name: 'Recifes de Pérolas Automatizados', cost: 440, desc: 'Os lotes dos Injetores consomem 25% menos Essência.' },
             { id: 'harmonic_resonance', name: 'Ressonância Harmônica das Cortes', cost: 560, desc: 'Triplica a chance de Gems Rank S nos lotes Rank A e B.' },
             { id: 'geothermal_shield', name: 'Escudo Geotérmico Planetário', cost: 480, desc: 'Reduz pela metade o Calor Sísmico gerado pelos lotes dos Injetores.' },
-            { id: 'orbital_pacification', name: 'Rede de Vigilância Ágata', cost: 400, desc: 'Reduz continuamente a Dissidência em todas as colônias.' }
+            { id: 'orbital_pacification', name: 'Rede de Vigilância Ágata', cost: 400, desc: 'Reduz continuamente a Dissidência em todas as colônias.' },
+            { id: 'rejuvenator', name: 'Rejuvenescedor', cost: 2500, desc: 'Energia que reinicia uma Gem à “versão de fábrica”, apagando personalidade e memória. Libera as armas de rejuvenescimento, que só Gems de comando empunham (Hessonitas, Piropos, Ágatas e Morganitas).' }
         ];
 
         // --- 3. FUNÇÃO AUXILIAR DE CRIAÇÃO DE ESTRATOS RADIAIS 360° ---
@@ -1663,7 +1664,8 @@
                 automated_reefs: false,
                 harmonic_resonance: false,
                 geothermal_shield: false,
-                orbital_pacification: false
+                orbital_pacification: false,
+                rejuvenator: false
             },
             sliders: {
                 white: 10,
@@ -4147,7 +4149,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -5074,11 +5076,12 @@
         }
 
         // Economia, infraestrutura e população pertencem a cada planeta.
-        const PLANET_LOCAL_STATE_KEYS=['minerals','tech','energy','refinedMaterials','refinedResources','essence','structures','structureAssignments','construction','constructionQueue','founding','census','order','logisticsActive','logisticsMaintenanceTimer','morganiteAutoBuild','morganiteArchitecture','resourceChartAccumulator','mineralExtractorFastAccumulator','mineralExtractorRegularAccumulator'];
+        // A tecnologia é um tesouro imperial único (state.tech), compartilhado por todas as Diamantes e colônias.
+        const PLANET_LOCAL_STATE_KEYS=['minerals','energy','refinedMaterials','refinedResources','essence','structures','structureAssignments','construction','constructionQueue','founding','census','order','logisticsActive','logisticsMaintenanceTimer','morganiteAutoBuild','morganiteArchitecture','resourceChartAccumulator','mineralExtractorFastAccumulator','mineralExtractorRegularAccumulator'];
         function clonePlanetData(value){return JSON.parse(JSON.stringify(value===undefined?null:value));}
         function createEmptyPlanetEconomy(){
             const base={};PLANET_LOCAL_STATE_KEYS.forEach(key=>base[key]=clonePlanetData(state[key]));
-            base.minerals=0;base.tech=0;base.energy=0;base.refinedMaterials=0;base.refinedResources={quartz:0,pyroxene:0,beryllium:0,cooled_obsidian:0};base.essence=0;
+            base.minerals=0;base.energy=0;base.refinedMaterials=0;base.refinedResources={quartz:0,pyroxene:0,beryllium:0,cooled_obsidian:0};base.essence=0;
             base.structures={};base.structureAssignments={};base.construction=null;base.constructionQueue=[];base.census=Object.fromEntries(Object.keys(state.census||{}).map(key=>[key,0]));
             base.order=100;base.logisticsActive=true;base.logisticsMaintenanceTimer=0;base.morganiteAutoBuild=true;
             base.founding=clonePlanetData(state.founding||{});const f=base.founding;f.firstGemCreated=true;f.stage='colony';f.mineralSamples={};f.gatheredMinerals={};f.collectedMinerals={};f.refineryProcessed={};f.injectorEssence=0;f.essenceOutput=0;f.creationActive=false;f.creationProgress=0;f.creationBatches=[];f.productionReports=[];f.productionReportRequested=false;f.reefPearlInventory=[];f.assignedPearls=[];f.injectorOrders=[];f.gemsCreatedCount=0;f.quartzVariantCounts={carnelian:0,amethyst:0,jasper:0,rose:0,citrine:0,ruby:0,onyx:0,tigerEye:0,chalcedony:0,rutile:0};
@@ -5955,10 +5958,10 @@
                 if (!planet.colonized) continue;
                 const yieldRate = calculatePlanetYield(planet);if(planet.id===(state.activeColonyPlanetId||'homeworld'))saveActivePlanetEconomy();const economy=ensurePlanetEconomy(planet,false);
                 economy.minerals += yieldRate.min * dt;
-                economy.tech += yieldRate.tech * dt * (1 + Math.max(0, Math.min(0.20, Number(planet.governanceResearchBonus) || 0)));
+                state.tech = (Number(state.tech) || 0) + yieldRate.tech * dt * (1 + Math.max(0, Math.min(0.20, Number(planet.governanceResearchBonus) || 0)));
                 economy.essence = essenceValue(economy.essence) + (yieldRate.white + yieldRate.yellow + yieldRate.blue + yieldRate.pink) * dt;
                 economy.order = Math.max(0, Math.min(100, economy.order + yieldRate.order * dt));
-                if(planet.id===(state.activeColonyPlanetId||'homeworld')){state.minerals=economy.minerals;state.tech=economy.tech;state.essence=clonePlanetData(economy.essence);state.order=economy.order;}
+                if(planet.id===(state.activeColonyPlanetId||'homeworld')){state.minerals=economy.minerals;state.essence=clonePlanetData(economy.essence);state.order=economy.order;}
             }
 
             for (const effect of state.thronePulseEffects) {
@@ -8461,6 +8464,8 @@ function drawColony(time){
                 state.constructionQueue=(state.constructionQueue||[]).filter(j=>!j||j.id!=='diamond_quarters');
                 Object.values(PLANETS).forEach(pl=>{if(pl&&pl.economy&&pl.economy.structures)delete pl.economy.structures.diamond_quarters;if(pl&&Array.isArray(pl.remoteConstructionQueue))pl.remoteConstructionQueue=pl.remoteConstructionQueue.filter(j=>!j||j.id!=='diamond_quarters');});
                 delete state.diamondQuartersOwners;delete state.diamondChatSaveId;
+                // Tesouro imperial de tecnologia: saves antigos somam a tecnologia guardada em cada colônia.
+                if(state.techPoolVersion!==1){let pool=Number(state.tech)||0;Object.values(PLANETS).forEach(pl=>{if(pl&&pl.economy&&pl.id!==(state.activeColonyPlanetId||'homeworld'))pool+=Math.max(0,Number(pl.economy.tech)||0);if(pl&&pl.economy)delete pl.economy.tech;});state.tech=pool;state.techPoolVersion=1;}
                 // Injeção antiga por veios foi removida: libera veios presos em saves velhos.
                 Object.values(PLANETS).forEach(pl=>(pl&&pl.veins||[]).forEach(v=>{if(v&&v.injector)v.injector=null;}));
                 if(state.imperialLaws)delete state.imperialLaws.organicPolicy;
@@ -8657,6 +8662,8 @@ function drawColony(time){
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-xenobio.js"></script>
     <script src="gempire-war.js"></script>
+    <script src="gempire-rejuvenator.js"></script>
+    <script src="gempire-treasury.js"></script>
     <script src="gempire-dialogue.js"></script>
     <script src="gempire-intro.js"></script>
     <script src="gempire-forgescene.js"></script>
