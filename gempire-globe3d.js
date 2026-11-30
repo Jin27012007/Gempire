@@ -34,7 +34,7 @@
         'if(r3<uMiss)lift-=0.16;'+
         'float ang=uTilt*(r-0.5)*2.0;'+
         'if(uExplode>0.0){lift+=uExplode*(r2<0.22?0.9+r3*0.9:(r<0.45?0.03+r*0.08:0.18+r*0.45));ang+=uExplode*(r3-0.5)*1.4;}'+
-        'vec3 ax=normalize(cross(c,vec3(0.31,0.94,0.17))+vec3(0.0001));vec3 pc=c*0.95;'+
+        'vec3 ax=normalize(cross(c,vec3(0.31,0.94,0.17))+vec3(0.0001));vec3 pc=c*0.7;'+
         'p=rotAx(p-pc,ax,ang)+pc;n=rotAx(n,ax,ang);p+=c*lift;}'+
         // Da convenção da textura (linha 0 = sul) para a vista, sem espelhar.
         'vec3 q=uRot*vec3(p.x,-p.y,-p.z);vN=uRot*vec3(n.x,-n.y,-n.z);'+
@@ -45,10 +45,10 @@
         'vec2 uvOf(vec3 d){d=normalize(d);return vec2(atan(d.x,d.z)/6.2831853+0.5,asin(clamp(d.y,-1.0,1.0))/3.14159265+0.5);}'+
         'vec3 gloom(vec3 c){float l=dot(c,vec3(0.3,0.59,0.11));return mix(c,vec3(l)*vec3(0.86,0.84,0.95),uGloom*0.85)*(1.0-uGloom*0.38);}'+
         'void main(){vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 col;vec3 em=vec3(0.0);float pulse=0.75+0.25*sin(uTime*0.005);'+
-        'if(vKind>3.5){float l=dot(texture2D(uTex,uvOf(vDir)).rgb,vec3(0.3,0.59,0.11));col=mix(uRock*0.42,uRock*0.78,l);em=uGlow*uGlowK*pulse;}'+
+        'if(vKind>3.5){col=uRock*0.34;em=uGlow*uGlowK*pulse;}'+
         'else if(vKind>2.5){col=uRock*0.95;}'+
-        'else if(vKind>1.5){float t=clamp((vRad-0.9)/0.1,0.0,1.0);col=mix(uRock*0.5,uRock*0.95,t);col*=0.88+0.12*step(0.5,fract(vRad*60.0));'+
-        'if(t>0.8)col=mix(col,uShadow*1.2+uRock*0.35,0.45);em=uGlow*uGlowK*(1.0-t)*0.7*pulse;}'+
+        'else if(vKind>1.5){float t=clamp((vRad-0.3)/0.7,0.0,1.0);col=mix(uRock*0.38,uRock*0.95,t);col*=0.95+0.05*step(0.5,fract(vRad*14.0));'+
+        'if(t>0.93)col=mix(col,uShadow*1.2+uRock*0.35,0.45);em=uGlow*uGlowK*(1.0-t)*0.7*pulse;}'+
         'else if(vKind>0.5){col=uRock*0.42;em=uGlow*uGlowK*0.45*pulse;}'+
         'else{vec2 uv=uvOf(vDir);col=texture2D(uTex,uv).rgb;'+
         'if(uHasClouds>0.5){float cl=texture2D(uClouds,vec2(uv.x+uCloudShift,uv.y)).r;col=mix(col,uCloudCol,cl*0.8*(1.0-uGloom*0.6));}}'+
@@ -88,11 +88,13 @@
         const plateOf=F.map(([a,b,c])=>{const m=[(V[a][0]+V[b][0]+V[c][0])/3,(V[a][1]+V[b][1]+V[c][1])/3,(V[a][2]+V[b][2]+V[c][2])/3],w=warp(m);let best=0,bv=-9;
             seeds.forEach((s,i)=>{const d=w[0]*s[0]+w[1]*s[1]+w[2]*s[2];if(d>bv){bv=d;best=i;}});return best;});
         const rand=seeds.map((_,i)=>{let h=Math.imul(i+1+(seed%9973),2654435761)>>>0;h^=h>>>15;return (h%1000)/1000;});
+        // Cada placa é uma cunha que desce até perto do centro, com profundidade própria.
+        const rinOf=seeds.map((_,i)=>{let h=Math.imul(i+7+(seed%7919),2246822519)>>>0;h^=h>>>13;return .32+(h%1000)/1000*.22;});
         // Ordem no buffer: faces de cima, paredes, faces de baixo (assim um planeta intacto desenha só o começo).
         const a=[],under=[];
         F.forEach(([i0,i1,i2],fi)=>{const p=plateOf[fi],c=seeds[p],r=rand[p];
             [i0,i1,i2].forEach(i=>push(a,V[i],V[i],c,r,0,V[i]));
-            [i0,i2,i1].forEach(i=>push(under,sc(V[i],RIN),sc(V[i],-1),c,r,1,V[i]));});
+            [i0,i2,i1].forEach(i=>push(under,sc(V[i],rinOf[p]),sc(V[i],-1),c,r,1,V[i]));});
         const topCount=a.length/STRIDE;
         // Paredes: cada aresta entre placas diferentes ganha uma parede de cada lado.
         const edges=new Map();
@@ -102,7 +104,7 @@
             const e0=V[x],e1=V[y],mid=[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2,(e0[2]+e1[2])/2],dir=[e1[0]-e0[0],e1[1]-e0[1],e1[2]-e0[2]];
             let n=[dir[1]*mid[2]-dir[2]*mid[1],dir[2]*mid[0]-dir[0]*mid[2],dir[0]*mid[1]-dir[1]*mid[0]];const m=Math.hypot(...n)||1;n=n.map(v=>v/m);
             [[fA,fB],[fB,fA]].forEach(([own,other])=>{const oc=cen(other),toward=[oc[0]-mid[0],oc[1]-mid[1],oc[2]-mid[2]];const nn=(n[0]*toward[0]+n[1]*toward[1]+n[2]*toward[2]<0)?n:n.map(v=>-v);
-                const p=plateOf[own],c=seeds[p],r=rand[p];[sc(e0,RIN),e0,e1,sc(e0,RIN),e1,sc(e1,RIN)].forEach(q=>push(a,q,nn,c,r,2,mid));});});
+                const p=plateOf[own],c=seeds[p],r=rand[p],ri=rinOf[p];[sc(e0,ri),e0,e1,sc(e0,ri),e1,sc(e1,ri)].forEach(q=>push(a,q,nn,c,r,2,mid));});});
         const wallEnd=a.length/STRIDE;for(let i=0;i<under.length;i++)a.push(under[i]);
         g=upload(a);g.top=topCount;g.walls=wallEnd;geoCache.set(seed,g);
         if(geoCache.size>8){const [k,v]=geoCache.entries().next().value;gl.deleteBuffer(v.buf);geoCache.delete(k);}
@@ -110,7 +112,17 @@
     }
     function upload(arr){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);return {buf:b,count:arr.length/STRIDE};}
     // O corpo maciço quase sempre fica escondido: malha mais leve.
-    function bodyGeometry(){const I=icosphere(4),a=[],Z=[0,0,0];I.F.forEach(f=>f.forEach(i=>push(a,sc(I.V[i],BODY),I.V[i],Z,0,4,I.V[i])));return upload(a);}
+    function bodyGeometry(){
+        // Miolo de rocha irregular (não uma esfera perfeita), abaixo da cunha mais rasa.
+        const I=icosphere(3),a=[],Z=[0,0,0];
+        const rr=v=>.24+.07*(.5+.25*Math.sin(v[0]*5.3+1.1)*Math.cos(v[1]*4.7)+.25*Math.sin(v[2]*6.1+v[0]*2.3));
+        const P=I.V.map(v=>sc(v,rr(v)));
+        I.F.forEach(([x,y,z])=>{const A=P[x],B=P[y],C=P[z],e1=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],e2=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+            let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const m=Math.hypot(...n)||1;n=n.map(q=>q/m);
+            if(n[0]*A[0]+n[1]*A[1]+n[2]*A[2]<0)n=n.map(q=>-q);
+            [x,y,z].forEach((i,k)=>push(a,[A,B,C][k],n,Z,0,4,I.V[i]));});
+        return upload(a);
+    }
     // Pedra irregular para os destroços em órbita.
     function buildRock(){const I=icosphere(1);return I.F.map(f=>f.map(i=>I.V[i]));}
     const hash=k=>{let h=Math.imul(k+1,2654435761)>>>0;h^=h>>>15;return (h%1000)/1000;};
