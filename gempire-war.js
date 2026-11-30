@@ -54,7 +54,8 @@
         w.active=Array.isArray(w.active)?w.active:[];w.history=Array.isArray(w.history)?w.history:[];
         w.cooldowns=w.cooldowns&&typeof w.cooldowns==='object'?w.cooldowns:{};w.heat=w.heat&&typeof w.heat==='object'?w.heat:{};
         w.reinforcements=Array.isArray(w.reinforcements)?w.reinforcements:[];
-        w.nextId=Math.max(1,Number(w.nextId)||1);w.acc=Number(w.acc)||0;w.check=Number(w.check)||0;w.kinesisAt=Number(w.kinesisAt)||0;
+        w.nextId=Math.max(1,Number(w.nextId)||1);
+        if(state.imperialLaws&&state.imperialLaws.fusionPolicy!=='Apenas Rubis')state.imperialLaws.fusionPolicy='Apenas Rubis';w.acc=Number(w.acc)||0;w.check=Number(w.check)||0;w.kinesisAt=Number(w.kinesisAt)||0;
         return w;
     }
     const natives=p=>window.GempireDisasters&&p.organicLifePresent?GempireDisasters._hz(p).natives:null;
@@ -88,7 +89,7 @@
         const killerName=kind==='bio'?'pelos nativos de '+main.shortName:rd?'pelas rebeldes de '+rd.name:'pela resistência rebelde';
         const war={id:'war'+(w.nextId++),kind,planets:planetIds.slice(),title:kind==='bio'?'Guerra contra os nativos de '+main.shortName:'Guerra civil'+(rd?' contra '+rd.name:''),
             enemyName,killerName,front:50,stance:'defend',commanderId:null,fallen:null,startedAt:now(),eon:typeof imperialCalendar==='function'?imperialCalendar().eon:null,
-            rebelDiamondId:rebelDiamondId||null,battles:0,losses:{poofed:0,shattered:0,enemy:0},log:[],ratio:.5};
+            rebelDiamondId:rebelDiamondId||null,plan:0,squad:null,fusion:null,battles:0,losses:{poofed:0,shattered:0,enemy:0},log:[],ratio:.5};
         w.active.push(war);
         wlog(war,'A guerra começou: '+enemyName+' pegaram em armas.');
         chronicle(war.title,kind==='bio'?'A retaliação dos seres biológicos de '+main.shortName+' virou guerra aberta.':'A rebelião ganhou escala imperial em '+planetIds.map(id=>PLANETS[id]?.shortName).join(', ')+'.','Guerra declarada');
@@ -100,7 +101,7 @@
     }
 
     // ------------------------------------------------------------ forças
-    function shipsAt(p){return (state.shipFleet||[]).filter(s=>s&&s.planetId===p.id&&s.status!=='travelling');}
+    function shipsAt(p){return (state.shipFleet||[]).filter(s=>s&&s.planetId===p.id&&s.status!=='travelling'&&s.status!=='war_transit');}
     function warShips(war){return war.planets.reduce((a,id)=>a+shipsAt(PLANETS[id]||{}).filter(s=>s.type==='war').length,0);}
     function commanderPower(m){
         if(!m)return {flat:0,mult:1};
@@ -115,7 +116,8 @@
             const st=structuresOf(p);f+=(Number(st.defense_tower)||0)*12+(Number(st.shield_generator)||0)*8;
         });
         const c=commanderPower(byId(war.commanderId));
-        return (f+c.flat)*c.mult;
+        f+=fusionPower(war);
+        return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1);
     }
     function enemyPower(war){
         if(war.kind==='bio'){
@@ -152,6 +154,17 @@
             if(war.front<30)bumpRes(p,1);else GempireResistance.reduce(p,attr/war.planets.length);
             if(r.strength<20)r.strength=20; // a guerra só termina na frente
         });
+        // Galaxy Warp na frente pode ser derrubado quando a linha cede.
+        war.planets.forEach(id=>{const p=PLANETS[id];if(p&&p.galaxyWarpBuilt&&war.front<55&&Math.random()<.015+(55-war.front)/55*.05)destroyWarp(war,p);});
+        // Sem Warp, ou com reforços viajando de nave, o inimigo ganha tempo: se recupera e planeja emboscadas.
+        const shipping=W().reinforcements.some(r=>r.warId===war.id&&r.via==='ship'),warpDown=war.planets.some(id=>PLANETS[id]&&!PLANETS[id].galaxyWarpBuilt);
+        if(shipping||warpDown){const k=shipping?1:.35;war.plan=clamp((Number(war.plan)||0)+6*k);war.front=clamp(war.front-.4*k);
+            if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility+.8*k);}else war.planets.forEach(id=>bumpRes(PLANETS[id],.8*k));}
+        // A fusão Rubi pode ser poofada: todas as Rubis que a formam caem juntas.
+        if(war.fusion&&war.fusion.until>now()&&Math.random()<.12*(1-ratio)*S.risk){const fp=PLANETS[war.fusion.planetId];const n=fp&&window.GempireGemFate?GempireGemFate.poof(fp,'ruby',Math.min(war.fusion.n,rubiesAt(fp)),{reason:'Fusão Rubi poofada',enemyField:war.front<40}):0;war.losses.poofed+=n;war.fusion=null;if(n){wlog(war,'A fusão Rubi foi poofada: '+n+' Rubis caíram de uma vez.');notify('A fusão Rubi foi poofada!',true);}}
+        if(war.fusion&&war.fusion.until<=now())war.fusion=null;
+        // Aristocratas sem escolta completa são alvos.
+        war.planets.forEach(id=>{const p=PLANETS[id];if(!p)return;const e=escort(p);if(e.nobles&&e.coverage<1&&Math.random()<(1-e.coverage)*.08&&window.GempireDisasters){const hit=GempireDisasters.hitGems(p,1,.2,NOBLE_CASTES);if(hit.poofed||hit.shattered){war.losses.poofed+=hit.poofed;war.losses.shattered+=hit.shattered;wlog(war,'Uma aristocrata sem escolta foi atingida em '+p.shortName+(hit.shattered?' e estilhaçada':'')+'.');}}});
         commanderRisk(war);
         if(war.front>=100)end(war,'victory');else if(war.front<=0)end(war,'defeat');
     }
@@ -189,6 +202,7 @@
     function end(war,result){
         const w=W(),t=now(),main=PLANETS[war.planets[0]],cmd=byId(war.commanderId);
         w.active=w.active.filter(x=>x!==war);
+        if(war.squad){const sp=PLANETS[war.squad.planetId];if(sp)addGems(sp,'ruby',SQUAD);war.squad=null;}war.fusion=null;
         if(war.fallen){const fm=byId(war.fallen.id);if(fm&&result==='defeat'&&Math.random()<.6)kill(war,fm);else if(fm)wlog(war,'A gema de '+fm.name+' foi recolhida.');war.fallen=null;}
         let summary='';
         if(result==='victory'){
@@ -229,32 +243,116 @@
         const t=toneOf(m);if(t==='harsh')m.loyalty=clamp((Number(m.loyalty)||0)+3);else if(t==='gentle'&&!(window.diamondBallGrace&&diamondBallGrace(m)))m.loyalty=clamp((Number(m.loyalty)||0)-2);
         notify(m.name+' foi à frente da '+war.title.toLowerCase()+'.');refresh();
     }
-    function reinforce(id){
+    // ------------------------------------------------------------ reforços
+    // Reforços não custam materiais: custam as próprias Gems, que podem morrer na chegada.
+    // Pelo Galaxy Warp chegam quase na hora; sem Warp só por Nave de Guerra, e durante a
+    // viagem o inimigo se reorganiza e prepara uma emboscada para o desembarque.
+    const setCensusOf=(p,c)=>{if(p.id===activeId())state.census=c;else ensurePlanetEconomy(p,false).census=c;};
+    function addGems(p,caste,n){const c=Object.assign({},censusOf(p));c[caste]=Math.max(0,(Number(c[caste])||0)+n);setCensusOf(p,c);}
+    function shatterGems(p,caste,n){n=Math.min(n,Math.floor(Number(censusOf(p)[caste])||0));if(n<=0)return 0;addGems(p,caste,-n);if(window.GempireGemFate)GempireGemFate.stats().shattered+=n;if(window.GempireOffColors)GempireOffColors.sync(p);return n;}
+    const freeQuartz=p=>Math.max(0,(Number(censusOf(p).quartz)||0)-(p.id==='homeworld'?20:8));
+    function warShipsIdleAt(p){return (state.shipFleet||[]).filter(s=>s&&s.type==='war'&&s.status==='orbital'&&s.planetId===p.id);}
+    function routes(war){
+        const target=PLANETS[war.planets[0]],out=[];if(!target)return out;
+        Object.values(PLANETS).filter(p=>p.colonized&&!war.planets.includes(p.id)&&!warOn(p.id)).forEach(p=>{
+            const q=freeQuartz(p);if(q<5)return;
+            if(p.galaxyWarpBuilt&&target.galaxyWarpBuilt)out.push({via:'warp',from:p.id,n:Math.min(30,q),secs:15});
+            const ship=warShipsIdleAt(p)[0];
+            if(ship)out.push({via:'ship',from:p.id,shipId:ship.id,n:Math.min(Number(ship.capacity)||50,q),secs:typeof getSpaceTravelSeconds==='function'?getSpaceTravelSeconds(p.id,target.id):180});
+        });
+        return out.sort((a,b)=>(a.via==='warp'?0:1)-(b.via==='warp'?0:1)||b.n-a.n);
+    }
+    function reinforce(id,via){
         const war=find(id);if(!war)return;const w=W();
-        if(w.reinforcements.some(r=>r.warId===id)){notify('Já há reforços a caminho.',true);return;}
-        if((Number(state.minerals)||0)<60){notify('Os reforços custam 60 minerais.',true);return;}
-        const src=Object.values(PLANETS).filter(p=>p.colonized&&!war.planets.includes(p.id)&&!warOn(p.id)).map(p=>({p,q:Math.max(0,(Number(censusOf(p).quartz)||0)-(p.id==='homeworld'?20:8))})).sort((a,b)=>b.q-a.q)[0];
-        if(!src||src.q<5){notify('Nenhuma colônia em paz tem Quartzos livres para enviar.',true);return;}
-        const n=Math.min(30,src.q),c=Object.assign({},censusOf(src.p));c.quartz=(Number(c.quartz)||0)-n;
-        if(src.p.id===activeId())state.census=c;else ensurePlanetEconomy(src.p,false).census=c;
-        state.minerals-=60;w.reinforcements.push({warId:id,from:src.p.id,to:war.planets[0],n,eta:now()+60000});
-        wlog(war,n+' Quartzos partiram de '+src.p.shortName+'. Chegam em 1 min.');notify(n+' Quartzos a caminho da frente.');refresh();
+        if(w.reinforcements.some(r=>r.warId===id&&r.via===(via||'warp'))){notify('Já há reforços a caminho por essa rota.',true);return;}
+        const all=routes(war),r=all.find(x=>!via||x.via===via);
+        if(!r){notify(via==='ship'?'Nenhuma Nave de Guerra em órbita de uma colônia em paz com Quartzos livres.':!PLANETS[war.planets[0]]?.galaxyWarpBuilt?'O Galaxy Warp da frente foi destruído: envie os reforços numa Nave de Guerra.':'Nenhuma colônia em paz tem Quartzos livres ligados por Galaxy Warp.',true);return;}
+        const src=PLANETS[r.from];addGems(src,'quartz',-r.n);
+        if(r.via==='ship'){const ship=(state.shipFleet||[]).find(x=>x.id===r.shipId);if(ship){ship.status='war_transit';ship.warTarget=war.planets[0];}}
+        w.reinforcements.push({warId:id,via:r.via,from:r.from,to:war.planets[0],n:r.n,shipId:r.shipId||null,eta:now()+r.secs*1000});
+        wlog(war,r.n+' Quartzos partiram de '+src.shortName+(r.via==='warp'?' pelo Galaxy Warp.':' numa Nave de Guerra ('+dur(r.secs)+' de viagem). O inimigo vai usar esse tempo.'));
+        notify(r.n+' Quartzos a caminho da frente'+(r.via==='ship'?' por nave.':' pelo Warp.'));refresh();
     }
     function arriveReinforcements(){
         const w=W(),t=now();
-        w.reinforcements=w.reinforcements.filter(r=>{if(r.eta>t)return true;const p=PLANETS[r.to]||PLANETS[r.from];if(!p)return false;
-            const c=Object.assign({},censusOf(p));c.quartz=(Number(c.quartz)||0)+r.n;if(p.id===activeId())state.census=c;else ensurePlanetEconomy(p,false).census=c;
-            const war=find(r.warId);if(war)wlog(war,r.n+' Quartzos de reforço chegaram.');return false;});
+        w.reinforcements=w.reinforcements.filter(r=>{
+            const war=find(r.warId),p=PLANETS[r.to];
+            // Warp destruído no meio da travessia: as Gems voltam à origem.
+            if(r.via==='warp'&&p&&!p.galaxyWarpBuilt){const src=PLANETS[r.from];if(src)addGems(src,'quartz',r.n);if(war)wlog(war,'O Warp caiu durante a travessia: os reforços voltaram a '+(src?.shortName||'origem')+'.');return false;}
+            if(r.eta>t)return true;
+            const ship=r.shipId?(state.shipFleet||[]).find(x=>x.id===r.shipId):null;
+            if(ship){ship.status='orbital';ship.planetId=r.to;ship.warTarget=null;}
+            if(!p)return false;
+            addGems(p,'quartz',r.n);
+            if(!war)return false;
+            // Desembarque sob fogo: pelo Warp, só quando a frente está perdida; por nave, a emboscada preparada.
+            let dead=0,poofed=0;
+            if(r.via==='warp'&&war.front<40){dead=shatterGems(p,'quartz',Math.round(r.n*(40-war.front)/40*.15));}
+            if(r.via==='ship'&&war.plan>5){const hit=Math.round(r.n*war.plan/100*.4);dead=shatterGems(p,'quartz',Math.round(hit*.3));poofed=window.GempireGemFate?GempireGemFate.poof(p,'quartz',hit-dead,{reason:'Emboscada no desembarque',enemyField:war.front<40}):0;war.losses.poofed+=poofed;war.plan=Math.max(0,war.plan-40);}
+            war.losses.shattered+=dead;
+            wlog(war,r.n+' Quartzos chegaram'+(r.via==='ship'?' de nave':' pelo Warp')+(dead||poofed?': '+(poofed?poofed+' poofada(s)':'')+(dead&&poofed?', ':'')+(dead?dead+' estilhaçada(s) no desembarque':''):'')+'.');
+            if(dead)notify(dead+' reforço(s) morreram no desembarque em '+p.shortName+'.',true);
+            return false;});
     }
-    function rescue(id){
-        const war=find(id);if(!war||!war.fallen)return;const fm=byId(war.fallen.id);if(!fm){war.fallen=null;return;}
-        if(essence()<40){notify('O resgate custa 40 de essência.',true);return;}
-        state.essence=essence()-40;
-        const p=PLANETS[war.planets[0]],chance=clamp(.25+war.ratio*.6,.1,.9,);
-        const lost=window.GempireGemFate?GempireGemFate.poof(p,'quartz',Math.min(Number(censusOf(p).quartz)||0,3+Math.floor(Math.random()*4)),{reason:'Resgate da Diamante',enemyField:true}):0;war.losses.poofed+=lost;
-        if(Math.random()<chance){wlog(war,'Um esquadrão resgatou a gema de '+fm.name+' ('+lost+' Quartzo(s) poofado(s)).');notify('A gema de '+fm.name+' foi resgatada!');war.fallen=null;}
-        else{wlog(war,'O resgate de '+fm.name+' fracassou ('+lost+' Quartzo(s) poofado(s)).');notify('O resgate fracassou.',true);if(war.front<30&&Math.random()<.25)kill(war,fm);}
-        refresh();
+    function destroyWarp(war,p){
+        p.galaxyWarpBuilt=false;const e=econ(p);if(e.structures)e.structures.galaxy_warp=0;if(p.structures)p.structures.galaxy_warp=0;
+        wlog(war,(war.kind==='bio'?'Os nativos':'Os rebeldes')+' destruíram o Galaxy Warp de '+p.shortName+'. Reforços agora só por Nave de Guerra.');
+        chronicle('Galaxy Warp destruído em '+p.shortName,(war.kind==='bio'?'Os nativos':'Os rebeldes')+' derrubaram o Warp: o teleporte de Gems para a frente foi cortado.','Warp perdido');
+        notify('⚠ O Galaxy Warp de '+p.shortName+' foi destruído!',true);
+    }
+    // ------------------------------------------------------------ Rubis
+    // Missões solo de Rubis exigem um esquadrão de 5. Rubis são as únicas Gems que podem se fundir.
+    const SQUAD=5,SQUAD_SECS=30,FUSION_SECS=60,FUSION_CD=180;
+    function rubiesAt(p){return Math.max(0,Math.floor(Number(censusOf(p).ruby)||0));}
+    function squadPlanet(war){return war.planets.map(id=>PLANETS[id]).find(p=>p&&rubiesAt(p)>=SQUAD)||null;}
+    function squad(id,kind){
+        const war=find(id);if(!war)return;
+        if(war.squad){notify('Um esquadrão de Rubis já está em missão.',true);return;}
+        if(kind==='rescue'&&!war.fallen){notify('Não há gema de Diamante caída para resgatar.',true);return;}
+        const p=squadPlanet(war);if(!p){notify('Missões solo de Rubis exigem um esquadrão de '+SQUAD+' Rubis numa colônia da frente.',true);return;}
+        addGems(p,'ruby',-SQUAD);war.squad={kind,planetId:p.id,until:now()+SQUAD_SECS*1000};
+        wlog(war,'Um esquadrão de 5 Rubis partiu '+(kind==='rescue'?'para resgatar a gema de '+war.fallen.name:'para se infiltrar e desfazer os planos inimigos')+'.');refresh();
+    }
+    function finishSquad(war){
+        const sq=war.squad;if(!sq||sq.until>now())return;war.squad=null;const p=PLANETS[sq.planetId];if(!p)return;
+        const chance=clamp(.3+war.ratio*.55+(war.front-50)/200,.1,.92),ok=Math.random()<chance;
+        const lost=ok?(Math.random()<.3?1:0):1+Math.floor(Math.random()*3),dead=ok?0:Math.round(lost*(war.front<35?.6:.25));
+        addGems(p,'ruby',SQUAD-dead);
+        const poofed=window.GempireGemFate&&lost-dead>0?GempireGemFate.poof(p,'ruby',lost-dead,{reason:'Missão do esquadrão Rubi',enemyField:!ok}):0;
+        war.losses.poofed+=poofed;war.losses.shattered+=dead;if(dead&&window.GempireGemFate)GempireGemFate.stats().shattered+=dead;
+        const toll=(poofed?poofed+' Rubi(s) poofada(s)':'')+(dead?(poofed?', ':'')+dead+' estilhaçada(s)':'');
+        if(sq.kind==='rescue'){const fm=war.fallen&&byId(war.fallen.id);
+            if(ok&&fm){war.fallen=null;wlog(war,'As Rubis resgataram a gema de '+fm.name+(toll?' ('+toll+')':'')+'.');notify('A gema de '+fm.name+' foi resgatada pelas Rubis!');}
+            else{wlog(war,'O resgate falhou'+(toll?' ('+toll+')':'')+'.');notify('O esquadrão Rubi não conseguiu resgatar a gema.',true);if(fm&&war.front<30&&Math.random()<.25)kill(war,fm);}
+        }else{
+            if(ok){war.plan=0;war.intelUntil=now()+120000;wlog(war,'As Rubis desfizeram os planos inimigos: emboscadas desarmadas e +10% de força por 2 min'+(toll?' ('+toll+')':'')+'.');notify('Infiltração Rubi bem-sucedida.');}
+            else{wlog(war,'A infiltração foi descoberta'+(toll?' ('+toll+')':'')+'.');notify('A infiltração Rubi foi descoberta.',true);}
+        }
+    }
+    function fuseRubies(id){
+        const war=find(id);if(!war)return;
+        if(war.fusion&&war.fusion.until>now()){notify('As Rubis já estão fundidas.',true);return;}
+        if((Number(war.fusionCd)||0)>now()){notify('As Rubis precisam se recompor: '+dur((war.fusionCd-now())/1000)+'.',true);return;}
+        const p=war.planets.map(x=>PLANETS[x]).filter(Boolean).sort((a,b)=>rubiesAt(b)-rubiesAt(a))[0];
+        if(!p||rubiesAt(p)<2){notify('A fusão exige ao menos 2 Rubis numa colônia da frente.',true);return;}
+        const n=rubiesAt(p);war.fusion={planetId:p.id,n,until:now()+FUSION_SECS*1000};war.fusionCd=now()+(FUSION_SECS+FUSION_CD)*1000;
+        wlog(war,n+' Rubis se fundiram numa só guerreira gigante em '+p.shortName+'.');notify('Fusão Rubi: '+n+' Rubis lutam como uma só!');refresh();
+    }
+    function fusionPower(war){const f=war.fusion;if(!f||f.until<=now())return 0;const n=Math.min(f.n,rubiesAt(PLANETS[f.planetId]||{}));return n*1.5+Math.min(60,n*n*.15);}
+    // Escolta: 3 Rubis por aristocrata; 5 em mundos com rebeldes ou vida biológica.
+    const NOBLE_CASTES=['sapphire','jade','morganite','aquamarine','emerald','zircon','hessonite','demantoid','pyrope'];
+    function hostileWorld(p){if(!p)return false;const r=p.resistance,reb=!!r&&((Number(r.strength)||0)>=10||(Number(r.phase)||0)>=1);const bio=!!p.organicLifePresent&&(Number(p.organicLifePopulation)||0)>0&&!p.organicLifeExtinct;return reb||bio||!!warOn(p.id);}
+    function escort(p){
+        const c=censusOf(p),n=NOBLE_CASTES.reduce((a,k)=>a+Math.max(0,Math.floor(Number(c[k])||0)),0),hostile=hostileWorld(p),per=hostile?5:3,need=n*per,rubies=rubiesAt(p),standby=Math.min(rubies,need);
+        const r=p.resistance,why=!hostile?'':warOn(p.id)?'guerra':r&&((Number(r.strength)||0)>=10||(Number(r.phase)||0)>=1)?'rebeldes':'vida nativa';
+        return {nobles:n,per,need,standby,coverage:need?standby/need:1,hostile,why};
+    }
+    function escortCard(){
+        const rows=Object.values(PLANETS).filter(p=>p.colonized).map(p=>({p,e:escort(p)})).filter(x=>x.e.nobles>0);
+        if(!rows.length)return '';
+        return '<section class="card"><div class="card-header"><span class="card-title title-font">🛡️ Escolta das aristocratas</span><span class="badge">Rubis de prontidão</span></div>'+
+            rows.map(({p,e})=>'<div class="war-escort"><span><b>'+esc(p.shortName)+'</b> · '+e.nobles+' aristocrata(s) × '+e.per+' Rubis'+(e.why?' <small>('+e.why+')</small>':'')+'</span><b style="color:'+(e.coverage>=1?'#6ee7b7':e.coverage>=.5?'#f2cf86':'#fb7185')+'">'+e.standby+'/'+e.need+'</b></div>').join('')+
+            '<small class="war-sub">Aristocratas andam com 3 Rubis; em mundos com rebeldes, vida nativa ou guerra, com 5. Sem escolta completa, emboscadas e batalhas as atingem. As Peridotos produzem Rubis para completar a escolta.</small></section>';
     }
     const KINESIS_COST=100,KINESIS_CD=300;
     function kinesis(id){
@@ -303,6 +401,7 @@
             // Diamante rebelde voltou à Corte ou caiu: a guerra continua sem ela.
             w.active.forEach(war=>{const m=byId(war.commanderId);if(war.commanderId&&(!m||m.courtStatus!=='court'))war.commanderId=null;});
         }
+        w.active.forEach(finishSquad);
         while(w.acc>=TICK){w.acc-=TICK;w.active.slice().forEach(battle);}
         if(ui>=2){ui=0;renderIfVisible();}
     }
@@ -317,15 +416,26 @@
         h+='<div class="war-label">Controle da frente</div>'+bar(war.front,col);
         h+='<div class="war-forces"><span>Império <b>'+fmt(st.F)+'</b></span><span>'+(st.ratio>=.55?'▲ vantagem':st.ratio<=.45?'▼ desvantagem':'= equilíbrio')+'</span><span>Inimigo <b>'+fmt(st.E)+'</b></span></div>';
         h+='<small class="war-sub">Baixas: '+fmt(war.losses.poofed)+' poofada(s) · '+fmt(war.losses.shattered)+' estilhaçada(s)</small>';
-        if(war.fallen)h+='<div class="war-alert">💔 A gema de <b>'+esc(war.fallen.name)+'</b> está no campo. Com a frente abaixo de 30% o inimigo pode estilhaçá-la; acima de 45% ela é resgatada.<button class="btn btn-pink btn-block" onclick="GempireWar.rescue(\''+war.id+'\')">Resgatar a gema · 40 essência</button></div>';
+        const sqP=squadPlanet(war);
+        if(war.fallen)h+='<div class="war-alert">💔 A gema de <b>'+esc(war.fallen.name)+'</b> está no campo. Com a frente abaixo de 30% o inimigo pode estilhaçá-la; acima de 45% ela é resgatada.<button class="btn btn-pink btn-block" onclick="GempireWar.squad(\''+war.id+'\',\'rescue\')" '+(war.squad||!sqP?'disabled':'')+'>'+(war.squad?'Esquadrão Rubi em missão':sqP?'Esquadrão de 5 Rubis: resgatar a gema':'Resgate exige 5 Rubis na frente')+'</button></div>';
+        const warpDown=war.planets.filter(id=>PLANETS[id]&&!PLANETS[id].galaxyWarpBuilt);
+        if(warpDown.length||war.plan>5)h+='<div class="war-label">Inimigo</div>'+(warpDown.length?'<small class="war-sub">🌀 Sem Galaxy Warp em '+warpDown.map(id=>esc(PLANETS[id].shortName)).join(', ')+': reforços só por Nave de Guerra.</small>':'')+'<small class="war-sub">Planos e reorganização inimiga: <b>'+Math.round(war.plan||0)+'%</b>'+(war.plan>5?' · emboscada pronta para o próximo desembarque de nave':'')+'</small>';
         h+='<div class="war-label">Postura</div><div class="war-stances">'+Object.entries(STANCES).map(([k,s])=>'<button class="btn'+(war.stance===k?' active':'')+'" '+(k==='siege'&&!warShips(war)?'disabled title="Exige Nave de Guerra em órbita"':'')+' onclick="GempireWar.stance(\''+war.id+'\',\''+k+'\')">'+s.label+'</button>').join('')+'</div><small class="war-sub">'+esc(S.desc)+'</small>';
         const free=commanders();
         h+='<div class="war-label">Comando</div>';
         if(cmd)h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc(cmd.colorHex||'#fff')+'"></i><span><b>'+esc(cmd.name)+'</b> comanda a frente · autoridade '+Math.round(Number.isFinite(cmd.authority)?cmd.authority:50)+'<small>Reforço +'+fmt(commanderPower(cmd).flat)+' e ×1,2. Pode cair em combate se a frente ficar abaixo de 45%.</small></span><button class="btn" onclick="GempireWar.assign(\''+war.id+'\',null)">Chamar de volta</button></div>';
         else h+=free.length?'<div class="war-stances">'+free.map(m=>'<button class="btn" onclick="GempireWar.assign(\''+war.id+'\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+esc(m.colorHex||'#fff')+'"></i> '+esc(m.name)+'</button>').join('')+'</div><small class="war-sub">Uma Diamante na frente reforça muito o ataque, mas arrisca a própria vida.</small>':'<small class="war-sub">Nenhuma Diamante da Corte está disponível para comandar.</small>';
-        const w=W(),kcd=Math.max(0,(w.kinesisAt-now())/1000),coming=w.reinforcements.find(r=>r.warId===war.id);
+        const w=W(),kcd=Math.max(0,(w.kinesisAt-now())/1000),rts=routes(war),btnR=via=>{const coming=w.reinforcements.find(r=>r.warId===war.id&&r.via===via),r=rts.find(x=>x.via===via);
+            if(coming)return '<button class="btn" disabled>'+(via==='warp'?'Warp':'Nave')+': '+coming.n+' Quartzos chegam em '+dur((coming.eta-now())/1000)+'</button>';
+            if(!r)return '<button class="btn" disabled>'+(via==='warp'?(warpDown.length?'Warp destruído':'Sem rota de Warp'):'Sem Nave de Guerra disponível')+'</button>';
+            return '<button class="btn" onclick="GempireWar.reinforce(\''+war.id+'\',\''+via+'\')">'+(via==='warp'?'🌀 Warp':'🛸 Nave de Guerra')+': '+r.n+' Quartzos de '+esc(PLANETS[r.from].shortName)+' · '+dur(r.secs)+'</button>';};
+        const fz=war.fusion&&war.fusion.until>now(),fcd=Math.max(0,((Number(war.fusionCd)||0)-now())/1000),rub=Math.max(...war.planets.map(id=>PLANETS[id]?rubiesAt(PLANETS[id]):0));
+        h+='<div class="war-label">Reforços</div><div class="war-orders">'+btnR('warp')+btnR('ship')+'</div><small class="war-sub">Os reforços custam as próprias Gems: chegando sob fogo ou numa emboscada, algumas morrem.</small>';
+        h+='<div class="war-label">Rubis</div><div class="war-orders">'+
+            '<button class="btn" onclick="GempireWar.fuse(\''+war.id+'\')" '+(fz||fcd>0||rub<2?'disabled':'')+'>'+(fz?'Fusão Rubi em combate · '+dur((war.fusion.until-now())/1000):fcd>0?'Rubis se recompondo · '+dur(fcd):'💥 Fundir as Rubis ('+rub+')')+'</button>'+
+            '<button class="btn" onclick="GempireWar.squad(\''+war.id+'\',\'recon\')" '+(war.squad||!sqP?'disabled':'')+'>'+(war.squad?'Esquadrão Rubi em missão · '+dur((war.squad.until-now())/1000):'🔻 Infiltração (5 Rubis)')+'</button></div>'+
+            '<small class="war-sub">Rubis são as únicas Gems autorizadas a se fundir: a fusão luta muito mais forte, mas se for poofada todas caem juntas. Missões solo de Rubis exigem um esquadrão de 5.</small>';
         h+='<div class="war-label">Ordens</div><div class="war-orders">'+
-            '<button class="btn" onclick="GempireWar.reinforce(\''+war.id+'\')" '+(coming?'disabled':'')+'>'+(coming?'Reforços chegam em '+dur((coming.eta-now())/1000):'Enviar reforços · 60 minerais')+'</button>'+
             '<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' essência')+'</button>'+
             '<button class="btn" onclick="GempireWar.peace(\''+war.id+'\')" '+(war.front<30?'disabled':'')+'>'+(war.kind==='bio'?'Tratado de paz · 400 min / 80 ess':'Armistício · 250 min / 40 ess')+'</button></div>';
         if(war.log.length)h+='<details class="ui-more"><summary>Relatos da frente</summary>'+war.log.map(l=>'<div class="war-log">'+esc(l.text)+'</div>').join('')+'</details>';
@@ -341,6 +451,8 @@
             '<p><b>Guerra civil:</b> começa quando duas colônias estão em insurreição e uma delas já é um mundo rebelde, quando três estão em insurreição, ou quando uma Diamante rebelde governa uma colônia em insurreição.</p>'+
             '<p><b>Frente:</b> a cada 10 segundos a força imperial (guarnição, batalhões, naves em órbita, torres, escudos e a Diamante no comando) enfrenta a inimiga. Vence quem levar a frente a 100%; a 0% o Império perde.</p>'+
             '<p><b>Diamante no comando:</b> reforça muito a frente, mas com a frente abaixo de 45% pode ser poofada. Caída com a frente abaixo de 30%, o inimigo pode estilhaçá-la: é a morte por terceiros, que abre a Era do Luto.</p>'+
+            '<p><b>Galaxy Warp e reforços:</b> com a frente abaixo de 55% o inimigo pode destruir o Warp do planeta. Sem ele, os reforços vão de Nave de Guerra, e enquanto viajam o inimigo se recupera e prepara uma emboscada para o desembarque. Uma infiltração Rubi desfaz esses planos.</p>'+
+            '<p><b>Rubis:</b> aristocratas andam com 3 Rubis de escolta; em mundos com rebeldes, vida nativa ou guerra, com 5. Missões solo de Rubis exigem 5. Rubis são as únicas Gems que podem se fundir.</p>'+
             '<p><b>Paz:</b> com a frente em 30% ou mais, um tratado ou armistício encerra a guerra sem vencedor.</p></div></details>';
         if(w.history.length)h+='<section class="card"><div class="card-header"><span class="card-title title-font">Guerras passadas</span></div>'+w.history.map(x=>'<div class="war-hist"><b>'+({victory:'Vitória',defeat:'Derrota',peace:'Paz'})[x.result]+'</b> · '+esc(x.title)+(x.eon?' · éon '+x.eon:'')+'<small>'+x.battles+' combates · '+fmt(x.losses.poofed)+' poofadas · '+fmt(x.losses.shattered)+' estilhaçadas'+(x.commander?' · comando de '+esc(x.commander):'')+(x.summary?'<br>'+esc(x.summary):'')+'</small></div>').join('')+'</section>';
         container.innerHTML=h;
@@ -350,6 +462,6 @@
     function summary(){return W().active.map(x=>({id:x.id,title:x.title,front:x.front,fallen:!!x.fallen}));}
     function visible(){const w=W();return w.active.length>0||w.history.length>0;}
 
-    window.GempireWar={atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,rescue,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
+    window.GempireWar={atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,fuse:fuseRubies,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
     window.renderWarTab=render;
 })();

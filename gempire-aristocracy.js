@@ -693,7 +693,7 @@
     }
     function renderNobles(){
         const a=A(),list=activeNobles().concat(a.nobles.filter(n=>n.status==='poofed'));
-        let h='';
+        let h=window.GempireWar?GempireWar.escortCard():'';
         if(a.petitions.length){h+='<section class="card card-amber"><div class="card-header"><span class="card-title">Pedidos da nobreza</span><span class="badge">'+a.petitions.length+'</span></div>'+a.petitions.map(pt=>{const n=nobleById(pt.nobleId);if(!n)return '';
             const t=pt.kind==='office'?n.name+' pede o cargo de '+OFFICES[pt.office].label+'.'+(a.offices[pt.office]?' (Hoje com '+esc(nobleById(a.offices[pt.office])?.name||'outra')+'.)':''):pt.kind==='gift'?n.name+' oferece um tributo de '+pt.amount+' de essência ao trono.':n.name+' pede para deixar a corte de '+patronName(n.patron)+' e servir '+patronName(pt.to)+'.';
             return '<div class="ar-event"><span>'+esc(t)+'</span><small class="governance-muted">Expira em '+dur((pt.expires-now())/1000)+'</small><div class="court-actions"><button class="btn btn-emerald" onclick="GempireAristocracy.petition(\''+pt.id+'\',true)">'+(pt.kind==='gift'?'Aceitar o tributo':'Conceder')+'</button><button class="btn" onclick="GempireAristocracy.petition(\''+pt.id+'\',false)">'+(pt.kind==='gift'?'Recusar com gratidão':'Recusar')+'</button></div></div>';}).join('')+'</section>';}

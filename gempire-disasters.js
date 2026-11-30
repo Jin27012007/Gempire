@@ -130,7 +130,12 @@
             chronicle('Emboscada a '+m.name,'Rebeldes poofaram '+m.name+' em '+p.shortName+'. Ela culpa a falta de escolta.','Diamante poofada');notify(m.name+' foi emboscada e poofada em '+p.shortName+'!',true);
             return;
         }
-        const targets=ARISTOCRATS.filter(k=>Number(census[k])>0),n=Math.max(1,Math.round(power/Math.sqrt(guard)));
+        const targets=ARISTOCRATS.filter(k=>Number(census[k])>0);let n=Math.max(1,Math.round(power/Math.sqrt(guard)));
+        // Escolta de Rubis: completa, ela se funde e repele a emboscada; parcial, só reduz o golpe.
+        if(targets.length&&window.GempireWar){const e=GempireWar.escort(p);
+            if(e.coverage>=1){const lost=window.GempireGemFate?GempireGemFate.poof(p,'ruby',Math.min(e.standby,1+Math.floor(Math.random()*2)),{reason:'Defendendo as aristocratas'}):0;
+                log(p,'ambush','A escolta de Rubis se fundiu e repeliu uma emboscada contra as aristocratas'+(lost?' ('+lost+' Rubi(s) poofada(s))':'')+'.','Escolta '+e.standby+'/'+e.need);return;}
+            n=Math.max(1,Math.round(n*(1-e.coverage*.7)));}
         if(!targets.length){const hit=hitGems(p,Math.min(n,6),r.leader&&r.leader.type==='radical'?.3:.1,WORKERS);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);log(p,'ambush',(fusion?'Uma fusão rebelde atacou':'Rebeldes atacaram')+' trabalhadoras: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'.','Ataque rebelde');notify('Ataque rebelde em '+p.shortName+'.',true);return;}
         const hit=hitGems(p,Math.min(n,4),r.leader&&r.leader.type==='radical'?.3:.1,targets);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);
         log(p,'ambush',(fusion?'Uma fusão rebelde emboscou':'Rebeldes emboscaram')+' aristocratas com pouca companhia: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'. Escolta atual: '+escort+'.','Emboscada');

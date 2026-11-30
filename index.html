@@ -1572,7 +1572,7 @@
             ideologyAxis: 0,
             imperialLaws: {
                 offColorPolicy: 'Reciclagem',
-                fusionPolicy: 'Proibida',
+                fusionPolicy: 'Apenas Rubis',
                 organicPolicy: 'Extração'
             },
 
@@ -2170,32 +2170,30 @@
                     consequenceHint: 'Altera a Lei Imperial de Fusões e o Eixo Ideológico.',
                     choices: [
                         {
-                            label: '⚖️ Proibir Fusões Inter-Castas (-12 Dogma, +35 Essência, +5% Ordem)',
+                            label: '⚖️ Reafirmar a lei: só Rubis se fundem (-12 Dogma, +35 Essência, +5% Ordem)',
                             action: () => {
-                                state.imperialLaws.fusionPolicy = 'Proibida';
+                                state.imperialLaws.fusionPolicy = 'Apenas Rubis';
                                 state.ideologyAxis = Math.max(-100, state.ideologyAxis - 12);
                                 state.essence = essenceValue(state.essence) + 35;
                                 state.order = Math.min(100, state.order + 5);
-                                addChronicle(`Proibição de Fusão em ${randPlanet.shortName}`, `A Primeira Diamante reafirmou a separação absoluta entre castas.`, 'Lei: Fusão Proibida');
+                                addChronicle(`Lei de Fusão reafirmada em ${randPlanet.shortName}`, `A Primeira Diamante lembrou ao Império que apenas Rubis podem se fundir.`, 'Lei: Apenas Rubis');
                             }
                         },
                         {
-                            label: '⚔️ Permitir Fusões Apenas para Guerra e Engenharia (+60 MAT, +45 TEC)',
+                            label: '⚔️ Perdoar como exceção heroica (+60 MAT, +45 TEC, −5% Ordem)',
                             action: () => {
-                                state.imperialLaws.fusionPolicy = 'Instrumental';
                                 state.minerals += 60;
                                 state.tech += 45;
-                                addChronicle('Doutrina de Fusão Tática', `Fusões em ${randPlanet.shortName} foram regulamentadas para emergências.`, 'Lei: Fusão Instrumental');
+                                state.order = Math.max(0, state.order - 5);
+                                addChronicle('Perdão excepcional', `A fusão em ${randPlanet.shortName} salvou um Injetor e foi perdoada. A lei continua: apenas Rubis se fundem.`, 'Exceção à Lei de Fusão');
                             }
                         },
                         {
-                            label: '💗 Celebrar a Fusão como Evolução Luminosa (+15 Evolução, +40 Essência, +1 Rank S)',
+                            label: '🫧 Embolhar as duas como exemplo (+8% Ordem, +5 dissidência)',
                             action: () => {
-                                state.imperialLaws.fusionPolicy = 'Livre';
-                                state.ideologyAxis = Math.min(100, state.ideologyAxis + 15);
-                                state.essence = essenceValue(state.essence) + 40;
-                                state.census.prime++;
-                                addChronicle('Reconhecimento das Fusões Livres', `${state.firstDiamond.name} abençoou a união entre castas diferentes em ${randPlanet.shortName}.`, 'Lei: Fusão Livre (+1 Rank S)');
+                                state.order = Math.min(100, state.order + 8);
+                                randPlanet.dissent = Math.min(100, (Number(randPlanet.dissent) || 0) + 5);
+                                addChronicle('Fusão ilegal punida', `A Quartzo e a Peridot fundidas em ${randPlanet.shortName} foram embolhadas. Apenas Rubis podem se fundir.`, 'Lei: Apenas Rubis');
                             }
                         }
                     ]
@@ -3252,6 +3250,8 @@
             add('quartz',quartzTarget,structureCount('mineral_extractor')&&!have('quartz')?9:2,structureCount('mineral_extractor')?'Minerar no Extrator e guarnecer o planeta':'Mão de obra e guarnição');
             {const pop=Object.entries(c).filter(([k])=>!['prime','offcolor'].includes(k)).reduce((a,[,v])=>a+(Number(v)||0),0),d=Number(p.dissent)||0,ph=Number(p.resistance?.phase)||0;
              if(d>25||ph>=1)add('ruby',Math.max(4,Math.ceil(pop*(d>55||ph>=2?.12:.07))),d>55||ph>=2?8:5,ph>=2?'Guardar a colônia contra os rebeldes':'Conter a dissidência');}
+            // Escolta das aristocratas: 3 Rubis por nobre (5 em mundos com rebeldes, vida nativa ou guerra).
+            if(window.GempireWar){const e=GempireWar.escort(p);if(e.need)add('ruby',e.need,6,'Escoltar as aristocratas ('+e.per+' Rubis cada)');}
             const temp=planetTemperature(p);
             if(temp<-20)add('obsidian',3,5,'Aquecer um mundo congelado');
             if(temp>100)add('snowflake_obsidian',3,5,'Resfriar um mundo vulcânico');
@@ -6749,7 +6749,7 @@ ${hasAristocrats ? `
                 obsidian:'Manipula o calor planetário. Aquece mundos congelados até que se convertam em ambientes oceânicos, permitindo a etapa posterior das Lápis.',
                 snowflake_obsidian:'Manipula o frio. Resfria mundos vulcânicos, mares de lava e regiões de calor extremo antes da etapa de terraformação hídrica.',
                 sapphire:'Aristocrata vidente; cada Safira tem 5% de chance a cada cinco minutos de prever um evento possível.',
-                ruby:'Soldado abundante de guarda pessoal; atua em grupos de três ou mais e só se funde com outras Rubis.',
+                ruby:'Soldado de guarda pessoal: 3 Rubis por aristocrata (5 em mundos com rebeldes ou vida nativa). Únicas Gems autorizadas a se fundir.',
                 pearl:'Servente vinculada a uma dona; Pérola mineral ×1,5 e Pérola legítima de Recife ×2.',
                 hessonite:'General responsável por mobilização de tropas, formações e ataques.',
                 pyrope:'General de alto escalão, especializado em exércitos e operações militares de larga escala.',
@@ -6770,7 +6770,7 @@ ${hasAristocrats ? `
                 obsidian:'Aquecimento progressivo. Rank S trabalha sozinha; A exige dupla; B, trio; C, quarteto. O tamanho do planeta e a eficiência do rank controlam a duração.',
                 snowflake_obsidian:'Resfriamento progressivo e estabilização geológica. Rank S trabalha sozinha; A exige dupla; B, trio; C, quarteto. O porte do mundo aumenta o trabalho necessário.',
                 sapphire:'Chance agregada de previsão: 1 − 0,95 elevado ao número de Safiras, a cada cinco minutos.',
-                ruby:'Guarda pessoal em grupos de três ou mais; fusão restrita a Rubis.',
+                ruby:'Escolta de 3 Rubis por aristocrata (5 em mundos hostis); missões solo em esquadrões de 5; únicas Gems que podem se fundir.',
                 pearl:'Multiplicador sobre as ações da dona: Pérola mineral ×1,5; Pérola legítima produzida e armazenada em Recife ×2.',
                 hessonite:'Contribui para a capacidade de comando militar; Esmeraldas ampliam em dez vezes a mobilização.',
                 pyrope:'Cada Piropo acrescenta capacidade de comando para grandes operações militares.',

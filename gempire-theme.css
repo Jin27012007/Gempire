@@ -739,3 +739,5 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .war-hist small{display:block;color:var(--text-muted)}
 .war-help p{font-size:13px;margin:6px 0;line-height:1.45}
 .war-card .badge{white-space:nowrap}
+.war-escort{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid rgba(148,163,184,.12)}
+.war-escort small{color:var(--text-muted)}
