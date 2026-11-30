@@ -6,13 +6,14 @@
  *  2. Fissuras na cor da nova Diamante se abrem pela crosta, o brilho cresce
  *     e o planeta treme.
  *  3. Clarão: o planeta se fragmenta e os pedaços se afastam.
- *  4. Do núcleo exposto surge a luz da nova Diamante, que se condensa na forma
- *     dela, do branco à cor própria. Nome e personalidade aparecem.
+ *  4. Do núcleo exposto surge a luz da nova Diamante e abre-se a ficha dela
+ *     (personalidade, ideologia, governo, cinese, poder, afinidades e rivais).
+ *     A cena fica na luz pulsando até a jogadora fechar a ficha.
  *
  * Usa o mesmo desenho de planetas e o mesmo estilo da cutscene de abertura.
  * As texturas de dano são preparadas antes de a cena começar (com estrelas na
- * tela), para não haver engasgo no meio. Pode ser pulada (botão, Esc, Enter ou
- * Espaço). Enquanto toca, o jogo fica parado.
+ * tela), para não haver engasgo no meio. Pular (botão, Esc, Enter ou Espaço) leva
+ * direto à ficha. Enquanto toca, o jogo fica parado.
  * ========================================================================= */
 (function(){
     'use strict';
@@ -25,8 +26,7 @@
     function rgb(hex){const s=String(hex||'#fff').replace('#','');const n=parseInt(s.length===3?s.split('').map(c=>c+c).join(''):s,16);return [(n>>16)&255,(n>>8)&255,n&255];}
     const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
     const lighten=(c,k)=>c.map(v=>Math.round(v+(255-v)*k));
-    const END=13.2;
-
+    
     function play(o){
         o=o||{};
         if(document.getElementById('intro-cutscene')||document.getElementById('forge-cutscene')){if(typeof o.onEnd==='function')o.onEnd();return;}
@@ -51,16 +51,6 @@
         const STEPS=[{stage:0},{stage:1},{stage:2},{stage:3},{stage:4},{stage:4,shattered:true,shatterProgress:.05},{stage:4,shattered:true,shatterProgress:1}];
         function warm(i){if(!P||!P.drawPlanet||!surface)return;const c=document.createElement('canvas').getContext('2d');try{P.drawPlanet(c,{cx:0,cy:0,radius:radius(),surface,rotation:0,time:0,atmosphere:atmo,damage:Object.assign({coreColor:coreHex},STEPS[i]),maxResolution:512});}catch(e){}}
 
-        let diamond=null;
-        function buildDiamond(){
-            const h=Math.round(Math.min(H*.5,W*.85)),scale=h/358,w=Math.round(h*.72);
-            const a=document.createElement('canvas');a.width=w;a.height=h;const ac=a.getContext('2d');let ok=false;
-            try{if(typeof drawDiamondVitral==='function'){drawDiamondVitral(ac,w/2,h*.474,scale,m.bodySilhouette||'regal',[coreHex],m.gemPos||'chest',m.gemCut||'lozenge',m.gemSize||'medium');ok=ac.getImageData(0,0,w,h).data.some((v,i)=>i%4===3&&v>0);}}catch(e){ok=false;}
-            if(!ok){ac.clearRect(0,0,w,h);ac.save();ac.translate(w/2,h*.5);const s=h*.32;ac.beginPath();ac.moveTo(0,-s);ac.lineTo(s*.62,0);ac.lineTo(0,s);ac.lineTo(-s*.62,0);ac.closePath();const g=ac.createLinearGradient(-s,-s,s,s);g.addColorStop(0,'#fff');g.addColorStop(1,coreHex);ac.fillStyle=g;ac.fill();ac.restore();}
-            const b=document.createElement('canvas');b.width=w;b.height=h;const bc=b.getContext('2d');bc.drawImage(a,0,0);bc.globalCompositeOperation='source-in';bc.fillStyle='#fff';bc.fillRect(0,0,w,h);
-            diamond={img:a,white:b,w,h};
-        }
-
         const sparks=[];
         function burst(x,y,n,speed,c,life){for(let i=0;i<n;i++){const a=R()*TAU,v=speed*(.3+R()*.9);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:life*(.5+R()*.8),age:0,c:R()<.65?c:[255,255,255],s:1+R()*2.6,rock:R()<.3});}}
         function stepSparks(dt){for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985;p.vy*=.985;if(p.age>p.life)sparks.splice(i,1);}}
@@ -84,11 +74,30 @@
         function shakeAt(t,amp){return [amp*(Math.sin(t*41)+Math.sin(t*67+1.3))*.5,amp*(Math.sin(t*53+.7)+Math.sin(t*29+2.1))*.5];}
         const pname=planet?planet.shortName||planet.name:'o planeta',name=m.name||'Uma nova Diamante',pers=m.personalityName||'';
 
+        // Ficha da nova Diamante, numa janela que a jogadora fecha.
+        function showCard(){
+            const REG=window.DIAMOND_PERSONALITY||{},Pp=REG[m.personalityId]||{};
+            const names=ids=>(ids||[]).map(id=>REG[id]&&REG[id].name).filter(Boolean).join(', ');
+            let kin=null;try{kin=typeof ensureDiamondKinesis==='function'?ensureDiamondKinesis(m):m.kinesis;}catch(e){kin=m.kinesis;}
+            const e=v=>typeof escapeHTML==='function'?escapeHTML(String(v??'')):String(v??'');
+            const row=(k,v)=>v?'<div class="fc-row"><span>'+k+'</span><b>'+e(v)+'</b></div>':'';
+            const card=document.createElement('div');card.className='fc-card';card.style.setProperty('--c',coreHex);
+            card.innerHTML='<div class="fc-head"><i class="fc-gem"></i><div><small>Gênese no núcleo de '+e(pname)+'</small><h2>'+e(name)+'</h2><span>'+e(pers)+(m.badge?' · '+e(m.badge):'')+'</span></div></div>'+
+                (Pp.quotes&&Pp.quotes[0]?'<blockquote>“'+e(Pp.quotes[0])+'”</blockquote>':'')+
+                (Pp.desc||m.personalityDesc?'<p>'+e(Pp.desc||m.personalityDesc)+'</p>':'')+
+                '<div class="fc-grid">'+row('Ideologia',Pp.ideology)+row('Governando',Pp.govText)+row('Cinese',kin?kin.name+(kin.effect?' · '+kin.effect:''):'')+
+                row('Poder relativo',Number(m.diamondPower)?Number(m.diamondPower).toFixed(1)+'×':'')+row('Pressão do núcleo',Number(m.corePressure)?m.corePressure+' GPa':'')+
+                row('Afinidade com',names(Pp.allies))+row('Rivalidade com',names(Pp.rivals))+'</div>'+
+                '<button type="button" class="fc-close">Fechar</button>';
+            root.appendChild(card);requestAnimationFrame(()=>card.classList.add('fc-in'));
+            card.querySelector('.fc-close').addEventListener('click',ev=>{ev.stopPropagation();finish();});
+            const sk=root.querySelector('.intro-skip');if(sk)sk.style.display='none';
+        }
         let start=0,last=0,raf=0;const flags={};
         function frame(ts){
             if(!start){start=ts;last=ts;}
             const t=(ts-start)/1000,dt=Math.min(.05,(ts-last)/1000);last=ts;stepSparks(dt);
-            const cx=W/2,cy=H*.44,r=radius();
+            const lift=flags.cardT?easeOut(seg(t,flags.cardT,flags.cardT+.9)):0,cx=W/2,cy=H*(.44-(W<700?.2:.12)*lift),r=radius();
             let amp=0;if(t>1.6&&t<4.6)amp=1+6*seg(t,1.6,4.5);if(t>=4.6&&t<5.6)amp=10*(1-seg(t,4.6,5.6));
             ctx.save();const [sx,sy]=shakeAt(t,amp);ctx.translate(sx,sy);
             background(t);
@@ -109,31 +118,21 @@
                 const sp=Math.max(.05,easeOut(seg(t,4.6,8.5))),fade=1-seg(t,7.5,9.5);
                 if(fade>0){ctx.globalAlpha=fade;drawP(cx,cy,r*zoom,t,{stage:4,shattered:true,shatterProgress:sp,coreColor:coreHex});ctx.globalAlpha=1;}
                 const ring=seg(t,4.6,6.4);ctx.strokeStyle=rgba(hot,.7*(1-ring));ctx.lineWidth=6*(1-ring)+1;ctx.beginPath();ctx.ellipse(cx,cy,r*(1+ring*3.6),r*(1+ring*3.6)*.85,0,0,TAU);ctx.stroke();
-                // A luz da nova Diamante.
-                const light=seg(t,5.0,7.6),shrink=seg(t,8.4,10);
-                const lr=r*(.25+.9*easeOut(light))*(1-.55*shrink);
-                glow(cx,cy,lr*2.2,col,.9*(.6+.4*Math.sin(t*5)));flare(cx,cy,lr*2.4,.8*light*(1-shrink*.6),t*.5);
-                ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,4+8*light*(1-shrink*.5),0,TAU);ctx.fill();
-                // A forma da Diamante se condensa: primeiro branca, depois na cor dela.
-                if(!diamond&&t>7.5)buildDiamond();
-                const f=seg(t,8.6,10.6),colorIn=seg(t,10,11.4);
-                if(f>0&&diamond){
-                    const sc=.3+.7*easeOut(f),dw=diamond.w*sc,dh=diamond.h*sc,dx=cx-dw/2,dy=cy-dh*.52-(1-easeOut(f))*H*.04;
-                    glow(cx,cy,dh*.75,col,.45*f);
-                    ctx.globalAlpha=f*colorIn;ctx.drawImage(diamond.img,dx,dy,dw,dh);
-                    ctx.globalAlpha=f*(1-colorIn);ctx.drawImage(diamond.white,dx,dy,dw,dh);ctx.globalAlpha=1;
-                    if(t<10.8)for(let i=0;i<12;i++){const a=t*3+i*TAU/12,rr=(1-f)*dh*.8+24;ctx.fillStyle=rgba(i%2?hot:col,.9);ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.55,2.3,0,TAU);ctx.fill();}
-                }
+                // A luz da nova Diamante: cresce e fica pulsando enquanto a ficha dela está aberta.
+                const light=seg(t,5.0,7.6),settle=seg(t,8.4,10);
+                const lr=r*(.25+.9*easeOut(light))*(1-.35*settle);
+                glow(cx,cy,lr*2.2,col,.9*(.6+.4*Math.sin(t*5)));flare(cx,cy,lr*2.4,.8*light*(1-settle*.4),t*.5);
+                ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,4+8*light*(1-settle*.3),0,TAU);ctx.fill();
+                if(t>8)for(let i=0;i<12;i++){const a=t*1.4+i*TAU/12,rr=lr*1.6+Math.sin(t*2+i)*6;ctx.fillStyle=rgba(i%2?hot:col,.8);ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.6,2.2,0,TAU);ctx.fill();}
                 if(t<6.8)setCaption(pname+' se fragmenta.','',clamp(seg(t,5.2,5.7)*(1-seg(t,6.4,6.8))));
-                else if(t<9.6)setCaption('Do núcleo, uma nova luz.','',clamp(seg(t,7.0,7.5)*(1-seg(t,9.1,9.5))));
-                else setCaption(name+' desperta.',(pers?pers+' · ':'')+'nascida do núcleo de '+pname,clamp(seg(t,10.2,10.8)*(1-seg(t,12.6,13))));
+                else setCaption('Do núcleo, uma nova luz.','',clamp(seg(t,7.0,7.5)*(1-seg(t,8.9,9.3))));
+                if(t>=9.2&&!flags.card){flags.card=true;flags.cardT=t;showCard();}
             }
             drawSparks();
             if(t>=4.6&&t<5.3){ctx.fillStyle='rgba(255,255,255,'+(1-seg(t,4.6,5.3))+')';ctx.fillRect(-30,-30,W+60,H+60);}
             ctx.restore();
-            const fadeIn=1-seg(t,0,.35),fadeOut=seg(t,12.5,END);
-            if(fadeIn>0||fadeOut>0){ctx.fillStyle='rgba(5,2,13,'+Math.max(fadeIn,fadeOut)+')';ctx.fillRect(0,0,W,H);}
-            if(t>=END){finish();return;}
+            const fadeIn=1-seg(t,0,.35);
+            if(fadeIn>0){ctx.fillStyle='rgba(5,2,13,'+fadeIn+')';ctx.fillRect(0,0,W,H);}
             raf=requestAnimationFrame(frame);
         }
         let done=false;
@@ -144,10 +143,12 @@
             setTimeout(()=>root.remove(),600);
             try{if(typeof o.onEnd==='function')o.onEnd();}catch(e){console.error(e);}
         }
-        function onKey(e){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();finish();}}
+        function onKey(e){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();skipToCard();}}
         window.addEventListener('keydown',onKey,true);
-        root.querySelector('.intro-skip').addEventListener('click',e=>{e.stopPropagation();finish();});
-        api.skip=finish;
+        // Pular leva direto à ficha; a cena termina ao fechar a ficha.
+        const skipToCard=()=>{if(flags.card)finish();else{flags.card=true;flags.cardT=9.6;start=performance.now()-9600;showCard();}};
+        root.querySelector('.intro-skip').addEventListener('click',e=>{e.stopPropagation();skipToCard();});
+        api.skip=finish;api.toCard=()=>skipToCard();
         // Estrelas imediatamente; as texturas de dano são preparadas em passos curtos antes do primeiro quadro animado.
         ctx.fillStyle='#0b0519';ctx.fillRect(0,0,W,H);background(0);
         let i=0;const step=()=>{if(done)return;if(i<STEPS.length){warm(i++);setTimeout(step,16);}else raf=requestAnimationFrame(frame);};
