@@ -65,7 +65,7 @@
         const c=censusOf(p),off=p.offColors?.groups||{};
         const offBy=c2=>Object.entries(off).filter(([k])=>k.startsWith(c2+'|')).reduce((a,[,n])=>a+n,0);
         const n=k=>Math.max(0,(Number(c[k])||0)-offBy(k));
-        let power=n('quartz')+n('ruby')*1.5+n('topaz')*5+n('agate')*4+n('nephrite')*.5;
+        let power=n('quartz')+(window.GempireWar&&GempireWar.rubyPower?GempireWar.rubyPower(n('ruby')):n('ruby')*1.2)+n('topaz')*5+n('agate')*4+n('nephrite')*.5;
         power*=1+Math.min(.6,(n('hessonite')+n('pyrope')+n('emerald'))*.1);
         // Covardes fogem e Afrontosas hesitam; Devotas lutam sem questionar.
         if(window.GempireTemperament)power*=GempireTemperament.garrisonFactor(p);
@@ -84,6 +84,65 @@
         return {cost:Math.round(20+r.strength*1.2),duration:Math.round(45+r.strength*1.5),chance,garrison:g};
     }
 
+    // ------------------------------------------------------------ fusões ilegais
+    // Rebeldes se fundem por gosto, por amor ou por necessidade em combate: 2 a 4 Gems de
+    // castas diferentes, estáveis, que somam os atributos de todas. As partes continuam
+    // contadas entre as desertoras; se alguma cai ou volta ao Império, a fusão se desfaz.
+    const FUSION_NAMES=['Ametrina','Labradorita','Charoíta','Larimar','Tanzanita','Iolita','Kunzita','Espinélio','Crisocola','Serafinita','Moldavita','Prehnita','Sodalita','Amazonita','Celestita','Unakita','Variscita','Cianita','Danburita','Petalita','Howlita','Zoisita','Hemimorfita','Ulexita'];
+    const CASTE_POWER={quartz:1,ruby:.6,topaz:5,agate:4,nephrite:1.2,peridot:.3,bismuth:.8,lapis:2.5,obsidian:2,snowflake_obsidian:2,sapphire:.6,pearl:.5,jade:.8,zircon:.6,emerald:1.5,aquamarine:1,morganite:.8,hessonite:3,pyrope:2.5,demantoid:.6};
+    const FUSION_REASON={love:'por amor',taste:'por gosto',need:'por necessidade em combate'};
+    const LOVE_CASTES=['quartz','peridot','bismuth','lapis','obsidian','snowflake_obsidian','nephrite','jade','zircon','sapphire','pearl','ruby'];
+    function fusionsOf(r){r.fusions=Array.isArray(r.fusions)?r.fusions:[];return r.fusions;}
+    function partPower(k){const [c,off]=k.split('|');return (CASTE_POWER[c]||1)*(off?.8:1);}
+    function fusionStrength(f){return f.parts.reduce((a,k)=>a+partPower(k),0);}
+    function fusionPowerOf(p){const r=res(p);validateFusions(r);return fusionsOf(r).reduce((a,f)=>a+fusionStrength(f),0);}
+    function freeParts(r){const avail=Object.assign({},r.memberCastes);fusionsOf(r).forEach(f=>f.parts.forEach(k=>avail[k]=(avail[k]||0)-1));return avail;}
+    function validateFusions(r){
+        const avail=Object.assign({},r.memberCastes),keep=[];
+        fusionsOf(r).forEach(f=>{const need={};f.parts.forEach(k=>need[k]=(need[k]||0)+1);if(Object.entries(need).every(([k,n])=>(avail[k]||0)>=n)){Object.entries(need).forEach(([k,n])=>avail[k]-=n);keep.push(f);}});
+        r.fusions=keep;
+    }
+    function fusionName(r){const used=new Set(fusionsOf(r).map(f=>f.name));const free=FUSION_NAMES.filter(n=>!used.has(n));return free.length?free[Math.floor(Math.random()*free.length)]:FUSION_NAMES[Math.floor(Math.random()*FUSION_NAMES.length)]+' '+(fusionsOf(r).length+1);}
+    const partLabel=k=>{const [c,off]=k.split('|');return (FOUNDING_GEM_DATA?.[c]?.label||c)+(off?' off-color':'');};
+    function makeFusion(p,r,parts,reason){
+        const f={id:'fz'+Date.now()+'_'+Math.floor(Math.random()*1e5),name:fusionName(r),parts,reason,at:gameNow()};
+        fusionsOf(r).push(f);
+        rlog(p,'Fusão ilegal: '+f.name+' ('+parts.map(partLabel).join(' + ')+') surgiu '+FUSION_REASON[reason]+'.');
+        return f;
+    }
+    function formFusion(p,r,reason){
+        validateFusions(r);const avail=freeParts(r),pool=[];
+        Object.entries(avail).forEach(([k,n])=>{for(let i=0;i<n;i++)pool.push(k);});
+        if(pool.length<2||new Set(pool.map(k=>k.split('|')[0])).size<2)return null;
+        for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+        const roll=Math.random(),size=Math.min(pool.length,roll<.6?2:roll<.88?3:4);
+        const first=pool.shift(),second=pool.findIndex(k=>k.split('|')[0]!==first.split('|')[0]);
+        const parts=[first,pool.splice(second,1)[0]];while(parts.length<size&&pool.length)parts.push(pool.shift());
+        return makeFusion(p,r,parts,reason);
+    }
+    // Imperiais de castas diferentes se apaixonam, se fundem ilegalmente e fogem para os rebeldes.
+    function loveFusion(p,r){
+        const census=Object.assign({},censusOf(p)),off=p.offColors?.groups||{};
+        const offBy=c=>Object.entries(off).filter(([k])=>k.startsWith(c+'|')).reduce((a,[,n])=>a+n,0);
+        const keys=LOVE_CASTES.filter(k=>(Number(census[k])||0)-offBy(k)-(['peridot','bismuth'].includes(k)?3:0)>=1);
+        if(keys.length<2)return null;
+        const a=keys[Math.floor(Math.random()*keys.length)],rest=keys.filter(k=>k!==a),b=rest[Math.floor(Math.random()*rest.length)];
+        [a,b].forEach(c=>{census[c]=Math.max(0,(Number(census[c])||0)-1);r.memberCastes[c]=(r.memberCastes[c]||0)+1;
+            for(let i=(p.walkingGems||[]).length-1;i>=0;i--){const g=p.walkingGems[i];if(g&&(g.caste||g.type)===c){p.walkingGems.splice(i,1);break;}}
+            if(window.GempireTemperament){const t=GempireTemperament.desert(p,c,1);r.memberTemper=r.memberTemper||{};Object.entries(t).forEach(([k,v])=>r.memberTemper[k]=(r.memberTemper[k]||0)+v);}});
+        setCensus(p,census);r.members+=2;
+        const f=makeFusion(p,r,[a,b],'love');
+        chronicle('Fusão ilegal em '+p.shortName,'Uma '+partLabel(a)+' e uma '+partLabel(b)+' se apaixonaram, se fundiram em '+f.name+' e fugiram para os rebeldes.','Fusão proibida');
+        notify('Fusão ilegal em '+p.shortName+': '+f.name+' fugiu para os rebeldes.',true);
+        return f;
+    }
+    function breakFusions(p,fraction,reason){const r=res(p);validateFusions(r);const n=Math.ceil(fusionsOf(r).length*fraction);if(!n)return 0;const gone=r.fusions.splice(0,n);rlog(p,gone.length+' fusão(ões) rebelde(s) '+(reason||'se desfizeram')+': '+gone.map(f=>f.name).join(', ')+'.');return gone.length;}
+    function fusionTick(p,r,step){
+        validateFusions(r);
+        const fighting=!!r.assault||!!(window.GempireWar&&GempireWar.atWar(p.id));
+        if(r.members>=2&&r.phase>=1){const rate=(.03+(fighting?.25:0))*step/60;if(Math.random()<rate)formFusion(p,r,fighting?'need':(Math.random()<.5?'love':'taste'));}
+        if(r.phase>=1&&(Number(p.dissent)||0)>30&&Math.random()<.012*step/60*mult())loveFusion(p,r);
+    }
     // ------------------------------------------------------------ crescimento
     function growthPerMinute(p){
         const r=res(p),dissent=Number(p.dissent)||0,order=Number(state.order)||100,pol=policyKey();
@@ -306,7 +365,7 @@
         const r=res(p),attack=garrison(p)+deployedSoldiers(p)*1.3;
         // Desertoras Afrontosas lutam com fúria; Covardes quase não resistem.
         const mt=r.memberTemper||{},mtot=Object.values(mt).reduce((a,b)=>a+(Number(b)||0),0),fury=mtot?((Number(mt.afrontosa)||0)*1.8+(Number(mt.covarde)||0)*.35+(mtot-(Number(mt.afrontosa)||0)-(Number(mt.covarde)||0)))/mtot:1;
-        const defense=r.strength*5+r.members*3*fury+(Number(p.offColors?.hidden)||0)*2;
+        const defense=r.strength*5+r.members*3*fury+(Number(p.offColors?.hidden)||0)*2+fusionPowerOf(p)*3;
         const intelBonus=r.intelUntil>gameNow()?.15:0;
         return {attack,defense,chance:clamp(.2+attack/(attack+defense+1)*.7+intelBonus,.05,.95),duration:Math.round(90+r.strength),cost:30,intel:intelBonus>0};
     }
@@ -334,6 +393,7 @@
             p.dissent=Math.min(100,(Number(p.dissent)||0)+(a.intel?8:12));
             if(r.leader&&Math.random()<.5){const lc=r.leader.caste&&r.leader.caste!=='diamond'?r.leader.caste:'quartz';fallen[lc+(r.leader.offcolor?'|off':'')+'|leader']=1;rlog(p,'A líder '+r.leader.name+' foi poofada e sua gema caiu.');r.leader=null;}
             if(window.GempireGemFate&&Object.keys(fallen).length)GempireGemFate.poofRebels(p,fallen,'Caídas no ataque');
+            breakFusions(p,.5,'foram poofadas no ataque e se desfizeram');
             returnHostages(p,r);
             rlog(p,'Ataque vitorioso: −'+cut+' de força rebelde, '+downed+' rebelde(s) poofada(s) (decida embolhar ou estilhaçar), '+lostQ+' Quartzo(s) imperiais poofado(s).');
             chronicle('Ataque em '+p.shortName,'As tropas imperiais esmagaram a resistência. As gemas rebeldes caídas aguardam decisão.','−'+cut+' força rebelde · '+lostQ+' poofadas');notify('Ataque vitorioso em '+p.shortName+'.');
@@ -421,6 +481,7 @@
                 if(r.phase>=2){r.sabotageTimer-=step*mult();if(r.sabotageTimer<=0){r.sabotageTimer=Math.max(60,240-r.strength*1.5)+Math.random()*60;sabotage(p);}}
                 if(r.phase>=3)state.order=Math.max(0,(Number(state.order)||0)-.5*step/60);
                 if(r.phase>=3){r.spreadTimer-=step*(r.phase>=4?1:.5);if(r.spreadTimer<=0){r.spreadTimer=240+Math.random()*120;spread(p);}}
+                fusionTick(p,r,step);
                 matriarchLeader(p,r);
                 applyInsurrection(p,r);
             });
@@ -448,6 +509,7 @@
         html+='<small style="display:block;color:var(--text-muted)">'+esc(ph.desc)+(k.exact?' · tendência '+(g>0.05?'subindo':g<-0.05?'caindo':'estável'):'')+(r.members?' · '+fmt(r.members)+' desertora(s)':'')+(r.sabotageUntil>gameNow()?' · produção sabotada':'')+(k.exact?'':' · Safiras na colônia revelariam a força exata')+'</small>';
         if(r.operation)html+='<div class="stat-box">Operação de contenção<div class="founding-progress"><div style="width:'+r.operation.progress+'%"></div></div><small>Chance '+Math.round(r.operation.chance*100)+'% · faltam '+dur(r.operation.duration*(100-r.operation.progress)/100)+'</small></div>';
         else if(r.strength>=10||p.rebellionActive)html+='<button class="btn btn-pink btn-block" onclick="GempireResistance.contain(\''+p.id+'\')">Operação de contenção · '+st.cost+' essência · '+dur(st.duration)+' · '+Math.round(st.chance*100)+'%</button><small style="display:block;color:var(--text-muted)">Guarnição: '+fmt(st.garrison)+' (Quartzos, Rubis, Topázios e Ágatas; generais reforçam). A missão "Pacificar" da Corte também enfraquece a resistência.</small>';
+        {validateFusions(r);const fz=fusionsOf(r);if(fz.length&&(k.exact||r.phase>=2))html+='<div class="resist-fusions"><b>🔀 Fusões ilegais ('+fz.length+')</b>'+fz.slice(0,4).map(f=>'<small>'+esc(f.name)+' · '+f.parts.map(partLabel).map(esc).join(' + ')+' · '+FUSION_REASON[f.reason]+' · força '+fusionStrength(f).toFixed(1)+'</small>').join('')+(fz.length>4?'<small>+'+(fz.length-4)+' outras</small>':'')+'</div>';}
         if(window.GempireTemperament)html+=GempireTemperament.line(p);
         html+=renderResponses(p,r);
         if(r.log.length)html+='<div class="resist-log">'+r.log.slice(0,4).map(e=>'<small>'+esc(e.text)+'</small>').join('')+'</div>';
@@ -493,5 +555,5 @@
         return head+list.map(t=>{const f=PLANETS[t.from],to=PLANETS[t.to],ships=interceptors(t);return '<div class="stat-box"><div class="court-row"><b>'+esc(f?.shortName||'?')+' → '+esc(to?.shortName||'?')+'</b><span class="badge">chega em '+dur(t.eta)+'</span></div><div class="founding-progress"><div style="width:'+Math.max(0,100-t.eta/t.total*100)+'%"></div></div><small>+'+t.amount+' de força rebelde'+(t.leader?' · leva a líder '+esc(t.leader.name):'')+'</small><button class="btn btn-block" '+(ships.length?'':'disabled')+' onclick="GempireResistance.intercept('+t.id+')">'+(ships.length?'Interceptar com a '+esc(ships[0].name):'Sem nave em órbita na origem ou no destino')+'</button></div>';}).join('')+'</section>';
     }
     function generalAmnesty(fraction){let total=0;Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&p.resistance.members>0).forEach(p=>{const r=res(p),n=Math.round(r.members*fraction);const back=returnMembers(p,r,n);if(back.returned){r.strength=clamp(r.strength-back.returned*.8);r.lastAmnestyAt=gameNow();rlog(p,'Anistia geral: '+back.returned+' desertora(s) voltaram.');total+=back.returned;}});return total;}
-    window.GempireResistance={garrison,deployedSoldiers,generalAmnesty,update,intercept,coverFor,renderNetwork,transits:()=>net().transits,stanceOf:m=>stanceOf(m),governorOf,contain,intel,assault,negotiate,grant:grantDemand,deal:closeDeal,amnesty,reduce,yieldFactor,renderPlanet,phase:p=>res(p).phase,_res:res,_sabotage:sabotage,PHASES};
+    window.GempireResistance={fusionPower:fusionPowerOf,breakFusions,fusions:p=>{const r=res(p);validateFusions(r);return fusionsOf(r);},loveFusion:p=>loveFusion(p,res(p)),formFusion:(p,why)=>formFusion(p,res(p),why||'taste'),garrison,deployedSoldiers,generalAmnesty,update,intercept,coverFor,renderNetwork,transits:()=>net().transits,stanceOf:m=>stanceOf(m),governorOf,contain,intel,assault,negotiate,grant:grantDemand,deal:closeDeal,amnesty,reduce,yieldFactor,renderPlanet,phase:p=>res(p).phase,_res:res,_sabotage:sabotage,PHASES};
 })();

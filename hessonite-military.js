@@ -453,10 +453,12 @@
             '<div class="stat-box"><span class="stat-label">Mobilizáveis</span><b>' + commandable.toLocaleString('pt-BR') + '</b></div>' +
             '<div class="stat-box"><span class="stat-label">Em reserva</span><b>' + reserve.toLocaleString('pt-BR') + '</b></div>' +
             '<div class="stat-box"><span class="stat-label">Rubis de guarda</span><b>' + Number(imperialCensus.ruby || 0).toLocaleString('pt-BR') + '</b></div>' +
+            '<div class="stat-box"><span class="stat-label">Topázios</span><b>' + Number(imperialCensus.topaz || 0).toLocaleString('pt-BR') + '</b></div>' +
             '<div class="stat-box"><span class="stat-label">Exércitos ativos</span><b>' + armies.length + '</b></div>' +
             '<div class="stat-box"><span class="stat-label">Batalhões / esquadrões</span><b>' + battalionCount + ' / ' + squads + '</b></div>' +
             '<div class="stat-box"><span class="stat-label">Na extração · planeta selecionado</span><b>' + extraction + '</b></div>' +
             '<div class="stat-box"><span class="stat-label">Em patrulha</span><b>' + patrol + '</b></div></div>' +
+            '<div class="stat-box"><span class="stat-label">⚔ Doutrina de fusões</span><small style="display:block">As Hessonitas comandam as fusões em combate. <b>Rubis</b>, mais fracas que um Quartzo, sempre se fundem para lutar; Ágatas e Hessonitas as coordenam (' + (Number(imperialCensus.agate||0) ? Number(imperialCensus.agate) + ' Ágata(s) disponíveis' : 'sem Ágatas: só a Hessonita coordena') + '). <b>Topázios</b> só se fundem por ordem da Hessonita e em necessidade: Ágatas não comandam Topázios.</small></div>' +
             '<small style="display:block;color:var(--text-muted)">' + Number(imperialCensus.pyrope || 0) + ' Piropo(s) · ' +
             Number(imperialCensus.emerald || 0) + ' Esmeralda(s). ' + emeraldNote +
             '</small><small style="display:block;color:var(--text-muted)">Ágatas podem coordenar até ' +

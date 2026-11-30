@@ -743,3 +743,5 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .war-escort small{color:var(--text-muted)}
 .war-escort-p{padding:6px 0;border-bottom:1px solid rgba(148,163,184,.14);font-size:13px}
 .war-escort-p .war-escort{border-bottom:0;padding:2px 0 0 8px}
+.resist-fusions{margin:6px 0;padding:6px 8px;border-left:3px solid #f0abfc;background:rgba(240,171,252,.07);font-size:12px}
+.resist-fusions small{display:block;color:var(--text-muted)}

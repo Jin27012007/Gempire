@@ -119,7 +119,7 @@
         const r=p.resistance;if(!r)return;
         if(r.forewarned&&Math.random()<.7){r.forewarned=false;log(p,'ambush','Uma emboscada rebelde prevista pelas Safiras foi frustrada.','Sem dano');return;}
         ballInterrupt('rebels','emboscada em '+p.shortName);
-        const census=censusOf(p),escort=(Number(census.ruby)||0)+(Number(census.topaz)||0)*2,fusion=r.members>=6&&Math.random()<.4;
+        const census=censusOf(p),escort=(Number(census.ruby)||0)+(Number(census.topaz)||0)*2,fusion=(window.GempireResistance&&GempireResistance.fusions(p).length>0&&Math.random()<.6)||(r.members>=6&&Math.random()<.2);
         const power=(r.strength/10+r.members*.4)*(fusion?1.6:1),guard=Math.max(1,escort);
         // Diamante com pouca escolta pode ser emboscada.
         const g=String(p.governor||''),m=g.startsWith('matriarch_')?(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g):null;
@@ -189,7 +189,7 @@
     }
     function repelNatives(planetId){
         const p=PLANETS[planetId],N=p&&hz(p).natives;if(!N)return;
-        const census=censusOf(p),soldiers=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.5+(Number(census.topaz)||0)*5;if(soldiers<5){notify('Tropas insuficientes para repelir os nativos.',true);return;}
+        const census=censusOf(p),soldiers=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.2+(Number(census.topaz)||0)*5;if(soldiers<5){notify('Tropas insuficientes para repelir os nativos.',true);return;}
         const losses=hitGems(p,Math.max(1,Math.round(N.hostility/12)),0,['quartz','ruby','topaz']);
         N.hostility=Math.max(0,N.hostility-50);p.organicLifePopulation=Math.round((Number(p.organicLifePopulation)||0)*.85);
         (state.matriarchs||[]).forEach(m=>{const t=({harsh:'h',gentle:'g'})[(window.DIAMOND_TONES||{})[m.personalityId]];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)-4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)+2);});

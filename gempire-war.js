@@ -125,7 +125,7 @@
             const pop=Math.max(0,Number(p.organicLifePopulation)||0),hf=window.GempireXeno?GempireXeno.hostilityFactor(p):1;
             return N.hostility*1.2+Math.log10(pop+1)*8*hf;
         }
-        let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+r.members*1.5+(Number(p.offColors?.hidden)||0):0);},0);
+        let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+r.members*1.5+(Number(p.offColors?.hidden)||0)+(window.GempireResistance&&GempireResistance.fusionPower?GempireResistance.fusionPower(p)*1.2:0):0);},0);
         const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel')e+=80;
         return e;
     }
@@ -161,8 +161,8 @@
         if(shipping||warpDown){const k=shipping?1:.35;war.plan=clamp((Number(war.plan)||0)+6*k);war.front=clamp(war.front-.4*k);
             if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility+.8*k);}else war.planets.forEach(id=>bumpRes(PLANETS[id],.8*k));}
         // A fusão Rubi pode ser poofada: todas as Rubis que a formam caem juntas.
-        if(war.fusion&&war.fusion.until>now()&&Math.random()<.12*(1-ratio)*S.risk){const fp=PLANETS[war.fusion.planetId];const n=fp&&window.GempireGemFate?GempireGemFate.poof(fp,'ruby',Math.min(war.fusion.n,rubiesAt(fp)),{reason:'Fusão Rubi poofada',enemyField:war.front<40}):0;war.losses.poofed+=n;war.fusion=null;if(n){wlog(war,'A fusão Rubi foi poofada: '+n+' Rubis caíram de uma vez.');notify('A fusão Rubi foi poofada!',true);}}
-        if(war.fusion&&war.fusion.until<=now())war.fusion=null;
+        autoFusions(war);
+        if(war.fusion&&Math.random()<.10*(1-ratio)*S.risk*(war.fusion.coord?.7:1)){const fp=PLANETS[war.fusion.planetId];const n=fp&&window.GempireGemFate?GempireGemFate.poof(fp,'ruby',Math.min(war.fusion.n,rubiesAt(fp)),{reason:'Fusão Rubi poofada',enemyField:war.front<40}):0;war.losses.poofed+=n;war.fusion=null;war.fusionCd=now()+60000;if(n){wlog(war,'A fusão Rubi foi poofada: '+n+' Rubis caíram de uma vez.');notify('A fusão Rubi foi poofada!',true);}}
         if(war.tfusion&&war.tfusion.until>now()&&Math.random()<.08*(1-ratio)*S.risk){const fp=PLANETS[war.tfusion.planetId];const n=fp&&window.GempireGemFate?GempireGemFate.poof(fp,'topaz',Math.min(war.tfusion.n,topazAt(fp)),{reason:'Fusão Topázio poofada',enemyField:war.front<40}):0;war.losses.poofed+=n;war.tfusion=null;if(n){wlog(war,'A fusão Topázio foi poofada: '+n+' Topázios caíram juntas.');notify('A fusão Topázio foi poofada!',true);}}
         if(war.tfusion&&war.tfusion.until<=now())war.tfusion=null;
         // Aristocratas sem escolta completa são alvos.
@@ -214,6 +214,7 @@
             if(war.kind==='bio'){const N=natives(main);if(N){N.hostility=0;N.truceUntil=t+60*60000;}if(main)main.organicLifePopulation=Math.round((Number(main.organicLifePopulation)||0)*.75);summary='Os nativos foram subjugados: 60 min de paz forçada, população nativa −25%.';}
             else{war.planets.forEach(id=>{const p=PLANETS[id];if(p&&window.GempireResistance)GempireResistance.reduce(p,60,'Derrotada na guerra civil');});
                 if(window.GempireTemperament)war.planets.forEach(id=>{const p=PLANETS[id];if(p)GempireTemperament.onRebelsLost(p,12,true);});
+                war.planets.forEach(id=>{const p=PLANETS[id];if(p&&window.GempireResistance&&GempireResistance.breakFusions)GempireResistance.breakFusions(p,1,'foram poofadas e se desfizeram');});
                 const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel'){rd.prevStatus='rebel';rd.courtStatus='poofed';rd.poofCause='Derrotada na guerra civil';rd.reformAt=t+600000;summary=rd.name+' foi derrotada e poofada: decida na Corte se ela será embolhada. ';}
                 summary+='A resistência perdeu 60 de força em todas as frentes.';}
             if(cmd){cmd.authority=clamp((Number.isFinite(cmd.authority)?cmd.authority:50)+10);cmd.loyalty=clamp((Number(cmd.loyalty)||0)+5);}
@@ -334,16 +335,26 @@
             else{wlog(war,'A infiltração foi descoberta'+(toll?' ('+toll+')':'')+'.');notify('A infiltração Rubi foi descoberta.',true);}
         }
     }
-    function fuseRubies(id){
-        const war=find(id);if(!war)return;
-        if(war.fusion&&war.fusion.until>now()){notify('As Rubis já estão fundidas.',true);return;}
-        if((Number(war.fusionCd)||0)>now()){notify('As Rubis precisam se recompor: '+dur((war.fusionCd-now())/1000)+'.',true);return;}
-        const p=war.planets.map(x=>PLANETS[x]).filter(Boolean).sort((a,b)=>rubiesAt(b)-rubiesAt(a))[0];
-        if(!p||rubiesAt(p)<2){notify('A fusão exige ao menos 2 Rubis numa colônia da frente.',true);return;}
-        const n=rubiesAt(p);war.fusion={planetId:p.id,n,until:now()+FUSION_SECS*1000};war.fusionCd=now()+(FUSION_SECS+FUSION_CD)*1000;
-        wlog(war,n+' Rubis se fundiram numa só guerreira gigante em '+p.shortName+'.');notify('Fusão Rubi: '+n+' Rubis lutam como uma só!');refresh();
+    // Fusões imperiais: o comando é das Hessonitas. Rubis, mais fracas que um Quartzo, sempre se
+    // fundem em combate (Ágatas e Hessonitas as coordenam); Topázios só se fundem por ordem de uma
+    // Hessonita e em caso de necessidade. Ágatas não comandam Topázios.
+    const empireHas=k=>Number((typeof getEmpireCensus==='function'?getEmpireCensus():state.census||{})[k])>0;
+    function command(){return {hess:empireHas('hessonite'),agate:empireHas('agate')};}
+    function autoFusions(war){
+        const t=now(),cmd=command();
+        if(!war.fusion&&!((Number(war.fusionCd)||0)>t)){
+            const p=war.planets.map(x=>PLANETS[x]).filter(Boolean).sort((a,b)=>rubiesAt(b)-rubiesAt(a))[0];
+            if(p&&rubiesAt(p)>=2){war.fusion={planetId:p.id,n:rubiesAt(p),coord:cmd.hess||cmd.agate};wlog(war,rubiesAt(p)+' Rubis se fundiram para lutar'+(war.fusion.coord?' sob o comando '+(cmd.hess?'da Hessonita':'das Ágatas'):' por instinto, sem comando')+'.');}
+        }
+        if(war.fusion){const fp=PLANETS[war.fusion.planetId];war.fusion.n=fp?rubiesAt(fp):0;war.fusion.coord=cmd.hess||cmd.agate;if(war.fusion.n<2)war.fusion=null;}
+        if(cmd.hess&&topazNeed(war)&&!(war.tfusion&&war.tfusion.until>t)&&!((Number(war.tfusionCd)||0)>t)){
+            const p=war.planets.map(x=>PLANETS[x]).filter(Boolean).sort((a,b)=>topazAt(b)-topazAt(a))[0];
+            if(p&&topazAt(p)>=2){const n=topazAt(p);war.tfusion={planetId:p.id,n,until:t+TFUSION_SECS*1000};war.tfusionCd=t+(TFUSION_SECS+TFUSION_CD)*1000;
+                wlog(war,'A Hessonita ordenou: '+n+' Topázios se fundiram por necessidade em '+p.shortName+'.');notify('Fusão Topázio por ordem da Hessonita!');}
+        }
     }
-    function fusionPower(war){const f=war.fusion;if(!f||f.until<=now())return 0;const n=Math.min(f.n,rubiesAt(PLANETS[f.planetId]||{}));return n*1.5+Math.min(60,n*n*.15);}
+    function fusionPower(){return 0;} // a força das Rubis fundidas já entra na guarnição
+    function rubyPower(n){if(n<2)return n*.6;const c=command();return n*.6*(c.hess||c.agate?2.2:1.6);}
     // Escolta. Rubis: 3 por aristocrata da elite (5 em mundos com rebeldes, vida nativa ou guerra).
     // Topázios, o soldado mais forte da raça Gem: duplas para Diamantes, Morganitas, Hessonitas e Piropos.
     const RUBY_WARDS=['sapphire','jade','aquamarine','emerald','zircon','demantoid'],TOPAZ_WARDS=['morganite','hessonite','pyrope'];
@@ -384,17 +395,7 @@
     // Fusão Topázio: permitida só em caso de necessidade (frente perdendo, Diamante em risco ou caída).
     const TFUSION_SECS=45,TFUSION_CD=240;
     function topazNeed(war){const cmd=byId(war.commanderId);return war.front<40||!!war.fallen||(!!cmd&&war.front<45);}
-    function fuseTopaz(id){
-        const war=find(id);if(!war)return;
-        if(!topazNeed(war)){notify('Topázios só se fundem em caso de necessidade: frente abaixo de 40% ou uma Diamante em perigo.',true);return;}
-        if(war.tfusion&&war.tfusion.until>now()){notify('As Topázios já estão fundidas.',true);return;}
-        if((Number(war.tfusionCd)||0)>now()){notify('As Topázios precisam se recompor: '+dur((war.tfusionCd-now())/1000)+'.',true);return;}
-        const p=war.planets.map(x=>PLANETS[x]).filter(Boolean).sort((a,b)=>topazAt(b)-topazAt(a))[0];
-        if(!p||topazAt(p)<2){notify('A fusão exige ao menos 2 Topázios numa colônia da frente.',true);return;}
-        const n=topazAt(p);war.tfusion={planetId:p.id,n,until:now()+TFUSION_SECS*1000};war.tfusionCd=now()+(TFUSION_SECS+TFUSION_CD)*1000;
-        wlog(war,n+' Topázios se fundiram por necessidade em '+p.shortName+'.');notify('Fusão Topázio: '+n+' Topázios avançam como uma muralha!');refresh();
-    }
-    function tfusionPower(war){const f=war.tfusion;if(!f||f.until<=now())return 0;const n=Math.min(f.n,topazAt(PLANETS[f.planetId]||{}));return n*5+Math.min(120,n*n*.6);}
+    function tfusionPower(war){const f=war.tfusion;if(!f||f.until<=now())return 0;const n=Math.min(f.n,topazAt(PLANETS[f.planetId]||{}));return n*2+Math.min(120,n*n*.6);}
     const KINESIS_COST=100,KINESIS_CD=300;
     function kinesis(id){
         const war=find(id),w=W();if(!war)return;
@@ -470,13 +471,13 @@
             if(coming)return '<button class="btn" disabled>'+(via==='warp'?'Warp':'Nave')+': '+coming.n+' Quartzos chegam em '+dur((coming.eta-now())/1000)+'</button>';
             if(!r)return '<button class="btn" disabled>'+(via==='warp'?(warpDown.length?'Warp destruído':'Sem rota de Warp'):'Sem Nave de Guerra disponível')+'</button>';
             return '<button class="btn" onclick="GempireWar.reinforce(\''+war.id+'\',\''+via+'\')">'+(via==='warp'?'🌀 Warp':'🛸 Nave de Guerra')+': '+r.n+' Quartzos de '+esc(PLANETS[r.from].shortName)+' · '+dur(r.secs)+'</button>';};
-        const tfz=war.tfusion&&war.tfusion.until>now(),tfcd=Math.max(0,((Number(war.tfusionCd)||0)-now())/1000),top=Math.max(...war.planets.map(id=>PLANETS[id]?topazAt(PLANETS[id]):0)),fz=war.fusion&&war.fusion.until>now(),fcd=Math.max(0,((Number(war.fusionCd)||0)-now())/1000),rub=Math.max(...war.planets.map(id=>PLANETS[id]?rubiesAt(PLANETS[id]):0));
+        const tfz=war.tfusion&&war.tfusion.until>now(),tfcd=Math.max(0,((Number(war.tfusionCd)||0)-now())/1000),top=Math.max(...war.planets.map(id=>PLANETS[id]?topazAt(PLANETS[id]):0)),fcd=Math.max(0,((Number(war.fusionCd)||0)-now())/1000),rub=Math.max(...war.planets.map(id=>PLANETS[id]?rubiesAt(PLANETS[id]):0));
         h+='<div class="war-label">Reforços</div><div class="war-orders">'+btnR('warp')+btnR('ship')+'</div><small class="war-sub">Os reforços custam as próprias Gems: chegando sob fogo ou numa emboscada, algumas morrem.</small>';
-        h+='<div class="war-label">Rubis e Topázios</div><div class="war-orders">'+
-            '<button class="btn" onclick="GempireWar.fuse(\''+war.id+'\')" '+(fz||fcd>0||rub<2?'disabled':'')+'>'+(fz?'Fusão Rubi em combate · '+dur((war.fusion.until-now())/1000):fcd>0?'Rubis se recompondo · '+dur(fcd):'💥 Fundir as Rubis ('+rub+')')+'</button>'+
-            '<button class="btn" onclick="GempireWar.fuseTopaz(\''+war.id+'\')" '+(tfz||tfcd>0||top<2||!topazNeed(war)?'disabled':'')+'>'+(tfz?'Fusão Topázio em combate · '+dur((war.tfusion.until-now())/1000):tfcd>0?'Topázios se recompondo · '+dur(tfcd):!topazNeed(war)?'🟧 Fusão Topázio: só em necessidade':'🟧 Fundir as Topázios ('+top+')')+'</button>'+
-            '<button class="btn" onclick="GempireWar.squad(\''+war.id+'\',\'recon\')" '+(war.squad||!sqP?'disabled':'')+'>'+(war.squad?'Esquadrão Rubi em missão · '+dur((war.squad.until-now())/1000):'🔻 Infiltração (5 Rubis)')+'</button></div>'+
-            '<small class="war-sub">Rubis podem se fundir a qualquer momento; Topázios, o soldado mais forte, só em caso de necessidade (frente abaixo de 40% ou Diamante em perigo). Fundidas lutam muito mais forte, mas se a fusão for poofada todas caem juntas. Missões solo de Rubis exigem um esquadrão de 5.</small>';
+        const wc=command(),rf=war.fusion,rubFront=Math.max(...war.planets.map(id=>PLANETS[id]?rubiesAt(PLANETS[id]):0));
+        const rubyLine=rf?'💥 <b>'+rf.n+' Rubis fundidas</b> '+(rf.coord?'sob comando '+(wc.hess?'da Hessonita':'das Ágatas'):'por instinto (sem Ágata nem Hessonita: mais fracas e frágeis)'):fcd>0?'Rubis se recompondo da última fusão · '+dur(fcd):rubFront<2?'Menos de 2 Rubis na frente':'As Rubis vão se fundir no próximo combate';
+        const topLine=tfz?'🟧 <b>'+war.tfusion.n+' Topázios fundidas</b> por ordem da Hessonita · '+dur((war.tfusion.until-now())/1000):!wc.hess?'Sem Hessonita: Ágatas não comandam Topázios, que não se fundirão':tfcd>0?'Topázios se recompondo · '+dur(tfcd):!topazNeed(war)?'A Hessonita só ordena a fusão das Topázios em necessidade':top<2?'Menos de 2 Topázios na frente':'A Hessonita ordenará a fusão no próximo combate';
+        h+='<div class="war-label">Fusões · comando das Hessonitas</div><small class="war-sub">'+rubyLine+'</small><small class="war-sub">'+topLine+'</small>';
+        h+='<div class="war-label">Esquadrão Rubi</div><div class="war-orders"><button class="btn" onclick="GempireWar.squad(\''+war.id+'\',\'recon\')" '+(war.squad||!sqP?'disabled':'')+'>'+(war.squad?'Esquadrão Rubi em missão · '+dur((war.squad.until-now())/1000):'🔻 Infiltração (5 Rubis)')+'</button></div>';
         h+='<div class="war-label">Ordens</div><div class="war-orders">'+
             '<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' essência')+'</button>'+
             '<button class="btn" onclick="GempireWar.peace(\''+war.id+'\')" '+(war.front<30?'disabled':'')+'>'+(war.kind==='bio'?'Tratado de paz · 400 min / 80 ess':'Armistício · 250 min / 40 ess')+'</button></div>';
@@ -494,6 +495,7 @@
             '<p><b>Frente:</b> a cada 10 segundos a força imperial (guarnição, batalhões, naves em órbita, torres, escudos e a Diamante no comando) enfrenta a inimiga. Vence quem levar a frente a 100%; a 0% o Império perde.</p>'+
             '<p><b>Diamante no comando:</b> reforça muito a frente, mas com a frente abaixo de 45% pode ser poofada. Caída com a frente abaixo de 30%, o inimigo pode estilhaçá-la: é a morte por terceiros, que abre a Era do Luto.</p>'+
             '<p><b>Galaxy Warp e reforços:</b> com a frente abaixo de 55% o inimigo pode destruir o Warp do planeta. Sem ele, os reforços vão de Nave de Guerra, e enquanto viajam o inimigo se recupera e prepara uma emboscada para o desembarque. Uma infiltração Rubi desfaz esses planos.</p>'+
+            '<p><b>Fusões:</b> quem comanda as fusões são as Hessonitas. Rubis, mais fracas que um Quartzo, sempre se fundem em combate; com Ágatas ou Hessonitas a fusão é coordenada (mais forte e menos frágil). Topázios só se fundem por ordem de uma Hessonita, em necessidade: Ágatas não comandam Topázios. Rebeldes fazem fusões ilegais de 2 a 4 Gems diferentes, que somam os atributos de todas.</p>'+
             '<p><b>Rubis e Topázios:</b> Topázios, o soldado mais forte, andam em duplas guardando Diamantes, Morganitas, Hessonitas e Piropos; uma dupla protege a Diamante no comando e pode se fundir para receber o golpe por ela. As demais aristocratas andam com 3 Rubis (5 em mundos com rebeldes, vida nativa ou guerra). Missões solo de Rubis exigem 5. Só Rubis, e Topázios em caso de necessidade, podem se fundir.</p>'+
             '<p><b>Paz:</b> com a frente em 30% ou mais, um tratado ou armistício encerra a guerra sem vencedor.</p></div></details>';
         if(w.history.length)h+='<section class="card"><div class="card-header"><span class="card-title title-font">Guerras passadas</span></div>'+w.history.map(x=>'<div class="war-hist"><b>'+({victory:'Vitória',defeat:'Derrota',peace:'Paz'})[x.result]+'</b> · '+esc(x.title)+(x.eon?' · éon '+x.eon:'')+'<small>'+x.battles+' combates · '+fmt(x.losses.poofed)+' poofadas · '+fmt(x.losses.shattered)+' estilhaçadas'+(x.commander?' · comando de '+esc(x.commander):'')+(x.summary?'<br>'+esc(x.summary):'')+'</small></div>').join('')+'</section>';
@@ -504,6 +506,6 @@
     function summary(){return W().active.map(x=>({id:x.id,title:x.title,front:x.front,fallen:!!x.fallen}));}
     function visible(){const w=W();return w.active.length>0||w.history.length>0;}
 
-    window.GempireWar={atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,fuse:fuseRubies,fuseTopaz,diamondGuarded,diamondsAt,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
+    window.GempireWar={atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,rubyPower,command,diamondGuarded,diamondsAt,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
     window.renderWarTab=render;
 })();
