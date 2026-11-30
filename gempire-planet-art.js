@@ -776,6 +776,12 @@
             ctx.lineWidth=Math.max(1.2,radius*.018);ctx.strokeStyle='rgba(26,12,46,.9)';ctx.stroke();
             return;
         }
+        // Crosta: globo 3D em WebGL (quando disponível) com a mesma textura.
+        if(opts.globe3d&&!shatter&&!tex.shattered&&window.GempireGlobe3D&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,yaw:opts.globe3d.yaw,pitch:opts.globe3d.pitch,time:Number(opts.time)||0,rim:rimCol,core:coreRGB})){
+            LAST_GLOBE=null;
+            if(opts.outline!==false){ctx.lineWidth=Math.max(1.2,radius*.014);ctx.strokeStyle='rgba(26,12,46,.85)';ctx.beginPath();ctx.arc(cx,cy,radius,0,TAU);ctx.stroke();}
+            return;
+        }
         const rot=Number(opts.rotation)||0,time=Number(opts.time)||0,sp=getSphere(S);
         LAST_GLOBE={cx,cy,radius,rot,tex,S,sp,shattered:!!tex.shattered};
         if(tex.shattered){
