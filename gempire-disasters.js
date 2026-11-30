@@ -123,11 +123,16 @@
         const power=(r.strength/10+r.members*.4)*(fusion?1.6:1),guard=Math.max(1,escort);
         // Diamante com pouca escolta pode ser emboscada.
         const g=String(p.governor||''),m=g.startsWith('matriarch_')?(state.matriarchs||[]).find(x=>'matriarch_'+x.id===g):null;
-        if(m&&m.courtStatus==='court'&&escort<6&&Math.random()<Math.min(.6,power/(guard*3+10))){
+        // A dupla de Topázios da Diamante se funde e repele a emboscada.
+        if(m&&m.courtStatus==='court'&&window.GempireWar&&GempireWar.diamondGuarded(p,m.id)&&Math.random()<Math.min(.6,power/(guard*3+10))){
+            const lost=window.GempireGemFate&&Math.random()<.5?GempireGemFate.poof(p,'topaz',1,{reason:'Protegendo '+m.name}):0;
+            log(p,'ambush',(fusion?'Uma fusão rebelde tentou':'Rebeldes tentaram')+' emboscar '+m.name+', mas a dupla de Topázios se fundiu e '+(fusion?'a repeliu':'as repeliu')+(lost?' (1 Topázio poofada)':'')+'.','Diamante protegida');
+            if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,1,true);return;}
+        if(m&&m.courtStatus==='court'&&!(window.GempireWar&&GempireWar.diamondGuarded(p,m.id))&&Math.random()<Math.min(.6,power/(guard*3+10))){
             m.prevStatus='court';m.courtStatus='poofed';m.reformAt=now()+rnd(240,420)*1000;m.loyalty=clamp((Number(m.loyalty)||0)-6);
             log(p,'ambush',(fusion?'Uma fusão rebelde emboscou ':'Rebeldes emboscaram ')+m.name+' com pouca escolta: ela foi poofada.','Diamante fora de ação');
             if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1.5);
-            chronicle('Emboscada a '+m.name,'Rebeldes poofaram '+m.name+' em '+p.shortName+'. Ela culpa a falta de escolta.','Diamante poofada');notify(m.name+' foi emboscada e poofada em '+p.shortName+'!',true);
+            chronicle('Emboscada a '+m.name,'Rebeldes poofaram '+m.name+' em '+p.shortName+'. Ela culpa a falta de escolta.','Diamante poofada');notify(m.name+' foi emboscada e poofada em '+p.shortName+' sem a dupla de Topázios!',true);
             return;
         }
         const targets=ARISTOCRATS.filter(k=>Number(census[k])>0);let n=Math.max(1,Math.round(power/Math.sqrt(guard)));
@@ -184,7 +189,7 @@
     }
     function repelNatives(planetId){
         const p=PLANETS[planetId],N=p&&hz(p).natives;if(!N)return;
-        const census=censusOf(p),soldiers=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.5+(Number(census.topaz)||0)*3;if(soldiers<5){notify('Tropas insuficientes para repelir os nativos.',true);return;}
+        const census=censusOf(p),soldiers=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.5+(Number(census.topaz)||0)*5;if(soldiers<5){notify('Tropas insuficientes para repelir os nativos.',true);return;}
         const losses=hitGems(p,Math.max(1,Math.round(N.hostility/12)),0,['quartz','ruby','topaz']);
         N.hostility=Math.max(0,N.hostility-50);p.organicLifePopulation=Math.round((Number(p.organicLifePopulation)||0)*.85);
         (state.matriarchs||[]).forEach(m=>{const t=({harsh:'h',gentle:'g'})[(window.DIAMOND_TONES||{})[m.personalityId]];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)-4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)+2);});

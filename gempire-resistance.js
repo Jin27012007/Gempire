@@ -65,7 +65,7 @@
         const c=censusOf(p),off=p.offColors?.groups||{};
         const offBy=c2=>Object.entries(off).filter(([k])=>k.startsWith(c2+'|')).reduce((a,[,n])=>a+n,0);
         const n=k=>Math.max(0,(Number(c[k])||0)-offBy(k));
-        let power=n('quartz')+n('ruby')*1.5+n('topaz')*3+n('agate')*4+n('nephrite')*.5;
+        let power=n('quartz')+n('ruby')*1.5+n('topaz')*5+n('agate')*4+n('nephrite')*.5;
         power*=1+Math.min(.6,(n('hessonite')+n('pyrope')+n('emerald'))*.1);
         // Covardes fogem e Afrontosas hesitam; Devotas lutam sem questionar.
         if(window.GempireTemperament)power*=GempireTemperament.garrisonFactor(p);

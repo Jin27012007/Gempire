@@ -964,7 +964,7 @@
             {tier:'A',name:'Aristocratas',entries:[['sapphire','Safiras','5% de chance de previsão por Safira a cada cinco minutos; as chances aumentam com a quantidade.'],['jade','Jades','Feitas de piroxênio refinado; organizam e animam os bailes da Corte.'],['zircon','Zircônias','Feitas de silicato refinado; acusam e defendem nos julgamentos do Tribunal.'],['morganite','Morganitas','Berílio refinado em mundos acima de 100 °C; supervisionam automaticamente obras e Bismutos.'],['aquamarine','Águas-marinhas','Berílio refinado; a primeira pode ser formada em Homeworld para iniciar a Diretoria. Depois, exigem mundos oceânicos ou abaixo de 0 °C e comandam a preparação planetária.'],['emerald','Esmeraldas','Berílio refinado entre 1 °C e 99 °C; ampliam o comando das Hessonitas.'],['lapis','Lápis-Lazúlis','Manipulam água e formam massas terrestres. Trabalham em equipes próprias de Rank S, A, B ou C, conforme a escala de terraformação.']]},
             {tier:'B',name:'Generais e especialistas',entries:[['pyrope','Piropo','General de exércitos e operações em larga escala.'],['hessonite','Hessonita','Mobilização de tropas, coordenação de ataques e formação de exércitos.'],['demantoid','Demantoide','Supervisão científica; define a produção dos Injetores e coordena Peridotos.']]},
             {tier:'C',name:'Operárias',entries:[['agate','Ágata','Quartzo refinado; comanda até 20 soldados Quartzo.'],['nephrite','Nefrita','Piroxênio comum; piloto de naves com velocidade dobrada e única piloto de naves de guerra.'],['peridot','Peridoto','Equipe técnica dos jardins de infância, análise de terreno e operação de estruturas tecnológicas.'],['obsidian','Obsidianas','Operárias geocinéticas que manipulam o calor e aquecem mundos congelados.'],['snowflake_obsidian','Obsidianas Floco de Neve','Operárias geocinéticas que manipulam o frio e estabilizam mundos vulcânicos.']]},
-            {tier:'D',name:'Soldados',entries:[['quartz','Família Quartzo','Cornalinas, Ametistas, Jaspers, Roses, Citrinos, Rubis, Onyx, Olho de Tigre, Calcedônias e Rutilos. A variante depende das condições geológicas.'],['topaz','Topázios','Soldados raros, guardas exclusivos de palácios e comitivas de Gems importantes.']]},
+            {tier:'D',name:'Soldados',entries:[['quartz','Família Quartzo','Cornalinas, Ametistas, Jaspers, Roses, Citrinos, Rubis, Onyx, Olho de Tigre, Calcedônias e Rutilos. A variante depende das condições geológicas.'],['topaz','Topázios','O soldado mais forte da raça Gem. Andam em duplas guardando Diamantes, Morganitas, Hessonitas e Piropos, e podem se fundir em caso de necessidade.']]},
             {tier:'E',name:'Serventes',entries:[['pearl','Pérolas','Pérola mineral ×1,5; Pérola legítima de Recife ×2. Uma por dona.'],['bismuth','Bismutos','Construção de estruturas e fabricação de componentes, sob comando de Morganitas.']]}
         ];
 
@@ -1572,7 +1572,7 @@
             ideologyAxis: 0,
             imperialLaws: {
                 offColorPolicy: 'Reciclagem',
-                fusionPolicy: 'Apenas Rubis',
+                fusionPolicy: 'Rubis e Topázios',
                 organicPolicy: 'Extração'
             },
 
@@ -2170,13 +2170,13 @@
                     consequenceHint: 'Altera a Lei Imperial de Fusões e o Eixo Ideológico.',
                     choices: [
                         {
-                            label: '⚖️ Reafirmar a lei: só Rubis se fundem (-12 Dogma, +35 Essência, +5% Ordem)',
+                            label: '⚖️ Reafirmar a lei: só Rubis e Topázios se fundem (-12 Dogma, +35 Essência, +5% Ordem)',
                             action: () => {
-                                state.imperialLaws.fusionPolicy = 'Apenas Rubis';
+                                state.imperialLaws.fusionPolicy = 'Rubis e Topázios';
                                 state.ideologyAxis = Math.max(-100, state.ideologyAxis - 12);
                                 state.essence = essenceValue(state.essence) + 35;
                                 state.order = Math.min(100, state.order + 5);
-                                addChronicle(`Lei de Fusão reafirmada em ${randPlanet.shortName}`, `A Primeira Diamante lembrou ao Império que apenas Rubis podem se fundir.`, 'Lei: Apenas Rubis');
+                                addChronicle(`Lei de Fusão reafirmada em ${randPlanet.shortName}`, `A Primeira Diamante lembrou ao Império que só Rubis, e Topázios em caso de necessidade, podem se fundir.`, 'Lei: Rubis e Topázios');
                             }
                         },
                         {
@@ -2185,7 +2185,7 @@
                                 state.minerals += 60;
                                 state.tech += 45;
                                 state.order = Math.max(0, state.order - 5);
-                                addChronicle('Perdão excepcional', `A fusão em ${randPlanet.shortName} salvou um Injetor e foi perdoada. A lei continua: apenas Rubis se fundem.`, 'Exceção à Lei de Fusão');
+                                addChronicle('Perdão excepcional', `A fusão em ${randPlanet.shortName} salvou um Injetor e foi perdoada. A lei continua: só Rubis, e Topázios em necessidade, se fundem.`, 'Exceção à Lei de Fusão');
                             }
                         },
                         {
@@ -2193,7 +2193,7 @@
                             action: () => {
                                 state.order = Math.min(100, state.order + 8);
                                 randPlanet.dissent = Math.min(100, (Number(randPlanet.dissent) || 0) + 5);
-                                addChronicle('Fusão ilegal punida', `A Quartzo e a Peridot fundidas em ${randPlanet.shortName} foram embolhadas. Apenas Rubis podem se fundir.`, 'Lei: Apenas Rubis');
+                                addChronicle('Fusão ilegal punida', `A Quartzo e a Peridot fundidas em ${randPlanet.shortName} foram embolhadas. Só Rubis, e Topázios em necessidade, podem se fundir.`, 'Lei: Rubis e Topázios');
                             }
                         }
                     ]
@@ -3251,7 +3251,7 @@
             {const pop=Object.entries(c).filter(([k])=>!['prime','offcolor'].includes(k)).reduce((a,[,v])=>a+(Number(v)||0),0),d=Number(p.dissent)||0,ph=Number(p.resistance?.phase)||0;
              if(d>25||ph>=1)add('ruby',Math.max(4,Math.ceil(pop*(d>55||ph>=2?.12:.07))),d>55||ph>=2?8:5,ph>=2?'Guardar a colônia contra os rebeldes':'Conter a dissidência');}
             // Escolta das aristocratas: 3 Rubis por nobre (5 em mundos com rebeldes, vida nativa ou guerra).
-            if(window.GempireWar){const e=GempireWar.escort(p);if(e.need)add('ruby',e.need,6,'Escoltar as aristocratas ('+e.per+' Rubis cada)');}
+            if(window.GempireWar){const e=GempireWar.escort(p);if(e.need)add('ruby',e.need,6,'Escoltar as aristocratas ('+e.per+' Rubis cada)');if(e.tNeed)add('topaz',e.tNeed,7,'Guardar Diamantes e alta casta (duplas de Topázio)');}
             const temp=planetTemperature(p);
             if(temp<-20)add('obsidian',3,5,'Aquecer um mundo congelado');
             if(temp>100)add('snowflake_obsidian',3,5,'Resfriar um mundo vulcânico');
@@ -6749,7 +6749,7 @@ ${hasAristocrats ? `
                 obsidian:'Manipula o calor planetário. Aquece mundos congelados até que se convertam em ambientes oceânicos, permitindo a etapa posterior das Lápis.',
                 snowflake_obsidian:'Manipula o frio. Resfria mundos vulcânicos, mares de lava e regiões de calor extremo antes da etapa de terraformação hídrica.',
                 sapphire:'Aristocrata vidente; cada Safira tem 5% de chance a cada cinco minutos de prever um evento possível.',
-                ruby:'Soldado de guarda pessoal: 3 Rubis por aristocrata (5 em mundos com rebeldes ou vida nativa). Únicas Gems autorizadas a se fundir.',
+                ruby:'Soldado de guarda pessoal: 3 Rubis por aristocrata (5 em mundos com rebeldes ou vida nativa). Podem se fundir livremente.',
                 pearl:'Servente vinculada a uma dona; Pérola mineral ×1,5 e Pérola legítima de Recife ×2.',
                 hessonite:'General responsável por mobilização de tropas, formações e ataques.',
                 pyrope:'General de alto escalão, especializado em exércitos e operações militares de larga escala.',
@@ -6759,7 +6759,7 @@ ${hasAristocrats ? `
                 morganite:'Supervisiona automaticamente as Bismutos e pode ativar a construção automática.',
                 aquamarine:'Administra expedições de Lápis, Obsidianas e Obsidianas Floco de Neve, preparando planetas antes de qualquer colonização.',
                 emerald:'Amplia em dez vezes a capacidade de mobilização dos Generais.',
-                topaz:'Soldado raro e mais forte, reservado à guarda de palácios e comitivas importantes.',
+                topaz:'O soldado mais forte da raça Gem. Anda em duplas guardando Diamantes, Morganitas, Hessonitas e Piropos; pode se fundir em caso de necessidade.',
                 zircon:'Aristocrata jurista feita de silicato refinado; acusa ou defende as rés no Tribunal da Corte.'
             };
             const buffs={
@@ -6770,7 +6770,7 @@ ${hasAristocrats ? `
                 obsidian:'Aquecimento progressivo. Rank S trabalha sozinha; A exige dupla; B, trio; C, quarteto. O tamanho do planeta e a eficiência do rank controlam a duração.',
                 snowflake_obsidian:'Resfriamento progressivo e estabilização geológica. Rank S trabalha sozinha; A exige dupla; B, trio; C, quarteto. O porte do mundo aumenta o trabalho necessário.',
                 sapphire:'Chance agregada de previsão: 1 − 0,95 elevado ao número de Safiras, a cada cinco minutos.',
-                ruby:'Escolta de 3 Rubis por aristocrata (5 em mundos hostis); missões solo em esquadrões de 5; únicas Gems que podem se fundir.',
+                ruby:'Escolta de 3 Rubis por aristocrata (5 em mundos hostis); missões solo em esquadrões de 5; podem se fundir livremente.',
                 pearl:'Multiplicador sobre as ações da dona: Pérola mineral ×1,5; Pérola legítima produzida e armazenada em Recife ×2.',
                 hessonite:'Contribui para a capacidade de comando militar; Esmeraldas ampliam em dez vezes a mobilização.',
                 pyrope:'Cada Piropo acrescenta capacidade de comando para grandes operações militares.',
@@ -6780,7 +6780,7 @@ ${hasAristocrats ? `
                 morganite:'Ativa a construção automática e reduz o tempo das obras.',
                 aquamarine:'Define equipes por rank, acompanha temperatura e geologia, solicita escoltas Hessonitas, registra interrupções e organiza a sequência de preparação planetária.',
                 emerald:'Multiplica por dez a capacidade total de mobilização dos Generais.',
-                topaz:'Guarda de elite para palácios e comitivas, com força superior aos Quartzos comuns.',
+                topaz:'Duplas de guarda das Diamantes, Morganitas, Hessonitas e Piropos; o soldado mais forte; fusão permitida em necessidade.',
                 zircon:'Sem Zircônias não há julgamentos; com duas ou mais, uma acusa e outra defende.'
             };
             const targetOptions=[['firstDiamond',state.firstDiamond.name],['aristocrats','Gems Aristocratas · Rank S'],...state.matriarchs.map(m=>['matriarch_'+m.id,m.name+' · Diamante'])];
@@ -8305,7 +8305,7 @@ function drawColony(time){
             obsidian:{label:'Obsidiana',mineral:'obsidian',color:'#475569',role:'Operária que manipula o calor e aquece mundos congelados',elements:'Vidro vulcânico natural',mineralName:'Obsidiana bruta'},
             snowflake_obsidian:{label:'Obsidiana Floco de Neve',mineral:'obsidian',refinedMaterial:'cooled_obsidian',color:'#cbd5e1',role:'Operária que manipula o frio e resfria mundos vulcânicos',elements:'Obsidiana submetida a resfriamento',mineralName:'Obsidiana resfriada'},
             sapphire:{label:'Safira',mineral:'corundum',color:'#818cf8',role:'Aristocrata vidente; previsões de eventos possíveis',elements:'Al₂O₃',mineralName:'Coríndon',climate:'coldFar'},
-            ruby:{label:'Rubi',mineral:'corundum',color:'#f43f5e',role:'Soldado Quartzo de guarda pessoal; fusão apenas entre Rubis',elements:'Al₂O₃ com Cr³⁺',mineralName:'Coríndon',family:'quartz',climate:'notBelowZero'},
+            ruby:{label:'Rubi',mineral:'corundum',color:'#f43f5e',role:'Soldado Quartzo de guarda pessoal das aristocratas; fusão livre entre Rubis',elements:'Al₂O₃ com Cr³⁺',mineralName:'Coríndon',family:'quartz',climate:'notBelowZero'},
             pearl:{label:'Pérola',mineral:'nacre',color:'#f5d0fe',role:'Servente vinculada a uma única dona; Pérolas de Recife concedem ×2',elements:'Material carbonático biogênico',mineralName:'Nácar',stored:true},
             demantoid:{label:'Demantoide',mineral:'garnet',color:'#4ade80',role:'Supervisora científica; define a produção dos Injetores',elements:'Granada demantoide',mineralName:'Granada'},
             hessonite:{label:'Hessonita',mineral:'garnet',color:'#d97745',role:'General; mobilização e coordenação de tropas',elements:'Granada grossulária',mineralName:'Granada'},
@@ -8316,7 +8316,7 @@ function drawColony(time){
             morganite:{label:'Morganita',mineral:'beryllium',refinedMaterial:'beryllium',color:'#f0a6c2',role:'Aristocrata que comanda Bismutos e supervisiona construções',elements:'Berílio refinado',mineralName:'Berílio refinado',climate:'hot'},
             aquamarine:{label:'Água-marinha',mineral:'beryllium',refinedMaterial:'beryllium',color:'#67e8f9',role:'Aristocrata que envia Lápis-Lazúlis a mundos elegíveis',elements:'Berílio refinado',mineralName:'Berílio refinado',climate:'coldOrOcean'},
             emerald:{label:'Esmeralda',mineral:'beryllium',refinedMaterial:'beryllium',color:'#34d399',role:'Aristocrata que comanda Hessonitas e mobilização em larga escala',elements:'Berílio refinado',mineralName:'Berílio refinado',climate:'temperate'},
-            topaz:{label:'Topázio',mineral:'topaz',color:'#f59e0b',role:'Soldado raro reservado à guarda de palácios e comitivas importantes',elements:'Topázio',mineralName:'Topázio bruto'},
+            topaz:{label:'Topázio',mineral:'topaz',color:'#f59e0b',role:'O soldado mais forte: duplas de guarda das Diamantes e da alta casta; fusão em necessidade',elements:'Topázio',mineralName:'Topázio bruto'},
             zircon:{label:'Zircônia',mineral:'silicate',refinedMaterial:'silicate',color:'#5eead4',role:'Aristocrata jurista; acusa e defende nos julgamentos da Corte',elements:'ZrSiO₄ (silicato de zircônio refinado)',mineralName:'Silicato refinado'}
         };
 

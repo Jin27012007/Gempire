@@ -149,7 +149,7 @@
     }
     function eradicate(id){
         const f=speciesById(id);if(!f||!f.s.discovered||f.s.pop<=0)return;const s=f.s,p=f.p;
-        const census=censusOf(p),troops=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.5+(Number(census.topaz)||0)*3;
+        const census=censusOf(p),troops=(Number(census.quartz)||0)+(Number(census.ruby)||0)*1.5+(Number(census.topaz)||0)*5;
         if(troops<10){notify('Erradicar exige ao menos 10 soldados na colônia.',true);return;}
         if((Number(state.minerals)||0)<150){notify('Erradicar custa 150 minerais.',true);return;}
         state.minerals-=150;
