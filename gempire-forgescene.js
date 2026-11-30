@@ -46,9 +46,9 @@
         let seed=(Date.now()^0x9e3779b9)>>>0;const R=()=>{seed+=0x6D2B79F5;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
         const stars=Array.from({length:300},()=>({x:R(),y:R(),z:.2+R()*.8,a:.3+R()*.7,tw:R()*TAU}));
         const radius=()=>Math.min(W*.4,H*.3);
-        const drawP=(cx,cy,r,t,damage)=>{if(!P||!P.drawPlanet||!surface)return false;try{P.drawPlanet(ctx,{cx,cy,radius:r,surface,rotation:(planet.orbitAngle||0)+t*.1,time:t*1000,atmosphere:atmo,damage,maxResolution:512,globe3d:{yaw:-((planet.orbitAngle||0)+t*.1),pitch:.3}});return true;}catch(e){return false;}};
+        const drawP=(cx,cy,r,t,damage)=>{if(!P||!P.drawPlanet||!surface)return false;try{P.drawPlanet(ctx,{cx,cy,radius:r,surface,rotation:(planet.orbitAngle||0)+t*.1,time:t*1000,atmosphere:atmo,damage,maxResolution:512,globe3d:{yaw:-((planet.orbitAngle||0)+t*.1),pitch:.3,glow:coreHex}});return true;}catch(e){return false;}};
         // Preparo das texturas de dano nesta cor (antes da cena, com estrelas na tela).
-        const STEPS=[{stage:0},{stage:1},{stage:2},{stage:3},{stage:4},{stage:4,shattered:true,shatterProgress:.05},{stage:4,shattered:true,shatterProgress:1}];
+        const STEPS=[{stage:0}]; // o dano agora é geometria 3D: só a textura base precisa ser preparada
         function warm(i){if(!P||!P.drawPlanet||!surface)return;const c=document.createElement('canvas').getContext('2d');try{P.drawPlanet(c,{cx:0,cy:0,radius:radius(),surface,rotation:0,time:0,atmosphere:atmo,damage:Object.assign({coreColor:coreHex},STEPS[i]),maxResolution:512});}catch(e){}}
 
         const sparks=[];
@@ -62,14 +62,6 @@
         }
         function glow(x,y,r,c,a){if(r<=0||a<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba([255,255,255],a));g.addColorStop(.25,rgba(c,a*.85));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
         function flare(x,y,r,a,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.globalAlpha=a;ctx.fillStyle='#fff';for(let k=0;k<2;k++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(0,-r*.05);ctx.lineTo(r,0);ctx.lineTo(0,r*.05);ctx.closePath();ctx.fill();}ctx.restore();ctx.globalAlpha=1;}
-        // Fissuras de luz desenhadas por cima: veias na cor da Diamante que crescem a partir do núcleo.
-        const veins=Array.from({length:13},(_,i)=>{const a=i/13*TAU+R()*.4,pts=[[0,0]];let ang=a,len=0;for(let k=0;k<7;k++){ang+=(R()-.5)*.9;len+=.13+R()*.07;pts.push([Math.cos(ang)*len,Math.sin(ang)*len]);}return pts;});
-        function drawVeins(cx,cy,r,k,pulse){
-            if(k<=0)return;ctx.save();ctx.beginPath();ctx.arc(cx,cy,r*.985,0,TAU);ctx.clip();ctx.lineCap='round';ctx.lineJoin='round';
-            veins.forEach((pts,i)=>{const n=Math.max(1,Math.floor(pts.length*clamp(k*1.15-i*.04)));if(n<2)return;
-                [[12,rgba(col,.32*pulse)],[5.5,rgba(col,.85*pulse)],[2.4,rgba(hot,.95*pulse)],[1,'rgba(255,255,255,'+(.9*pulse)+')']].forEach(([w,s])=>{ctx.strokeStyle=s;ctx.lineWidth=w*(r/220);ctx.beginPath();pts.slice(0,n).forEach(([x,y],j)=>{const px=cx+x*r,py=cy+y*r;j?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();});});
-            ctx.restore();
-        }
         function setCaption(main,sub,vis){if(capMain.textContent!==main)capMain.textContent=main;if(capSub.textContent!==(sub||''))capSub.textContent=sub||'';cap.style.opacity=vis;}
         function shakeAt(t,amp){return [amp*(Math.sin(t*41)+Math.sin(t*67+1.3))*.5,amp*(Math.sin(t*53+.7)+Math.sin(t*29+2.1))*.5];}
         const pname=planet?planet.shortName||planet.name:'o planeta',name=m.name||'Uma nova Diamante',pers=m.personalityName||'';
@@ -103,12 +95,11 @@
             background(t);
             const zoom=1+.05*easeInOut(seg(t,0,4.6));
             if(t<4.6){
-                // Fissuras: estágios do dano do planeta e veias de luz na cor da nova Diamante.
-                const stage=t<1.4?0:Math.min(4,Math.floor((t-1.4)/.7)+1),k=seg(t,1.2,4.5),pulse=.65+.35*Math.sin(t*9);
-                const drew=drawP(cx,cy,r*zoom,t,{stage,coreColor:coreHex});
+                // Degradação em 3D: as placas se afastam aos poucos e a luz da nova Diamante aparece pelos vãos.
+                const k=seg(t,1.2,4.5),pulse=.65+.35*Math.sin(t*9),stage=4*easeInOut(k);
+                const drew=drawP(cx,cy,r*zoom,t,{stage});
                 if(!drew){glow(cx,cy,r*zoom,[70,50,110],.8);}
-                drawVeins(cx,cy,r*zoom,k,pulse);
-                glow(cx,cy,r*(1.05+k*.5),col,.1+.32*k*pulse);glow(cx,cy,r*.35*k,col,.55*k*pulse);
+                glow(cx,cy,r*(1.05+k*.5),col,.08+.22*k*pulse);
                 if(t>3.9)glow(cx,cy,r*.5*seg(t,3.9,4.6),[255,255,255],.6*seg(t,3.9,4.6));
                 if(t<1.6)setCaption('O núcleo de '+pname+' cede à pressão.','',clamp(seg(t,.3,.9)*(1-seg(t,2.6,3))));
                 else setCaption('A crosta se rompe em fissuras de luz.','',clamp(seg(t,3.0,3.4)*(1-seg(t,4.2,4.55))));
