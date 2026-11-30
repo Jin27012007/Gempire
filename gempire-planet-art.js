@@ -577,20 +577,34 @@
     }
 
     // Estrela estilizada (mapa galáctico e centro do sistema).
+    // Estrela: brilho em camadas (bloom), coroa pulsante, raios irregulares, espículas de luz e núcleo com borda escurecida.
     function drawStar(ctx,x,y,r,color,time,highlight){
-        const c=parseColor(color,[255,200,140]);
-        const halo=ctx.createRadialGradient(x,y,r*.3,x,y,r*3.4);
-        halo.addColorStop(0,'rgba('+c.join(',')+',.75)');halo.addColorStop(.35,'rgba('+c.join(',')+',.2)');halo.addColorStop(1,'rgba('+c.join(',')+',0)');
-        ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,r*3.4,0,TAU);ctx.fill();
-        const spin=(time||0)*.00012,len=r*(highlight?2.8:2.1);
-        ctx.save();ctx.translate(x,y);ctx.rotate(spin);
-        ctx.fillStyle='rgba(255,247,235,.85)';
-        for(let k=0;k<4;k++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(0,-len);ctx.lineTo(r*.18,-r*.2);ctx.lineTo(-r*.18,-r*.2);ctx.closePath();ctx.fill();}
-        ctx.restore();
-        const core=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);
-        core.addColorStop(0,'#fffaf0');core.addColorStop(.45,'rgb('+mix(c,[255,255,255],.35).map(Math.round).join(',')+')');core.addColorStop(1,'rgb('+c.map(Math.round).join(',')+')');
+        const c=parseColor(color,[255,200,140]),hot=mix(c,[255,255,255],.4).map(Math.round),warm=mix(c,[255,255,255],.12).map(Math.round),C=v=>v.join(',');
+        const t=(time||0)*.001,pulse=1+.06*Math.sin(t*1.7)+.03*Math.sin(t*4.3);
+        ctx.save();ctx.globalCompositeOperation='lighter';
+        // Bloom largo e suave.
+        const R=r*(highlight?6:4.2)*pulse,bl=ctx.createRadialGradient(x,y,r*.4,x,y,R);
+        bl.addColorStop(0,'rgba('+C(c)+',.5)');bl.addColorStop(.18,'rgba('+C(c)+',.26)');bl.addColorStop(.5,'rgba('+C(c)+',.08)');bl.addColorStop(1,'rgba('+C(c)+',0)');
+        ctx.fillStyle=bl;ctx.beginPath();ctx.arc(x,y,R,0,TAU);ctx.fill();
+        // Coroa: raios finos de comprimento irregular que tremulam.
+        const n=highlight?28:16;ctx.save();ctx.translate(x,y);ctx.rotate(t*.05);
+        for(let k=0;k<n;k++){const a=k/n*TAU,len=r*(1.5+.9*Math.abs(Math.sin(k*12.9898))+.35*Math.sin(t*2.1+k*1.7))*(highlight?1:.75),w=r*.09;
+            const g=ctx.createLinearGradient(0,0,Math.cos(a)*len,Math.sin(a)*len);g.addColorStop(0,'rgba('+C(hot)+',.5)');g.addColorStop(1,'rgba('+C(c)+',0)');
+            ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(Math.cos(a+Math.PI/2)*w,Math.sin(a+Math.PI/2)*w);ctx.lineTo(Math.cos(a)*len,Math.sin(a)*len);ctx.lineTo(Math.cos(a-Math.PI/2)*w,Math.sin(a-Math.PI/2)*w);ctx.closePath();ctx.fill();}
+        ctx.restore();ctx.save();ctx.translate(x,y);
+        // Espículas de difração (cruz longa e fina) e um brilho diagonal menor.
+        const sp=(len,wid,alpha,ang)=>{ctx.save();ctx.rotate(ang);const g=ctx.createLinearGradient(-len,0,len,0);g.addColorStop(0,'rgba('+C(c)+',0)');g.addColorStop(.5,'rgba('+C(hot)+','+alpha+')');g.addColorStop(1,'rgba('+C(c)+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-len,0);ctx.lineTo(0,-wid);ctx.lineTo(len,0);ctx.lineTo(0,wid);ctx.closePath();ctx.fill();ctx.restore();};
+        const L=r*(highlight?5.2:3.4)*pulse;sp(L,r*.12,.9,0);sp(L,r*.12,.9,Math.PI/2);sp(L*.55,r*.07,.5,Math.PI/4);sp(L*.55,r*.07,.5,-Math.PI/4);
+        ctx.restore();ctx.restore();
+        // Núcleo: centro branco-quente, borda escurecida e textura de granulação suave.
+        const core=ctx.createRadialGradient(x-r*.18,y-r*.18,r*.05,x,y,r);
+        core.addColorStop(0,'#fffdf6');core.addColorStop(.16,'rgb('+C(hot)+')');core.addColorStop(.55,'rgb('+C(warm)+')');core.addColorStop(.85,'rgb('+C(c)+')');core.addColorStop(1,'rgb('+C(mix(c,[60,20,10],.25).map(Math.round))+')');
         ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
-        ctx.lineWidth=Math.max(1,r*.08);ctx.strokeStyle='rgba(40,18,60,.55)';ctx.stroke();
+        if(highlight){ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();ctx.globalAlpha=.16;ctx.fillStyle='rgb('+C(c)+')';
+            for(let k=0;k<14;k++){const a=k*2.399+t*.08,d=r*(.2+.65*((k*37)%10)/10),s=r*(.12+.08*Math.sin(t*1.3+k));ctx.beginPath();ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,s,0,TAU);ctx.fill();}
+            ctx.restore();}
+        // Anel de brilho colado ao disco.
+        ctx.save();ctx.globalCompositeOperation='lighter';const rim=ctx.createRadialGradient(x,y,r*.85,x,y,r*1.35);rim.addColorStop(0,'rgba('+C(c)+',.35)');rim.addColorStop(1,'rgba('+C(c)+',0)');ctx.fillStyle=rim;ctx.beginPath();ctx.arc(x,y,r*1.35,0,TAU);ctx.fill();ctx.restore();
     }
 
     // ------------------------------------------------------------------
