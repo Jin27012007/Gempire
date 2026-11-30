@@ -591,7 +591,7 @@
     function missionChance(m,type){
         const aff=MISSION_TYPES[type].affinity.includes(m.personalityId)?.15:0;
         // Autoridade conquistada em bailes torna as missões mais certeiras.
-        return clamp(.58+(m.loyalty-50)/150+((Number(m.diamondPower)||1.8)-1.8)*.08+aff+((Number.isFinite(m.authority)?m.authority:50)-50)/250,.1,.95);
+        return clamp(.58+(window.GempireDialogue?GempireDialogue.trustBonus(m):0)+(m.loyalty-50)/150+((Number(m.diamondPower)||1.8)-1.8)*.08+aff+((Number.isFinite(m.authority)?m.authority:50)-50)/250,.1,.95);
     }
     function missionDuration(type,targetId){
         if(type==='explore'){const p=PLANETS[targetId];return Math.max(40,Math.round((typeof getSpaceTravelSeconds==='function'?getSpaceTravelSeconds('homeworld',targetId):300)*.6));}
@@ -743,6 +743,7 @@
         html+=bar('Lealdade',m.loyalty,m.loyalty<35?'#fb7185':m.loyalty<70?'#f2cf86':'#6ee7b7')+bar('Autonomia',m.autonomy,'#7dd3fc')+bar('Obediência',m.obedience,m.obedience<35?'#fb7185':m.obedience<60?'#f2cf86':'#c9a6ff');
         html+='<small style="display:block;color:var(--text-muted);margin-top:4px">Posição '+rankOf(m)+' · responde a '+(superiorOf(m)?'<b>'+esc(superiorOf(m).name)+'</b>':'<b>fundadora</b>')+(m.delegated.length?' · delega '+m.delegated.map(t=>DELEGABLE[t]).join(', '):'')+'</small>';
         html+='<div class="court-speech">“'+esc(m.currentSpeech||lines(m).greet[mood])+'”</div>';
+        if(window.GempireDialogue)html+=GempireDialogue.courtBanner(m);
         if(rels)html+='<div class="court-rels">'+rels+'</div>';
         if(m.courtStatus==='poofed'){html+='<div class="court-bubbled">'+esc(m.poofCause||'Poofada pelo ataque de cinese')+': a gema está caída e vulnerável. Reforma em '+formatDuration(Math.max(0,(Number(m.reformAt)||0)-gameNow())/1000)+'.</div><div class="court-actions"><button class="btn btn-pink" onclick="GempireCourt.punish(\''+m.id+'\')">Embolhar enquanto está caída · 100%</button><button class="btn btn-pink" onclick="if(confirm(\'Estilhaçar '+esc(m.name)+'? A morte de uma Diamante é irreversível e abala toda a Corte.\'))GempireCourt.shatterDiamond(\''+m.id+'\')">Estilhaçar · irreversível</button></div></section>';return html;}
         if(m.courtStatus==='bubbled'){const cycles=Math.max(0,(Number(state.cycleCount)||1)-(Number(m.bubbledCycle)||1));html+='<div class="court-bubbled">Embolhada em '+esc(PLANETS[m.bubbledPlanetId]?.shortName||'?')+' há '+cycles+' ciclo(s). Não governa, não vota, não faz pedidos nem missões. Quanto mais tempo, mais ressentida ao voltar.</div><div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.unbubble(\''+m.id+'\')">Libertar da bolha</button><button class="btn btn-pink" onclick="if(confirm(\'Estilhaçar '+esc(m.name)+'? A morte de uma Diamante é irreversível e abala toda a Corte.\'))GempireCourt.shatterDiamond(\''+m.id+'\')">Estilhaçar · irreversível</button></div></section>';return html;}
@@ -758,7 +759,7 @@
             (m.pearlRevoked?'<div class="court-actions"><button class="btn" onclick="GempireCourt.returnPearl(\''+m.id+'\')">Devolver o direito à Pérola</button></div>':'')+
             '<small style="display:block;color:var(--text-muted)">Toda punição aumenta a obediência da corte por medo; as gentis e as aliadas dela reagem mal. Ataque de cinese: sua '+esc(ks.kinesis)+' contra a '+esc(ks.herKinesis)+' dela; se vencer, ela é poofada e pode ser embolhada com certeza; se falhar, ela pode se rebelar. Embolhar exige Sala das Bolhas.</small>';
         if(m.courtStatus==='rebel'){html+=punish+'<div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.reconcile(\''+m.id+'\')">Reconciliação · 250 essência + 300 minerais</button>'+audienceButton(m,'report')+'</div></section>';return html;}
-        html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn" onclick="GempireCourt.openSocial(\''+m.id+'\')">Convívio pessoal →</button></div>';
+        html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn btn-pink" onclick="GempireDialogue.open(\''+m.id+'\')">💬 Conversar</button></div>';
         html+=punish;
         html+='<div class="court-subtitle">Missão</div>';
         if(mission){html+='<div class="stat-box"><b>'+MISSION_TYPES[mission.type].label+'</b>'+(mission.targetId?' · '+esc(PLANETS[mission.targetId]?.shortName||byId(mission.targetId)?.name||''):'')+'<div class="founding-progress"><div style="width:'+mission.progress+'%"></div></div><small>Chance de sucesso: '+Math.round(mission.chance*100)+'% · faltam '+formatDuration(mission.duration*(100-mission.progress)/100)+'</small></div>';}
@@ -797,6 +798,7 @@
         container.innerHTML=html;
     }
     function openSocial(id){
+        if(window.GempireDialogue){GempireDialogue.open(id);return;}
         if(typeof switchDrawerTab==='function'){state.drawerOpen=true;try{toggleDrawer(true);}catch(e){}switchDrawerTab('social');}
         if(typeof window.selectSocialDiamond==='function')window.selectSocialDiamond(id);
     }
@@ -807,7 +809,7 @@
         return {requests:c.requests.length+c.appeals.length,appeals:c.appeals.length,dispute:!!c.dispute,vote:!!c.vote,missions:c.missions.length,rebels:matriarchs().filter(m=>m.courtStatus==='rebel').length};
     }
 
-    window.GempireCourt={shatterDiamond,update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
+    window.GempireCourt={api:{changeLoyalty,relation,changeRelation,say,log,toneOf,governedPlanet},shatterDiamond,update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
     window.renderDiamondCourtTab=render;
     // Mudança de várias posições de uma vez: efeitos somados, com limite, e reação de quem foi ultrapassada.
     function moveTo(from,to){

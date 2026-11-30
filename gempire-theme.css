@@ -745,3 +745,43 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .war-escort-p .war-escort{border-bottom:0;padding:2px 0 0 8px}
 .resist-fusions{margin:6px 0;padding:6px 8px;border-left:3px solid #f0abfc;background:rgba(240,171,252,.07);font-size:12px}
 .resist-fusions small{display:block;color:var(--text-muted)}
+
+/* ---------- Diálogos com as Diamantes ---------- */
+.dlg-overlay{position:fixed;inset:0;z-index:120;background:rgba(5,3,15,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;backdrop-filter:blur(2px)}
+@media (min-width:700px){.dlg-overlay{align-items:center}}
+.dlg-box{width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(40,22,70,.98),rgba(20,12,40,.98));border:1px solid rgba(240,171,252,.35);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;color:#f1e8ff}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.dlg-gem{width:30px;height:30px;flex:0 0 30px;transform:rotate(45deg);border-radius:6px;background:var(--c);box-shadow:0 0 16px var(--c)}
+.dlg-who{flex:1;min-width:0}
+.dlg-who b{display:block;font-size:16px}
+.dlg-who small{color:#bfaee0;font-size:12px}
+.dlg-x{background:none;border:0;color:#e9d5ff;font-size:26px;line-height:1;cursor:pointer;padding:0 6px;min-width:40px;min-height:40px}
+.dlg-bars{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.dlg-bar{display:grid;grid-template-columns:70px 1fr 24px;align-items:center;gap:6px;font-size:11px;color:#cbb8ef}
+.dlg-bar i{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;display:block}
+.dlg-bar i b{display:block;height:100%}
+.dlg-bar em{font-style:normal;text-align:right}
+.dlg-log{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.dlg-line{display:flex}
+.dlg-line span{max-width:86%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.45}
+.dlg-line.her span{background:rgba(240,171,252,.12);border:1px solid rgba(240,171,252,.25);border-bottom-left-radius:3px}
+.dlg-line.me{justify-content:flex-end}
+.dlg-line.me span{background:rgba(125,211,252,.14);border:1px solid rgba(125,211,252,.3);border-bottom-right-radius:3px;font-style:italic}
+.dlg-chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.dlg-chips span{font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.08);color:#e2d6f7}
+.dlg-chips span.up{background:rgba(110,231,183,.15);color:#a7f3d0}
+.dlg-chips span.down{background:rgba(251,113,133,.15);color:#fecdd3}
+.dlg-choices{padding:10px 14px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}
+.dlg-choice{text-align:left;padding:11px 12px;min-height:44px;border-radius:10px;border:1px solid rgba(240,171,252,.35);background:rgba(240,171,252,.08);color:#fbefff;font-size:14px;cursor:pointer}
+.dlg-choice:hover:not([disabled]){background:rgba(240,171,252,.18)}
+.dlg-choice[disabled]{opacity:.45;cursor:not-allowed}
+.dlg-pend{border-color:#fcd34d;background:rgba(252,211,77,.12)}
+.dlg-topics{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dlg-topic{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 10px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#efe4ff;font-size:13px;cursor:pointer;text-align:left}
+.dlg-topic[disabled]{opacity:.45;cursor:not-allowed}
+.dlg-topic small{color:#a593c7;font-size:11px}
+.dlg-note{display:block;color:#fcd34d;font-size:12px}
+.dlg-mem summary{cursor:pointer;color:#bfaee0;font-size:12px}
+.dlg-mem small{display:block;color:#a593c7;font-size:12px;margin-top:2px}
+.dlg-banner{display:block;width:100%;text-align:left;margin:6px 0;padding:8px 10px;border-radius:8px;border:1px solid #fcd34d;background:rgba(252,211,77,.12);color:#fde68a;font-size:13px;cursor:pointer}
+@media (max-width:420px){.dlg-bar{grid-template-columns:62px 1fr 22px}}

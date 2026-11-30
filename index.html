@@ -2731,11 +2731,12 @@
             const x=state.xeno;if(x&&(x.requests||[]).length)items.push(['🧬',x.requests.length+' pedido(s) sobre espécies','xeno']);
             const hot=Object.values(PLANETS).filter(p=>p.colonized&&p.hazards&&(p.hazards.lava||Number(p.hazards.blackoutUntil)>gameNow()));if(hot.length)items.push(['🌋','Desastre ativo em '+hot.map(p=>p.shortName).join(', '),'disasters']);
             const reb=window.GempireResistance?Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&GempireResistance.phase(p)>=3):[];if(reb.length)items.push(['⚠️','Revolta em '+reb.map(p=>p.shortName).join(', '),'order']);
+            if(window.GempireDialogue)GempireDialogue.alerts().forEach(x=>items.push(['💬',x.text+' · '+formatDuration(x.left),'js:GempireDialogue.open(\''+x.mid+'\',\''+x.id+'\')']));
             if(window.GempireWar)GempireWar.summary().forEach(w=>items.push(['⚔️',(w.fallen?'Diamante caída! ':'')+w.title+' · frente '+Math.round(w.front)+'%','war']));
             const jobs=(state.constructionQueue||[]).filter(j=>j&&j.active);if(jobs.length)items.push(['🏗️',jobs.length+' obra(s) em andamento',null,'structures']);
             if(state.diamondForge)items.push(['💎','Forja de Diamante em andamento',null,'dynasty']);
             if(!items.length)return '';
-            return '<div class="card"><div class="card-header"><span class="card-title title-font">🔔 Alertas</span><span class="badge">'+items.length+'</span></div>'+items.map(([ic,t,sec,tab])=>'<button class="ov-alert" onclick="'+(sec?'switchScreen(\'governance\');switchGovernanceSection(\''+sec+'\')':'switchDrawerTab(\''+tab+'\')')+'"><i>'+ic+'</i><span>'+escapeHTML(t)+'</span><b>›</b></button>').join('')+'</div>';
+            return '<div class="card"><div class="card-header"><span class="card-title title-font">🔔 Alertas</span><span class="badge">'+items.length+'</span></div>'+items.map(([ic,t,sec,tab])=>'<button class="ov-alert" onclick="'+(sec&&sec.startsWith('js:')?sec.slice(3):sec?'switchScreen(\'governance\');switchGovernanceSection(\''+sec+'\')':'switchDrawerTab(\''+tab+'\')')+'"><i>'+ic+'</i><span>'+escapeHTML(t)+'</span><b>›</b></button>').join('')+'</div>';
         }
         function buildPetitionCard(){
             if(!((Number(state.census?.prime)||0)>0))return '';
@@ -4133,7 +4134,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -9025,6 +9026,7 @@ function drawColony(time){
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-xenobio.js"></script>
     <script src="gempire-war.js"></script>
+    <script src="gempire-dialogue.js"></script>
     <script src="gempire-intro.js"></script>
 </body>
 </html>

@@ -421,7 +421,7 @@
         activeNobles().filter(n=>!b.nobles.includes(n.id)&&n.trait==='vain').forEach(n=>n.favor=clamp(n.favor-4));
         a.prestige=clamp(a.prestige+6*f);
         const host=PLANETS[b.venue.planetId];if(host){host.dissent=clamp((Number(host.dissent)||0)-5*f);if(f>0&&window.addDissentRelief)addDissentRelief(host,Math.round(4*f),10,'Baile no palácio');}
-        const summary={id:b.id,theme:b.theme,scale:b.scale,score:q,tier:t.label,color:t.color,at:now(),notes:b.notes.slice(),diamonds:D.length,nobles:N.length,early:!!b.endNow,occasion:occ?occ.title:null,authority:gains,grace:graceSecs,interruptions:(b.interruptions||[]).length};
+        const summary={attendees:D.map(x=>x.id),id:b.id,theme:b.theme,scale:b.scale,score:q,tier:t.label,color:t.color,at:now(),notes:b.notes.slice(),diamonds:D.length,nobles:N.length,early:!!b.endNow,occasion:occ?occ.title:null,authority:gains,grace:graceSecs,interruptions:(b.interruptions||[]).length};
         a.balls.unshift(summary);a.balls.length=Math.min(a.balls.length,8);
         a.ball=null;a.ballReadyAt=now()+BALL_COOLDOWN*1000;
         log('O baile "'+THEMES[b.theme].label+'" terminou: '+t.label+' ('+q+').'+(gains.length?' Autoridade: '+gains.join(', ')+'.':'')+(graceSecs?' Graça do baile: '+dur(graceSecs)+'.':''),(f>=0?'+':'')+Math.round(6*f)+' prestígio imperial',t.color);
