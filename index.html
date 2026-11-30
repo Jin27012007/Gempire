@@ -439,6 +439,7 @@
             #right-drawer{width:min(360px,88vw);max-width:88vw}
             #drawer-toggle-tab{width:28px;left:-28px}
             #hud-banners{top:6px;left:6px;right:6px;max-width:none}
+            body:has(#right-drawer:not(.closed)) #hud-banners{display:none}
             .banner-pill{font-size:10px;padding:5px 7px}
             .game-menu-overlay{padding:8px;align-items:center;justify-content:center;overflow-x:hidden}
             .game-menu-shell{width:min(400px,94vw);max-width:100%;max-height:88dvh;margin:auto;padding:12px 11px;border-radius:14px}
@@ -690,7 +691,7 @@
             <header class="game-menu-brand">
                 <div class="game-menu-mark"><span>💎</span></div>
                 <h1 id="game-menu-title">GEMPIRE</h1>
-                <p>Era 0 · A Alvorada do Império Gem</p>
+                <p id="game-menu-era">Era 0 · A Alvorada do Império Gem</p>
             </header>
             <div id="game-menu-main" class="game-menu-content">
                 <div class="game-menu-subtitle">Centro de comando imperial</div>
@@ -4248,7 +4249,7 @@
             state.structureCategoryOpen=state.structureCategoryOpen||{};
             categoryGroups.forEach((group,index)=>{if(typeof state.structureCategoryOpen[group.key]!=='boolean')state.structureCategoryOpen[group.key]=index===0;});
             let html = '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">🏗️ Catálogo de Estruturas</span><span class="badge">' + totalBuilt + ' construídas</span></div>' +
-                '<div class="grid-2"><div class="stat-box">Minerais: <b>' + Math.floor(state.minerals) + '</b></div><div class="stat-box">Tecnologia: <b>' + Math.floor(state.tech) + '</b></div><div class="stat-box">Refinados: <b>' + Math.floor(state.refinedMaterials || 0) + '</b></div><div class="stat-box">Energia: <b>' + (state.energy || 0).toFixed(1) + '</b></div></div>';
+                '<div class="grid-2"><div class="stat-box">Minerais: <b>' + Math.floor(state.minerals) + '</b></div><div class="stat-box">Tecnologia: <b>' + Math.floor(state.tech) + '</b></div><div class="stat-box">Refinados: <b>' + Math.floor(state.refinedMaterials || 0) + '</b></div><div class="stat-box">Energia: <b>' + (state.energy || 0).toFixed(0) + '</b></div></div>';
             const jobs=Array.isArray(state.constructionQueue)?state.constructionQueue:(construction?[state.construction]:[]);
             if(jobs.length){
                 html+='<div class="stat-box"><b>Obras em andamento: '+jobs.length+'</b>';
@@ -4309,10 +4310,10 @@
                         html += '</div>';
                         if (def.id === 'injector') {
                             const orders=ensureInjectorOrders();
-                            html += '<div class="founding-note">Programação independente: '+orders.length+' Injetor(es), até 5 Gems por unidade. Essência disponível: '+(state.founding.injectorEssence||0).toFixed(1)+' unidades.</div>';
+                            html += '<div class="founding-note">Programação independente: '+orders.length+' Injetor(es), até 5 Gems por unidade. Essência disponível: '+(state.founding.injectorEssence||0).toFixed(0)+' unidades.</div>';
                         } else if(def.id==='essence_chamber'){
                             html+='<div class="founding-note">Câmaras construídas: '+count+' / '+(state.matriarchs.length+1)+' Diamantes. Cada Câmara produz essência para sua própria Diamante.</div>';
-                            (state.diamondChambers||[]).forEach(ch=>{if(ch.ownerId==='first')return;const owner=state.matriarchs.find(m=>m.id===ch.ownerId);html+='<div class="stat-box"><b>'+escapeHTML(ch.ownerName)+'</b><small style="display:block;color:var(--text-muted)">Essência: '+Number(owner?.essence||0).toFixed(1)+' · '+(ch.active?'Banho '+Math.floor(ch.progress)+'%':ch.cooldown>0?'Recuperação: '+formatDuration(ch.cooldown):'Disponível')+'</small><button class="btn btn-block" onclick="startMatriarchEssenceBath(\''+ch.ownerId+'\')" '+(!structureIsOperational('essence_chamber')||ch.active||ch.cooldown>0?'disabled':'')+'>🛁 Iniciar banho · '+getEssenceChamberStats(ch.ownerId).duration+'s</button></div>';});
+                            (state.diamondChambers||[]).forEach(ch=>{if(ch.ownerId==='first')return;const owner=state.matriarchs.find(m=>m.id===ch.ownerId);html+='<div class="stat-box"><b>'+escapeHTML(ch.ownerName)+'</b><small style="display:block;color:var(--text-muted)">Essência: '+Number(owner?.essence||0).toFixed(0)+' · '+(ch.active?'Banho '+Math.floor(ch.progress)+'%':ch.cooldown>0?'Recuperação: '+formatDuration(ch.cooldown):'Disponível')+'</small><button class="btn btn-block" onclick="startMatriarchEssenceBath(\''+ch.ownerId+'\')" '+(!structureIsOperational('essence_chamber')||ch.active||ch.cooldown>0?'disabled':'')+'>🛁 Iniciar banho · '+getEssenceChamberStats(ch.ownerId).duration+'s</button></div>';});
                             html+=renderEssenceChamberUpgrades();
                         } else if(def.id==='lunar_base'){
                             const p=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld,env=PLANET_ENVIRONMENT[p.id]||{};
@@ -4321,7 +4322,7 @@
                             const weapons=state.diamondWeapons||[];
                             const ruler=(PLANETS[state.activeColonyPlanetId]?.governor||'none').startsWith('matriarch_')?state.matriarchs.find(m=>'matriarch_'+m.id===PLANETS[state.activeColonyPlanetId].governor):state.firstDiamond;
                             const availableEssence=ruler===state.firstDiamond?Number(state.founding.diamondEssence||0):Number(ruler.essence||0);
-                            html+='<div class="founding-note">Cinese da Diamante: <b>'+ensureDiamondKinesis(ruler).name+'</b><br>Essência Diamante disponível: <b>'+availableEssence.toFixed(1)+'</b> · Custo por arma: 50<br>Armas de '+escapeHTML(ruler.name)+': '+diamondWeaponsOf(ruler.name)+' (efeito até 4)<br><small>Cada arma: Torres de Defesa +25% nos planetas dela, −12% de estragos de nativos e emboscadas, +15 de força quando ela comanda uma frente; as da Suprema somam +3 à intervenção por cinese (até 5).</small></div><button class="btn btn-block" onclick="developDiamondWeapon()" '+(!structureIsOperational('research_center')||availableEssence<50?'disabled':'')+'>⚔️ Desenvolver arma exclusiva · 50 Essências</button>';
+                            html+='<div class="founding-note">Cinese da Diamante: <b>'+ensureDiamondKinesis(ruler).name+'</b><br>Essência Diamante disponível: <b>'+availableEssence.toFixed(0)+'</b> · Custo por arma: 50<br>Armas de '+escapeHTML(ruler.name)+': '+diamondWeaponsOf(ruler.name)+' (efeito até 4)<br><small>Cada arma: Torres de Defesa +25% nos planetas dela, −12% de estragos de nativos e emboscadas, +15 de força quando ela comanda uma frente; as da Suprema somam +3 à intervenção por cinese (até 5).</small></div><button class="btn btn-block" onclick="developDiamondWeapon()" '+(!structureIsOperational('research_center')||availableEssence<50?'disabled':'')+'>⚔️ Desenvolver arma exclusiva · 50 Essências</button>';
                             weapons.slice(-5).reverse().forEach(w=>{html+='<div class="stat-box"><b>'+escapeHTML(w.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(w.owner)+' · '+escapeHTML(w.kinesis)+' · Potência '+Number(w.potency||1).toFixed(3)+'×</small>'+escapeHTML(w.effect)+'</div>';});
                         } else if(def.id==='galaxy_warp'){
                             const nodes=Object.values(PLANETS).filter(p=>p.galaxyWarpBuilt);
@@ -4378,9 +4379,9 @@
             let html='<div class="card card-cyan"><div class="card-header"><b class="card-title">'+(state.starMapView==='galaxy'?'Mapa galáctico':'Sistema estelar · '+escapeHTML(getStarSystemName(systemId)))+'</b><span class="badge">'+Object.values(PLANETS).filter(x=>x.scouted).length+'/'+Object.keys(PLANETS).length+' reconhecidos</span></div>';
             if(state.starMapView==='galaxy'){
                 html+='<p class="structure-desc">Homeworld é um sistema isolado com um único planeta. Esta galáxia tem '+(getGalaxySystems().length-1)+' outros sistemas'+(state.galaxy?.seed?' · semente '+state.galaxy.seed:'')+'. Selecione uma estrela para explorar seus mundos.</p>';
-                html+='<div class="stat-box"><b>☀ Sistema '+escapeHTML(getStarSystemName('home_system'))+'</b><small>1 planeta · estrela moribunda · sistema inicial</small><button class="btn btn-emerald btn-block" onclick="selectStarSystem(\'home_system\')">Entrar no sistema</button></div>';
+                html+='<div class="stat-box"><b>☀ Sistema '+escapeHTML(getStarSystemName('home_system'))+'</b><small style="display:block;color:var(--text-muted)">1 planeta · estrela moribunda · sistema inicial</small><button class="btn btn-emerald btn-block" onclick="selectStarSystem(\'home_system\')">Entrar no sistema</button></div>';
                 const homeSys=getStarSystem('home_system')||{x:0,y:0};
-                getGalaxySystems().filter(sys=>!sys.home).slice().sort((a,b)=>Math.hypot(a.x-homeSys.x,a.y-homeSys.y)-Math.hypot(b.x-homeSys.x,b.y-homeSys.y)).forEach(sys=>{const ws=getPlanetsInStarSystem(sys.id),colonies=ws.filter(w=>w.colonized).length;html+='<div class="stat-box"><b>✦ '+escapeHTML(sys.name)+'</b><small>'+escapeHTML(sys.starLabel||'Estrela')+' · '+ws.length+' planeta(s) · '+ws.filter(w=>w.scouted).length+' reconhecido(s)'+(colonies?' · '+colonies+' colônia(s)':'')+'</small><button class="btn btn-block" onclick="selectStarSystem(\''+sys.id+'\')">Viajar até a estrela</button></div>';});
+                getGalaxySystems().filter(sys=>!sys.home).slice().sort((a,b)=>Math.hypot(a.x-homeSys.x,a.y-homeSys.y)-Math.hypot(b.x-homeSys.x,b.y-homeSys.y)).forEach(sys=>{const ws=getPlanetsInStarSystem(sys.id),colonies=ws.filter(w=>w.colonized).length;html+='<div class="stat-box"><b>✦ '+escapeHTML(sys.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(sys.starLabel||'Estrela')+' · '+ws.length+' planeta(s) · '+ws.filter(w=>w.scouted).length+' reconhecido(s)'+(colonies?' · '+colonies+' colônia(s)':'')+'</small><button class="btn btn-block" onclick="selectStarSystem(\''+sys.id+'\')">Viajar até a estrela</button></div>';});
             }else{
                 html+='<button class="btn" onclick="returnToGalaxyMap()">← Voltar ao mapa galáctico</button><div class="stat-box"><label class="stat-label">Nome da estrela</label><input id="star-system-name" type="text" maxlength="32" value="'+escapeHTML(getStarSystemName(systemId))+'"><button class="btn btn-block" onclick="renameStarSystem(\''+systemId+'\',document.getElementById(\'star-system-name\').value)">Renomear estrela</button></div><p class="structure-desc">Escolha um planeta deste sistema. Cada Olho Vermelho parte do planeta onde foi construído e retorna a ele.</p>';
                 worlds.forEach(w=>html+='<button class="btn btn-block '+(w.id===p.id?'active':'')+'" onclick="selectStarMapPlanet(\''+w.id+'\')">'+(w.scouted?'◈ ':'? ')+escapeHTML(w.shortName)+(w.scouted?' · Reconhecido':' · Não reconhecido')+'</button>');
@@ -4406,7 +4407,7 @@
                 // 10C. Contexto do Globo da Colônia 360°
         function injectorStatusLine(){
             const f=state.founding||{},active=!!(f.creationActive&&f.creationSource==='injector');
-            if(active){const bs=(f.creationBatches||[]).filter(x=>!x.completed);const t={};bs.forEach(x=>t[x.type]=(t[x.type]||0)+Number(x.quantity||0));return '⏳ Formando '+Object.entries(t).map(([k,n])=>n+' '+(FOUNDING_GEM_DATA[k]?.label||k)).join(', ')+' · '+Math.floor(Number(f.creationProgress)||0)+'%';}
+            if(active){const bs=(f.creationBatches||[]).filter(x=>!x.completed);const t={};bs.forEach(x=>t[x.type]=(t[x.type]||0)+Number(x.quantity||0));return '⏳ Formando '+Object.entries(t).map(([k,n])=>n+'× '+(FOUNDING_GEM_DATA[k]?.label||k)).join(', ')+' · '+Math.floor(Number(f.creationProgress)||0)+'%';}
             if(isInjectorManagerActive()?f.injectorManualPauseAll:f.injectorPauseAll)return 'Ⅱ Frota pausada';
             return f.injectorAutomationStatus||'Aguardando';
         }
@@ -4425,7 +4426,7 @@
             const essence=essenceValue(state.essence);
             return '<div class="card"><div class="card-header"><span class="card-title title-font">✨ Essência da Diamante</span></div>'+
                 
-                '<div class="stat-box">Essência armazenada: <b>'+essence.toFixed(1)+'</b> · Reserva interna: <b>'+(Number(f.diamondEssence)||0).toFixed(1)+'</b> · Recebida pelo Injetor: <b>'+(Number(f.injectorEssence)||0).toFixed(1)+'</b></div>'+
+                '<div class="stat-box">Essência armazenada: <b>'+essence.toFixed(0)+'</b> · Reserva interna: <b>'+(Number(f.diamondEssence)||0).toFixed(0)+'</b> · Recebida pelo Injetor: <b>'+(Number(f.injectorEssence)||0).toFixed(0)+'</b></div>'+
                 (f.bathActive?'<div class="founding-progress"><div id="founder-bath-progress" style="width:'+Math.floor(f.bathProgress||0)+'%"></div></div><div id="founder-bath-label" style="font-size:10px;color:#cbd5e1">Banho de essência: '+Math.floor(f.bathProgress||0)+'% · '+Math.max(0,Math.ceil(30*(1-(Number(f.bathProgress)||0)/100)))+'s restantes</div>':(cooldown>0?'<div class="stat-box" style="color:#fbbf24">Próximo banho em: <b id="founder-bath-cooldown">'+formatDuration(cooldown)+'</b></div>':''))+
                 '<button id="founder-activity-button" class="btn btn-pink btn-block" onclick="performFounderActivity()" '+(f.bathActive||f.creationActive||(chamberBuilt&&cooldown>0)||(chamberBuilt&&!chamberReady)||(!chamberBuilt&&(Number(f.essenceCooldown)||0)>0)?'disabled':'')+'>'+(chamberBuilt?(f.bathActive?'🛁 Banho em andamento':chamberReady?(cooldown>0?'⏳ Próximo banho em '+formatDuration(cooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):(Number(f.essenceCooldown)||0)>0?'⏳ Recuperando fôlego':'💪 Exercício físico · produzir 2 essência')+'</button></div>';
         }
@@ -4583,7 +4584,7 @@
             ).join(''):'<div class="stat-box" style="color:#94a3b8">Nenhuma Diamante subordinada foi criada ainda.</div>';
 
             container.innerHTML=
-                '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">👑 '+escapeHTML(fd.name)+'</span><span class="badge">Diamante Principal · Jogador</span></div><div class="stat-box"><b>Cinese: '+firstPower.name+'</b><small style="display:block;color:var(--text-muted)">Poder '+firstPower.kind+' · Assinatura cromática #'+firstPower.colorSignature+'</small></div><div class="grid-2"><div class="stat-box"><span class="stat-label">Influência imperial</span><b style="color:#7dd3fc">'+influence+'%</b></div><div class="stat-box"><span class="stat-label">Reputação</span><b style="color:#f9a8d4">'+reputation+'%</b></div></div></div>'+
+                '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">👑 '+escapeHTML(fd.name)+'</span><span class="badge">Diamante Principal · Jogador</span></div><div class="stat-box"><b>Cinese: '+firstPower.name+'</b><small style="display:block;color:var(--text-muted)">Poder '+firstPower.kind+' · <span style="display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;background:#'+firstPower.colorSignature+'"></span> cor do poder</small></div><div class="grid-2"><div class="stat-box"><span class="stat-label">Influência imperial</span><b style="color:#7dd3fc">'+influence+'%</b></div><div class="stat-box"><span class="stat-label">Reputação</span><b style="color:#f9a8d4">'+reputation+'%</b></div></div></div>'+
                 '<div class="card card-amber"><div class="card-header"><span class="card-title title-font">💎 Forjar nova Diamante</span><span class="badge">Núcleo planetário</span></div><small class="governance-muted">Consome 40% do núcleo do planeta, que fica rachado para sempre.</small><div class="stat-box"><b>Planeta de origem: '+escapeHTML(planet.shortName)+'</b><small style="display:block;color:var(--text-muted)">Reserva disponível: '+Math.floor(remaining).toLocaleString('pt-BR')+' / '+Math.floor(total).toLocaleString('pt-BR')+'</small></div><div class="stat-box"><span class="stat-label">Custo mineral</span><b>'+mineralCost.toLocaleString('pt-BR')+' unidades (40% da reserva original)</b><small style="display:block;color:'+(remaining>=mineralCost?'#6ee7b7':canForge?'#facc15':'#fb7185')+'">'+(remaining>=mineralCost?'Disponível no planeta':canForge?'Déficit de '+externalNeed.toLocaleString('pt-BR')+' será coberto pelo Centro de Logística':'Déficit sem cobertura: exige Centro de Logística operacional e minerais coletados')+'</small></div><div class="grid-2"><div class="stat-box"><span class="stat-label">Pressão do núcleo</span><b>'+pressure+' GPa</b></div><div class="stat-box"><span class="stat-label">Potência estimada</span><b>'+forgePower.toFixed(1)+'x</b></div></div><div class="stat-box"><span class="stat-label">Tempo de formação</span><b>'+forgeSeconds+' segundos</b></div>'+(activeForge?'<div class="stat-box"><b>'+(activeForge.stage==='drilling'?'💉 Injetor perfurando · ':'💎 Cristalização no núcleo · ')+escapeHTML(PLANETS[activeForge.planetId]?.shortName||'Núcleo')+'</b><div class="founding-progress" style="margin-top:8px"><div style="width:'+Math.floor(activeForge.stage==='drilling'?activeForge.drillProgress:activeForge.progress)+'%"></div></div><small>'+(activeForge.stage==='drilling'?'Perfuração: ':'Formação: ')+Math.floor(activeForge.stage==='drilling'?activeForge.drillProgress:activeForge.progress)+'% · '+Math.max(0,Math.ceil((activeForge.stage==='drilling'?activeForge.drillDuration*(1-activeForge.drillProgress/100):activeForge.duration*(1-activeForge.progress/100))))+'s restantes</small></div>':'')+'<div class="stat-box"><span class="stat-label">Colônias ativas</span><b>'+admin.colonizedCount+' / '+admin.maxCap+'</b></div><button class="btn active" style="width:100%;padding:10px" onclick="synthesizeCustomDiamond()" '+(canForge?'':'disabled')+'>'+(activeForge?(activeForge.stage==='drilling'?'💉 Injetor perfurando':'💎 Cristalização em andamento'):'💉 Enviar Injetor exclusivo')+'</button>'+(canForge?'':'<small style="display:block;color:#fb7185;margin-top:6px">'+(activeForge?'Aguarde a conclusão da formação.':'Recursos minerais insuficientes para iniciar a forja.')+'</small>')+'</div>'+
                 '<div class="card"><div class="card-header"><span class="card-title title-font">Dinastia · '+state.matriarchs.length+' Diamante(s) subordinada(s)</span></div><small class="governance-muted">A ordem da lista é a ordem de autoridade.</small>'+matriarchCards+'</div>';
         }
@@ -5596,7 +5597,7 @@
             if (state.founding) {
                 state.founding.essenceCooldown = Math.max(0, (Number(state.founding.essenceCooldown) || 0) - dt);
                 state.founding.gatherCooldown = Math.max(0, (Number(state.founding.gatherCooldown) || 0) - dt);
-                state.founding.bathCooldown = Math.max(0, (Number(state.founding.bathCooldown) || 0) - dt);
+                state.founding.bathCooldown = Math.max(0, Math.min(getEssenceChamberStats('first').cooldown, Number(state.founding.bathCooldown) || 0) - dt);
             }
             cancelUnauthorizedInjectorProduction();
             if (state.founding && state.founding.bathActive) {
@@ -6135,7 +6136,7 @@
             ctx.fillStyle=fade;ctx.fillRect(0,canvasHeight*.7,canvasWidth,canvasHeight*.3);
             ctx.textAlign='center';ctx.fillStyle='rgba(255,247,255,.92)';
             ctx.font='600 '+(isMobile?13:17)+'px "Exo 2", Georgia, serif';
-            ctx.fillText('HOMEWORLD · ERA 0',cx,Math.max(28,canvasHeight*.10));
+            ctx.fillText('HOMEWORLD',cx,Math.max(28,canvasHeight*.10));
             ctx.fillStyle='rgba(239,225,248,.72)';ctx.font=(isMobile?10:12)+'px "Exo 2", "Segoe UI", sans-serif';
             ctx.fillText('UM MUNDO AINDA NÃO TOCADO PELA COLONIZAÇÃO',cx,Math.max(45,canvasHeight*.10+19));
             ctx.restore();
@@ -6213,10 +6214,12 @@
             ctx.textAlign='center';ctx.fillStyle='rgba(255,248,255,.96)';
             ctx.font='bold '+(isMobile?16:21)+'px "Exo 2", Georgia, serif';
             ctx.shadowColor='rgba(28,7,45,.8)';ctx.shadowBlur=10;
-            ctx.fillText('AUTORIDADE DIAMANTE',cx,Math.max(28,canvasHeight*.07));
-            ctx.shadowBlur=0;ctx.font=(isMobile?9:11)+'px "Exo 2", "Segoe UI", sans-serif';
+            const titleY=isMobile?Math.max(62,canvasHeight*.07):Math.max(28,canvasHeight*.07);
+            ctx.fillText('AUTORIDADE DIAMANTE',cx,titleY);
+            ctx.shadowBlur=0;ctx.font=(isMobile?10:11)+'px "Exo 2", "Segoe UI", sans-serif';
             ctx.fillStyle='rgba(248,226,255,.82)';
-            ctx.fillText('Topo, esquerda, direita e base: da maior à menor autoridade · arraste para reorganizar · toque para abrir a Corte',cx,Math.max(44,canvasHeight*.07+18));
+            const hint=isMobile?['Da maior à menor autoridade: topo, esquerda, direita e base','Arraste para reorganizar · toque para abrir a Corte']:['Topo, esquerda, direita e base: da maior à menor autoridade · arraste para reorganizar · toque para abrir a Corte'];
+            hint.forEach((t,i)=>ctx.fillText(t,cx,titleY+16+i*13));
             ctx.restore();
             const {emblems,cells}=getAuthorityLayout(),byId=Object.fromEntries(cells.filter(c=>c.id).map(c=>[c.id,c]));
             authorityHitTargets=cells.filter(c=>c.id).map(c=>({id:c.id,x:c.x,y:c.y,hw:c.w*.5,hh:c.h*.5}));
@@ -6370,7 +6373,9 @@
                 ctx.save();ctx.setLineDash([2,7]);ctx.lineWidth=1;const drawn=new Set();
                 nodes.forEach(n=>{nodes.filter(m=>m!==n).sort((p,q)=>Math.hypot(p.x-n.x,p.y-n.y)-Math.hypot(q.x-n.x,q.y-n.y)).slice(0,2).forEach(m=>{const k=[n.id,m.id].sort().join('|');if(drawn.has(k))return;drawn.add(k);ctx.strokeStyle=n.known&&m.known||n.home&&m.known||m.home&&n.known?'rgba(242,207,134,.35)':'rgba(201,166,255,.16)';ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(m.x,m.y);ctx.stroke();});});
                 ctx.restore();
-                nodes.forEach(n=>{GempirePlanetArt.drawStar(ctx,n.x,n.y,n.r,n.color,time,n.home);drawMapLabel(n.label,n.x,n.y+n.r*2.6+12,n.home?'#ffe7b0':n.known?'#f2e6ff':'#cdb8ef',n.home);starMapHitTargets.push({type:'star',id:n.id,x:n.x,y:n.y,radius:Math.max(n.r*2,14)});});
+                const placed=[],narrow=canvasWidth<520;
+                nodes.forEach(n=>{if(narrow&&n.home)n.label=(n.label.split(' · ')[0]);const w=n.label.length*6.6+18,below=n.y+n.r*2.6+12,above=n.y-n.r*2.2-8,hit=y=>placed.some(q=>Math.abs(q.x-n.x)<(q.w+w)/2&&Math.abs(q.y-y)<16);n.ly=!hit(below)?below:!hit(above)?above:below+16;placed.push({x:n.x,y:n.ly,w});});
+                nodes.forEach(n=>{GempirePlanetArt.drawStar(ctx,n.x,n.y,n.r,n.color,time,n.home);drawMapLabel(n.label,n.x,n.ly,n.home?'#ffe7b0':n.known?'#f2e6ff':'#cdb8ef',n.home);starMapHitTargets.push({type:'star',id:n.id,x:n.x,y:n.y,radius:Math.max(n.r*2,14)});});
                 drawMapHeading('MAPA GALÁCTICO','Selecione a estrela para entrar no sistema',cx);return;
             }
             const maxOrbit=Math.min(canvasWidth*.34,canvasHeight*.36,280),sys=getStarSystem(state.selectedStarSystemId||'home_system');
@@ -6721,7 +6726,10 @@ function drawColony(time){
             if (start) start.textContent = gameHasStarted ? '▶ Continuar partida' : '▶ Iniciar jogo';
             const newGameButton = document.getElementById('menu-new-game-button');
             if (newGameButton) newGameButton.classList.toggle('hidden', !(gameHasStarted || state.firstGameStarted));
-            if (back) back.classList.toggle('hidden', !gameHasStarted);
+            // "Continuar partida" já leva de volta ao jogo: o botão extra só repetia a ação.
+            if (back) back.classList.add('hidden');
+            const eraLine = document.getElementById('game-menu-era');
+            if (eraLine) { let t = 'Era 0 · A Alvorada do Império Gem'; if (gameHasStarted) { try { const cal = imperialCalendar(); t = 'Éon ' + cal.eon + ' · Era ' + cal.era + (cal.eraName ? ' · ' + cal.eraName : ''); } catch (e) {} } eraLine.textContent = t; }
         }
 
         function openGameMenu() {
@@ -6887,7 +6895,7 @@ function drawColony(time){
             if(cuts)cuts.innerHTML=Object.entries(DIAMOND_GEM_CUTS).map(([k,l])=>'<button type="button" class="founder-chip'+(fd.gemCut===k?' selected':'')+'" onclick="setFounderGem(\'cut\',\''+k+'\')"><img src="'+gemCutIcon(k,colors[0])+'" alt="">'+l+'</button>').join('');
             const anchors=(DIAMOND_VITRAL_STYLES[fd.bodySilhouette]||{}).anchors||{},custom=/^custom:/.test(fd.gemPos||'');
             const pos=document.getElementById('founder-pos-options');
-            if(pos)pos.innerHTML=Object.entries(DIAMOND_GEM_POSITIONS).filter(([k])=>anchors[k]).map(([k,l])=>'<button type="button" class="founder-chip'+(fd.gemPos===k?' selected':'')+'" onclick="setFounderGem(\'pos\',\''+k+'\')">'+l+'</button>').join('')+'<span class="founder-chip'+(custom?' selected':'')+'" title="Clique na Diamante para escolher">✦ '+(custom?'Personalizada':'Clique na figura')+'</span>';
+            if(pos)pos.innerHTML=Object.entries(DIAMOND_GEM_POSITIONS).filter(([k])=>anchors[k]).map(([k,l])=>'<button type="button" class="founder-chip'+(fd.gemPos===k?' selected':'')+'" onclick="setFounderGem(\'pos\',\''+k+'\')">'+l+'</button>').join('')+'<span class="founder-chip'+(custom?' selected':'')+'" title="Toque ou arraste na Diamante para escolher">✦ '+(custom?'Personalizada':'Toque ou arraste na figura')+'</span>';
             const size=document.getElementById('founder-size-options');
             if(size)size.innerHTML=Object.entries(DIAMOND_GEM_SIZES).map(([k,[l]])=>'<button type="button" class="founder-chip'+(fd.gemSize===k?' selected':'')+'" onclick="setFounderGem(\'size\',\''+k+'\')">'+l+'</button>').join('');
         }
@@ -7114,10 +7122,10 @@ function drawColony(time){
         // Câmara de Essência: nível 0 (construída) até 3 upgrades. Cada nível rende mais
         // essência por banho e exige um banho mais longo. O nível é de cada Diamante.
         const ESSENCE_CHAMBER_LEVELS=[
-            {label:'Câmara básica',duration:30,amount:2500,cooldown:10800},
-            {label:'Câmara refinada',duration:60,amount:5000,cooldown:10800,cost:{minerals:400,tech:150}},
-            {label:'Câmara cristalina',duration:120,amount:9000,cooldown:10800,cost:{minerals:1200,tech:500}},
-            {label:'Câmara soberana',duration:240,amount:15000,cooldown:10800,cost:{minerals:3000,tech:1500}}
+            {label:'Câmara básica',duration:30,amount:2500,cooldown:1800},
+            {label:'Câmara refinada',duration:60,amount:5000,cooldown:1500,cost:{minerals:400,tech:150}},
+            {label:'Câmara cristalina',duration:120,amount:9000,cooldown:1200,cost:{minerals:1200,tech:500}},
+            {label:'Câmara soberana',duration:240,amount:15000,cooldown:900,cost:{minerals:3000,tech:1500}}
         ];
         function getEssenceChamberLevel(ownerId){return Math.max(0,Math.min(ESSENCE_CHAMBER_LEVELS.length-1,Math.floor(Number(state.essenceChamberLevels?.[ownerId])||0)));}
         function getEssenceChamberStats(ownerId){return ESSENCE_CHAMBER_LEVELS[getEssenceChamberLevel(ownerId)];}
@@ -7144,7 +7152,7 @@ function drawColony(time){
             return getDiamondOwners().filter(o=>ownerHasEssenceChamber(o.id)).map(o=>{
                 const level=getEssenceChamberLevel(o.id),cur=ESSENCE_CHAMBER_LEVELS[level],next=ESSENCE_CHAMBER_LEVELS[level+1],block=getEssenceChamberUpgradeBlock(o.id);
                 return '<div class="stat-box"><b>'+escapeHTML(o.name)+' · '+cur.label+'</b><small style="display:block;color:var(--text-muted)">Nível '+level+'/3 · '+cur.amount.toLocaleString('pt-BR')+' essência por banho de '+cur.duration+'s</small>'+
-                    (next?'<small style="display:block;margin-top:4px">Próximo: <b>'+next.label+'</b> · '+next.amount.toLocaleString('pt-BR')+' essência em '+next.duration+'s · custo '+next.cost.minerals+' minerais / '+next.cost.tech+' tecnologia</small><button class="btn btn-block" onclick="upgradeEssenceChamber(\''+o.id+'\')" '+(block?'disabled':'')+'>Aprimorar Câmara · nível '+(level+1)+'</button>'+(block?'<small style="color:var(--text-muted)">'+escapeHTML(block)+'</small>':''):'')+'</div>';
+                    (next?'<small style="display:block;margin-top:4px">Próximo: <b>'+next.label+'</b> · '+next.amount.toLocaleString('pt-BR')+' essência em '+next.duration+'s · custo '+next.cost.minerals+' minerais / '+next.cost.tech+' tecnologia</small><button class="btn btn-block" onclick="upgradeEssenceChamber(\''+o.id+'\')" '+(block?'disabled':'')+'>Aprimorar Câmara → nível '+(level+1)+'</button>'+(block?'<small style="color:var(--text-muted)">'+escapeHTML(block)+'</small>':''):'')+'</div>';
             }).join('');
         }
         function startMatriarchEssenceBath(ownerId){
@@ -7160,7 +7168,7 @@ function drawColony(time){
         function updateMatriarchChambers(dt){
             (state.diamondChambers||[]).forEach(chamber=>{
                 if(chamber.ownerId==='first')return;
-                chamber.cooldown=Math.max(0,(Number(chamber.cooldown)||0)-dt);
+                chamber.cooldown=Math.max(0,Math.min(getEssenceChamberStats(chamber.ownerId).cooldown,Number(chamber.cooldown)||0)-dt);
                 if(!chamber.active)return;
                 const stats=getEssenceChamberStats(chamber.ownerId);
                 chamber.progress=Math.min(100,(Number(chamber.progress)||0)+dt*100/Math.max(1,Number(chamber.duration)||stats.duration));
