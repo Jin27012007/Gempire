@@ -768,7 +768,8 @@
             ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,radius*(1.25+leak*.55),0,TAU);ctx.fill();
         }
         }
-        if(shatter)drawShatterField(ctx,cx,cy,radius,opts,shatter,false);
+        const use3d=!!(opts.globe3d&&window.GempireGlobe3D&&GempireGlobe3D.available());
+        if(shatter&&!use3d)drawShatterField(ctx,cx,cy,radius,opts,shatter,false);
         if(!tex){
             const b=BIOMES[opts.surface.biome]||BIOMES.rocky,g=ctx.createRadialGradient(cx-radius*.35,cy-radius*.4,radius*.1,cx,cy,radius);
             g.addColorStop(0,b.land[2]);g.addColorStop(.55,b.shallow);g.addColorStop(1,b.shadow);
@@ -778,10 +779,9 @@
         }
         // Crosta: globo 3D em WebGL (quando disponível) com a mesma textura.
         // Também o dano é 3D: fissuras afundam e brilham; estilhaçado, as placas se afastam do núcleo.
-        if(opts.globe3d&&tex.shattered&&window.GempireGlobe3D&&GempireGlobe3D.available())drawExposedCore(ctx,cx,cy,radius,coreRGB,Number(opts.time)||0,shatter);
-        if(opts.globe3d&&window.GempireGlobe3D&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,yaw:opts.globe3d.yaw,pitch:opts.globe3d.pitch,time:Number(opts.time)||0,rim:rimCol,core:coreRGB,stage:damage.stage||(damage.depleted?2:0),shatter:tex.shattered?shatter:0})){
+        if(use3d&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,yaw:opts.globe3d.yaw,pitch:opts.globe3d.pitch,time:Number(opts.time)||0,rim:rimCol,stage:damage.stage||(damage.depleted?2:0),shatter:tex.shattered?shatter:0,gloom:opts.globe3d.gloom,debris:opts.globe3d.debris})){
             LAST_GLOBE=null;
-            if(tex.shattered){drawShatterField(ctx,cx,cy,radius,opts,shatter,true);return;}
+            if(tex.shattered)return;
             if(opts.outline!==false){ctx.lineWidth=Math.max(1.2,radius*.014);ctx.strokeStyle='rgba(26,12,46,.85)';ctx.beginPath();ctx.arc(cx,cy,radius,0,TAU);ctx.stroke();}
             return;
         }

@@ -6990,10 +6990,14 @@ function drawColony(time){
             const cam=state.planetCamera,stats=getPlanetVisualStats(planet),stage=stats.stage,palette=planet.colors;
 
             // Detritos que passam atrás do planeta.
-            drawPlanetDebris(planet,cx,cy,radius,time,cam,stage,false);
+            // Desgaste: o planeta perde a cor e escurece conforme a colônia o consome; destroços viram pedras 3D.
+            const use3d=!!(window.GempireGlobe3D&&GempireGlobe3D.available());
+            const gloom=Math.max(0,Math.min(1,(stats.totalResources>1?1-stats.remainingResources/stats.totalResources:0)*.9+stage*.04));
+            const debris=planet.id==='homeworld'&&structureCount('workshop')>0&&structureIsOperational('workshop')?([2,2,3,5,7][stage]||2):0;
+            if(!use3d)drawPlanetDebris(planet,cx,cy,radius,time,cam,stage,false);
 
             // Globo procedural estilizado: continentes, relevo, bioma e nuvens acompanham a rotação.
-            GempirePlanetArt.drawPlanet(ctx,{cx,cy,radius,surface:getPlanetArtSurface(planet),rotation:cam.rotation,time,atmosphere:palette.atmosphere,selected:stage>=2,gemCover:getPlanetGemCover(planet),rebelCover:window.GempireResistance?GempireResistance.coverFor(planet):null,damage:getPlanetDamage(planet,stats),globe3d:{yaw:-cam.rotation,pitch:Number(cam.pitch)||0}});
+            GempirePlanetArt.drawPlanet(ctx,{cx,cy,radius,surface:getPlanetArtSurface(planet),rotation:cam.rotation,time,atmosphere:palette.atmosphere,selected:stage>=2,gemCover:getPlanetGemCover(planet),rebelCover:window.GempireResistance?GempireResistance.coverFor(planet):null,damage:getPlanetDamage(planet,stats),globe3d:{yaw:-cam.rotation,pitch:Number(cam.pitch)||0,gloom,debris}});
             // Desastres visíveis no globo: lava brilhando e apagão escurecendo o planeta.
             if(window.GempireDisasters&&planet.hazards){const hzd=GempireDisasters._hz(planet),now=gameNow();
                 if(hzd.lava){ctx.save();const pulse=.5+.5*Math.sin(time*.004);const lg=ctx.createRadialGradient(cx,cy,radius*.7,cx,cy,radius*1.25);lg.addColorStop(0,'rgba(249,115,22,0)');lg.addColorStop(.7,'rgba(249,115,22,'+(.25+.2*pulse)*Math.min(1,hzd.lava.strength/60)+')');lg.addColorStop(1,'rgba(249,115,22,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.arc(cx,cy,radius*1.25,0,Math.PI*2);ctx.fill();ctx.restore();}
@@ -7012,7 +7016,7 @@ function drawColony(time){
             drawFleetShips(planet,cx,cy,radius,time);
             ctx.restore();
             // Fragmentos que passam pela frente fecham o efeito de órbita 360°.
-            drawPlanetDebris(planet,cx,cy,radius,time,cam,stage,true);
+            if(!use3d)drawPlanetDebris(planet,cx,cy,radius,time,cam,stage,true);
             const bannerEl=document.getElementById('hud-banners'),canvasTop=canvas.getBoundingClientRect().top;
             const panelY=bannerEl?Math.max(52,Math.round(bannerEl.getBoundingClientRect().bottom-canvasTop+8)):52;
             drawPlanetCombinedInfoPanel(planet,stats,12,panelY);
