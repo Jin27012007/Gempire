@@ -756,6 +756,7 @@
         </div>
     </div>
 
+    <script src="gempire-ui.js"></script>
     <script src="gempire-icons.js"></script>
     <script src="gempire-stepper.js"></script>
     <script src="gempire-planet-art.js"></script>
@@ -4635,7 +4636,7 @@
             return SUBORDINATE_PERSONALITIES[arr[0].key];
         }
 
-        function synthesizeCustomDiamond() {
+        function synthesizeCustomDiamond(confirmed) {
             const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
             if(state.diamondForge){setStatusTicker('Uma Diamante já está sendo formada no núcleo planetário.',true);return;}
             const total=Math.max(1,Number(planet.resourceTotal)||1);
@@ -4647,7 +4648,7 @@
             if(externalNeed>0&&(!structureIsOperational('workshop')||gatheredTotal<externalNeed)){setStatusTicker('A forja exige 40% dos recursos do planeta. Para completar o déficit de '+externalNeed.toLocaleString('pt-BR')+' unidades, opere o Centro de Logística e reúna minerais coletados.',true);return;}
             if(cost<1){setStatusTicker('Reserva mineral inválida para a forja.',true);return;}
             // Ação irreversível: confirma antes de perfurar o núcleo.
-            if(typeof window.confirm==='function'&&!window.confirm('Forjar uma Diamante consome '+cost.toLocaleString('pt-BR')+' unidades (40%) do núcleo de '+planet.shortName+'. O planeta fica rachado para sempre e se desmonta quando a Diamante nasce. Continuar?'))return;
+            if(confirmed!==true){if(window.GempireUI)GempireUI.confirm('Forjar uma Diamante consome '+cost.toLocaleString('pt-BR')+' unidades (40%) do núcleo de '+planet.shortName+'. O planeta fica rachado para sempre e se desmonta quando a Diamante nasce.',{title:'Forjar nova Diamante',ok:'Forjar',danger:true}).then(y=>{if(y)synthesizeCustomDiamond(true);});else if(window.confirm('Forjar uma Diamante consome '+cost.toLocaleString('pt-BR')+' unidades do núcleo. Continuar?'))synthesizeCustomDiamond(true);return;}
             const pressure=Number(planet.corePressure)||35;
             const size=String(planet.resourceSize||'pequeno').toLowerCase();
             const drillBase=size.includes('gigante')?70:size.includes('grande')?48:size.includes('médio')?28:14;
