@@ -513,7 +513,7 @@
         }
         // Globo 3D: degradação e fragmentação feitas com geometria.
         const g3=opts.globe3d;
-        if(g3&&window.GempireGlobe3D&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,seed:opts.surface&&opts.surface.seed,yaw:g3.yaw,pitch:g3.pitch,time:Number(opts.time)||0,rim:rimCol,
+        if(g3&&window.GempireGlobe3D&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,seed:opts.surface&&opts.surface.seed,biome:opts.surface&&opts.surface.biome,size:g3.size,yaw:g3.yaw,pitch:g3.pitch,time:Number(opts.time)||0,rim:rimCol,
             stage:Number(damage.stage)||0,depleted:!!damage.depleted,shatter,gloom:g3.gloom,debris:g3.debris,glow:g3.glow})){
             if(!shatter&&!(damage.stage>=2)&&opts.outline!==false){ctx.lineWidth=Math.max(1.2,radius*.014);ctx.strokeStyle='rgba(26,12,46,.85)';ctx.beginPath();ctx.arc(cx,cy,radius,0,TAU);ctx.stroke();}
             return;
