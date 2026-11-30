@@ -127,7 +127,7 @@
         oceanic:{crust:[118,110,100],mantle:[132,100,76],deep:[150,84,50],lava:[255,140,60],lavaK:.3},
         organic:{crust:[118,100,74],mantle:[134,94,62],deep:[155,80,45],lava:[255,130,50],lavaK:.3}};
     // Tamanho do mundo: pequeno = crosta grossa e poucos blocos grandes; gigante = crosta fina e muitos fragmentos menores.
-    const SIZE=[{ring:1.85,d0:.24,far:8,subs:110,rin:.2,rinR:.16},{ring:1.55,d0:.17,far:12,subs:170,rin:.32,rinR:.22},{ring:1.4,d0:.13,far:18,subs:250,rin:.5,rinR:.2}];
+    const SIZE=[{ring:1.85,d0:.24,far:8,subs:110,rin:.2,rinR:.16},{ring:1.55,d0:.17,far:12,subs:170,rin:.32,rinR:.22},{ring:1.4,d0:.13,far:18,subs:190,rin:.5,rinR:.2}];
     const sizeClass=r=>{r=Number(r)||25;return r>=31?2:r>=21?1:0;};
     function plateGeometry(seed,cls){
         cls=cls==null?1:cls;const SZ=SIZE[cls],PLATES=SZ.far,SUBS=SZ.subs,gkey=seed+'|'+cls;
@@ -166,10 +166,10 @@
         // Cada placa é uma cunha que desce até perto do centro, com profundidade própria.
         const rinOf=seeds.map((_,i)=>{let h=Math.imul(i+7+(seed%7919),2246822519)>>>0;h=(h^(h>>>13))>>>0;return SZ.rin+(h%1000)/1000*SZ.rinR;});
         // Ordem no buffer: faces de cima, paredes, faces de baixo (assim um planeta intacto desenha só o começo).
-        const a=[],under=[];
+        const a=[];
         F.forEach(([i0,i1,i2],fi)=>{const p=plateOf[fi],c=seeds[p],r=rand[p],sb=subs[subOf[fi]],sr=subR[subOf[fi]];
             [i0,i1,i2].forEach(i=>push(a,VS[i],VS[i],c,r,0,VS[i],sb,sr));
-            [i0,i2,i1].forEach(i=>push(under,sc(VS[i],rinOf[p]),sc(VS[i],-1),c,r,1,VS[i],sb,sr));});
+            });
         const topCount=a.length/STRIDE;
         // Paredes: cada aresta entre placas diferentes ganha uma parede de cada lado.
         const edges=new Map();
@@ -177,19 +177,24 @@
         const cen=fi=>{const [a1,b1,c1]=F[fi];return [(VS[a1][0]+VS[b1][0]+VS[c1][0])/3,(VS[a1][1]+VS[b1][1]+VS[c1][1])/3,(VS[a1][2]+VS[b1][2]+VS[c1][2])/3];};
         // Paredes de rocha: subdivididas na altura, com relevo irregular (penhasco, não painel liso).
         const jit=q=>{const k=Math.round(q[0]*4096)*73856093^Math.round(q[1]*4096)*19349663^Math.round(q[2]*4096)*83492791;const h=i=>{let t=Math.imul(k+i*977,2654435761)>>>0;t=(t^(t>>>15))>>>0;return (t%1000)/1000-.5;};return [h(1),h(2),h(3)];};
-        const ROWS=[0,.45,.8,1];const subW=[];
+        // Paredes entre placas: 3 faixas de relevo. Entre pedaços da mesma placa (fundo da cratera, na sombra): 1 faixa.
+        const ROWS=[0,.45,.8,1],ROWS_SUB=[0,1];const subGroups=[];
         const wallPt=(e,ri,u)=>{const rr=ri+(1-ri)*u,q=sc(e,rr);if(u>=1)return q;const j=jit(q),amp=.045*(1-u)+.012;return [q[0]+j[0]*amp,q[1]+j[1]*amp,q[2]+j[2]*amp];};
         edges.forEach(e=>{if(e.length<4)return;const [fA,x,y,fB]=e;if(pieceOf[fA]===pieceOf[fB])return;
             const e0=VS[x],e1=VS[y],mid=[(e0[0]+e1[0])/2,(e0[1]+e1[1])/2,(e0[2]+e1[2])/2],dir=[e1[0]-e0[0],e1[1]-e0[1],e1[2]-e0[2]];
             let n=[dir[1]*mid[2]-dir[2]*mid[1],dir[2]*mid[0]-dir[0]*mid[2],dir[0]*mid[1]-dir[1]*mid[0]];const m=Math.hypot(...n)||1;n=n.map(v=>v/m);
             [[fA,fB],[fB,fA]].forEach(([own,other])=>{const oc=cen(other),toward=[oc[0]-mid[0],oc[1]-mid[1],oc[2]-mid[2]];const nn=(n[0]*toward[0]+n[1]*toward[1]+n[2]*toward[2]<0)?n:n.map(v=>-v);
-                const p=plateOf[own],c=seeds[p],r=rand[p],ri=rinOf[p],sb=subs[subOf[own]],sr=subR[subOf[own]],dst=plateOf[fA]===plateOf[fB]?subW:a;
-                for(let k=0;k<ROWS.length-1;k++){const A0=wallPt(e0,ri,ROWS[k]),B0=wallPt(e1,ri,ROWS[k]),A1=wallPt(e0,ri,ROWS[k+1]),B1=wallPt(e1,ri,ROWS[k+1]);
+                const p=plateOf[own],c=seeds[p],r=rand[p],ri=rinOf[p],sb=subs[subOf[own]],sr=subR[subOf[own]];let dst=a;if(plateOf[fA]===plateOf[fB]){dst=[];subGroups.push({d:Math.min(ang(sb,E1),E2K?ang(sb,E2)/E2K:9),v:dst});}
+                const RR=dst!==a?ROWS_SUB:ROWS;for(let k=0;k<RR.length-1;k++){const A0=wallPt(e0,ri,RR[k]),B0=wallPt(e1,ri,RR[k]),A1=wallPt(e0,ri,RR[k+1]),B1=wallPt(e1,ri,RR[k+1]);
                     [[A0,A1,B1],[A0,B1,B0]].forEach(T=>{const u1=[T[1][0]-T[0][0],T[1][1]-T[0][1],T[1][2]-T[0][2]],u2=[T[2][0]-T[0][0],T[2][1]-T[0][1],T[2][2]-T[0][2]];
                         let fn=[u1[1]*u2[2]-u1[2]*u2[1],u1[2]*u2[0]-u1[0]*u2[2],u1[0]*u2[1]-u1[1]*u2[0]];const fm=Math.hypot(...fn)||1;fn=fn.map(v=>v/fm);
                         if(fn[0]*nn[0]+fn[1]*nn[1]+fn[2]*nn[2]<0)fn=fn.map(v=>-v);T.forEach(q=>push(dst,q,fn,c,r,2,mid,sb,sr));});}});});
-        const wallEnd=a.length/STRIDE;for(let i=0;i<subW.length;i++)a.push(subW[i]);const subEnd=a.length/STRIDE;for(let i=0;i<under.length;i++)a.push(under[i]);
-        g=upload(a);g.top=topCount;g.walls=wallEnd;g.subWalls=subEnd;geoCache.set(gkey,g);
+        const wallEnd=a.length/STRIDE;
+        // Paredes entre pedaços ordenadas pela distância ao epicentro: só as que estão dentro da cratera são desenhadas.
+        subGroups.sort((x,y)=>x.d-y.d);const subCut=[];subGroups.forEach(gr=>{for(let i=0;i<gr.v.length;i++)a.push(gr.v[i]);subCut.push([gr.d,a.length/STRIDE]);});
+        const subEnd=a.length/STRIDE;
+        // As faces de baixo das placas não vão para a GPU: com o afundamento para dentro, nunca aparecem.
+        g=upload(a);g.top=topCount;g.walls=wallEnd;g.subWalls=subEnd;g.subCut=subCut;geoCache.set(gkey,g);
         if(geoCache.size>8){const [k,v]=geoCache.entries().next().value;gl.deleteBuffer(v.buf);geoCache.delete(k);}
         return g;
     }
@@ -277,17 +282,18 @@
     const lerpTable=(tab,s)=>{const i=Math.max(0,Math.min(tab.length-1,Math.floor(s))),f=Math.max(0,Math.min(1,s-i)),b=tab[Math.min(tab.length-1,i+1)];return tab[i]+(b-tab[i])*f;};
     // Desenha o globo no contexto 2D; devolve false se não houver WebGL.
     // o: {cx,cy,radius,tex,seed,yaw,pitch,time,rim,stage(0–4, contínuo),depleted,shatter(0–1),gloom(0–1),debris,glow(cor da luz interna)}
-    let lastKey='',lastAt=0,lastK=1.08;
+    let lastKey='',lastAt=0,lastK=1.08,statsLast=null,lastInterval=66;
     function draw(ctx,o){
         if(!o||!o.tex||!init())return false;
-        // Reaproveita o último quadro quando nada mudou e passou pouco tempo (no máximo ~15 quadros 3D por segundo).
-        const key=[o.tex.key||'',o.seed,(+o.yaw||0).toFixed(3),(+o.pitch||0).toFixed(3),o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,o.size,o.biome,Math.round(o.radius)].join('|'),nowT=performance.now();
-        if(key===lastKey&&nowT-lastAt<66&&canvas.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
+        // Reaproveita o último quadro por alguns milissegundos, mesmo girando: o globo 3D é redesenhado a ~30 quadros/s
+        // intacto, ~15 com dano e ~10 estilhaçado; a tela continua a 60. (O ângulo de câmera não entra na chave.)
+        const key=[o.tex.key||'',o.seed,o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,o.size,o.biome,Math.round(o.radius)].join('|'),nowT=performance.now();
+        if(key===lastKey&&nowT-lastAt<lastInterval&&canvas.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
         lastKey=key;lastAt=nowT;
         const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0));
         const stage=shatter?4:Math.max(0,Math.min(4,Number(o.stage)||0));
         const ejecta=stage>=1.8||shatter>0||(!!o.depleted&&stage>=1.5);const k=debris?1.5:(ejecta?1.32:1.08);lastK=k;
-        const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1)),size=Math.max(64,Math.min(2048,Math.round(o.radius*2*k*dpr)));
+        const dpr=Math.max(1,Math.min(1.5,window.devicePixelRatio||1)),size=Math.max(64,Math.min(1400,Math.round(o.radius*2*k*dpr)));
         if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
         gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.useProgram(prog);
@@ -317,12 +323,12 @@
         // Intacto: só a superfície. Com dano: paredes e corpo maciço; inclinado/estilhaçado: também as faces de baixo.
         const damaged=stage>0||shatter>0||!!o.depleted;
         
-        bind(g.buf);gl.drawArrays(gl.TRIANGLES,0,!damaged?g.top:(crater>.01?g.count:(stage>=1.5?g.count:g.walls)));
+        let nDraw=!damaged?g.top:g.walls;if(damaged&&crater>.01){const reach=crater+.3;nDraw=g.walls;for(const [dd,end] of g.subCut){if(dd>reach)break;nDraw=end;}}bind(g.buf);gl.drawArrays(gl.TRIANGLES,0,nDraw);lastInterval=nDraw<=g.top?33:nDraw>g.top*2?100:66;statsLast={verts:nDraw,top:g.top,walls:g.walls,subWalls:g.subWalls,total:g.count,size};
         // Corpo por último: o teste de profundidade descarta o que está escondido antes de sombrear.
         if(damaged){bind(body.buf);gl.drawArrays(gl.TRIANGLES,0,body.count);}
         const nr=rocks(debris,time,((Number(o.seed)||7)%100000)*13,ejecta&&crater>.03?{E:ep.E1,n:Math.min(14,Math.round(4+crater*8)),spread:Math.min(.9,crater+.15)}:null);if(nr){bind(rockBuf);gl.drawArrays(gl.TRIANGLES,0,nr);}
         const R=o.radius*k;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,o.cx-R,o.cy-R,R*2,R*2);ctx.restore();
         return true;
     }
-    window.GempireGlobe3D={draw,available:()=>init(),epicenter:seed=>epicenters((Number(seed)||1)>>>0).E1.slice()};
+    window.GempireGlobe3D={stats:()=>statsLast,draw,available:()=>init(),epicenter:seed=>epicenters((Number(seed)||1)>>>0).E1.slice()};
 })();

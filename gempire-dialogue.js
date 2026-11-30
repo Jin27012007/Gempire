@@ -573,7 +573,8 @@
         else if(res.node){session.node={text:null,choices:res.node.choices,freeText:res.node.freeText};session.title=title||session.title;}
         else session.node=null;
         if(res.hint)session.log.push({who:'chips',chips:['Dica: pergunte sobre ela, outra Diamante ou um planeta pelo nome; elogie, peça desculpas, dê ordens…']});
-        if(title)remember(m,title,'—',res.text||'');
+        // Só guarda na memória dela o que teve efeito (conversa à toa não empurra as lembranças importantes).
+        if(title&&(chips.length||res.choices||res.node||res.fx0||res.chips0))remember(m,title,res.said||'—',res.text||'');
         render();refreshHUD();
     }
     function ask(id){
@@ -600,7 +601,7 @@
             if(r&&typeof r==='object'){runChoice(m,r);return;}
             // Não é uma resposta ao que ela perguntou: vira uma fala nova.
         }
-        session.node=null;handleResult(m,freeSpeech(m,t),'Conversa livre');
+        session.node=null;const fr=freeSpeech(m,t);if(fr)fr.said='“'+t.slice(0,60)+'”';handleResult(m,fr,'Conversa livre');
     }
     function tab(id){if(!session)return;session.tab=id;render();}
     function present(mid,lines,title){open(mid);if(!session)return;const m=byId(mid);(lines||[]).forEach(t=>session.log.push({who:'her',text:t}));if(m)remember(m,title||'Relatório','—',(lines||[]).join(' '));render();}

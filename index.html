@@ -486,16 +486,8 @@
         .founding-intro label { display:block; color:#cbd5e1; font-size:11px; margin-bottom:5px; }
         .founding-intro input,.founding-intro select { width:100%; background:#080e1c; color:#f8fafc; border:1px solid rgba(148,163,184,.35); border-radius:8px; padding:10px; }
         .founding-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-        .founding-avatar { display:flex; gap:8px; flex-wrap:wrap; }
-        .founding-avatar button { flex:1; min-width:85px; }
         .founding-note { padding:10px; border:1px solid rgba(56,189,248,.25); border-radius:9px; background:rgba(8,47,73,.18); color:#cbd5e1; font-size:11px; line-height:1.55; }
-        .founding-actions { display:grid; grid-template-columns:1fr; gap:8px; }
-        .founding-gem-catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-        .founding-gem-option { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-height:78px; padding:10px; border:1px solid var(--border-light); border-radius:9px; background:rgba(4,7,17,.92); color:var(--text-main); text-align:left; cursor:pointer; width:100%; }
         .founding-gem-option.selected { border-color:var(--cyan); background:rgba(8,47,73,.42); box-shadow:inset 0 0 0 1px rgba(56,189,248,.22); }
-        .founding-gem-option:disabled { opacity:.65; cursor:default; }
-        .founding-gem-option strong { font-size:12px; }
-        .founding-gem-option small { color:var(--text-muted); font-size:10px; line-height:1.35; }
         .founding-progress { height:7px; background:#111827; border-radius:99px; overflow:hidden; }
         .founding-progress>div { height:100%; background:linear-gradient(90deg,#f9a8d4,#facc15,#bae6fd); transition:width .2s; }
         .diamond-vitral-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -504,20 +496,9 @@
         .diamond-vitral-option canvas{width:auto;height:180px;max-width:100%;object-fit:contain;display:block;margin:0 auto}
         .diamond-vitral-option b{font-size:11px}.diamond-vitral-option small{min-height:24px;color:var(--text-muted);font-size:9px;text-align:center}
         @media(max-width:600px){.diamond-vitral-option canvas{height:165px}}
-        .silhouette-studio-intro{color:#cbd5e1;font-size:11px;line-height:1.55}
-        .silhouette-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-        .silhouette-card{min-width:0;overflow:hidden;padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;color:var(--text-main);background:linear-gradient(155deg,rgba(40,43,72,.94),rgba(13,18,35,.98));border:1px solid rgba(210,190,236,.2);border-radius:11px;cursor:pointer}
         .silhouette-card.selected{border-color:#e5c8f2;box-shadow:0 0 0 1px rgba(229,200,242,.18),0 0 18px rgba(190,150,220,.16)}
-        .silhouette-preview{display:block;width:100%;height:148px;border-radius:7px;background:radial-gradient(ellipse at 50% 42%,rgba(196,170,218,.2),rgba(42,39,67,.06) 62%,transparent 78%)}
-        .silhouette-card strong{font-size:12px}.silhouette-card small{min-height:27px;color:#b6b1c9;font-size:9px;line-height:1.35}
-        .silhouette-selected-detail{display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;background:rgba(184,155,213,.1);border:1px solid rgba(205,178,228,.22)}
-        .silhouette-selected-detail canvas{width:90px;height:120px;flex-shrink:0}
-        @media(max-width:600px){.silhouette-preview{height:136px}}
-        .structure-category { display:flex; flex-direction:column; gap:7px; }
-        .structure-card { gap:7px; }
         .structure-desc { color:#cbd5e1; font-size:11px; line-height:1.5; }
         .structure-meta { display:grid; gap:3px; color:var(--text-muted); font-size:10px; }
-        .structure-interaction { color:#bae6fd; font-size:10px; line-height:1.4; }
         .structure-locked { color:#fbbf24; font-size:10px; padding:5px 0; }
         .structure-status { font-size:10px; font-weight:700; padding:5px 7px; border-radius:6px; }
         .structure-status.is-operational { color:#6ee7b7; background:rgba(16,185,129,.1); }
@@ -573,7 +554,6 @@
         .social-metric b{color:#fff}.social-meter{height:5px;margin-top:6px;overflow:hidden;border-radius:99px;background:rgba(71,85,105,.6)}
         .social-meter i{display:block;height:100%;border-radius:99px;background:var(--metric-color)}
         .social-speech{margin-top:12px;padding:11px;border-left:2px solid #c084fc;border-radius:0 8px 8px 0;background:rgba(124,58,237,.09);color:#f3e8ff;font-size:11px;font-style:italic;line-height:1.55}
-        .social-actions{display:grid;gap:10px}.social-action-group{display:grid;gap:6px}.social-action-group h4{margin:2px 0;color:#c4b5fd;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
         .social-action{display:flex;align-items:center;gap:9px;width:100%;padding:9px;border:1px solid var(--border-light);border-radius:9px;background:rgba(8,12,27,.8);color:var(--text-main);text-align:left;cursor:pointer}
         .social-action:disabled{opacity:.45;cursor:default}
         .social-action-icon{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;border-radius:8px;background:rgba(192,132,252,.12);color:#e9d5ff;font-size:16px}
@@ -2066,11 +2046,11 @@
                             }
                         },
                         {
-                            label: '🌸 Conceder Autonomia Local às Governadoras (+12 Evolução, +45 TEC)',
+                            label: '🌸 Conceder autonomia local às colônias (+12 Evolução, +45 TEC)',
                             action: () => {
                                 state.ideologyAxis = Math.min(100, state.ideologyAxis + 12);
                                 state.tech += 45;
-                                addChronicle('Descentralização Colonial', `Governadoras de ${randPlanet.shortName} receberam autonomia operacional.`, 'Eixo Ideológico: +Evolução');
+                                addChronicle('Descentralização Colonial', `As colônias como ${randPlanet.shortName} receberam autonomia operacional.`, 'Eixo Ideológico: +Evolução');
                             }
                         }
                     ]
@@ -2118,7 +2098,6 @@
                                     if (m1.loyalty < 25) {
                                         randPlanet.rebellionActive = true;
                                         randPlanet.dissent = 100;
-                                        randPlanet.veins[0].rebelBlocked = true;
                                         setStatusTicker(`🚨 CISMA MATRIARCAL! ${m1.name} incitou uma rebelião aberta em ${randPlanet.shortName}!`);
                                     }
                                     addChronicle(`Ruptura com ${m1.name}`, `O conflito aberto entre ${state.firstDiamond.name} e ${m1.name} abalou ${randPlanet.shortName}.`, 'Insurgência Separatista');
@@ -2159,13 +2138,11 @@
                                 }
                             },
                             {
-                                label: `Exigir Síntese Conjunta (-20 Essência, +6% Lealdade Ambas, +40 Essências)`,
+                                label: `Exigir que trabalhem juntas (+6% Lealdade de ambas, +4% Ordem)`,
                                 action: () => {
-                                    state.essence = Math.max(0, essenceValue(state.essence) - 20);
                                     m1.loyalty = Math.min(100, m1.loyalty + 6);
                                     m2.loyalty = Math.min(100, m2.loyalty + 6);
-                                    state.essence = essenceValue(state.essence) + 20;
-                                    state.essence = essenceValue(state.essence) + 20;
+                                    state.order = Math.min(100, (Number(state.order)||0) + 4);
                                     addChronicle('Concórdia das Cortes', `${m1.name} e ${m2.name} cooperaram na administração de ${randPlanet.shortName}.`, 'Harmonia Matriarcal');
                                 }
                             }
@@ -2348,7 +2325,6 @@
             if (drawer) drawer.classList.toggle('hidden', screenId === 'governance');
             if (drawerButton) drawerButton.classList.toggle('hidden', screenId === 'governance');
             syncDrawerTabButtons();
-            renderBottomBar();
             if (screenId === 'governance') renderGovernanceScreen();
             else renderDrawerContent();
             updateHUD();
@@ -2697,61 +2673,6 @@
         }
 
         // --- 9. RENDERIZAÇÃO DA BARRA FLUTUANTE INFERIOR ---
-        function renderBottomBar() {
-            const bar = document.getElementById('bottom-bar');
-            if (!bar) return;
-
-            if (state.currentScreen === 'governance') {
-                bar.innerHTML = '';
-            } else if (state.firstGameStarted && (!state.founding.firstGemCreated || !structureCount('injector'))) {
-                bar.innerHTML = `
-                    <span style="font-size:11px;color:#cbd5e1">Era Primitiva · Fundação de Homeworld</span>
-                    <button class="btn" onclick="rotatePlanetBy(-0.4)">◀</button>
-                    <button class="btn ${state.planetCamera.autoRotate ? 'active' : ''}" onclick="togglePlanetAutoRotate()">🔄 ${state.planetCamera.autoRotate ? 'Auto' : 'Manual'}</button>
-                    <button class="btn" onclick="rotatePlanetBy(0.4)">▶</button>
-                    <button class="btn ${state.planetCamera.xrayMode ? 'active' : ''}" onclick="togglePlanetXRay()">🔍 Raio-X</button>
-                    <button class="btn" onclick="adjustPlanetZoom(0.14)">➕</button>
-                    <button class="btn" onclick="adjustPlanetZoom(-0.14)">➖</button>
-
-                `;
-            } else if (state.currentScreen === 'throne') {
-                bar.innerHTML = `
-                    <button class="btn active" onclick="channelRoyalEssence()">✨ Pulsar Aura Real (+Essências)</button>
-                    <span style="font-size:11px; color:#cbd5e1;">⚔️ Quartzos: <b>${state.census.quartz}</b></span>
-                    <span style="font-size:11px; color:#6ee7b7;">🔧 Peridots: <b>${state.census.peridot}</b></span>
-                    <span style="font-size:11px; color:#7dd3fc;">🌊 Lápis: <b>${state.census.lapis}</b></span>
-                    <span style="font-size:11px; color:#a5b4fc;">👁️ Safiras: <b>${state.census.sapphire}</b></span>
-                    <span style="font-size:11px; color:#fde047;">🔨 Bismutos: <b>${state.census.bismuth}</b></span>
-                    <span style="font-size:11px; color:#fda4af;">👑 Rank [S]: <b>${empireRankS()}</b></span>
-                `;
-            } else if (state.currentScreen === 'starmap') {
-                const systemView=state.starMapView==='system';
-                const btns=systemView?Object.values(PLANETS).map(p=>`<button class="btn ${state.selectedStarMapPlanetId===p.id?'active':''}" onclick="selectStarMapPlanet('${p.id}')">${p.scouted?'◈':'?'} ${p.shortName}</button>`).join(''):'<span style="font-size:11px;color:var(--text-muted)">Selecione uma estrela para abrir o sistema.</span>';
-                bar.innerHTML='<button class="btn" onclick="returnToGalaxyMap()" '+(!systemView?'disabled':'')+'>← Galáxia</button>'+btns;
-            } else {
-                const p = PLANETS[state.activeColonyPlanetId];
-                const opts = Object.values(PLANETS).filter(x => x.colonized).map(x =>
-                    `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>🌍 ${x.shortName}</option>`
-                ).join('');
-                const veinsBtns = p.veins.map((v, i) => {
-                    const icon = v.rebelBlocked ? '🚩' : (v.injector ? '💉' : '');
-                    return `<button class="btn ${state.selectedVeinIndex === i ? 'active' : ''}" onclick="selectRadialVein(${i})" title="${v.label} (${v.purity}%)">#${i + 1}${icon}</button>`;
-                }).join('');
-
-                bar.innerHTML = `
-                    <select style="width:auto;" onchange="changeActiveColonyPlanet(this.value)">${opts}</select>
-                    ${veinsBtns}
-                    <button class="btn" onclick="rotatePlanetBy(-0.4)" title="Girar Oeste">◀</button>
-                    <button class="btn ${state.planetCamera.autoRotate ? 'active' : ''}" onclick="togglePlanetAutoRotate()">
-                        ${state.planetCamera.autoRotate ? '🔄 Auto' : '🔄 Manual'}
-                    </button>
-                    <button class="btn" onclick="rotatePlanetBy(0.4)" title="Girar Leste">▶</button>
-                    <button class="btn ${state.planetCamera.xrayMode ? 'active' : ''}" onclick="togglePlanetXRay()">🔍 Raio-X</button>
-                    <button class="btn" onclick="adjustPlanetZoom(0.14)">➕</button>
-                    <button class="btn" onclick="adjustPlanetZoom(-0.14)">➖</button>
-                `;
-            }
-        }
 
         // --- 10. RENDERIZAÇÃO DO PAINEL LATERAL DIREITO (3 SUB-ABAS) ---
         // ---------- Painel: subabas dentro de Gems e Dinastia ----------
@@ -2853,17 +2774,13 @@
         }
         function renderOverviewTab(body){
             body.innerHTML=buildPrologueCard()+buildAlertsCard()+(window.GempireTemperament?GempireTemperament.wishCard():'')+buildPetitionCard()+buildCurrentPlanetCard()+buildTechAccessCard()+buildEssenceBathCard()+(!(state.prologue&&state.prologue.active)&&!structureIsOperational('injector')?buildManualFormationCard():'')+
-                (structureCount('injector')>0?buildGemProductionReportCard():'')+
-                '<div class="card"><div class="card-header"><span class="card-title title-font">⚗️ Refinaria de Essências</span><span class="badge">40 minerais</span></div><button class="btn btn-block" onclick="distillEssence()">+25 de essência</button></div>';
+                (structureCount('injector')>0?buildGemProductionReportCard():'');
         }
 
         function renderDrawerContent() {
             const body = document.getElementById('drawer-body');
             if (!body) return;
-            const hessoniteTab = document.getElementById('tab-hessonite');
-            const hessoniteAvailable = !!(window.isHessoniteCommandActive && window.isHessoniteCommandActive());
-            if (hessoniteTab) hessoniteTab.classList.toggle('hidden', !hessoniteAvailable);
-            if (!hessoniteAvailable && state.drawerTab === 'hessonite') state.drawerTab = 'context';
+            if (state.drawerTab === 'hessonite') state.drawerTab = 'context';
             if(document.activeElement&&/^injector-order-context-/.test(document.activeElement.id||''))return;
             renderDrawerSubtabs();
             if (state.drawerTab === 'structures') { renderStructuresTab(body); return; }
@@ -3128,11 +3045,6 @@
             return assignedToStructures + assignedToConstruction + architectureBuilders + cargoCrew;
         }
         function freeGemWorkers(gemType) { return Math.max(0, (Number(state.census && state.census[gemType]) || 0) - totalAssignedWorkers(gemType)); }
-        function manualMineralGatheringCanEnd() {
-            const census=state.census||{};
-            const hasStarterGems=['quartz','peridot','bismuth'].every(type=>(Number(census[type])||0)>=1);
-            return hasStarterGems&&structureCount('mineral_extractor')>0&&structureIsOperational('mineral_extractor');
-        }
         function structureIsOperational(id) {
             const def = structureDefinition(id);
             if (!def || (id==='galaxy_warp' ? !PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt : id==='red_eye' ? getTotalRedEyeCount()<1 : structureCount(id)<1) || (id!=='red_eye'&&!hasStructurePrerequisites(def))) return false;
@@ -3458,16 +3370,6 @@
             state.founding.injectorGemType=type;
             setStatusTicker('Injetor #'+(index+1)+' programado para produzir '+FOUNDING_GEM_DATA[type].label+'.');
         }
-        function setInjectorOrderQuantity(index,value){
-            if(Number(state.census?.demantoid||0)>0){setStatusTicker('A Demantoide administra as quantidades automaticamente.',true);return;}
-            const orders=ensureInjectorOrders();
-            if(!orders[index])return;
-            const quantity=Number(value);
-            orders[index].quantity=Number.isFinite(quantity)?Math.max(0,Math.min(5,Math.floor(quantity))):0;
-            const field=document.getElementById('injector-order-context-qty-'+index)||document.getElementById('injector-order-modal-qty-'+index);
-            if(field)field.value=String(orders[index].quantity);
-            setStatusTicker('Quantidade do Injetor #'+(index+1)+' definida: '+orders[index].quantity+'/5 Gems.');
-        }
         function isInjectorManagerActive(){
             return Number(state.census?.demantoid||0)>0;
         }
@@ -3480,34 +3382,12 @@
             }
             return !!f.injectorPauseAll||!!(f.injectorPausedByIndex&&f.injectorPausedByIndex[index]);
         }
-        function toggleInjectorPause(index){
-            const f=state.founding||(state.founding={});
-            const managed=isInjectorManagerActive();
-            const pauseMap=managed?(f.injectorManualPausedByIndex||(f.injectorManualPausedByIndex={})):(f.injectorPausedByIndex||(f.injectorPausedByIndex={}));
-            pauseMap[index]=!pauseMap[index];
-            setStatusTicker('Injetor #'+(index+1)+(pauseMap[index]?' pausado.':' retomado.'));
-            updateInjectorProductionWindow();renderDrawerContent();
-        }
         function toggleAllInjectorsPause(){
             const f=state.founding||(state.founding={});
             const key=isInjectorManagerActive()?'injectorManualPauseAll':'injectorPauseAll';
             f[key]=!f[key];
             setStatusTicker(f[key]?'Todos os Injetores foram pausados.':'Todos os Injetores foram retomados.');
             updateInjectorProductionWindow();renderDrawerContent();
-        }
-        function buildInjectorProductionControlsHTML(prefix){
-            const orders=ensureInjectorOrders(),managed=Number(state.census?.demantoid||0)>0;
-            if(!orders.length)return '<div class="founding-note">Construa um Injetor para programar a produção.</div>';
-            const totalCapacity=orders.length*5,scheduled=orders.reduce((sum,order)=>sum+order.quantity,0);
-            const refinedReserved=orders.filter(order=>FOUNDING_GEM_DATA[order.type]&&FOUNDING_GEM_DATA[order.type].refinedMaterial).length;
-            const rows=orders.map((order,index)=>{
-                const gem=FOUNDING_GEM_DATA[order.type]||FOUNDING_GEM_DATA.quartz,paused=isInjectorPaused(index);
-                const options=Object.entries(FOUNDING_GEM_DATA).filter(([key])=>key!=='peridot'&&key!=='pearl').map(([key,item])=>'<option value="'+key+'" '+(order.type===key?'selected':'')+'>'+escapeHTML(item.label)+'</option>').join('');
-                const configuration=managed?'<small style="color:#94a3b8">Ordem automática: <b>'+escapeHTML(gem.label)+'</b></small>':
-                    '<div class="grid-2"><label style="font-size:10px;color:#94a3b8">Gem<select id="injector-order-'+prefix+'-type-'+index+'" onchange="setInjectorOrderType('+index+',this.value)">'+options+'</select></label><label style="font-size:10px;color:#94a3b8">Quantidade (0–5)<input id="injector-order-'+prefix+'-qty-'+index+'" type="number" min="0" max="5" step="1" value="'+order.quantity+'" onchange="setInjectorOrderQuantity('+index+',this.value)" style="width:100%;background:#080e1c;color:#f8fafc;border:1px solid rgba(148,163,184,.35);border-radius:6px;padding:6px"></label></div>';
-                return '<div class="stat-box" style="display:grid;gap:7px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Injetor #'+(index+1)+'</b><small style="color:'+(gem.refinedMaterial?'#c084fc':'#94a3b8')+'">'+(gem.refinedMaterial?'REFINADO':'BRUTO')+'</small></div>'+configuration+'<div style="display:flex;justify-content:space-between;align-items:center"><small style="color:'+(paused?'#fbbf24':'#86efac')+'">'+(paused?'PAUSADO':'ATIVO')+'</small><button class="btn btn-block" style="max-width:150px" onclick="toggleInjectorPause('+index+')">'+(paused?'▶ Retomar':'Ⅱ Pausar')+'</button></div></div>';
-            }).join('');
-            return '<small class="governance-muted">'+(managed?'A Demantoide administra as ordens.':'Escolha a Gem de cada Injetor e pressione Iniciar.')+' Até 5 Gems por Injetor.</small><div class="stat-box">Programado: <b>'+scheduled+'/'+totalCapacity+'</b> Gems · Injetores refinados: <b>'+refinedReserved+'/'+getRefinedInjectorLimit()+'</b></div><button class="btn btn-block" style="margin-bottom:8px" onclick="toggleAllInjectorsPause()">'+((isInjectorManagerActive()?(state.founding||{}).injectorManualPauseAll:(state.founding||{}).injectorPauseAll)?'▶ Retomar todos':'Ⅱ Pausar todos')+'</button>'+rows;
         }
         function getInjectorProductionPlan(){
             const orders=ensureInjectorOrders();
@@ -3681,29 +3561,6 @@
             setStatusTicker('Produção automática suspensa: é necessária uma Demantoide. Materiais e essência dos lotes não concluídos foram devolvidos.',true);
             return true;
         }
-        function useLocalGalaxyWarp(){
-            if(!structureIsOperational('galaxy_warp')){setStatusTicker('O Galaxy Warp precisa estar operacional para teletransporte local.',true);return;}
-            const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld,vein=planet.veins[state.selectedVeinIndex];
-            const gems=planet.walkingGems||[];
-            if(!gems.length){setStatusTicker('Não há Gems em deslocamento neste planeta para teletransportar.',true);return;}
-            const targetAngle=Number(vein?.angle)||0;
-            gems.forEach((gem,index)=>{gem.angle=targetAngle+(index-(gems.length-1)/2)*.035;gem.isOrbiting=false;});
-            setStatusTicker('Galaxy Warp transportou '+gems.length+' Gems instantaneamente para o setor '+(state.selectedVeinIndex+1)+'.');
-            updateHUD();renderDrawerContent();
-        }
-        function dispatchGalaxyWarpExpedition(targetId){
-            const target=PLANETS[targetId],source=PLANETS[state.activeColonyPlanetId];
-            if(!structureIsOperational('galaxy_warp')||!source?.galaxyWarpBuilt){setStatusTicker('É necessário um Galaxy Warp operacional no planeta de origem.',true);return;}
-            if(!target||target.id===source.id){setStatusTicker('Selecione outro planeta como destino da expedição.',true);return;}
-            if(target.galaxyWarpBuilt){setStatusTicker('Este planeta já possui um Galaxy Warp.');return;}
-            if(!(state.shipFleet||[]).some(ship=>ship.planetId===source.id)){setStatusTicker('É necessária uma nave posicionada no planeta de origem para transportar a equipe de construção.',true);return;}
-            if(state.minerals<100||state.tech<40){setStatusTicker('A expedição exige 100 minerais e 40 de tecnologia.',true);return;}
-            state.minerals-=100;state.tech-=40;
-            state.galaxyWarpExpeditions=state.galaxyWarpExpeditions||[];
-            state.galaxyWarpExpeditions.push({targetId,sourceId:source.id,progress:0,duration:180,active:true});
-            setStatusTicker('Expedição enviada para construir um Galaxy Warp em '+target.shortName+'.');
-            updateHUD();renderDrawerContent();
-        }
         function updateGalaxyWarpExpeditions(dt){
             (state.galaxyWarpExpeditions||[]).forEach(exp=>{
                 if(!exp.active)return;
@@ -3713,12 +3570,8 @@
                 exp.active=false;
                 setStatusTicker('Galaxy Warp construído em '+(target?.shortName||exp.targetId)+'. O ponto orbital está pronto; a colonização ainda depende da preparação ambiental.');
                 addChronicle('Galaxy Warp estabelecido', 'Uma expedição concluiu a ancoragem orbital do Galaxy Warp em '+(target?.shortName||exp.targetId)+'. A presença desta estrutura não substitui a terraformação necessária à colonização.','Rede interplanetária ampliada');
-                updateHUD();renderDrawerContent();renderBottomBar();
+                updateHUD();renderDrawerContent();
             });
-        }
-        function canGalaxyWarpToPlanet(targetId){
-            const source=PLANETS[state.activeColonyPlanetId],target=PLANETS[targetId];
-            return !!(source&&target&&structureIsOperational('galaxy_warp')&&source.galaxyWarpBuilt&&target.galaxyWarpBuilt&&target.colonized);
         }
         // Mobilização em massa pelo Galaxy Warp: sem limite de capacidade e instantânea,
         // entre dois pontos da rede (origem = colônia aberta; destino colonizado com Warp).
@@ -3750,11 +3603,6 @@
             html+='<button class="btn btn-emerald btn-block" onclick="mobilizeGemsThroughGalaxyWarp(document.getElementById(\'warp-mobilize-target\').value,readShipPassengerSelection(\'galaxy_warp_portal\'))">Mobilizar pelo Galaxy Warp</button></div>';
             return html;
         }
-        function travelThroughGalaxyWarp(targetId){
-            if(!canGalaxyWarpToPlanet(targetId)){setStatusTicker('A viagem exige Galaxy Warp operacional tanto na origem quanto no destino.',true);return;}
-            changeActiveColonyPlanet(targetId);switchScreen('colony');
-            setStatusTicker('Teletransporte instantâneo concluído para '+PLANETS[targetId].shortName+'.');
-        }
         function getSpaceDistance(originId,targetId){const a=PLANETS[originId],b=PLANETS[targetId];if(!a||!b)return 1;const au=id=>{const p=PLANETS[id],env=PLANET_ENVIRONMENT[id]||{};return Number(env.orbitAU??p.orbitAU??(Number(p.orbitRadius)||100)/100)||0;};const sa=getStarSystem(a.systemId||'home_system'),sb=getStarSystem(b.systemId||'home_system');const between=a.systemId===b.systemId?0:(sa&&sb?1.2+Math.hypot(sa.x-sb.x,sa.y-sb.y)*2.6:3);return Math.max(.25,Math.abs(au(originId)-au(targetId))+between);}
         function getSpaceTravelSeconds(originId,targetId,factor=1){return Math.max(12,Math.ceil((30+getSpaceDistance(originId,targetId)*150)/Math.max(.25,factor)));}
         function startRedEyeMission(targetId,requestedOrigin){if(!PLANETS[targetId]||PLANETS[targetId].scouted){setStatusTicker('Selecione um planeta ainda não reconhecido.',true);return;}const originId=requestedOrigin&&PLANETS[requestedOrigin]?requestedOrigin:pickRedEyeOrigin(targetId);if(!originId||getAvailableRedEyeCountAt(originId)<1){setStatusTicker('Não há Olho Vermelho livre'+(requestedOrigin?' em '+(PLANETS[requestedOrigin]?.shortName||'origem'):'')+'. Aguarde uma missão ou construa outra unidade.',true);return;}state.redEyeMissions=Array.isArray(state.redEyeMissions)?state.redEyeMissions:[];state.redEyeMissions.push({id:'eye_'+Date.now()+'_'+Math.floor(Math.random()*1e5),planetId:targetId,originId,phase:'outbound',phaseProgress:0,phaseDuration:getSpaceTravelSeconds(originId,targetId),progress:0,active:true,reportDraft:null});setStatusTicker('Olho Vermelho enviado de '+PLANETS[originId].shortName+' para '+PLANETS[targetId].shortName+'.');updateHUD();renderDrawerContent();}
@@ -3775,7 +3623,7 @@
             // Planetas que ainda usam o nome de fábrica ("Estrela II") acompanham a estrela.
             (sys.planetIds||[]).forEach((pid,i)=>{const p=PLANETS[pid];if(!p)return;const m=String(p.shortName||'').match(/^(.*) ([IVX]+)$/);if(m&&m[1]===old)renamePlanetDirect(pid,value+' '+m[2]);});
             setStatusTicker('Estrela renomeada para '+value+'.');addChronicle('Estrela renomeada',old+' passou a se chamar '+value+'.','Catálogo atualizado');
-            renderDrawerContent();renderBottomBar();
+            renderDrawerContent();
         }
         // O nome do planeta natal aparece em muitos textos fixos; a interface troca a palavra
         // "Homeworld" pelo nome escolhido sem alterar os dados internos.
@@ -3795,12 +3643,12 @@
                 homeworldNameObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
             }
         }
-        function renameScoutedPlanet(id,name){const p=PLANETS[id],value=String(name||'').trim().slice(0,32);if(!p||!(p.scouted||p.colonized||id==='homeworld')||!value){setStatusTicker('Nome inválido ou planeta ainda não reconhecido.',true);return;}renamePlanetDirect(id,value);setStatusTicker('Planeta renomeado para '+value+'.');addChronicle('Planeta renomeado',id+' recebeu o nome '+value+'.','Catálogo atualizado');renderDrawerContent();renderBottomBar();}
+        function renameScoutedPlanet(id,name){const p=PLANETS[id],value=String(name||'').trim().slice(0,32);if(!p||!(p.scouted||p.colonized||id==='homeworld')||!value){setStatusTicker('Nome inválido ou planeta ainda não reconhecido.',true);return;}renamePlanetDirect(id,value);setStatusTicker('Planeta renomeado para '+value+'.');addChronicle('Planeta renomeado',id+' recebeu o nome '+value+'.','Catálogo atualizado');renderDrawerContent();}
         function createRedEyeReport(p){const env=PLANET_ENVIRONMENT[p.id]||{};return{id:'scan_'+Date.now(),planetId:p.id,planetName:p.shortName||p.name,distanceAU:Number(env.orbitAU??p.orbitAU??p.orbitRadius/100)||0,temperatureC:Number(env.temperatureC??p.temperatureC)||0,pressureAtm:Number(env.atmosphericPressureAtm??p.atmosphericPressureAtm)||0,composition:Object.entries(p.resourcesByType||{}).map(([type,amount])=>({type,amount:Math.floor(Number(amount)||0)})),water:!!p.hasOcean,moons:(p.moons||[]).length,organicLifePresent:p.organicLifePresent===true||(Number(p.organicLifePopulation)||0)>0,organicLifePopulation:p.organicLifePopulation??null,habitability:p.hasOcean&&Number(env.temperatureC??p.temperatureC??0)>-20&&Number(env.temperatureC??p.temperatureC??0)<55?'Potencialmente habitável':'Condições ambientais restritivas',cycle:state.cycleCount||1};}
         function updateRedEyeMission(dt){const missions=Array.isArray(state.redEyeMissions)?state.redEyeMissions:[];if(!missions.some(m=>m&&m.active))return;const phaseSig=missions.map(m=>m&&(m.phase+'|'+m.active)).join(',');missions.forEach(m=>{if(!m||!m.active)return;m.phaseProgress=(Number(m.phaseProgress)||0)+Math.max(0,Number(dt)||0);m.progress=Math.min(100,m.phaseProgress/Math.max(1,Number(m.phaseDuration)||1)*100);if(m.phaseProgress<m.phaseDuration)return;if(m.phase==='outbound'){m.phase='survey';m.phaseProgress=0;m.phaseDuration=12;setStatusTicker('Olho Vermelho chegou a '+PLANETS[m.planetId].shortName+' e iniciou a varredura.');}else if(m.phase==='survey'){m.reportDraft=createRedEyeReport(PLANETS[m.planetId]);m.phase='returning';m.phaseProgress=0;m.phaseDuration=getSpaceTravelSeconds(m.planetId,m.originId);setStatusTicker('Varredura concluída em '+PLANETS[m.planetId].shortName+'. Retorno iniciado.');}else{const p=PLANETS[m.planetId],report=m.reportDraft||createRedEyeReport(p);p.scouted=true;p.travelUnlocked=true;p.reconnaissance=report;state.redEyeReports=Array.isArray(state.redEyeReports)?state.redEyeReports:[];state.redEyeReports.unshift(report);state.redEyeReports=state.redEyeReports.slice(0,30);m.phase='completed';m.progress=100;m.active=false;setStatusTicker(report.planetName+' reconhecido. Viagens espaciais desbloqueadas.');addChronicle('Reconhecimento espacial concluído',report.planetName+' foi catalogado; viagens espaciais liberadas.','Destino reconhecido');}});state.redEyeMissions=missions.filter(m=>m.active||m.phase==='completed').slice(-30);
             // Redesenha só quando uma fase muda; o progresso contínuo é atualizado no máximo duas vezes por segundo.
             const changed=phaseSig!==missions.map(m=>m&&(m.phase+'|'+m.active)).join(','),t=performance.now();
-            if(changed||t-(updateRedEyeMission.uiAt||0)>500){updateRedEyeMission.uiAt=t;updateHUD();renderDrawerContent();renderBottomBar();}}
+            if(changed||t-(updateRedEyeMission.uiAt||0)>500){updateRedEyeMission.uiAt=t;updateHUD();renderDrawerContent();}}
         const CARGO_STRUCTURE_IDS=['injector','galaxy_warp','mineral_extractor'];
         const DEFAULT_CARGO_MANIFEST=['injector','injector','injector','galaxy_warp','mineral_extractor'];
         function getPlanetStructureCount(p,id){return Math.max(0,Math.floor(Number(p?.structures?.[id])||0));}
@@ -3990,16 +3838,6 @@
             ship.missionDuration=getSpaceTravelSeconds(ship.originPlanetId,planet.id,1.8);ship.diamondColonyOwnerId=ownerId;ship.returningToHomeworld=false;
             setStatusTicker(owner.name+' partiu em sua Nave Diamante para a colônia '+planet.shortName+'.');updateHUD();renderDrawerContent();
         }
-        function returnDiamondToHomeworld(){
-            const ownerId=state.activeDiamondColonyOwnerId,ship=getDiamondShip(ownerId);
-            if(!ownerId||!ship){activatePlanetEconomy('homeworld',false);state.activeDiamondColonyOwnerId=null;state.activeColonyPlanetId='homeworld';switchScreen('throne');return;}
-            if(ship.status!=='orbital'){setStatusTicker('A Nave Diamante precisa estar em órbita para retornar.',true);return;}
-            if((ship.planetId||'homeworld')!=='homeworld'){
-                ship.originPlanetId=ship.planetId;ship.status='travelling';ship.destinationPlanetId='homeworld';ship.missionProgress=0;ship.missionDuration=getSpaceTravelSeconds(ship.originPlanetId,'homeworld',1.8);ship.diamondColonyOwnerId=ownerId;ship.returningToHomeworld=true;
-                setStatusTicker('A Nave Diamante iniciou o retorno a Homeworld.');return;
-            }
-            activatePlanetEconomy('homeworld',false);state.activeDiamondColonyOwnerId=null;state.activeColonyPlanetId='homeworld';switchScreen('throne');
-        }
         function buildDiamondColonyCommandHTML(){
             return '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">🚀 Sedes das Diamantes</span></div>'+
                 getDiamondOwners().map(owner=>{const ship=getDiamondShip(owner.id),planet=getDiamondGovernorPlanet(owner.id),ready=!!(planet&&planet.lunarBaseBuilt&&ship&&ship.status==='orbital');
@@ -4009,10 +3847,9 @@
                 }).join('')+'</div>';
         }
         function getPlanetsInStarSystem(id){return Object.values(PLANETS).filter(p=>(p.systemId||'home_system')===id);}
-        function selectStarSystem(id){if(id!=='home_system'&&!getStarSystem(id))return;const worlds=getPlanetsInStarSystem(id);if(!worlds.length)return;state.starMapView='system';state.selectedStarSystemId=id;state.selectedStarMapPlanetId=worlds[0].id;state.drawerTab='map';syncDrawerTabButtons();renderDrawerContent();renderBottomBar();}
-        function returnToGalaxyMap(){state.starMapView='galaxy';renderDrawerContent();renderBottomBar();syncStarmapBack();}
+        function selectStarSystem(id){if(id!=='home_system'&&!getStarSystem(id))return;const worlds=getPlanetsInStarSystem(id);if(!worlds.length)return;state.starMapView='system';state.selectedStarSystemId=id;state.selectedStarMapPlanetId=worlds[0].id;state.drawerTab='map';syncDrawerTabButtons();renderDrawerContent();}
+        function returnToGalaxyMap(){state.starMapView='galaxy';renderDrawerContent();syncStarmapBack();}
 
-        function resolveSpaceDiplomacyRequest(id,accept){const r=(state.spaceDiplomacyRequests||[]).find(x=>x.id===id&&x.status==='pending');if(!r)return;if(accept){if(freeGemWorkers('demantoid')<1){setStatusTicker('Não existe Demantoide livre.',true);return;}state.census.demantoid--;const p=PLANETS[r.planetId];if(p)p.demantoidSupervisor=true;r.status='accepted';}else r.status='rejected';updateHUD();renderDrawerContent();}
                 const SHIP_BLUEPRINTS={
             diamond:{name:'Nave Diamante',cost: {minerals:500,tech:250},speed:'FTL extremo',capacity:1,description:'Nave colossal, uma por Diamante, capaz de orbitar planetas e cruzar sistemas em velocidade acima da luz.',operator:'diamond',shape:'colossal'},
             elite:{name:'Nave da Elite',cost:{minerals:180,tech:90},speed:'FTL',capacity:6,description:'Casco losangular para a família Berílio: Hessonitas, Esmeraldas, Aquamarinas, Morganitas e outras Gems relacionadas. Canhões de energia leves.',operator:'beryl',shape:'losango'},
@@ -4116,7 +3953,7 @@
                 default:
                     setStatusTicker('A estrutura está operacional.');
             }
-            updateHUD(); renderDrawerContent(); renderBottomBar();
+            updateHUD(); renderDrawerContent();
         }
         // A Morganita só constrói o que o planeta consegue operar e sem esvaziar o estoque.
         // Obras estratégicas (Olho Vermelho, Warp, defesa, palácio) continuam decisão da Diamante.
@@ -4305,7 +4142,7 @@
             if (structureIsOperational('reactor')) state.energy += dt * 0.35;
         }
         function updateStructureUI() {
-            updateHUD(); renderDrawerContent(); renderBottomBar();
+            updateHUD(); renderDrawerContent();
         }
         function updateConstructionProgressUI(){
             if(!state.drawerOpen||state.drawerTab!=='structures')return;
@@ -4680,16 +4517,6 @@
                 '<div class="card"><div class="card-header"><span class="card-title title-font">Dinastia · '+state.matriarchs.length+' Diamante(s) subordinada(s)</span></div><small class="governance-muted">A ordem da lista é a ordem de autoridade.</small>'+matriarchCards+'</div>';
         }
 
-        function predictDraftPersonality(d) {
-            const arr = [
-                { key: 'militarist', val: d.yellow },
-                { key: 'melancholic', val: d.blue },
-                { key: 'empathic', val: d.pink },
-                { key: 'technocrat', val: d.white * 0.85 }
-            ];
-            arr.sort((a, b) => b.val - a.val);
-            return SUBORDINATE_PERSONALITIES[arr[0].key];
-        }
 
         function synthesizeCustomDiamond(confirmed) {
             const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
@@ -4794,21 +4621,6 @@
         }
 
         function openDiamondCourt(){state.governanceSection='court';switchScreen('governance');switchGovernanceSection('court');}
-        function communeWithMatriarch(idx) {
-            const m = state.matriarchs[idx];
-            if (!m) return;
-            if (essenceValue(state.essence) < 20) {
-                setStatusTicker('⚠️ Requer 20 Essência para Comunhão Mental.');
-                return;
-            }
-            state.essence = Math.max(0, essenceValue(state.essence) - 20);
-            m.loyalty = Math.min(100, m.loyalty + 16);
-            m.currentSpeech = 'Nossas mentes ressoam em harmonia, Minha Diamante.';
-            state.thronePulseEffects.push({ radius: 14, alpha: 1.0 });
-            setStatusTicker(`✨ Comunhão realizada com ${m.name} (+16% Lealdade).`);
-            updateHUD();
-            renderDrawerContent();
-        }
 
         // --- 11. MODAIS DE CÓDICE E TECNOLOGIA/LOGÍSTICA ---
         function renderCodexModal() {
@@ -4902,18 +4714,6 @@
         }
 
         // --- 12. MECÂNICAS DE ALQUIMIA, INJETORES E MEGAESTRUTURAS ---
-        function onSliderInput(key, val) {
-            state.sliders[key] = parseInt(val, 10);
-            const map = { white: 'lbl-s-white', yellow: 'lbl-s-yellow', blue: 'lbl-s-blue', pink: 'lbl-s-pink' };
-            if (map[key]) {
-                const el = document.getElementById(map[key]);
-                if (el) el.textContent = `${state.sliders[key]} un.`;
-            }
-            if (key === 'maturation') {
-                const el = document.getElementById('lbl-s-time');
-                if (el) el.textContent = state.sliders.maturation === 1 ? '⚡ Rápida (5s)' : (state.sliders.maturation === 2 ? '⚖️ Padrão (11s)' : '💎 Lenta (18s)');
-            }
-        }
 
         function applyFormulaPreset(recipeKey) {
             const r = GEM_RECIPES[recipeKey];
@@ -4934,7 +4734,6 @@
                 }
             }
             renderDrawerContent();
-            renderBottomBar();
         }
 
         // --- 13. SISTEMAS DE PRODUÇÃO, COLONIZAÇÃO E ADMINISTRAÇÃO ---
@@ -5058,82 +4857,13 @@
             }
         }
 
-        function gemRecipeAllowedOnPlanet(candidate,planet){
-            const temperature=Number(planet.temperatureC??(planet.id==='caelum_gelidus'?-80:planet.id==='ignis_prime'?180:planet.id==='thalassa_9'?12:8));
-            const coldFar=temperature<0&&Number(planet.orbitRadius||0)>=180;
-            const refined=state.refinedResources||{};
-            if(candidate.id==='sapphire')return coldFar;
-            if(candidate.id==='ruby')return temperature>=0;
-            if(candidate.id==='jade')return Number(refined.pyroxene||0)>0;
-            if(candidate.id==='nephrite')return Number(refined.pyroxene||0)<=0;
-            if(['morganite','aquamarine','emerald'].includes(candidate.id)&&Number(refined.beryllium||0)<1)return false;
-            if(candidate.refinedMaterial&&Number(refined[candidate.refinedMaterial]||0)<1)return false;
-            if(candidate.id==='morganite')return temperature>100;
-            if(candidate.id==='aquamarine'){
-                if(planet.id==='homeworld'&&Number(state.census?.aquamarine||0)<1)return true;
-                return temperature<0||planet.hasOcean===true;
-            }
-            if(candidate.id==='emerald')return temperature>0&&temperature<100;
-            if(candidate.refinedMaterial==='quartz'&&Number(refined.quartz||0)<1)return false;
-            return true;
-        }
 
 
 
 
-        function modifyActiveInjectorSpeed(mode) {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            const vein = planet && planet.veins[state.selectedVeinIndex];
-            const injector = vein && vein.injector;
-            if (!injector) return;
-            if (mode === 'overclock') {
-                injector.speedMultiplier = Math.min(2.5, injector.speedMultiplier + 0.32);
-                planet.seismicHeat = Math.min(100, planet.seismicHeat + 3);
-                setStatusTicker('⚡ Injetor acelerado em 32%. O esforço adicional elevou o calor sísmico.');
-            } else if (mode === 'stabilize') {
-                if (essenceValue(state.essence) < 15) {
-                    setStatusTicker('⚠️ São necessárias 15 unidades de Essência para estabilizar o corte.');
-                    return;
-                }
-                state.essence = Math.max(0, essenceValue(state.essence) - 15);
-                injector.evalData.purity = Math.min(100, injector.evalData.purity + 15);
-                injector.evalData.grade = 'S';
-                injector.evalData.gradeLabel = 'CORTE PERFEITA • RANK [S]';
-                injector.evalData.displayTitle = injector.evalData.recipe.primeTitle;
-                injector.stabilized = true;
-                setStatusTicker('✨ Ressonância azul estabilizou o corte. A emergência será Rank S.');
-            }
-            updateHUD();
-            renderDrawerContent();
-        }
 
 
-        function channelRoyalEssence() {
-            const fd = state.firstDiamond;
-            state.essence = essenceValue(state.essence) + 18;
-            state.essence = essenceValue(state.essence) + 12;
-            state.essence = essenceValue(state.essence) + 12;
-            state.essence = essenceValue(state.essence) + 8;
-            state.thronePulseEffects.push({ radius: 22, alpha: 1 });
-            fd.currentSpeech = 'Minha luz percorre cada estrato de Homeworld. A Corte jamais ficará sem essência.';
-            addChronicle('Pulso da Aura Real', `${fd.name} canalizou energia primordial para as reservas do Império.`, '+50 Essência');
-            setStatusTicker('✨ Aura Real canalizada. As quatro reservas de Essência foram ampliadas.');
-            updateHUD();
-            renderBottomBar();
-        }
 
-        function distillEssence() {
-            if (state.minerals < 40) {
-                setStatusTicker('⚠️ A Refinaria exige 40 MAT para destilar Essência.');
-                return;
-            }
-            state.minerals -= 40;
-            state.essence = essenceValue(state.essence) + 25;
-            addChronicle('Destilação de Essência', 'A Refinaria converteu 40 MAT em 25 unidades de Essência.', '+25 Essência');
-            setStatusTicker('⚗️ Refinaria concluída: +25 Essência.');
-            updateHUD();
-            renderDrawerContent();
-        }
 
         // Economia, infraestrutura e população pertencem a cada planeta.
         // A tecnologia é um tesouro imperial único (state.tech), compartilhado por todas as Diamantes e colônias.
@@ -5182,7 +4912,6 @@
         function getPlanetCensus(planetId){const planet=PLANETS[planetId];if(!planet)return {};if(planetId===(state.activeColonyPlanetId||'homeworld'))saveActivePlanetEconomy();return ensurePlanetEconomy(planet,false).census||{};}
         function setPlanetCensus(planetId,census){const planet=PLANETS[planetId];if(!planet)return;const economy=ensurePlanetEconomy(planet,false);economy.census=clonePlanetData(census||{});if(planetId===(state.activeColonyPlanetId||'homeworld'))state.census=clonePlanetData(economy.census);}
         function getEmpireCensus(){const total={};Object.values(PLANETS).filter(p=>p.colonized).forEach(planet=>Object.entries(getPlanetCensus(planet.id)).forEach(([type,count])=>total[type]=(Number(total[type])||0)+Math.max(0,Number(count)||0)));return total;}
-        function getEmpirePopulationCount(type){return Number(getEmpireCensus()[type])||0;}
         window.getPlanetEconomy=function(planetId){if(planetId===(state.activeColonyPlanetId||'homeworld'))saveActivePlanetEconomy();return ensurePlanetEconomy(PLANETS[planetId],false);};
         window.withPlanetEconomy=function(planetId,callback){const previous=state.activeColonyPlanetId||'homeworld';if(!PLANETS[planetId]||!PLANETS[planetId].colonized||typeof callback!=='function')return undefined;const changed=previous!==planetId;if(changed)activatePlanetEconomy(planetId,false);try{return callback();}finally{saveActivePlanetEconomy();if(changed)activatePlanetEconomy(previous,false);}};
         function withPlanetEconomy(planetId,callback){const previous=state.activeColonyPlanetId||'homeworld';if(!PLANETS[planetId]||!PLANETS[planetId].colonized||typeof callback!=='function')return undefined;const changed=previous!==planetId;if(changed)activatePlanetEconomy(planetId,false);try{return callback();}finally{saveActivePlanetEconomy();if(changed)activatePlanetEconomy(previous,false);}}
@@ -5194,7 +4923,6 @@
             state.drawerTab = 'map';
             syncDrawerTabButtons();
             renderDrawerContent();
-            renderBottomBar();
         }
 
         function executeStarMapPrimaryAction() {
@@ -5246,130 +4974,17 @@
             state.planetCamera.targetRotation = null;
             updateHUD();
             renderDrawerContent();
-            renderBottomBar();
         }
 
-        function selectRadialVein(index) {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            if (!planet || !planet.veins[index]) return;
-            state.selectedVeinIndex = index;
-            state.planetCamera.targetRotation = -Math.PI / 2 - planet.veins[index].angle;
-            state.planetCamera.autoRotate = false;
-            renderDrawerContent();
-            renderBottomBar();
-        }
 
-        function rotatePlanetBy(amount) {
-            state.planetCamera.rotation += Number(amount) || 0;
-            state.planetCamera.targetRotation = null;
-            state.planetCamera.autoRotate = false;
-        }
 
-        function togglePlanetAutoRotate() {
-            state.planetCamera.autoRotate = !state.planetCamera.autoRotate;
-            state.planetCamera.targetRotation = null;
-            renderBottomBar();
-        }
 
-        function togglePlanetXRay() {
-            state.planetCamera.xrayMode = !state.planetCamera.xrayMode;
-            renderBottomBar();
-            if (ctx && canvasWidth && canvasHeight) drawGame(performance.now());
-        }
 
-        function adjustPlanetZoom(amount) {
-            state.planetCamera.zoom = Math.max(0.65, Math.min(1.65, state.planetCamera.zoom + Number(amount)));
-        }
 
-        function buildColonySpire() {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            const cost = Math.max(40, 80 - state.census.bismuth * 5);
-            if (!planet || state.minerals < cost) {
-                setStatusTicker(`⚠️ A Espiral Lunar exige ${cost} MAT.`);
-                return;
-            }
-            state.minerals -= cost;
-            planet.spiresCount++;
-            planet.dissent = Math.max(0, planet.dissent - 7);
-            addChronicle(`Espiral Lunar em ${planet.shortName}`, `Uma megaestrutura elevou a estabilidade e a pureza dos estratos de ${planet.shortName}.`, '+Pureza / -Dissidência');
-            setStatusTicker(`🗼 Espiral Lunar construída em ${planet.shortName}.`);
-            updateHUD();
-            renderDrawerContent();
-        }
 
-        function buildColonyWarpPad() {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            if (!planet) return;
-            if (planet.warpPadsCount > 0) {
-                setStatusTicker('🛸 Esta colônia já possui um Portal Galáctico.');
-                return;
-            }
-            if (state.minerals < 60 || state.tech < 25) {
-                setStatusTicker('⚠️ O Portal Galáctico exige 60 MAT e 25 TEC.');
-                return;
-            }
-            state.minerals -= 60;
-            state.tech -= 25;
-            planet.warpPadsCount++;
-            addChronicle(`Portal Galáctico em ${planet.shortName}`, `A rede de transporte interplanetário foi ampliada em ${planet.shortName}.`, '+15% eficiência de perfuração');
-            setStatusTicker(`🛸 Portal Galáctico concluído em ${planet.shortName}.`);
-            updateHUD();
-            renderDrawerContent();
-        }
 
-        function buildThermalSink() {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            if (!planet) return;
-            if (state.minerals < 70 || state.tech < 20) {
-                setStatusTicker('⚠️ O Dissipador Geotérmico exige 70 MAT e 20 TEC.');
-                return;
-            }
-            state.minerals -= 70;
-            state.tech -= 20;
-            planet.thermalSinks++;
-            planet.seismicHeat = Math.max(0, planet.seismicHeat - 35);
-            addChronicle(`Dissipador Geotérmico em ${planet.shortName}`, `A temperatura do manto foi reduzida por uma nova estrutura térmica.`, '-35% Calor Sísmico');
-            setStatusTicker(`❄️ Dissipador Geotérmico instalado em ${planet.shortName}.`);
-            updateHUD();
-            renderDrawerContent();
-        }
 
-        function buildColonyOrbitalRing() {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            if (!planet || planet.hasOrbitalRing) return;
-            if (state.minerals < 180 || state.tech < 60) {
-                setStatusTicker('⚠️ O Anel Orbital exige 180 MAT e 60 TEC.');
-                return;
-            }
-            state.minerals -= 180;
-            state.tech -= 60;
-            planet.hasOrbitalRing = true;
-            addChronicle(`Anel Orbital em ${planet.shortName}`, `Uma estrutura orbital passou a sustentar a logística e a produção mineral do planeta.`, '+15 MAT/s');
-            setStatusTicker(`🪐 Anel Orbital concluído em ${planet.shortName}.`);
-            updateHUD();
-            renderDrawerContent();
-        }
 
-        function pacifyPlanetRebellion() {
-            const planet = PLANETS[state.activeColonyPlanetId];
-            if (!planet) return;
-            // A rebelião agora é uma resistência com força e fases: contenção leva tempo e pode falhar.
-            if (window.GempireResistance) { GempireResistance.contain(planet.id); return; }
-            if (essenceValue(state.essence) < 25) {
-                setStatusTicker('⚠️ São necessárias 25 unidades de Essência para mobilizar a guarnição.');
-                return;
-            }
-            state.essence = Math.max(0, essenceValue(state.essence) - 25);
-            planet.rebellionActive = false;
-            planet.dissent = Math.max(0, planet.dissent - 55);
-            planet.veins.forEach(v => { v.rebelBlocked = false; });
-            state.order = Math.min(100, state.order + 3);
-            addChronicle(`Pacificação de ${planet.shortName}`, `A guarnição imperial retomou os estratos e restabeleceu o controle da colônia.`, '-Dissidência / Estratos liberados');
-            setStatusTicker(`⚔️ A insurgência em ${planet.shortName} foi contida.`);
-            updateHUD();
-            renderDrawerContent();
-            renderBottomBar();
-        }
 
         function unlockImperialTech(techId) {
             const tech = IMPERIAL_TECHS.find(t => t.id === techId);
@@ -5423,7 +5038,6 @@
             state.nextPetitionAt = gameNow() + (240 + Math.random() * 180) * 1000;
             updateHUD();
             renderDrawerContent();
-            renderBottomBar();
         }
 
         // --- 15. AUTONOMIA, CICLOS E ATUALIZAÇÃO DO MUNDO ---
@@ -6122,134 +5736,6 @@
         }
 
 
-        const GEM_SILHOUETTE_PROFILES={
-            quartz:{shape:'athletic',hair:'volume',outfit:'fighter',gemPos:'chest',eyeCount:2,width:1,height:1,shoulder:42,limb:9,torso:22,waist:18,hips:21,legLength:58,summary:'Base Quartz atlética, usada como referência para variações de quartzo.'},
-            peridot:{shape:'compact',hair:'angular',outfit:'tunic',gemPos:'chest',eyeCount:2,width:.94,height:.94,shoulder:30,limb:7,torso:17,waist:16,hips:18,legLength:48,summary:'Baixa e estreita, com tronco curto, membros curtos e estrutura compacta.'},
-            bismuth:{shape:'massive',hair:'crest',outfit:'armor',gemPos:'chest',eyeCount:2,width:1.08,height:1.08,shoulder:56,limb:16,torso:29,waist:26,hips:28,legLength:62,summary:'Alta e robusta, ombros muito largos, braços espessos e tronco forte.'},
-            lapis:{shape:'slender',hair:'bob',outfit:'gown',gemPos:'chest',eyeCount:2,width:.96,height:1.02,shoulder:28,limb:6,torso:17,waist:15,hips:17,legLength:59,summary:'Corpo fino e leve, ombros estreitos, cintura delicada e pernas longas.'},
-            sapphire:{shape:'petite',hair:'cloud',outfit:'gown',gemPos:'chest',eyeCount:1,width:.94,height:.96,shoulder:27,limb:6,torso:17,waist:15,hips:17,legLength:52,summary:'Pequena e delicada, com ombros estreitos e membros finos.'},
-            ruby:{shape:'compact',hair:'square',outfit:'fighter',gemPos:'chest',eyeCount:1,width:.96,height:.93,shoulder:35,limb:10,torso:22,waist:20,hips:22,legLength:49,summary:'Baixa e atarracada, com tronco firme, braços fortes e pernas curtas.'},
-            pearl:{shape:'tall-slim',hair:'swept',outfit:'gown',gemPos:'chest',eyeCount:2,width:.91,height:1.12,shoulder:25,limb:5,torso:16,waist:13,hips:15,legLength:70,summary:'Muito alta e esguia, ombros estreitos, cintura fina e membros compridos.'},
-            hessonite:{shape:'commanding',hair:'mane',outfit:'armor',gemPos:'chest',eyeCount:2,width:1.05,height:1.1,shoulder:53,limb:13,torso:28,waist:23,hips:26,legLength:66,summary:'Postura militar, ombros firmes e silhueta preparada para comandar tropas.'}
-        };
-        let silhouettePreviewSelection='quartz';
-        function gemSilhouetteProfile(type){return GEM_SILHOUETTE_PROFILES[type]||GEM_SILHOUETTE_PROFILES.quartz;}
-        function lightenGemColor(hex){const raw=String(hex||'#f8fafc').replace('#','');if(!/^[0-9a-f]{6}$/i.test(raw))return '#ffffff';const n=[0,2,4].map(i=>parseInt(raw.slice(i,i+2),16));return '#'+n.map(v=>Math.round(v+(255-v)*.28).toString(16).padStart(2,'0')).join('');}
-        function drawGemSilhouette(targetCtx,x,y,scale,options={}){
-            if(!targetCtx)return;
-            const c=targetCtx,color=options.color||'#b98acb',face=options.faceColor||'#fff5ed',p=options.profile||GEM_SILHOUETTE_PROFILES.quartz;
-            const hair=p.hair||'volume',outfit=options.outfit||p.outfit||'fighter';
-            const gemPos=options.gemPos||p.gemPos||'chest',expression=options.expression||'neutral';
-            const eyeCount=options.eyeCount||p.eyeCount||2;
-            const width=Number(p.width)||1,height=Number(p.height)||1;
-            const shoulder=Number(p.shoulder)||38,limb=Number(p.limb)||9;
-            const torso=Number(p.torso)||22,waist=Number(p.waist)||18,hips=Number(p.hips)||21,legLength=Number(p.legLength)||58,glow=options.glow!==false;
-            c.save();c.translate(x,y+(Number(options.bob)||0));c.scale(scale*width,scale*height);
-            c.lineCap='round';c.lineJoin='round';c.fillStyle=color;
-            if(glow){c.shadowColor=color;c.shadowBlur=13;}
-
-            // Cabelo desenhado atrás da cabeça; cada espécie recebe uma geometria própria.
-            c.beginPath();
-            if(hair==='square'){
-                c.moveTo(-34,-78);c.lineTo(-38,-119);c.lineTo(-29,-132);c.lineTo(29,-132);
-                c.lineTo(39,-119);c.lineTo(35,-66);c.lineTo(27,-55);c.lineTo(-28,-55);c.closePath();
-            }else if(hair==='swept'){
-                c.moveTo(-34,-77);c.bezierCurveTo(-48,-119,-19,-143,15,-132);
-                c.lineTo(43,-146);c.lineTo(37,-119);c.lineTo(59,-111);
-                c.lineTo(31,-91);c.lineTo(13,-82);c.closePath();
-            }else if(hair==='cloud'){
-                c.moveTo(-34,-75);c.bezierCurveTo(-63,-83,-61,-116,-40,-126);
-                c.bezierCurveTo(-34,-151,1,-155,17,-137);
-                c.bezierCurveTo(48,-143,60,-113,42,-94);
-                c.bezierCurveTo(45,-78,31,-67,27,-65);c.lineTo(-28,-65);c.closePath();
-            }else if(hair==='angular'){
-                c.moveTo(-32,-77);c.lineTo(-43,-115);c.lineTo(-27,-108);c.lineTo(-17,-142);
-                c.lineTo(-2,-116);c.lineTo(17,-137);c.lineTo(23,-109);c.lineTo(43,-119);
-                c.lineTo(33,-76);c.closePath();
-            }else if(hair==='crest'){
-                c.moveTo(-35,-77);c.lineTo(-42,-110);c.lineTo(-24,-104);
-                c.lineTo(-16,-151);c.lineTo(0,-119);c.lineTo(16,-153);
-                c.lineTo(23,-105);c.lineTo(43,-119);c.lineTo(34,-73);c.closePath();
-            }else if(hair==='bob'){
-                c.moveTo(-34,-79);c.bezierCurveTo(-49,-126,-8,-143,25,-122);
-                c.bezierCurveTo(45,-108,45,-77,37,-54);
-                c.lineTo(31,-25);c.lineTo(17,-42);c.lineTo(19,-75);
-                c.lineTo(-20,-75);c.lineTo(-25,-38);c.lineTo(-39,-25);
-                c.lineTo(-41,-61);c.closePath();
-            }else if(hair==='mane'){
-                c.moveTo(-34,-76);c.lineTo(-49,-117);c.lineTo(-21,-111);
-                c.lineTo(-14,-147);c.lineTo(9,-118);c.lineTo(38,-143);
-                c.lineTo(33,-111);c.lineTo(55,-119);c.lineTo(39,-84);
-                c.lineTo(28,-65);c.closePath();
-            }else{
-                c.moveTo(-37,-78);c.bezierCurveTo(-52,-119,-27,-144,-3,-132);
-                c.bezierCurveTo(11,-151,37,-132,35,-111);
-                c.lineTo(49,-121);c.lineTo(43,-84);c.lineTo(31,-65);
-                c.lineTo(-31,-65);c.closePath();
-            }
-            c.fill();
-
-            c.fillStyle=color;c.beginPath();c.ellipse(0,-91,31,42,0,0,Math.PI*2);c.fill();
-            c.fillRect(-8,-55,16,22);
-            c.strokeStyle=color;c.lineCap='round';c.lineJoin='round';c.lineWidth=limb;c.beginPath();
-            c.moveTo(-shoulder*.46,-39);c.quadraticCurveTo(-shoulder*.82,-13,-shoulder*.88,24);c.lineTo(-shoulder*.91,43);
-            c.moveTo(shoulder*.46,-39);c.quadraticCurveTo(shoulder*.82,-13,shoulder*.88,24);c.lineTo(shoulder*.91,43);c.stroke();
-            c.beginPath();c.arc(-shoulder*.91,46,limb*.68,0,Math.PI*2);c.arc(shoulder*.91,46,limb*.68,0,Math.PI*2);c.fill();
-            const chest=shoulder*.49,armored=outfit==='armor';c.fillStyle=color;c.beginPath();
-            if(outfit==='gown'){
-                c.moveTo(-chest,-39);c.lineTo(chest,-39);c.lineTo(waist,20);
-                c.quadraticCurveTo(hips*.82,58,hips*1.72,legLength+48);
-                c.quadraticCurveTo(0,legLength+62,-hips*1.72,legLength+48);
-                c.quadraticCurveTo(-hips*.82,58,-waist,20);c.closePath();
-            }else if(armored){
-                c.moveTo(-chest,-40);c.lineTo(-torso*.55,-48);c.lineTo(0,-40);
-                c.lineTo(torso*.55,-48);c.lineTo(chest,-40);c.lineTo(torso*.72,18);
-                c.lineTo(waist,43);c.lineTo(hips,legLength+8);c.lineTo(5,legLength+8);
-                c.lineTo(0,legLength*.68);c.lineTo(-5,legLength+8);c.lineTo(-hips,legLength+8);
-                c.lineTo(-waist,43);c.lineTo(-torso*.72,18);c.closePath();
-            }else{
-                c.moveTo(-chest,-39);c.lineTo(chest,-39);c.lineTo(torso*.82,16);
-                c.lineTo(waist,42);c.lineTo(hips,legLength+8);c.lineTo(5,legLength+8);
-                c.lineTo(0,legLength*.68);c.lineTo(-5,legLength+8);c.lineTo(-hips,legLength+8);
-                c.lineTo(-waist,42);c.lineTo(-torso*.82,16);c.closePath();
-            }
-            c.fill();
-            const legGap=Math.max(7,hips*.42),legEnd=legLength+58;
-            c.strokeStyle=color;c.lineCap='round';c.lineWidth=Math.max(6,limb*.82);c.beginPath();
-            c.moveTo(-legGap*.55,legLength*.76);c.lineTo(-legGap,legEnd);
-            c.moveTo(legGap*.55,legLength*.76);c.lineTo(legGap,legEnd);c.stroke();
-            c.lineWidth=Math.max(5,limb*.62);c.beginPath();
-            c.moveTo(-legGap,legEnd);c.lineTo(-legGap-7,legEnd+2);
-            c.moveTo(legGap,legEnd);c.lineTo(legGap+7,legEnd+2);c.stroke();
-            c.shadowBlur=0;c.fillStyle=face;
-            if(eyeCount===1){
-                c.beginPath();c.ellipse(0,-91,5.2,7.3,0,0,Math.PI*2);c.fill();
-            }else{
-                c.beginPath();c.ellipse(-11,-91,4.1,6.5,0,0,Math.PI*2);
-                c.ellipse(11,-91,4.1,6.5,0,0,Math.PI*2);c.fill();
-            }
-            c.strokeStyle=face;c.lineWidth=2;c.beginPath();
-            if(expression==='fierce'){
-                c.moveTo(-17,-101);c.lineTo(-5,-97);c.moveTo(17,-101);c.lineTo(5,-97);
-                c.moveTo(-7,-66);c.lineTo(7,-66);
-            }else if(expression==='smile'){
-                c.moveTo(-9,-69);c.quadraticCurveTo(0,-60,9,-69);
-            }else{
-                c.moveTo(-6,-68);c.lineTo(6,-68);
-            }
-            c.stroke();
-
-            const gs=Number(options.gemSize)||7;
-            const gx=0,gy=gemPos==='head'?-126:gemPos==='belly'?22:-20;
-            c.save();c.shadowColor='#fff4d8';c.shadowBlur=glow?8:0;
-            c.fillStyle=options.gemColor||lightenGemColor(color);c.beginPath();
-            c.moveTo(gx,gy-gs);c.lineTo(gx+gs*.68,gy);
-            c.lineTo(gx,gy+gs);c.lineTo(gx-gs*.68,gy);c.closePath();c.fill();
-            c.fillStyle='rgba(255,255,255,.65)';c.beginPath();
-            c.moveTo(gx,gy-gs);c.lineTo(gx,gy+gs);
-            c.lineTo(gx-gs*.68,gy);c.closePath();c.fill();
-            c.restore();c.restore();
-        }
         // Cinco modelos originais para a Primeira Diamante: silhuetas geométricas, sem roupa ou detalhes internos.
         // Âncoras normalizadas (x, y) na imagem de cada silhueta para as posições da gema.
         const DIAMOND_VITRAL_STYLES = {
@@ -6334,6 +5820,7 @@
             return canvas;
         }
 
+        function lightenGemColor(hex){const raw=String(hex||'#f8fafc').replace('#','');if(!/^[0-9a-f]{6}$/i.test(raw))return '#ffffff';const n=[0,2,4].map(i=>parseInt(raw.slice(i,i+2),16));return '#'+n.map(v=>Math.round(v+(255-v)*.28).toString(16).padStart(2,'0')).join('');}
         function drawDiamondVitral(ctx,cx,cy,scale,style,color,gemPos='chest',gemCut='lozenge',gemSize='medium'){
             if(!ctx)return;
             const colors=Array.isArray(color)?color:[color||'#f8fafc'];
@@ -6374,18 +5861,6 @@
                 button.addEventListener('click',()=>{fd.bodySilhouette=key;if(!/^custom:/.test(fd.gemPos||'')&&!(DIAMOND_VITRAL_STYLES[key].anchors||{})[fd.gemPos])fd.gemPos='chest';refreshFounderEditor();});});
         }
 
-        function renderSilhouetteStudio(container){
-            const types=Object.keys(FOUNDING_GEM_DATA),selected=FOUNDING_GEM_DATA[silhouettePreviewSelection]||FOUNDING_GEM_DATA.quartz,profile=gemSilhouetteProfile(silhouettePreviewSelection);
-            let cards='';
-            types.forEach(type=>{const gem=FOUNDING_GEM_DATA[type];cards+='<button type="button" class="silhouette-card '+(type===silhouettePreviewSelection?'selected':'')+'" data-silhouette="'+type+'"><canvas class="silhouette-preview" data-profile="'+type+'" width="180" height="220"></canvas><strong>'+gem.label+'</strong><small>'+gem.role+'</small></button>';});
-            container.innerHTML='<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">◇ Estúdio de Silhuetas</span><span class="badge">Perfis anatômicos</span></div><div class="silhouette-studio-intro">Cada variedade possui proporções, cabelo, quantidade de olhos e posição de gema próprios. São referências visuais por espécie; variantes individuais poderão ser adicionadas sem apagar a anatomia-base.</div></div>'+
-                '<div class="silhouette-selected-detail"><canvas id="silhouette-selected-preview" width="180" height="220"></canvas><div><b>'+selected.label+'</b><div style="font-size:10px;color:#cbd5e1;margin-top:4px">'+selected.role+'</div><div style="font-size:9px;color:#b9a9c8;margin-top:6px">'+profile.summary+'</div><div style="font-size:9px;color:#b9a9c8;margin-top:5px">Olhos: '+profile.eyeCount+' · Gema: '+profile.gemPos+'</div></div></div>'+
-                '<div class="silhouette-gallery">'+cards+'</div><div class="card"><div class="card-header"><span class="card-title">Regras de leitura</span></div></div>';
-            const main=document.getElementById('silhouette-selected-preview');if(main)drawGemSilhouette(main.getContext('2d'),90,112,.62,{color:selected.color,profile:profile,glow:true});
-            container.querySelectorAll('.silhouette-preview').forEach(canvas=>{const type=canvas.dataset.profile,gem=FOUNDING_GEM_DATA[type];drawGemSilhouette(canvas.getContext('2d'),90,112,.62,{color:gem.color,profile:gemSilhouetteProfile(type),glow:true});});
-            container.querySelectorAll('[data-silhouette]').forEach(button=>{button.addEventListener('click',()=>selectSilhouettePreview(button.dataset.silhouette));});
-        }
-        function selectSilhouettePreview(type){if(!FOUNDING_GEM_DATA[type])return;silhouettePreviewSelection=type;const body=document.getElementById('drawer-body');if(body&&state.drawerTab==='guide')renderGemGuide(body);}
 
 
         function getAgateCommandCapacity(){const c=typeof getEmpireCensus==='function'?getEmpireCensus():state.census;return Math.max(0,Number(c.agate)||0)*20;}
@@ -6913,27 +6388,6 @@
             ctx.restore();
         }
 
-        function drawPlanetStatusPanel(planet,stats,x,y){
-            const w=Math.min(190,canvasWidth*.48),h=184,r=12;
-            ctx.save();ctx.shadowColor='rgba(56,189,248,.16)';ctx.shadowBlur=18;ctx.fillStyle='rgba(5,10,25,.88)';ctx.strokeStyle='rgba(148,163,184,.38)';ctx.lineWidth=1;
-            ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-            ctx.textAlign='left';ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#7dd3fc';ctx.fillText('RELATÓRIO PLANETÁRIO',x+11,y+17);
-            ctx.textAlign='right';ctx.font='bold 14px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f8fafc';ctx.fillText(stats.progress+'%',x+w-11,y+36);
-            ctx.textAlign='left';ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#94a3b8';ctx.fillText('RECURSOS EXTRAÍDOS',x+11,y+35);
-            ctx.fillStyle='rgba(71,85,105,.62)';ctx.fillRect(x+11,y+44,w-22,5);ctx.fillStyle=stats.progress>=75?'#c4b5fd':stats.progress>=25?'#38bdf8':'#64748b';ctx.fillRect(x+11,y+44,(w-22)*stats.progress/100,5);
-            ctx.font='10px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#cbd5e1';ctx.textAlign='left';ctx.fillText('Gems no local',x+11,y+67);ctx.textAlign='right';ctx.font='bold 11px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#e9d5ff';ctx.fillText(String(stats.gemCount),x+w-11,y+67);
-            ctx.textAlign='left';ctx.font='10px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#cbd5e1';ctx.fillText('Vida orgânica',x+11,y+86);ctx.textAlign='right';ctx.font='bold 10px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle=stats.organicLifePresent?'#86efac':'#94a3b8';
-            const organicLabel=stats.organicLifeKnown?stats.organicLife.toLocaleString('pt-BR'):(stats.organicLifePresent?'Não censada':'Ausente');
-            ctx.fillText(organicLabel,x+w-11,y+86);
-            const names=['Intacto','Primeiras fissuras','Crosta fraturada','Fragmentação','Mundo estilhaçado'];
-            ctx.textAlign='left';ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f8fafc';ctx.fillText('ESTÁGIO '+stats.stage+'/4',x+11,y+111);ctx.textAlign='right';ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#94a3b8';ctx.fillText(names[stats.stage],x+w-11,y+111);
-            ctx.textAlign='left';ctx.font='8px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#94a3b8';ctx.fillText(Math.floor(stats.remainingResources).toLocaleString('pt-BR')+' / '+Math.floor(stats.totalResources).toLocaleString('pt-BR')+' recursos restantes',x+11,y+124);
-            const temperature=Number(planet.temperatureC??8),pressure=Number(planet.atmosphericPressureAtm??1),distance=Number(planet.orbitAU??(Number(planet.orbitRadius)||0)/100);
-            ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#cbd5e1';ctx.textAlign='left';ctx.fillText('Temperatura',x+11,y+143);ctx.textAlign='right';ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f8fafc';ctx.fillText(temperature.toLocaleString('pt-BR')+' °C',x+w-11,y+143);
-            ctx.textAlign='left';ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#cbd5e1';ctx.fillText('Pressão atmosférica',x+11,y+158);ctx.textAlign='right';ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f8fafc';ctx.fillText(pressure.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' atm',x+w-11,y+158);
-            ctx.textAlign='left';ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#cbd5e1';ctx.fillText('Distância da estrela',x+11,y+173);ctx.textAlign='right';ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f8fafc';ctx.fillText(distance.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' UA',x+w-11,y+173);
-            ctx.restore();
-        }
 
 
 
@@ -6985,64 +6439,6 @@
             nacre:{short:'NCR',name:'Nácar',color:'#f8fafc'},
             obsidian:{short:'OBS',name:'Obsidiana',color:'#94a3b8'}
         };
-        function getMineralGroups(planet){
-            const groups={};
-            planet.veins.forEach((vein,index)=>{
-                const type=vein.type,meta=MINERAL_DISPLAY[type]||{short:type.slice(0,3).toUpperCase(),name:type,color:'#94a3b8'};
-                if(!groups[type])groups[type]={type,meta,count:0,firstIndex:index};
-                groups[type].count++;
-            });
-            return Object.values(groups).sort((a,b)=>a.firstIndex-b.firstIndex);
-        }
-        function drawMineralBarChart(planet,x,y){
-            const resources=[
-                ['quartz','Quartzo','#c084fc'],['silicate','Silicatos','#34d399'],['corundum','Coríndon','#38bdf8'],
-                ['metallic','Metálicos','#facc15'],['nacre','Nácar','#f8fafc'],['garnet','Granada','#fb7185'],
-                ['olivine','Olivina','#86efac'],['lapisrock','Lápis-lazúli','#818cf8'],['pyroxene','Piroxênio','#f59e0b'],
-                ['beryllium','Berílio','#67e8f9'],['obsidian','Obsidiana','#94a3b8'],['topaz','Topázio','#fbbf24']
-            ];
-            const total=resources.reduce((sum,[key])=>sum+Math.max(0,Number(planet.resourcesByType?.[key])||0),0);
-            const max=Math.max(1,...resources.map(([key])=>Math.max(0,Number(planet.resourcesByType?.[key])||0)));
-            const w=Math.min(224,canvasWidth*.57),rowH=13,h=29+resources.length*rowH;
-            mineralChartHitTargets=[];
-            ctx.save();ctx.fillStyle='rgba(5,10,25,.9)';ctx.strokeStyle='rgba(56,189,248,.48)';ctx.lineWidth=1;
-            ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fill();ctx.stroke();
-            ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#7dd3fc';ctx.textAlign='left';ctx.fillText('RESERVAS MINERAIS',x+9,y+13);
-            ctx.textAlign='right';ctx.fillStyle='#f8fafc';ctx.fillText(Math.floor(total).toLocaleString('pt-BR'),x+w-9,y+13);
-            resources.forEach(([key,label,color],i)=>{
-                const amount=Math.max(0,Number(planet.resourcesByType?.[key])||0),yy=y+22+i*rowH;
-                ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.textAlign='left';ctx.fillStyle='#cbd5e1';ctx.fillText(label,x+9,yy+8);
-                const bx=x+91,bw=w-145;
-                ctx.fillStyle='rgba(15,23,42,.9)';ctx.fillRect(bx,yy+2,bw,6);
-                ctx.fillStyle=color;ctx.fillRect(bx,yy+2,bw*amount/max,6);
-                ctx.textAlign='right';ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f1f5f9';ctx.fillText(Math.floor(amount).toLocaleString('pt-BR'),x+w-8,yy+8);
-            });
-            ctx.restore();
-        }
-        function drawXRayMineralSeams(planet){
-            const regions=[
-                {type:'quartz',x:-.57,y:-.42,rx:.25,ry:.11,a:-.5},
-                {type:'silicate',x:.42,y:-.48,rx:.28,ry:.13,a:.45},
-                {type:'corundum',x:.48,y:.24,rx:.24,ry:.1,a:-.3},
-                {type:'metallic',x:-.42,y:.45,rx:.3,ry:.12,a:.25},
-                {type:'nacre',x:-.03,y:-.05,rx:.19,ry:.075,a:-.7},
-                {type:'quartz',x:.05,y:.67,rx:.18,ry:.07,a:.15},
-                {type:'silicate',x:-.75,y:.05,rx:.13,ry:.08,a:.2},
-                {type:'metallic',x:.75,y:-.05,rx:.12,ry:.07,a:-.5}
-            ];
-            const available=new Set(planet.veins.map(v=>v.type));
-            ctx.save();ctx.globalCompositeOperation='screen';
-            regions.forEach((r,i)=>{
-                if(!available.has(r.type))return;
-                const meta=MINERAL_DISPLAY[r.type]||MINERAL_DISPLAY.quartz;
-                const grad=ctx.createRadialGradient(r.x,r.y,0,r.x,r.y,r.rx*1.4);
-                grad.addColorStop(0,meta.color+'ff');grad.addColorStop(.55,meta.color+'bb');grad.addColorStop(1,meta.color+'00');
-                ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(r.x,r.y,r.rx,r.ry,r.a,0,Math.PI*2);ctx.fill();
-                ctx.strokeStyle=meta.color+'ff';ctx.lineWidth=.014;ctx.beginPath();ctx.ellipse(r.x,r.y,r.rx*.78,r.ry*.65,r.a,0,Math.PI*2);ctx.stroke();
-                ctx.strokeStyle=meta.color+'99';ctx.lineWidth=.006;ctx.beginPath();ctx.moveTo(r.x-r.rx*.7,r.y);ctx.quadraticCurveTo(r.x,r.y-r.ry*1.4,r.x+r.rx*.75,r.y+r.ry*.15);ctx.stroke();
-            });
-            ctx.restore();
-        }
 
 
 function drawColony(time){
@@ -7066,13 +6462,6 @@ function drawColony(time){
                 if(hzd.blackoutUntil>now){ctx.save();ctx.fillStyle='rgba(8,4,20,.45)';ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.fillStyle='#facc15';ctx.font='800 13px "Exo 2", sans-serif';ctx.textAlign='center';ctx.fillText('APAGÃO',cx,cy+radius+28);ctx.restore();}
             }
 
-            if(cam.xrayMode){
-                ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
-                ctx.fillStyle='rgba(18,8,40,.62)';ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);
-                const core=ctx.createRadialGradient(cx,cy,radius*.04,cx,cy,radius*.82);core.addColorStop(0,'rgba(255,255,255,.18)');core.addColorStop(.3,'rgba(201,166,255,.08)');core.addColorStop(1,'rgba(201,166,255,0)');ctx.fillStyle=core;ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);
-                ctx.translate(cx,cy);ctx.transform(Math.cos(cam.rotation),Math.sin(cam.rotation)*.10,-Math.sin(cam.rotation)*.18,1,0,0);ctx.scale(radius,radius);drawXRayMineralSeams(planet);
-                ctx.restore();
-            }
             // A Crosta mostra só o planeta: estruturas não aparecem mais aqui (as naves continuam em órbita).
             ctx.save();
             drawFleetShips(planet,cx,cy,radius,time);
@@ -7411,12 +6800,6 @@ function drawColony(time){
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
 
-        function setFounderAppearance(key, value) {
-            if (key === 'gemCut' && DIAMOND_GEM_CUTS[value]) state.firstDiamond.gemCut = value;
-            else if (key === 'bodySilhouette' && DIAMOND_VITRAL_STYLES[value]) state.firstDiamond.bodySilhouette = value;
-            else return;
-            showFoundingSetup();
-        }
 
         let founderStartInProgress = false;
         function confirmFoundingSetup() {
@@ -7460,7 +6843,7 @@ function drawColony(time){
                 if(menu) menu.classList.add('hidden');
                 setStatusTicker('As primeiras Gems despertaram com a Diamante. Siga os objetivos em Visão geral.');
                 try { updateHUD(); } catch(error) { console.error('HUD inicial:',error); }
-                try { renderBottomBar(); } catch(error) { console.error('Barra inicial:',error); }
+                try { } catch(error) { console.error('Barra inicial:',error); }
                 try { renderDrawerContent(); } catch(error) { console.error('Painel inicial:',error); }
                 setGameMenuStatus('Homeworld iniciado.');
                 // Cutscene de abertura: o planetoide explode e a luz desce como cometa sobre o planeta natal.
@@ -7549,7 +6932,7 @@ function drawColony(time){
             setStatusTicker('As primeiras Gems despertaram com a Diamante. Siga os objetivos em Visão geral.');
             // A falha de uma atualização visual não pode impedir a abertura da partida.
             try { updateHUD(); } catch(error) { console.error('Falha ao atualizar HUD inicial:',error); }
-            try { renderBottomBar(); } catch(error) { console.error('Falha ao montar a barra inicial:',error); }
+            try { } catch(error) { console.error('Falha ao montar a barra inicial:',error); }
             try { renderDrawerContent(); } catch(error) { console.error('Falha ao montar o painel inicial:',error); }
         }
 
@@ -7595,20 +6978,6 @@ function drawColony(time){
             const body=document.getElementById('drawer-body');if(body&&state.drawerTab==='guide')renderGemGuide(body);
         }
 
-        function assignStoredPearl(targetId){
-            const allowed=new Set(['firstDiamond','aristocrats',...state.matriarchs.map(m=>'matriarch_'+m.id)]);
-            const inventory=state.founding.reefPearlInventory||[];
-            if(!allowed.has(targetId))return;
-            if((state.founding.assignedPearls||[]).some(item=>item.targetId===targetId)){setStatusTicker('Este alvo já possui uma Pérola vinculada.');return;}
-            if(!inventory.length){setStatusTicker('O Recife não possui Pérolas sem dona disponíveis.',true);return;}
-            const pearl=inventory.shift();
-            state.founding.assignedPearls.push({targetId,planetId:pearl.planetId||'homeworld',source:pearl.source||'reef'});
-            state.pearlTarget=targetId;
-            const label=targetId==='firstDiamond'?state.firstDiamond.name:targetId==='aristocrats'?'Gems Aristocratas':(state.matriarchs.find(m=>'matriarch_'+m.id===targetId)?.name||'Diamante');
-            setStatusTicker('Uma Pérola foi retirada do Recife e vinculada a '+label+'.');
-            addChronicle('Pérola atribuída', 'Uma Pérola armazenada no Recife passou a acompanhar '+label+'.', 'Vínculo de assistência ativo');
-            updateHUD();renderDrawerContent();renderBottomBar();
-        }
 
         function getRefinableAmount(type){
             if(!['quartz','pyroxene','beryllium','obsidian','silicate'].includes(type))return 0;
@@ -7618,20 +6987,6 @@ function drawColony(time){
             const quota=Math.max(0,Math.floor(collected*0.05)-processed);
             const available=Math.max(0,Number(f.gatheredMinerals&&f.gatheredMinerals[type])||0);
             return Math.max(0,Math.floor(Math.min(quota,available)));
-        }
-        function refineSpecialMaterial(type){
-            if(!structureIsOperational('refinery')){setStatusTicker('A Refinaria exige 1 Peridot e 5 Bismutos designados.',true);return;}
-            const labels={quartz:'Quartzo',pyroxene:'Piroxênio',beryllium:'Berílio',obsidian:'Obsidiana resfriada',silicate:'Silicato'};
-            if(!Object.prototype.hasOwnProperty.call(labels,type))return;
-            const amount=getRefinableAmount(type);
-            if(amount<1){setStatusTicker('Ainda não há material disponível para refino: o limite acumulado é 5% do total coletado.',true);return;}
-            const f=state.founding;
-            f.gatheredMinerals[type]=Math.max(0,(Number(f.gatheredMinerals[type])||0)-amount);
-            f.refineryProcessed[type]=(Number(f.refineryProcessed[type])||0)+amount;
-            const outputType=type==='obsidian'?'cooled_obsidian':type;
-            state.refinedResources[outputType]=(Number(state.refinedResources[outputType])||0)+amount;
-            setStatusTicker('A Refinaria converteu '+amount+' unidades de '+labels[type]+' em material refinado (limite acumulado de 5% da coleta).');
-            updateHUD();renderDrawerContent();
         }
 
         function processAutomaticRefinery(){
@@ -7687,7 +7042,7 @@ function drawColony(time){
             state.essenceChamberLevels=Object.assign({},state.essenceChamberLevels||{},{[ownerId]:level+1});
             setStatusTicker('Câmara de '+(owner?.name||'Diamante')+' aprimorada: '+next.label+' · '+next.amount.toLocaleString('pt-BR')+' essência em '+next.duration+'s.');
             addChronicle('Câmara de Essência aprimorada',(owner?.name||'A Diamante')+' recebeu a '+next.label+' (nível '+(level+1)+'/3).','Banho mais longo e mais produtivo');
-            updateHUD();renderDrawerContent();renderBottomBar();
+            updateHUD();renderDrawerContent();
         }
         function renderEssenceChamberUpgrades(){
             return getDiamondOwners().filter(o=>ownerHasEssenceChamber(o.id)).map(o=>{
@@ -7731,7 +7086,7 @@ function drawColony(time){
             f.bathActive=true;f.bathProgress=0;f.bathDuration=stats.duration;
             setStatusTicker('A Diamante entrou na '+stats.label+'. O banho levará '+stats.duration+' segundos.');
             addChronicle('Banho de essência iniciado',state.firstDiamond.name+' entrou na sauna de essência por '+stats.duration+' segundos.','Câmara em operação');
-            updateHUD();renderDrawerContent();renderBottomBar();
+            updateHUD();renderDrawerContent();
         }
         function completeEssenceBath() {
             const f=state.founding,stats=getEssenceChamberStats('first'),amount=stats.amount*getPearlMultiplierFor('firstDiamond');
@@ -7739,7 +7094,7 @@ function drawColony(time){
             f.activityCount=(Number(f.activityCount)||0)+1;f.bathActive=false;f.bathProgress=100;f.bathCooldown=stats.cooldown;f.stage='essence';
             setStatusTicker('Banho concluído: a Diamante produziu '+Math.round(amount).toLocaleString('pt-BR')+' unidades de essência.');
             
-            updateHUD();renderDrawerContent();renderBottomBar();
+            updateHUD();renderDrawerContent();
         }
         function performFounderActivity() {
             const fd=state.firstDiamond,f=state.founding;
@@ -7751,7 +7106,7 @@ function drawColony(time){
             state.essence=essenceValue(state.essence)+amount;f.essenceOutput+=amount;f.activityCount++;f.stage='essence';
             setStatusTicker('A Diamante produziu '+amount+' unidades de essência por esforço físico.');
 
-            updateHUD();renderDrawerContent();renderBottomBar();
+            updateHUD();renderDrawerContent();
         }
 
         const FOUNDING_GEM_DATA = {
@@ -7815,31 +7170,6 @@ function drawColony(time){
             return variants[(index+Math.abs(Math.floor(temp/20)))%variants.length];
         }
 
-        function gatherPrimitiveMineral() {
-            const found=state.founding;
-            if((Number(found.gatherCooldown)||0)>0){
-                setStatusTicker('Aguarde '+found.gatherCooldown.toFixed(1)+'s antes de procurar outra rocha.',true);
-                return;
-            }
-            const totalWeight=PRIMITIVE_MINERAL_FINDS.reduce((sum,item)=>sum+item.weight,0);
-            let roll=Math.random()*totalWeight;
-            let discovery=PRIMITIVE_MINERAL_FINDS[0];
-            for(const item of PRIMITIVE_MINERAL_FINDS){roll-=item.weight;if(roll<0){discovery=item;break;}}
-            const pearlBuff=getPearlMultiplierFor('firstDiamond');
-            const sourcePlanet=PLANETS.homeworld;
-            const extractionAmount=10*pearlBuff;
-            const mineralAvailable=Math.max(0,Number(sourcePlanet.resourcesByType&&sourcePlanet.resourcesByType[discovery.type])||0);
-            if(mineralAvailable<extractionAmount){setStatusTicker('O depósito de '+discovery.label+' está esgotado. Procure outro veio.',true);return;}
-            sourcePlanet.resourcesByType[discovery.type]-=extractionAmount;
-            sourcePlanet.resourcesRemaining=Math.max(0,(Number(sourcePlanet.resourcesRemaining)||0)-extractionAmount);
-            if(sourcePlanet.resourcesRemaining<=0)sourcePlanet.resourceDepleted=true;
-            found.gatheredMinerals[discovery.type]=(Number(found.gatheredMinerals[discovery.type])||0)+pearlBuff;
-            found.collectedMinerals[discovery.type]=(Number(found.collectedMinerals[discovery.type])||0)+pearlBuff;
-            found.gatherCooldown=5/pearlBuff;
-            state.minerals+=extractionAmount;
-            setStatusTicker('Encontro mineral: '+discovery.label+'. Amostra adicionada ao estoque.');
-            updateHUD();renderDrawerContent();
-        }
 
         function startFirstGemCreation() {
             if (state.founding.creationActive || state.founding.bathActive) { setStatusTicker('A Diamante está ocupada. Aguarde a conclusão da atividade atual.'); return; }
@@ -7862,7 +7192,7 @@ function drawColony(time){
             state.founding.creationActive = true;
             state.founding.stage = 'forming';
             setStatusTicker(state.firstDiamond.name + ' está formando uma Gem manualmente, usando essência e substrato mineral.');
-            renderDrawerContent(); renderBottomBar();
+            renderDrawerContent();
         }
 
         function refundInjectorBatchResources(batch){
@@ -7914,7 +7244,7 @@ function drawColony(time){
             if(state.founding.productionReports.length>20)state.founding.productionReports.splice(0,state.founding.productionReports.length-20);
             batch.completed=true;
             batch.progress=100;
-            updateHUD();renderDrawerContent();renderBottomBar();
+            updateHUD();renderDrawerContent();
         }
         function finishFirstGemCreation() {
             const source=state.founding.creationSource||'manual';
@@ -7932,7 +7262,7 @@ function drawColony(time){
                 state.founding.creationProgress=100;
                 state.founding.stage='first-gem';
                 setStatusTicker('Produção concluída: '+completed+' Gems emergiram dos Injetores programados.');
-                updateHUD();renderDrawerContent();renderBottomBar();
+                updateHUD();renderDrawerContent();
                 return;
             }
             const type=state.founding.creationTarget,data=FOUNDING_GEM_DATA[type];
@@ -7962,7 +7292,7 @@ function drawColony(time){
             }
             if(isFirst)addChronicle('A primeira Gem nasceu',state.firstDiamond.name+' formou '+data.label+' através de essência e substrato mineral. Função: '+data.role+'.',isFirst?'Primeira Gem criada':'População ampliada');
             setStatusTicker((isFirst?'A primeira Gem emergiu: ':'Nova Gem emergiu: ')+data.label+'. Ela já conhece sua função e pode ser designada a uma estrutura.');
-            updateHUD();renderDrawerContent();renderBottomBar();
+            updateHUD();renderDrawerContent();
         }
 
         function selectFoundingGem(type) {
@@ -7990,16 +7320,6 @@ function drawColony(time){
             if(bathProgress)bathProgress.style.width=Math.floor(found.bathProgress||0)+'%';
             if(bathLabel)bathLabel.textContent='Banho de essência: '+Math.floor(found.bathProgress||0)+'% · '+Math.max(0,Math.ceil(30*(1-(Number(found.bathProgress)||0)/100)))+'s restantes';
             const cooldownLabel=document.getElementById('founder-bath-cooldown');if(cooldownLabel)cooldownLabel.textContent=formatDuration(found.bathCooldown);
-            const gatherButton=document.getElementById('gather-mineral-button');
-            if(gatherButton){
-                const extractorReady=manualMineralGatheringCanEnd(),gathering=(Number(found.gatherCooldown)||0)>0;
-                gatherButton.disabled=extractorReady||gathering;
-                gatherButton.textContent=extractorReady?'⛏️ Extração automatizada':gathering?'⏳ Próximo encontro em '+found.gatherCooldown.toFixed(1)+'s':'⛏️ Procurar rochas · 5s entre encontros';
-            }
-            const progress = document.getElementById('founder-creation-progress');
-            const label = document.getElementById('founder-creation-progress-label');
-            if (progress) progress.style.width = found.creationProgress + '%';
-            if (label) label.textContent = 'Formação em andamento: ' + Math.floor(found.creationProgress) + '% · a Diamante não pode realizar outra atividade durante este processo.';
         }
 
         function showMenuPanel(panelName) {
@@ -8363,7 +7683,7 @@ function drawColony(time){
                 applyGameSettings();
                 saveGame(slotId,true);
                 ['throne','starmap','colony'].forEach(screen=>{const button=document.getElementById('nav-'+screen);if(button)button.classList.toggle('active',screen===state.currentScreen);});
-                updateHUD(); renderBottomBar(); renderDrawerContent(); syncDrawerTabButtons(); toggleDrawer(state.drawerOpen && window.innerWidth > 600);
+                updateHUD(); renderDrawerContent(); syncDrawerTabButtons(); toggleDrawer(state.drawerOpen && window.innerWidth > 600);
                 gameHasStarted = true; setGameMenuVisible(false);
                 setStatusTicker('Partida carregada. A dinastia continua de onde foi salva.');
                 window.__worldWarm=true;runLoadingScreen('Carregando a partida',worldWarmTasks());
@@ -8425,7 +7745,6 @@ function drawColony(time){
             document.addEventListener('keydown', handleMenuKeyboard);
             bindCanvasControls();
             updateHUD();
-            renderBottomBar();
             renderDrawerContent();
             syncDrawerTabButtons();
             toggleDrawer(state.drawerOpen && window.innerWidth > 600);

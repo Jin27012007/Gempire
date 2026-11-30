@@ -333,7 +333,6 @@
     function takeMembers(r,n){const out={};let left=n;Object.keys(r.memberCastes).forEach(k=>{if(left<=0)return;const take=Math.min(left,r.memberCastes[k]);r.memberCastes[k]-=take;out[k]=(out[k]||0)+take;left-=take;if(!r.memberCastes[k])delete r.memberCastes[k];});r.members=Math.max(0,r.members-(n-left));return out;}
     // Espiãs capturadas ficam embolhadas pelos rebeldes até um acordo ou uma vitória.
     function returnHostages(p,r){const h=r.hostages||{};const n=Object.values(h).reduce((a,b)=>a+b,0);if(!n)return 0;const c=Object.assign({},censusOf(p));Object.entries(h).forEach(([k,v])=>c[k]=(Number(c[k])||0)+v);setCensus(p,c);r.hostages={};rlog(p,n+' espiã(s) embolhada(s) pelos rebeldes foram resgatadas.');return n;}
-    function removeMembers(r,n){let left=n;Object.keys(r.memberCastes).forEach(k=>{if(left<=0)return;const take=Math.min(left,r.memberCastes[k]);r.memberCastes[k]-=take;left-=take;if(!r.memberCastes[k])delete r.memberCastes[k];});r.members=Math.max(0,r.members-n);}
     function returnMembers(p,r,n){
         const census=Object.assign({},censusOf(p));let left=n;const back={};
         Object.keys(r.memberCastes).forEach(k=>{if(left<=0)return;const take=Math.min(left,r.memberCastes[k]);const [c,off]=k.split('|');census[c]=(Number(census[c])||0)+take;back[c]=(back[c]||0)+take;if(off&&p.offColors){p.offColors.groups=p.offColors.groups||{};const g=c+'|color';p.offColors.groups[g]=(p.offColors.groups[g]||0)+take;}r.memberCastes[k]-=take;if(!r.memberCastes[k])delete r.memberCastes[k];left-=take;});

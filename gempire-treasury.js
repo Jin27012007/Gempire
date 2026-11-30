@@ -48,7 +48,7 @@
 
     // ------------------------------------------------------------ projetos
     const PROJECTS={
-        arsenal:{label:'Arsenal de cinese',tone:'harsh',base:220,min:4,when:m=>true,
+        arsenal:{label:'Arsenal de cinese',tone:'harsh',base:220,min:4,when:m=>(state.diamondWeapons||[]).filter(w=>w.owner===m.name).length<2,
             done(m){let k={name:'cinese',weapon:'Arma',effect:'',potency:1};try{k=ensureDiamondKinesis(m);}catch(e){}state.diamondWeapons=state.diamondWeapons||[];state.diamondWeapons.push({id:'weapon_'+Date.now(),owner:m.name,kinesis:k.name,name:k.weapon,effect:k.effect,potency:k.potency,color:m.colorHex||'#f8fafc',createdAt:state.cycleCount||1});return 'Nova arma: '+k.weapon;}},
         patrol:{label:'Repressão na colônia',tone:'harsh',base:160,min:3,when:m=>{const p=governed(m);return !!p&&(Number(p.dissent)||0)>25;},
             done(m){const p=governed(m);if(!p)return '';if(window.addDissentRelief)addDissentRelief(p,12,15,'Repressão de '+m.name);if(window.GempireResistance&&p.resistance)GempireResistance.reduce(p,6,'Repressão de '+m.name);return 'Dissidência contida em '+p.shortName;}},
@@ -62,7 +62,7 @@
             done(m){const p=governed(m);if(!p)return '';p.governanceResearchBonus=Math.min(.2,(Number(p.governanceResearchBonus)||0)+.05);return p.shortName+' pesquisa +'+Math.round(p.governanceResearchBonus*100)+'%';}},
         survey:{label:'Prospecção mineral',tone:'cerebral',base:180,min:4,when:m=>!!governed(m),
             done(m){const p=governed(m);if(!p)return '';const e=p.id===(state.activeColonyPlanetId||'homeworld')?state:ensurePlanetEconomy(p,false);e.minerals=(Number(e.minerals)||0)+220;return '+220 minerais em '+p.shortName;}},
-        monument:{label:'Monumento à própria glória',tone:'grand',base:220,min:5,when:m=>true,
+        monument:{label:'Monumento à própria glória',tone:'grand',base:220,min:5,when:m=>(Number.isFinite(m.authority)?m.authority:50)<90,
             done(m){m.authority=clamp((Number.isFinite(m.authority)?m.authority:50)+6);if(state.aristocracy)state.aristocracy.prestige=clamp((Number(state.aristocracy.prestige)||0)+5);return '+6 autoridade de '+m.name;}},
         gala:{label:'Gala na Corte',tone:'grand',base:160,min:3,when:m=>(state.matriarchs||[]).length>1,
             done(m){(state.matriarchs||[]).forEach(o=>{if(o.courtStatus==='court')o.loyalty=clamp((Number(o.loyalty)||0)+2);});return 'A Corte celebra (+2 lealdade)';}},
