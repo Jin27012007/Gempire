@@ -64,6 +64,17 @@
         });
     }
 
+    function promptUI(title,value,opts){
+        opts=opts||{};
+        return new Promise(resolve=>{
+            const sh=openSheet('<div class="gx-title">'+esc(title||'')+'</div><input class="gx-hex gx-prompt" type="text" maxlength="'+(opts.max||40)+'" value="'+esc(value||'')+'" autocomplete="off">'+
+                '<div class="gx-actions"><button type="button" class="btn gx-no">Cancelar</button><button type="button" class="btn btn-cyan gx-yes">'+esc(opts.ok||'Salvar')+'</button></div>','gx-confirm',r=>resolve(r===true?sh.querySelector('.gx-prompt').value:null));
+            const inp=sh.querySelector('.gx-prompt');
+            sh.querySelector('.gx-no').onclick=()=>closeSheet(false);sh.querySelector('.gx-yes').onclick=()=>closeSheet(true);
+            inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();closeSheet(true);}});
+            setTimeout(()=>{inp.focus();inp.select();},30);
+        });
+    }
     // ------------------------------------------------------------ lista (select)
     const optText=o=>o?(o.label||o.textContent||'').trim():'';
     function syncSelect(sel){const b=sel._gx;if(!b)return;const o=sel.options[sel.selectedIndex];b.querySelector('.gx-sel-text').textContent=optText(o)||'—';b.disabled=sel.disabled;}
@@ -157,5 +168,5 @@
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
     window.addEventListener('load',dropHoverRules);
 
-    window.GempireUI={confirm:confirmUI,enhance,close:()=>closeSheet(false),isOpen:()=>!!layer};
+    window.GempireUI={prompt:promptUI,confirm:confirmUI,enhance,close:()=>closeSheet(false),isOpen:()=>!!layer};
 })();

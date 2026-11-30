@@ -512,7 +512,7 @@
         setStatusTicker('Batalhão #' + String(battalion.number).padStart(3, '0') + ' formado com ' + soldiers + ' Quartzos.');
         updateHUD();
         renderDrawerContent();
-        renderBottomBar();
+
     }
 
     function saveHessoniteBattalion(battalionId) {
@@ -564,7 +564,7 @@
             (PLANETS[planetId].shortName || PLANETS[planetId].name) + '.', soldiers + ' soldados designados');
         updateHUD();
         renderDrawerContent();
-        renderBottomBar();
+
     }
 
     function disbandHessoniteBattalion(battalionId) {
@@ -582,7 +582,7 @@
         addChronicle('Batalhão desmobilizado', 'O Batalhão #' + String(battalion.number).padStart(3, '0') + ' foi retirado da cadeia de comando.', battalion.soldiers + ' Quartzos em reserva');
         updateHUD();
         renderDrawerContent();
-        renderBottomBar();
+
     }
 
 
@@ -652,6 +652,7 @@
     window.getHessoniteExtractionAllocation = getHessoniteExtractionAllocation;
     window.updateHessonitePatrols = updateHessonitePatrols;
     window.renderHessoniteMilitaryTab = renderHessoniteMilitaryTab;
+    window.getAvailableHessoniteSoldiers = getAvailableSoldierCount;
     window.createHessoniteBattalion = createHessoniteBattalion;
     window.saveHessoniteBattalion = saveHessoniteBattalion;
     window.disbandHessoniteBattalion = disbandHessoniteBattalion;
