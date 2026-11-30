@@ -46,7 +46,7 @@
         let seed=(Date.now()^0x9e3779b9)>>>0;const R=()=>{seed+=0x6D2B79F5;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
         const stars=Array.from({length:300},()=>({x:R(),y:R(),z:.2+R()*.8,a:.3+R()*.7,tw:R()*TAU}));
         const radius=()=>Math.min(W*.4,H*.3);
-        const drawP=(cx,cy,r,t,damage)=>{if(!P||!P.drawPlanet||!surface)return false;try{P.drawPlanet(ctx,{cx,cy,radius:r,surface,rotation:(planet.orbitAngle||0)+t*.1,time:t*1000,atmosphere:atmo,damage,maxResolution:512});return true;}catch(e){return false;}};
+        const drawP=(cx,cy,r,t,damage)=>{if(!P||!P.drawPlanet||!surface)return false;try{P.drawPlanet(ctx,{cx,cy,radius:r,surface,rotation:(planet.orbitAngle||0)+t*.1,time:t*1000,atmosphere:atmo,damage,maxResolution:512,globe3d:{yaw:-((planet.orbitAngle||0)+t*.1),pitch:.3}});return true;}catch(e){return false;}};
         // Preparo das texturas de dano nesta cor (antes da cena, com estrelas na tela).
         const STEPS=[{stage:0},{stage:1},{stage:2},{stage:3},{stage:4},{stage:4,shattered:true,shatterProgress:.05},{stage:4,shattered:true,shatterProgress:1}];
         function warm(i){if(!P||!P.drawPlanet||!surface)return;const c=document.createElement('canvas').getContext('2d');try{P.drawPlanet(c,{cx:0,cy:0,radius:radius(),surface,rotation:0,time:0,atmosphere:atmo,damage:Object.assign({coreColor:coreHex},STEPS[i]),maxResolution:512});}catch(e){}}

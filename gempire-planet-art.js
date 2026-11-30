@@ -777,8 +777,11 @@
             return;
         }
         // Crosta: globo 3D em WebGL (quando disponível) com a mesma textura.
-        if(opts.globe3d&&!shatter&&!tex.shattered&&window.GempireGlobe3D&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,yaw:opts.globe3d.yaw,pitch:opts.globe3d.pitch,time:Number(opts.time)||0,rim:rimCol,core:coreRGB})){
+        // Também o dano é 3D: fissuras afundam e brilham; estilhaçado, as placas se afastam do núcleo.
+        if(opts.globe3d&&tex.shattered&&window.GempireGlobe3D&&GempireGlobe3D.available())drawExposedCore(ctx,cx,cy,radius,coreRGB,Number(opts.time)||0,shatter);
+        if(opts.globe3d&&window.GempireGlobe3D&&GempireGlobe3D.draw(ctx,{cx,cy,radius,tex,yaw:opts.globe3d.yaw,pitch:opts.globe3d.pitch,time:Number(opts.time)||0,rim:rimCol,core:coreRGB,stage:damage.stage||(damage.depleted?2:0),shatter:tex.shattered?shatter:0})){
             LAST_GLOBE=null;
+            if(tex.shattered){drawShatterField(ctx,cx,cy,radius,opts,shatter,true);return;}
             if(opts.outline!==false){ctx.lineWidth=Math.max(1.2,radius*.014);ctx.strokeStyle='rgba(26,12,46,.85)';ctx.beginPath();ctx.arc(cx,cy,radius,0,TAU);ctx.stroke();}
             return;
         }
