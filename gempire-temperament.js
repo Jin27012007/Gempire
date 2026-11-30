@@ -164,15 +164,19 @@
     }
 
     // ------------------------------------------------------------ desejos das Obedientes
+    // Castas baixas não falam com a Diamante: o pedido sobe pela superiora presente no planeta.
+    function via(p,c){const cs=censusOf(p),has=k=>(Number(cs[k])||0)>0;const soldier=['quartz','ruby','topaz'].includes(c);
+        const sup=soldier?(has('hessonite')?'Hessonita':has('agate')?'Ágata':has('pyrope')?'Piropo':'comandante'):(has('peridot')&&c!=='peridot'?'Peridot supervisora':has('morganite')?'Morganita':has('sapphire')?'Safira':'governadora');
+        return 'Encaminhado pela '+sup+' de '+p.shortName;}
     const WISHES=[
-        {kind:'rest',castes:['quartz','ruby','bismuth'],text:(n,c,p)=>n+' '+plural(c,n)+' obedientes pedem um turno de descanso das minas de '+p.shortName+'.',yes:'Conceder descanso',no:'Negar',
+        {kind:'rest',castes:['quartz','ruby','bismuth'],text:(n,c,p)=>via(p,c)+': '+n+' '+plural(c,n)+' obedientes pedem um turno de descanso das minas de '+p.shortName+'.',yes:'Conceder descanso',no:'Negar',
             accept:(w,p)=>{const eco=p.id===activeId()?state:ensurePlanetEconomy(p,false);const cost=Math.min(300,Math.floor((Number(eco.minerals)||0)*.1));eco.minerals=Math.max(0,(Number(eco.minerals)||0)-cost);p.dissent=Math.max(0,(Number(p.dissent)||0)-8);if(window.addDissentRelief)addDissentRelief(p,5,8,'Turno de descanso');return 'O descanso custou '+cost+' minerais; a dissidência caiu 8.';}},
-        {kind:'name',castes:['peridot','lapis','bismuth'],text:(n,c,p)=>'Uma '+label(c)+' obediente de '+p.shortName+' pede permissão para dar nome ao setor que cuida.',yes:'Permitir',no:'Recusar',
+        {kind:'name',castes:['peridot','lapis','bismuth'],text:(n,c,p)=>via(p,c)+': uma '+label(c)+' obediente pede permissão para dar nome ao setor que cuida.',yes:'Permitir',no:'Recusar',
             accept:(w,p)=>{p.dissent=Math.max(0,(Number(p.dissent)||0)-3);return 'O setor ganhou um nome. A dissidência caiu 3.';}},
-        {kind:'craft',castes:['bismuth','lapis','peridot'],text:(n,c,p)=>n+' '+plural(c,n)+' obedientes querem esculpir um monumento à Diamante em '+p.shortName+'.',yes:'Aprovar · 60 minerais',no:'Recusar',
+        {kind:'craft',castes:['bismuth','lapis','peridot'],text:(n,c,p)=>via(p,c)+': '+n+' '+plural(c,n)+' obedientes querem esculpir um monumento à Diamante em '+p.shortName+'.',yes:'Aprovar · 60 minerais',no:'Recusar',
             accept:(w,p)=>{const eco=p.id===activeId()?state:ensurePlanetEconomy(p,false);if((Number(eco.minerals)||0)<60)return null;eco.minerals-=60;p.dissent=Math.max(0,(Number(p.dissent)||0)-6);if(window.addDissentRelief)addDissentRelief(p,4,12,'Monumento das Obedientes');if(state.aristocracy)state.aristocracy.prestige=Math.min(100,(Number(state.aristocracy.prestige)||0)+1);return 'O monumento ergueu-se: −6 dissidência, +1 prestígio.';}},
-        {kind:'audience',castes:['quartz','peridot','bismuth','ruby','lapis'],text:(n,c,p)=>n+' '+plural(c,n)+' obedientes de '+p.shortName+' pedem para ver a Diamante de perto.',yes:'Receber · 15 essência',no:'Recusar',
-            accept:(w,p)=>{const e=typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0;if(e<15)return null;state.essence=e-15;p.dissent=Math.max(0,(Number(p.dissent)||0)-10);if(window.addDissentRelief)addDissentRelief(p,6,10,'Audiência com a Diamante');shift(p,'temida','obediente',.05,true);return 'A audiência inspirou a colônia: −10 dissidência e algumas Temidas passaram a obedecer de bom grado.';}}
+        {kind:'drill',castes:['quartz','ruby'],text:(n,c,p)=>via(p,c)+': '+n+' '+plural(c,n)+' obedientes pedem permissão para treinos extras de formação.',yes:'Autorizar · 40 minerais',no:'Recusar',
+            accept:(w,p)=>{const eco=p.id===activeId()?state:ensurePlanetEconomy(p,false);if((Number(eco.minerals)||0)<40)return null;eco.minerals-=40;p.dissent=Math.max(0,(Number(p.dissent)||0)-4);shift(p,'temida','obediente',.05,true);return 'Os treinos foram autorizados. A dissidência caiu 4 e parte das Temidas passou a obedecer por convicção.';}},
     ];
     function makeWish(){
         const cols=Object.values(PLANETS).filter(p=>p&&p.colonized);

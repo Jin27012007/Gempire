@@ -95,6 +95,7 @@
     function earthquake(p){
         const strength=Math.random()<.2?'forte':'moderado',lost=destroyStructures(p,strength==='forte'?rint(1,2):rint(0,1));
         let kg='';if(hasKindergarten(p)&&Math.random()<(strength==='forte'?.6:.35)){kg=damageKindergarten(p,.12,10,'jardim de infância abalado');if(Math.random()<.4)lost.push(...destroyStructures(p,1,['injector']));}
+        if(lost.length||kg)p.recentDamage={kind:'quake',label:'terremoto '+strength,at:now(),lost:lost.slice(),kg:!!kg,told:false};
         p.dissent=Math.min(100,(Number(p.dissent)||0)+(strength==='forte'?6:3));ballInterrupt('disaster','terremoto em '+p.shortName);if(strength==='forte'&&lost.length)ballOccasion(p,'Reconstrução após o terremoto em '+p.shortName);
         const parts=[lost.length?'destruiu '+lost.join(', '):'sem estruturas destruídas',kg?'o jardim de infância foi atingido (+12% de Gems defeituosas por 10 min)':''].filter(Boolean);
         log(p,'quake','Terremoto '+strength+': '+parts.join('; ')+'.',lost.length?lost.length+' estrutura(s)':'');
@@ -110,6 +111,7 @@
         const add=rint(S.minerals[0],S.minerals[1]),pools=p.resourcesByType=p.resourcesByType||{},kinds=[];
         for(let i=0;i<3;i++){const k=MINERALS[Math.floor(Math.random()*MINERALS.length)],n=Math.round(add/3);pools[k]=(Number(pools[k])||0)+n;kinds.push(k);}
         p.resourcesRemaining=(Number(p.resourcesRemaining)||0)+add;p.resourceTotal=(Number(p.resourceTotal)||0)+add;
+        if(lost.length||kg||gems.shattered||gems.poofed)p.recentDamage={kind:'asteroid',label:'impacto de um asteroide '+S.label,at:now(),lost:lost.slice(),kg:!!kg,told:false};
         const deg=Math.round(rnd(S.heat[0],S.heat[1])*10)/10;warm(p,deg);ballInterrupt('disaster','asteroide em '+p.shortName);if(size!=='small'&&(lost.length||gems.shattered))ballOccasion(p,'Superação do impacto em '+p.shortName);
         const parts=[lost.length?'destruiu '+lost.join(', '):'',gems.poofed?gems.poofed+' Gem(s) poofada(s)':'',gems.shattered?gems.shattered+' estilhaçada(s)':'',kg,'+'+fmt(add)+' minerais novos','+'+deg+' °C'].filter(Boolean);
         log(p,'asteroid','Asteroide '+S.label+' atingiu '+p.shortName+': '+parts.join(' · ')+'.',size==='large'?'Impacto grave':'Impacto');

@@ -1952,10 +1952,88 @@
         }
 
         // --- 7. MOTOR PROCEDURAL DE QUESTÕES DA CORTE (LONGO PRAZO) ---
+        // Conferências sem repetição: o mesmo assunto (no mesmo planeta) só volta depois de 25 min, e nunca duas vezes seguidas.
+        function petitionTopic(pt){return String(pt.arcTag||'').replace(/\(Cap\..*?\)/,'').trim();}
+        function pickFreshPetition(){
+            const hist=state.petitionHistory&&typeof state.petitionHistory==='object'?state.petitionHistory:(state.petitionHistory={});
+            const now=gameNow();
+            for(let i=0;i<8;i++){
+                const pt=generateProceduralPetition();if(!pt)continue;
+                const key=petitionTopic(pt);
+                const arc=/Cisma|Arco Histórico/.test(key);
+                if(!arc&&key===state.lastPetitionTopic)continue;
+                if(!arc&&hist[key]&&now-hist[key]<25*60000)continue;
+                hist[key]=now;state.lastPetitionTopic=key;if(typeof pt.onPick==='function')pt.onPick();
+                Object.keys(hist).forEach(k=>{if(now-hist[k]>3*3600000)delete hist[k];});
+                return pt;
+            }
+            return null;
+        }
         function generateProceduralPetition() {
             const colonized = Object.values(PLANETS).filter(p => p.colonized);
             const randPlanet = colonized[Math.floor(Math.random() * colonized.length)] || PLANETS.homeworld;
             const admin = getAdminStats();
+            // Fusão em desastre: só se um desastre REAL danificou estruturas ou o jardim de infância há pouco,
+            // e só com castas que vivem naquele planeta. Uma vez por desastre.
+            function fusionEvent() {
+                const recent = colonized.filter(p => p.recentDamage && !p.recentDamage.told && gameNow() - (Number(p.recentDamage.at)||0) < 10*60000);
+                if (!recent.length) return null;
+                const p = recent[Math.floor(Math.random()*recent.length)], dmg = p.recentDamage;
+                const census = getPlanetCensus(p.id) || {};
+                const has = c => (Number(census[c])||0) > 0;
+                // Quartzo: usa uma variante que realmente nasceu neste planeta (Ametista, Jasper...).
+                const QV = {carnelian:'Cornalina',amethyst:'Ametista',jasper:'Jasper',rose:'Rose',citrine:'Citrino',onyx:'Onyx',tigerEye:'Olho-de-Tigre',chalcedony:'Calcedônia',rutile:'Rutilo'};
+                const qv = Object.entries(ensurePlanetEconomy(p,false).founding?.quartzVariantCounts || {}).filter(([k,n]) => QV[k] && Number(n) > 0);
+                const quartzName = qv.length ? QV[qv[Math.floor(Math.random()*qv.length)][0]] : 'Quartzo';
+                const labelOf = c => c === 'quartz' ? quartzName : ((typeof FOUNDING_GEM_DATA !== 'undefined' && FOUNDING_GEM_DATA[c]?.label) || c);
+                // Rubis e Topázios podem se fundir por lei: o caso jurídico é entre castas diferentes.
+                const strong = ['quartz','bismuth','jade','nephrite'].filter(has), workers = ['peridot','bismuth','lapis','pearl','zircon'].filter(has);
+                if (!strong.length || !workers.length) return null;
+                const A = strong[Math.floor(Math.random()*strong.length)];
+                const pool = workers.filter(c => c !== A);
+                if (!pool.length) return null;
+                const B = pool[Math.floor(Math.random()*pool.length)];
+                const target = dmg.kg ? 'segurar as paredes do jardim de infância e tirar as Gems em formação' : 'sustentar os escombros de ' + (dmg.lost[0] || 'uma estrutura') + ' e tirar as Gems presas';
+                const reporter = has('agate') ? 'Ágata da guarnição' : has('hessonite') ? 'Hessonita' : has('sapphire') ? 'Safira Conselheira' : 'Peridot supervisora';
+                const what = (dmg.lost.length ? 'derrubou ' + dmg.lost.join(', ') : 'abalou o jardim de infância');
+                return {
+                    arcTag: `💎 Jurisprudência de Fusão • ${p.shortName}`,
+                    speaker: `${reporter} • ${p.name}`,
+                    text: `No ${dmg.label} que ${what} em ${p.name}, uma ${labelOf(A)} e uma ${labelOf(B)} se fundiram por instinto para ${target}. A fusão já se desfez. A guarnição aguarda o seu decreto.`,
+                    consequenceHint: 'Fusão entre castas diferentes é ilegal: só Rubis, e Topázios em necessidade, podem se fundir.',
+                    onPick: () => { dmg.told = true; },
+                    choices: [
+                        {
+                            label: '⚖️ Reafirmar a lei com advertência (+5% Ordem, −12 Dogma)',
+                            action: () => {
+                                state.imperialLaws.fusionPolicy = 'Rubis e Topázios';
+                                state.ideologyAxis = Math.max(-100, state.ideologyAxis - 12);
+                                state.order = Math.min(100, state.order + 5);
+                                addChronicle(`Lei de Fusão reafirmada em ${p.shortName}`, `A ${labelOf(A)} e a ${labelOf(B)} foram advertidas. Só Rubis, e Topázios em necessidade, podem se fundir.`, 'Lei: Rubis e Topázios');
+                            }
+                        },
+                        {
+                            label: '🛡️ Perdoar como exceção heroica (−10% Dissidência local, −5% Ordem)',
+                            action: () => {
+                                p.dissent = Math.max(0, (Number(p.dissent) || 0) - 10);
+                                state.order = Math.max(0, state.order - 5);
+                                addChronicle('Perdão excepcional', `A fusão no ${dmg.label} de ${p.shortName} salvou Gems e foi perdoada. A lei continua: só Rubis, e Topázios em necessidade, se fundem.`, 'Exceção à Lei de Fusão');
+                            }
+                        },
+                        {
+                            label: '🫧 Embolhar as duas como exemplo (+8% Ordem, +5 dissidência)',
+                            action: () => {
+                                const c = Object.assign({}, getPlanetCensus(p.id) || {});
+                                [A, B].forEach(k => { c[k] = Math.max(0, (Number(c[k]) || 0) - 1); });
+                                setPlanetCensus(p.id, c);
+                                state.order = Math.min(100, state.order + 8);
+                                p.dissent = Math.min(100, (Number(p.dissent) || 0) + 5);
+                                addChronicle('Fusão ilegal punida', `A ${labelOf(A)} e a ${labelOf(B)} de ${p.shortName} foram embolhadas. Só Rubis, e Topázios em necessidade, podem se fundir.`, 'Lei: Rubis e Topázios');
+                            }
+                        }
+                    ]
+                };
+            }
 
             // 1. Sobrecarga Administrativa (Muitas colônias para poucas Diamantes)
             if (admin.overload > 0 && Math.random() < 0.5) {
@@ -2117,12 +2195,12 @@
                                 }
                             },
                             {
-                                label: '🌸 Decretar Santuário Subterrâneo (+15 Evolução, +30 Essência, -4% Ordem)',
+                                label: '🌸 Decretar Santuário Subterrâneo (+15 Evolução, −8% Dissidência, -4% Ordem)',
                                 action: () => {
                                     state.storyArcs.offColorStage = 1;
                                     state.imperialLaws.offColorPolicy = 'Santuário Protegido';
                                     state.ideologyAxis = Math.min(100, state.ideologyAxis + 15);
-                                    state.essence = essenceValue(state.essence) + 30;
+                                    randPlanet.dissent = Math.max(0, (Number(randPlanet.dissent)||0) - 8);
                                     state.order = Math.max(0, state.order - 4);
                                     addChronicle('Cap. 1: O Santuário Subterrâneo', `${state.firstDiamond.name} poupou as Off-Colors de ${randPlanet.shortName}.`, 'Lei: Santuário Protegido');
                                 }
@@ -2183,60 +2261,28 @@
                             }
                         },
                         {
-                            label: `🔥 Extrair Plasma Superaquecido (+95 MAT, +35 Essência, +15% Calor)`,
+                            label: `🔥 Extrair Plasma Superaquecido (+95 MAT, +30 TEC, +15% Calor)`,
                             action: () => {
                                 state.minerals += 95;
-                                state.essence = essenceValue(state.essence) + 35;
+                                state.tech += 30;
                                 hotPlanet.seismicHeat = Math.min(100, hotPlanet.seismicHeat + 15);
-                                addChronicle(`Colheita Magmática em ${hotPlanet.shortName}`, `Plasma incandescente foi convertido em reservas imperiais.`, '+95 MAT / +35 Essência');
+                                addChronicle(`Colheita Magmática em ${hotPlanet.shortName}`, `Plasma incandescente foi convertido em reservas imperiais.`, '+95 MAT / +30 TEC');
                             }
                         }
                     ]
                 };
             }
 
-            // 5. Jurisprudência de Fusão & Biosfera Procedural
+            // 5. Jurisprudência de Fusão (só após um desastre real) & Biosfera Procedural
+            const realFusion = fusionEvent();
+            if (realFusion && Math.random() < 0.75) return realFusion;
             const dynamicPool = [
-                {
-                    arcTag: `💎 Jurisprudência de Fusão • ${randPlanet.shortName}`,
-                    speaker: `Safira Conselheira • Órbita de ${randPlanet.shortName}`,
-                    text: `Durante um abalo sísmico no estrato #${(state.cycleCount % 8) + 1} de ${randPlanet.name}, uma Soldado Quartzo e uma Peridot fundiram-se espontaneamente para salvar um Injetor Imperial. Toda a guarnição aguarda seu decreto.`,
-                    consequenceHint: 'Altera a Lei Imperial de Fusões e o Eixo Ideológico.',
-                    choices: [
-                        {
-                            label: '⚖️ Reafirmar a lei: só Rubis e Topázios se fundem (-12 Dogma, +35 Essência, +5% Ordem)',
-                            action: () => {
-                                state.imperialLaws.fusionPolicy = 'Rubis e Topázios';
-                                state.ideologyAxis = Math.max(-100, state.ideologyAxis - 12);
-                                state.essence = essenceValue(state.essence) + 35;
-                                state.order = Math.min(100, state.order + 5);
-                                addChronicle(`Lei de Fusão reafirmada em ${randPlanet.shortName}`, `A Primeira Diamante lembrou ao Império que só Rubis, e Topázios em caso de necessidade, podem se fundir.`, 'Lei: Rubis e Topázios');
-                            }
-                        },
-                        {
-                            label: '⚔️ Perdoar como exceção heroica (+60 MAT, +45 TEC, −5% Ordem)',
-                            action: () => {
-                                state.minerals += 60;
-                                state.tech += 45;
-                                state.order = Math.max(0, state.order - 5);
-                                addChronicle('Perdão excepcional', `A fusão em ${randPlanet.shortName} salvou um Injetor e foi perdoada. A lei continua: só Rubis, e Topázios em necessidade, se fundem.`, 'Exceção à Lei de Fusão');
-                            }
-                        },
-                        {
-                            label: '🫧 Embolhar as duas como exemplo (+8% Ordem, +5 dissidência)',
-                            action: () => {
-                                state.order = Math.min(100, state.order + 8);
-                                randPlanet.dissent = Math.min(100, (Number(randPlanet.dissent) || 0) + 5);
-                                addChronicle('Fusão ilegal punida', `A Quartzo e a Peridot fundidas em ${randPlanet.shortName} foram embolhadas. Só Rubis, e Topázios em necessidade, podem se fundir.`, 'Lei: Rubis e Topázios');
-                            }
-                        }
-                    ]
-                },
+                realFusion,
                 {
                     arcTag: `🌱 Anomalia da Biosfera • ${randPlanet.shortName}`,
                     speaker: `Lápis-Lazúli Terraformadora • ${randPlanet.name}`,
-                    text: `Ao nivelar o continente de ${randPlanet.name} (${randPlanet.biomeTag}), descobrimos uma floresta de flora acústica que amplifica o canto das Pérolas. Demoli-la renderá Matéria imediata, mas preservá-la gerará Essência contínua.`,
-                    consequenceHint: `Afeta a Vitalidade do Núcleo de ${randPlanet.shortName} e o estoque de Essências.`,
+                    text: `Ao nivelar o continente de ${randPlanet.name} (${randPlanet.biomeTag}), descobrimos uma floresta de flora acústica que amplifica o canto das Pérolas. As Gems da colônia passam os turnos de folga perto dela. Demoli-la renderá Matéria imediata; preservá-la acalma a colônia.`,
+                    consequenceHint: `Afeta a Vitalidade do Núcleo e a dissidência de ${randPlanet.shortName}.`,
                     choices: [
                         {
                             label: `⛏️ Demolir e Extrair Minerais (+110 MAT, -6% Vitalidade de ${randPlanet.shortName})`,
@@ -2248,13 +2294,12 @@
                             }
                         },
                         {
-                            label: `🌸 Preservar como Santuário Acústico (+45 Essência, +35 Essência, -12% Dissidência)`,
+                            label: `🌸 Preservar como Santuário Acústico (−12% Dissidência, +4% Vitalidade, +10 Evolução)`,
                             action: () => {
-                                state.essence = essenceValue(state.essence) + 45;
-                                state.essence = essenceValue(state.essence) + 35;
+                                randPlanet.coreVitality = Math.min(100, (Number(randPlanet.coreVitality)||0) + 4);
                                 randPlanet.dissent = Math.max(0, randPlanet.dissent - 12);
                                 state.ideologyAxis = Math.min(100, state.ideologyAxis + 10);
-                                addChronicle(`Reserva Harmônica de ${randPlanet.shortName}`, `${state.firstDiamond.name} preservou a flora acústica para canalizar Essência.`, '+45 Essência / +35 Essência');
+                                addChronicle(`Reserva Harmônica de ${randPlanet.shortName}`, `${state.firstDiamond.name} preservou a flora acústica; as Gems da colônia ficaram mais calmas.`, '−12% Dissidência');
                             }
                         }
                     ]
@@ -2262,7 +2307,8 @@
             ];
 
             const eligibleEvents = dynamicPool.filter(event => {
-                if (event.arcTag.includes('Jurisprudência de Fusão')) return (Number(state.census.quartz)||0)>0 && (Number(state.census.peridot)||0)>0 && structureIsOperational('injector');
+                if (!event) return false;
+                if (event.arcTag.includes('Jurisprudência de Fusão')) return true;
                 if (event.arcTag.includes('Anomalia da Biosfera')) return (Number(state.census.lapis)||0)>0 && (Number(state.census.pearl)||0)>0 && (Number(randPlanet.terraformLevel)||0)>0;
                 return false;
             });
@@ -5990,7 +6036,7 @@
             petitionAccumulator += dt;
             if (!state.activePetition && petitionAccumulator >= 35 && !(state.prologue && state.prologue.active) && gameNow() >= (Number(state.nextPetitionAt) || 0)) {
                 petitionAccumulator = 0;
-                state.activePetition = generateProceduralPetition();
+                state.activePetition = pickFreshPetition();
                 if (state.activePetition && typeof setStatusTicker === 'function') setStatusTicker('⚖️ Uma Conferência aguarda sua decisão: ' + (state.activePetition.arcTag || '') + '.');
                 if (state.currentScreen === 'throne' && state.drawerTab === 'context') renderDrawerContent();
             }
