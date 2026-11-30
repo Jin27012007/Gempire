@@ -1688,7 +1688,7 @@
         let menuActive = true;
         let gameHasStarted = false;
         let autoSaveAccumulator = 0;
-        let gameSettings = { autoSave: true, autoRotate: false, compactUI: false, quality: 'medium' };
+        let gameSettings = { autoSave: true, autoRotate: false, compactUI: false, quality: 'medium', autoStaff: true };
 
         // Estrelas de fundo geradas uma vez
         const starBgParticles = Array.from({ length: 130 }, () => ({
@@ -3103,6 +3103,16 @@
             const k=(LATE_STRUCTURES.has(def.id)?2:1)*(1+.5*(built+queued));
             return {minerals:Math.round((def.cost.minerals||0)*k),tech:Math.round((def.cost.tech||0)*k)};
         }
+        // Sem duplicatas desnecessárias: estas estruturas bastam uma por planeta; a Sala das Bolhas só repete quando está quase cheia.
+        const ONE_PER_PLANET={reef:['um Recife de Pérolas','outro'],research_center:['um Centro de Pesquisa','outro'],refinery:['uma Refinaria','outra'],prosthetics_lab:['uma Oficina de Próteses','outra'],reactor:['um Reator de Energia','outro'],shield_generator:['um Gerador de Escudo','outro'],zoo:['um Zoológico Orbital','outro']};
+        function structureDuplicateReason(def){
+            const planetId=state.activeColonyPlanetId||'homeworld';
+            const queued=(state.constructionQueue||[]).filter(job=>job&&job.active&&job.id===def.id&&(job.planetId||planetId)===planetId).length;
+            const have=structureCount(def.id)+queued;
+            if(ONE_PER_PLANET[def.id]&&have>=1){const [a,o]=ONE_PER_PLANET[def.id];return 'Este planeta já tem '+a+(queued&&!structureCount(def.id)?' em construção':'')+'; não é preciso '+o+'.';}
+            if(def.id==='bubble_room'&&have>=1&&window.GempireGemFate){const free=GempireGemFate.freeSpace(PLANETS[planetId]);if(queued||free>=3)return 'A Sala das Bolhas atual ainda tem espaço ('+free+' vaga(s)). Outra só quando ela estiver quase cheia.';}
+            return '';
+        }
         function canBuildStructure(def) {
             if (!state.firstGameStarted || !state.founding || !state.founding.firstGemCreated) return 'A primeira Gem precisa nascer antes da construção.';
             if(def.id==='lunar_base'&&!(PLANETS[state.activeColonyPlanetId||'homeworld']?.moons||[]).length)return 'Indisponível: este planeta não possui uma lua natural para receber uma Base Lunar.';
@@ -3113,6 +3123,7 @@
                 if(redEyeCountForPlanet(planetId)+queued>=3)return 'Este mundo já possui três Olhos Vermelhos construídos ou em construção.';
             }
             if(def.id==='royal_palace'&&state.activeColonyPlanetId!=='homeworld')return 'O Palácio Real só pode ser construído em Homeworld.';
+            {const why=structureDuplicateReason(def);if(why)return why;}
             const requiredPrerequisites=def.id==='lunar_base'?['reactor']:(def.prerequisites||[]);
             const missing = requiredPrerequisites.filter(id => id==='red_eye'&&def.id==='royal_palace' ? redEyeCountForPlanet('homeworld')<1 : id==='galaxy_warp'&&def.id==='red_eye' ? !PLANETS[state.activeColonyPlanetId||'homeworld']?.galaxyWarpBuilt : structureCount(id) < 1);
             if (missing.length) return 'Requer: ' + missing.map(id => structureDefinition(id).name).join(', ');
@@ -3995,6 +4006,17 @@
                 return def;
             }
             return null;
+        }
+        // Distribuição automática: Gems livres vão para as vagas das estruturas que as usam, em todas as colônias.
+        const AUTO_STAFF_ORDER=['essence_chamber','injector','mineral_extractor','refinery','research_center','reactor','reef','prosthetics_lab','workshop','galaxy_warp','shipyard','defense_tower','shield_generator','bubble_room','zoo','royal_palace','lunar_base'];
+        let autoStaffAcc=0;
+        function autoDistributeFreeGems(dt){
+            if(gameSettings.autoStaff===false||!state.firstGameStarted)return;
+            autoStaffAcc+=dt;if(autoStaffAcc<4)return;autoStaffAcc=0;
+            const staffHere=()=>{const placed=[];AUTO_STAFF_ORDER.concat(STRUCTURE_CATALOG.map(d=>d.id).filter(id=>!AUTO_STAFF_ORDER.includes(id))).forEach(id=>{if(id==='red_eye'||structureCount(id)<1)return;try{const p=autoStaffStructure(id);if(p&&p.length)placed.push((structureDefinition(id)?.name||id)+': '+p.join(', '));}catch(e){}});return placed;};
+            const active=state.activeColonyPlanetId||'homeworld',placed=staffHere();
+            if(placed.length){setStatusTicker('Gems livres designadas · '+placed.slice(0,2).join(' · ')+(placed.length>2?' …':''));try{updateHUD();}catch(e){}}
+            Object.values(PLANETS).forEach(p=>{if(!p||!p.colonized||p.id===active)return;try{withPlanetEconomy(p.id,staffHere);}catch(e){}});
         }
         // Com uma Morganita no planeta, cada obra concluída já recebe suas operadoras livres.
         function autoStaffStructure(id){
@@ -5614,6 +5636,7 @@
             }
             updateGemTransfers(dt);
             updateSapphirePredictions(dt);
+            autoDistributeFreeGems(dt);
             updateAquamarineTerraforming(dt);
             for (const planet of Object.values(PLANETS)) {
                 planet.orbitAngle = (planet.orbitAngle || 0) + (planet.orbitSpeed || 0) * elapsedMs;
@@ -6431,7 +6454,7 @@
             const max=Math.max(1,...resources.map(([key])=>Math.max(0,Number(planet.resourcesByType?.[key])||0)));
             ctx.save();drawCanvasGemPanel(x,y,w,h);
             ctx.font='800 10px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f2cf86';ctx.textAlign='left';ctx.fillText('RELATÓRIO PLANETÁRIO',x+14,y+19);
-            ctx.textAlign='right';ctx.fillStyle='#f6efff';ctx.fillText((expanded?'−':'＋')+' '+stats.progress+'%',x+w-12,y+19);
+            ctx.textAlign='right';ctx.fillStyle='#f6efff';ctx.font='800 14px "Exo 2", "Segoe UI", sans-serif';ctx.fillText(expanded?'−':'＋',x+w-12,y+20);
             if(expanded){
                 ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.textAlign='left';ctx.fillStyle='#d9cdef';
                 ctx.fillText('Gems: '+stats.gemCount+'  ·  Vida orgânica: '+(stats.organicLifeKnown?stats.organicLife:'—'),x+14,y+35);
@@ -6440,7 +6463,7 @@
                 ctx.fillText('Luas naturais: '+(Array.isArray(planet.moons)?planet.moons.length:0),x+14,y+74);
                 ctx.fillStyle='#e9d5ff';ctx.fillText('Geografia: '+getPlanetSurfaceDescription(planet),x+14,y+87);
                 ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f2cf86';ctx.fillText('RESERVAS MINERAIS',x+14,y+104);
-                ctx.textAlign='right';ctx.fillStyle='#f6efff';ctx.fillText(Math.floor(total).toLocaleString('pt-BR'),x+w-12,y+91);
+                ctx.textAlign='right';ctx.fillStyle='#f6efff';ctx.fillText(Math.floor(total).toLocaleString('pt-BR'),x+w-9,y+104);
                 resources.forEach(([key,label,color],i)=>{
                     const amount=Math.max(0,Number(planet.resourcesByType?.[key])||0),yy=y+110+i*13;
                     ctx.textAlign='left';ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#d9cdef';ctx.fillText(label,x+14,yy+8);
@@ -6450,6 +6473,7 @@
                 });
             }
             ctx.restore();
+            return {x,y,w,h};
         }
 
         const MINERAL_DISPLAY={
@@ -6491,8 +6515,11 @@ function drawColony(time){
             if(!use3d)drawPlanetDebris(planet,cx,cy,radius,time,cam,stage,true);
             const bannerEl=document.getElementById('hud-banners'),canvasTop=canvas.getBoundingClientRect().top;
             const panelY=bannerEl?Math.max(52,Math.round(bannerEl.getBoundingClientRect().bottom-canvasTop+8)):52;
-            drawPlanetCombinedInfoPanel(planet,stats,12,panelY);
-            ctx.save();ctx.textAlign='center';ctx.font='900 italic 20px "Exo 2", "Segoe UI", sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(27,15,48,.85)';const ty=Math.max(28,cy-radius-30);ctx.strokeText(planet.shortName,cx,ty);ctx.fillStyle='#f6efff';ctx.fillText(planet.shortName,cx,ty);ctx.restore();
+            const infoBox=drawPlanetCombinedInfoPanel(planet,stats,12,panelY);
+            ctx.save();ctx.textAlign='center';ctx.font='900 italic 20px "Exo 2", "Segoe UI", sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(27,15,48,.85)';
+            // Nome do planeta: acima dele; se a janela de informações estiver por cima, vai para baixo do planeta.
+            let ty=Math.max(28,cy-radius-30);const nw=ctx.measureText(planet.shortName).width/2+6;
+            if(infoBox&&cx+nw>infoBox.x&&cx-nw<infoBox.x+infoBox.w&&ty+8>infoBox.y&&ty-22<infoBox.y+infoBox.h)ty=Math.min(canvasHeight-14,cy+radius+34);ctx.strokeText(planet.shortName,cx,ty);ctx.fillStyle='#f6efff';ctx.fillText(planet.shortName,cx,ty);ctx.restore();
         }
 
         function drawGame(time) {
@@ -7357,6 +7384,7 @@ function drawColony(time){
                     <div class="game-menu-panel-head"><h2>Configurações</h2><button class="btn" onclick="renderMenuHome()">Voltar</button></div>
                     <div class="menu-option"><div><strong>Salvamento automático</strong><small>Cria um autosave a cada 90 segundos enquanto a partida está em andamento.</small></div><input type="checkbox" aria-label="Salvamento automático" ${gameSettings.autoSave ? 'checked' : ''} onchange="updateGameSetting('autoSave', this.checked)"></div>
                     <div class="menu-option"><div><strong>Qualidade visual</strong><small>Resolução das texturas dos planetas. Baixa roda melhor em aparelhos simples; Alta deixa os planetas mais nítidos e pede mais do aparelho.</small></div><div class="quality-pick">${[['low','Baixa'],['medium','Média'],['high','Alta']].map(([k,l])=>'<button type="button" class="btn'+((gameSettings.quality||'medium')===k?' active':'')+'" onclick="setVisualQuality(\''+k+'\')">'+l+'</button>').join('')}</div></div>
+                    <div class="menu-option"><div><strong>Distribuir Gems livres automaticamente</strong><small>Gems sem função vão sozinhas para as vagas das estruturas (Peridots para o Extrator e os Injetores, Bismutos para a Refinaria…).</small></div><input type="checkbox" aria-label="Distribuir Gems livres automaticamente" ${gameSettings.autoStaff !== false ? 'checked' : ''} onchange="updateGameSetting('autoStaff', this.checked)"></div>
                     <div class="menu-option"><div><strong>Interface compacta</strong><small>Reduz o tamanho de botões e indicadores para telas menores.</small></div><input type="checkbox" aria-label="Interface compacta" ${gameSettings.compactUI ? 'checked' : ''} onchange="updateGameSetting('compactUI', this.checked)"></div>
                     <p style="color:#94a3b8;font-size:10px;line-height:1.5;">As configurações são guardadas separadamente dos arquivos de progresso.</p>
                 `;
@@ -7387,7 +7415,7 @@ function drawColony(time){
                 const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    gameSettings = { autoSave: parsed.autoSave !== false, autoRotate: false, compactUI: parsed.compactUI === true, quality: ['low','medium','high'].includes(parsed.quality) ? parsed.quality : 'medium' };
+                    gameSettings = { autoSave: parsed.autoSave !== false, autoRotate: false, compactUI: parsed.compactUI === true, autoStaff: parsed.autoStaff !== false, quality: ['low','medium','high'].includes(parsed.quality) ? parsed.quality : 'medium' };
                 }
             } catch (error) { console.warn('Não foi possível ler as configurações locais:', error); }
             applyGameSettings();
