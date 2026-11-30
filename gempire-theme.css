@@ -913,3 +913,8 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .dlg-say input{flex:1;min-width:0;min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid rgba(240,171,252,.3);background:rgba(10,4,22,.7);color:#fbefff;font-size:14px}
 .dlg-say input:focus{border-color:#f0abfc;outline:none}
 .dlg-say .btn{min-width:74px}
+/* Disciplina das Diamantes */
+.ds-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:6px 8px;margin:4px 0;background:rgba(255,255,255,.03);border-radius:6px}
+.ds-row>div:first-child{flex:1 1 220px;min-width:0}
+.ds-row b{display:block;font-size:12.5px;font-weight:600}
+.ds-row small{display:block;color:var(--gx-muted);font-size:11px}
