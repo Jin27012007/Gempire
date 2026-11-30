@@ -2697,9 +2697,9 @@
         // ---------- Prólogo guiado (substitui a formação manual da Era Primitiva) ----------
         const PROLOGUE_STEPS=[
             {id:'chamber',title:'Construa a Câmara de Essência',hint:'Ela gera essência com banhos da Diamante.',target:'essence_chamber',done:()=>structureCount('essence_chamber')>0},
-            {id:'chamberOp',title:'Designe uma Peridoto para a Câmara',hint:'Toque em + na linha da Câmara, em Estruturas.',target:'essence_chamber',done:()=>structureIsOperational('essence_chamber')},
+            {id:'chamberOp',title:'Ponha a Câmara para funcionar',hint:'Uma Peridot livre assume a Câmara sozinha. Sem Peridot livre, forme uma em Formação manual.',target:'essence_chamber',done:()=>structureIsOperational('essence_chamber')},
             {id:'injector',title:'Construa o primeiro Injetor',hint:'O Jardim de Infância que forma novas Gems.',target:'injector',done:()=>structureCount('injector')>0},
-            {id:'injectorOp',title:'Designe uma Peridoto ao Injetor',hint:'Sem operadora, o Injetor fica parado.',target:'injector',done:()=>structureIsOperational('injector')},
+            {id:'injectorOp',title:'Ponha o Injetor para funcionar',hint:'Uma Peridot livre assume o comando sozinha: cada Peridot comanda até 3 Injetores.',target:'injector',done:()=>structureIsOperational('injector')},
             {id:'batch',title:'Forme o primeiro lote de Gems',hint:'Com essência, as Peridotos formam sozinhas o que o planeta precisa. Tome um banho se faltar essência.',target:'@injector',done:()=>(Number(state.founding?.gemsCreatedCount)||0)>0},
             {id:'extractor',title:'Ponha o Extrator Mineral para funcionar',hint:'Uma Peridoto opera; os Quartzos mineram.',target:'mineral_extractor',done:()=>structureIsOperational('mineral_extractor')}
         ];
@@ -2925,7 +2925,7 @@
             if (available < 1) return 'Substrato escasso: ' + (gem.mineralName || material) + ' disponível: ' + Math.floor(available) + '.';
             if (available < remaining) return 'Estoque parcial: ' + Math.floor(available) + ' unidade(s) de ' + (gem.mineralName || material) + ' para ' + remaining + ' Gems restantes.';
             const essenceAvailable = Math.max(0, Number(founding.injectorEssence) || 0);
-            const staffed = Math.max(0, Math.floor(Number(state.structureAssignments?.injector?.peridot) || 0));
+            const staffed = injectorsRunning();
             const nextBatchNeed = Math.min(remaining, Math.max(1, Math.min(structureCount('injector'), staffed) * 5)) * 12;
             if (essenceAvailable < 12) return 'Essência insuficiente: ' + Math.floor(essenceAvailable) + ' disponível; cada Gem consome 12 unidades.';
             if (essenceAvailable < nextBatchNeed) return 'Reserva de essência baixa: ' + Math.floor(essenceAvailable) + '/' + nextBatchNeed + ' unidades para preencher o próximo ciclo.';
@@ -3055,6 +3055,10 @@
             const cargoCrew=(state.shipFleet||[]).reduce((sum,ship)=>sum+(ship&&ship.type==='cargo'&&Array.isArray(ship.crew)?ship.crew.filter(member=>member&&member.gemType===gemType).length:0),0);
             return assignedToStructures + assignedToConstruction + architectureBuilders + cargoCrew;
         }
+        // Uma Peridot comanda até 3 Injetores.
+        const INJECTORS_PER_PERIDOT=3;
+        function injectorPeridotsNeeded(){return Math.ceil(structureCount('injector')/INJECTORS_PER_PERIDOT);}
+        function injectorsRunning(){return Math.min(structureCount('injector'),Math.max(0,Math.floor(Number(state.structureAssignments?.injector?.peridot)||0))*INJECTORS_PER_PERIDOT);}
         function freeGemWorkers(gemType) { return Math.max(0, (Number(state.census && state.census[gemType]) || 0) - totalAssignedWorkers(gemType)); }
         function structureIsOperational(id) {
             const def = structureDefinition(id);
@@ -3104,13 +3108,33 @@
             return {minerals:Math.round((def.cost.minerals||0)*k),tech:Math.round((def.cost.tech||0)*k)};
         }
         // Sem duplicatas desnecessárias: estas estruturas bastam uma por planeta; a Sala das Bolhas só repete quando está quase cheia.
+        // Estruturas que crescem por aprimoramento (nível = quantidade contada pelo jogo), em vez de se repetirem.
+        const UPGRADABLE={bubble_room:{max:4,effect:l=>(l*40)+' vagas de bolha'},zoo:{max:3,effect:l=>(l*4)+' recintos'},mineral_extractor:{max:3,effect:l=>'extração ×'+(1+.35*(l-1)).toFixed(2)}};
+        function extractorLevelFactor(){const l=Math.min(3,Math.max(1,structureCount('mineral_extractor')));return 1+.35*(l-1);}
+        function upgradeStructure(id){
+            const def=structureDefinition(id),U=UPGRADABLE[id];if(!def||!U)return;
+            const level=structureCount(id),queued=(state.constructionQueue||[]).some(j=>j&&j.active&&j.id===id);
+            if(level<1){setStatusTicker('Construa '+def.name+' primeiro.',true);return;}
+            if(queued){setStatusTicker('Já há um aprimoramento de '+def.name+' em andamento.',true);return;}
+            if(level>=U.max){setStatusTicker(def.name+' já está no nível máximo ('+U.max+').',true);return;}
+            const cost=structureCost(def);
+            if(state.minerals<cost.minerals){setStatusTicker('Minerais insuficientes para aprimorar ('+cost.minerals+').',true);return;}
+            if(state.tech<cost.tech){setStatusTicker('Tecnologia insuficiente para aprimorar ('+cost.tech+').',true);return;}
+            state.minerals-=cost.minerals;state.tech-=cost.tech;
+            if(!Array.isArray(state.constructionQueue))state.constructionQueue=[];
+            state.constructionQueue.push({id,progress:0,active:true,builder:'bismuth',upgrade:true,supervisor:Number(state.census.morganite||0)>0?'morganite':null});
+            state.construction=state.constructionQueue[0]||null;
+            setStatusTicker('Aprimoramento iniciado: '+def.name+' → nível '+(level+1)+' ('+U.effect(level+1)+').');
+            updateStructureUI();
+        }
         const ONE_PER_PLANET={reef:['um Recife de Pérolas','outro'],research_center:['um Centro de Pesquisa','outro'],refinery:['uma Refinaria','outra'],prosthetics_lab:['uma Oficina de Próteses','outra'],reactor:['um Reator de Energia','outro'],shield_generator:['um Gerador de Escudo','outro'],zoo:['um Zoológico Orbital','outro']};
+        STRUCTURE_CATALOG.forEach(d=>{if(ONE_PER_PLANET[d.id]||d.id==='lunar_base')d.maxCount=1;if(UPGRADABLE[d.id])d.maxCount=UPGRADABLE[d.id].max;});
         function structureDuplicateReason(def){
             const planetId=state.activeColonyPlanetId||'homeworld';
             const queued=(state.constructionQueue||[]).filter(job=>job&&job.active&&job.id===def.id&&(job.planetId||planetId)===planetId).length;
             const have=structureCount(def.id)+queued;
             if(ONE_PER_PLANET[def.id]&&have>=1){const [a,o]=ONE_PER_PLANET[def.id];return 'Este planeta já tem '+a+(queued&&!structureCount(def.id)?' em construção':'')+'; não é preciso '+o+'.';}
-            if(def.id==='bubble_room'&&have>=1&&window.GempireGemFate){const free=GempireGemFate.freeSpace(PLANETS[planetId]);if(queued||free>=3)return 'A Sala das Bolhas atual ainda tem espaço ('+free+' vaga(s)). Outra só quando ela estiver quase cheia.';}
+            if(UPGRADABLE[def.id]&&have>=1)return 'Já existe neste planeta: aprimore em vez de construir outra.';
             return '';
         }
         function canBuildStructure(def) {
@@ -3354,7 +3378,7 @@
                 const chamberTarget=Math.min(structureCount('essence_chamber'),availablePeridots);
                 chamberJobs.peridot=chamberTarget;
                 const remainingPeridots=Math.max(0,availablePeridots-chamberTarget);
-                injectorJobs.peridot=Math.min(count,remainingPeridots);
+                injectorJobs.peridot=Math.min(Math.ceil(count/INJECTORS_PER_PERIDOT),remainingPeridots);
             }
             if(!managed&&count>0&&injectorAutoMode())planInjectorOrdersFromNeeds(count,0,f.injectorOrders,false,0);
             while(f.injectorOrders.length<count){
@@ -3413,7 +3437,7 @@
         }
         function getInjectorProductionPlan(){
             const orders=ensureInjectorOrders();
-            const staffed=Math.max(0,Math.floor(Number(state.structureAssignments?.injector?.peridot)||0));
+            const staffed=injectorsRunning();
             const batches=orders.map((order,index)=>({injectorIndex:index,type:order.type,quantity:order.quantity,urgent:!!order.urgent,targetOwnerId:order.targetOwnerId||null,demandId:order.demandId||null}))
                 .filter(batch=>batch.injectorIndex<staffed&&batch.quantity>0&&!isInjectorPaused(batch.injectorIndex));
             const activeOrders=orders.filter((order,index)=>index<staffed&&order.quantity>0&&!isInjectorPaused(index));
@@ -3441,7 +3465,7 @@
             cancelUnauthorizedInjectorProduction();
             const f=state.founding||{},count=structureCount('injector'),managed=isInjectorManagerActive(),auto=managed||injectorAutoMode();
             const active=!!f.creationActive&&f.creationSource==='injector';
-            const staffed=Math.max(0,Math.floor(Number(state.structureAssignments?.injector?.peridot)||0));
+            const staffed=injectorsRunning();
             const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
             const essence=Math.floor(Number(f.injectorEssence)||0),diamondEss=Math.floor(essenceValue(state.essence));
             const pausedAll=managed?f.injectorManualPauseAll:f.injectorPauseAll;
@@ -3451,7 +3475,7 @@
                 '<button class="btn'+(auto?' active':'')+'" onclick="setInjectorMode(\'auto\')">🤖 Automático</button><button class="btn'+(!auto?' active':'')+'" onclick="setInjectorMode(\'manual\')">✋ Manual</button>')+'</div>';
             h+='<div class="inj-row"><span>Injetores <b>'+staffed+'/'+count+'</b> operando</span><span>Essência <b>'+essence+'</b> + Diamante <b>'+diamondEss+'</b></span></div>';
             h+='<div class="inj-state'+(active?' on':'')+'">'+escapeHTML(injectorStatusLine())+(active?'<div class="founding-progress"><div style="width:'+Math.floor(Number(f.creationProgress)||0)+'%"></div></div>':'')+'</div>';
-            if(staffed<count)h+='<small class="inj-warn">'+(count-staffed)+' Injetor(es) sem Peridoto. Designe em Estruturas.</small>';
+            if(staffed<count)h+='<small class="inj-warn">'+(count-staffed)+' Injetor(es) sem comando. Cada Peridot comanda até 3 Injetores; faltam '+(injectorPeridotsNeeded()-Math.floor(Number(state.structureAssignments?.injector?.peridot)||0))+' Peridot(s).</small>';
             if(auto){
                 const needs=computeGemNeeds(managed);
                 h+='<div class="inj-sec">Necessidades de '+escapeHTML(p.shortName)+'</div>';
@@ -3990,7 +4014,7 @@
                 ['injector',()=>has('injector')<1],
                 ['reactor',()=>has('reactor')<1&&has('injector')>0],
                 ['refinery',()=>has('refinery')<1&&(Number(state.census.bismuth)||0)>=6],
-                ['injector',()=>has('injector')<6&&(Number(state.structureAssignments?.injector?.peridot)||0)>=structureCount('injector')&&Number(state.founding?.injectorEssence||0)>120],
+                ['injector',()=>has('injector')<6&&injectorsRunning()>=structureCount('injector')&&Number(state.founding?.injectorEssence||0)>120],
                 ['mineral_extractor',()=>has('mineral_extractor')<2&&(Number(state.census.quartz)||0)>=80],
                 ['workshop',()=>has('workshop')<1&&structureIsOperational('reactor')&&Number(state.founding?.gatheredMinerals?.metallic||0)>=1500],
                 ['prosthetics_lab',()=>has('prosthetics_lab')<1&&structureIsOperational('reactor')&&window.GempireQuality&&GempireQuality.unfitted(p)>=15],
@@ -4010,18 +4034,32 @@
         // Distribuição automática: Gems livres vão para as vagas das estruturas que as usam, em todas as colônias.
         const AUTO_STAFF_ORDER=['essence_chamber','injector','mineral_extractor','refinery','research_center','reactor','reef','prosthetics_lab','workshop','galaxy_warp','shipyard','defense_tower','shield_generator','bubble_room','zoo','royal_palace','lunar_base'];
         let autoStaffAcc=0;
+        // Vagas de cada estrutura (Câmara: uma Peridot por Câmara; Injetores: uma a cada 3; Extrator: só a operadora).
+        function structureWorkerNeed(id,t){const def=structureDefinition(id);if(!def||structureCount(id)<1)return 0;const k=Number(def.workers?.[t])||0;if(!k)return 0;if(id==='mineral_extractor'&&t==='quartz')return 0;
+            return k*(id==='essence_chamber'?structureCount(id):id==='injector'?injectorPeridotsNeeded():1);}
         function autoDistributeFreeGems(dt){
             if(gameSettings.autoStaff===false||!state.firstGameStarted)return;
             autoStaffAcc+=dt;if(autoStaffAcc<4)return;autoStaffAcc=0;
-            const staffHere=()=>{const placed=[];AUTO_STAFF_ORDER.concat(STRUCTURE_CATALOG.map(d=>d.id).filter(id=>!AUTO_STAFF_ORDER.includes(id))).forEach(id=>{if(id==='red_eye'||structureCount(id)<1)return;try{const p=autoStaffStructure(id);if(p&&p.length)placed.push((structureDefinition(id)?.name||id)+': '+p.join(', '));}catch(e){}});return placed;};
+            const order=AUTO_STAFF_ORDER.concat(STRUCTURE_CATALOG.map(d=>d.id).filter(id=>!AUTO_STAFF_ORDER.includes(id))).filter(id=>id!=='red_eye');
+            const staffHere=()=>{const placed=[];const A=state.structureAssignments=state.structureAssignments||{};
+                const name=id=>structureDefinition(id)?.name||id,lbl=t=>FOUNDING_GEM_DATA[t]?.label||t;
+                // 1) Operadoras além do necessário (estrutura demolida, Injetores que uma Peridot já cobre) voltam a ficar livres.
+                order.forEach(id=>{const def=structureDefinition(id),jobs=A[id];if(!def||!jobs)return;Object.keys(jobs).forEach(t=>{if(id==='mineral_extractor'&&t==='quartz')return;if(!(def.workers&&def.workers[t]))return;const need=structureWorkerNeed(id,t);if((Number(jobs[t])||0)>need)jobs[t]=need;});});
+                // 2) Uma passada só, da estrutura mais importante para a menos: primeiro as livres, depois quem está numa estrutura menos importante.
+                order.forEach((id,rank)=>{const def=structureDefinition(id);if(!def||structureCount(id)<1)return;Object.keys(def.workers||{}).forEach(t=>{
+                    const jobs=A[id]=A[id]||{};let gap=structureWorkerNeed(id,t)-(Number(jobs[t])||0);if(gap<=0)return;
+                    const free=Math.min(gap,freeGemWorkers(t));if(free>0){jobs[t]=(Number(jobs[t])||0)+free;gap-=free;placed.push(free+' '+lbl(t)+' em '+name(id));}
+                    for(let k=order.length-1;k>rank&&gap>0;k--){const low=order[k],lj=A[low];if(!lj||!(Number(lj[t])>0))continue;const take=Math.min(gap,Number(lj[t]));lj[t]-=take;jobs[t]=(Number(jobs[t])||0)+take;gap-=take;placed.push(take+' '+lbl(t)+' de '+name(low)+' para '+name(id));}
+                });});
+                return placed;};
             const active=state.activeColonyPlanetId||'homeworld',placed=staffHere();
-            if(placed.length){setStatusTicker('Gems livres designadas · '+placed.slice(0,2).join(' · ')+(placed.length>2?' …':''));try{updateHUD();}catch(e){}}
+            if(placed.length){setStatusTicker('Gems designadas · '+placed.slice(0,2).join(' · ')+(placed.length>2?' …':''));try{updateHUD();}catch(e){}}
             Object.values(PLANETS).forEach(p=>{if(!p||!p.colonized||p.id===active)return;try{withPlanetEconomy(p.id,staffHere);}catch(e){}});
         }
         // Com uma Morganita no planeta, cada obra concluída já recebe suas operadoras livres.
         function autoStaffStructure(id){
             const def=structureDefinition(id);if(!def)return;state.structureAssignments=state.structureAssignments||{};const jobs=state.structureAssignments[id]=state.structureAssignments[id]||{};
-            const units=['essence_chamber','injector'].includes(id)?structureCount(id):1;let placed=[];
+            const units=id==='essence_chamber'?structureCount(id):id==='injector'?injectorPeridotsNeeded():1;let placed=[];
             Object.entries(def.workers||{}).forEach(([t,k])=>{if(id==='mineral_extractor'&&t==='quartz')return;const need=k*units-(Number(jobs[t])||0);const n=Math.max(0,Math.min(need,freeGemWorkers(t)));if(n>0){jobs[t]=(Number(jobs[t])||0)+n;placed.push(n+' '+(FOUNDING_GEM_DATA[t]?.label||t));}});
             return placed;
         }
@@ -4129,7 +4167,7 @@
                 if(peridot>=1&&quartz>0){
                     const agates=Math.max(0,Math.floor(Number(state.census.agate)||0));
                     // Quartzos de rank alto mineram mais; os de rank baixo, menos.
-                    const qMul=window.GempireQuality?GempireQuality.factor(planet,'quartz'):1;
+                    const qMul=(window.GempireQuality?GempireQuality.factor(planet,'quartz'):1)*extractorLevelFactor();
                     const accelerated=Math.round(Math.min(quartz,agates*20)*qMul);
                     const regular=Math.round((quartz-Math.min(quartz,agates*20))*qMul);
                     const extractMinerals=(workers)=>{
@@ -4234,8 +4272,8 @@
                 const showBtn=kind!=='locked'&&(count===0||canMore);
                 let row='<div class="st-row'+(open?' open':'')+(kind==='locked'?' locked':'')+'" data-id="'+def.id+'"><div class="st-head" onclick="toggleStructureRow(\''+def.id+'\')">'+
                     '<canvas class="structure-preview st-icon" data-structure="'+def.id+'" width="56" height="40"></canvas>'+
-                    '<div class="st-main"><b>'+def.name+(count>1?' <em>×'+count+'</em>':'')+'</b><small>'+stateText+'</small></div>'+
-                    (showBtn?'<button class="btn st-build" onclick="event.stopPropagation();buildStructure(\''+def.id+'\')" '+(reason?'disabled':'')+' title="Construir · '+def.buildTime+'s">'+(count?'+':'🏗️')+' '+costText+'</button>':'<span class="st-chev">'+(open?'▾':'▸')+'</span>')+
+                    '<div class="st-main"><b>'+def.name+(UPGRADABLE[def.id]&&count>0?' <em>nível '+count+'/'+UPGRADABLE[def.id].max+'</em>':count>1?' <em>×'+count+'</em>':'')+'</b><small>'+stateText+'</small></div>'+
+                    (UPGRADABLE[def.id]&&count>0&&count<UPGRADABLE[def.id].max?'<button class="btn st-build" onclick="event.stopPropagation();upgradeStructure(\''+def.id+'\')" '+((state.constructionQueue||[]).some(j=>j&&j.active&&j.id===def.id)?'disabled':'')+' title="Aprimorar: '+UPGRADABLE[def.id].effect(count+1)+'">⬆ '+costText+'</button>':showBtn&&!(UPGRADABLE[def.id]&&count>0)?'<button class="btn st-build" onclick="event.stopPropagation();buildStructure(\''+def.id+'\')" '+(reason?'disabled':'')+' title="Construir · '+def.buildTime+'s">'+(count?'+':'🏗️')+' '+costText+'</button>':'<span class="st-chev">'+(open?'▾':'▸')+'</span>')+
                     '</div>';
                 if(open)row+='<div class="st-detail">'+structureDetailHTML(def)+'</div>';
                 groups[kind].push(row+'</div>');
@@ -5785,7 +5823,7 @@
         };
         const DIAMOND_GEM_CUTS={lozenge:'Losango',octagon:'Octogonal',teardrop:'Gota',star:'Estrela',triangle:'Triângulo',pentagon:'Pentagonal',hexagon:'Hexagonal',oval:'Oval'};
         const DIAMOND_GEM_POSITIONS={head:'Testa',chest:'Peito',belly:'Barriga',shoulder:'Ombro',hand:'Mão'};
-        const DIAMOND_GEM_SIZES={small:['Pequena',.75],medium:['Média',1],large:['Grande',1.4]};
+        const DIAMOND_GEM_SIZES={mini:['Diminuta',.36],tiny:['Mínima',.5],small:['Pequena',.64],medium:['Média',.8],large:['Grande',1]};
         function validGemPos(v){if(DIAMOND_GEM_POSITIONS[v])return true;const m=/^custom:(0?\.\d+|1(\.0+)?|0),(0?\.\d+|1(\.0+)?|0)$/.exec(String(v||''));return !!m;}
         function gemAnchor(style,gemPos){
             const cfg=DIAMOND_VITRAL_STYLES[style]||DIAMOND_VITRAL_STYLES.regal;
@@ -6693,7 +6731,7 @@ function drawColony(time){
         }
 
         // ---------- Tela de carregamento: prepara texturas e desenhos antes de mostrar o jogo ----------
-        const LOADING_TIPS=['Forme uma Peridoto cedo: ela opera Injetores, a Câmara e o Extrator.','O exercício físico sempre gera essência, mesmo sem a Câmara.','Espaço pausa o tempo; + e − mudam a velocidade.','Forjar uma Diamante consome 40% do núcleo do planeta.','Reservas protegem espécies alienígenas, ao custo de parte da extração.','Bailes aproximam as Diamantes; julgamentos injustos revoltam as colônias.','A qualidade visual pode ser ajustada em Menu · Configurações.'];
+        const LOADING_TIPS=['Forme uma Peridoto cedo: ela opera Injetores, a Câmara e o Extrator.','Espaço pausa o tempo; + e − mudam a velocidade.','Forjar uma Diamante consome 40% do núcleo do planeta.','Reservas protegem espécies alienígenas, ao custo de parte da extração.','Bailes aproximam as Diamantes; julgamentos injustos revoltam as colônias.','A qualidade visual pode ser ajustada em Menu · Configurações.'];
         function runLoadingScreen(title,tasks,onDone){
             let el=document.getElementById('loading-screen');
             if(!el){el=document.createElement('div');el.id='loading-screen';el.innerHTML='<div class="ld-box"><div class="ld-gem"><i></i></div><h2 class="ld-title"></h2><div class="ld-bar"><i></i></div><small class="ld-step"></small><p class="ld-tip"></p></div>';document.body.appendChild(el);}
@@ -6775,7 +6813,7 @@ function drawColony(time){
             panel.innerHTML =
                 '<div class="game-menu-panel-head"><h2>O Despertar da Primeira Diamante</h2><button class="btn" onclick="renderMenuHome()">Voltar</button></div>' +
                 '<div class="founder-editor">' +
-                '<div class="founder-preview"><canvas id="founder-preview-canvas" width="340" height="460" title="Clique na Diamante para posicionar a gema"></canvas><b id="founder-preview-name"></b><small>Clique na Diamante para posicionar a gema onde quiser.</small></div>' +
+                '<div class="founder-preview"><canvas id="founder-preview-canvas" width="340" height="460" title="Toque ou arraste para posicionar a gema"></canvas><b id="founder-preview-name"></b><small>Toque ou arraste sobre a Diamante para posicionar a gema onde quiser.</small></div>' +
                 '<div class="founding-intro founder-form">' +
                 '' +
                 '<section class="founder-section"><h3>Identidade</h3><div class="founding-grid"><div><label for="founder-name">Nome da Primeira Diamante</label><input id="founder-name" maxlength="28" value="' + escapeHTML(fd.name) + '" placeholder="Nome da Diamante" oninput="refreshFounderEditor(true)"></div>' +
@@ -6789,12 +6827,21 @@ function drawColony(time){
                 '<label>Tamanho</label><div id="founder-size-options" class="founder-chips"></div></section>' +
                 '<button id="founder-start-button" type="button" class="btn btn-emerald founder-start">Despertar em Homeworld</button></div></div>';
             const preview=document.getElementById('founder-preview-canvas');
-            if(preview)preview.addEventListener('click',event=>{
-                const r=preview.getBoundingClientRect(),box=founderPreviewBox;if(!box)return;
-                const x=(event.clientX-r.left)*(preview.width/r.width),y=(event.clientY-r.top)*(preview.height/r.height);
-                const nx=(x-box.x)/box.w,ny=(y-box.y)/box.h;if(nx<0||nx>1||ny<0||ny>1)return;
-                fd.gemPos='custom:'+nx.toFixed(3)+','+ny.toFixed(3);refreshFounderEditor();
-            });
+            // Posição da gema: responde ao toque na hora (sem esperar o "clique", que o celular cancela se o dedo mexer)
+            // e acompanha o dedo enquanto ele arrasta. A área da Diamante não rola a página.
+            if(preview){
+                preview.style.touchAction='none';preview.style.cursor='crosshair';
+                let dragging=false;
+                const place=(event,full)=>{const r=preview.getBoundingClientRect(),box=founderPreviewBox;if(!box||!r.width)return false;
+                    const x=(event.clientX-r.left)*(preview.width/r.width),y=(event.clientY-r.top)*(preview.height/r.height);
+                    const nx=Math.max(0,Math.min(1,(x-box.x)/box.w)),ny=Math.max(0,Math.min(1,(y-box.y)/box.h));
+                    if((x-box.x)/box.w<-.05||(x-box.x)/box.w>1.05||(y-box.y)/box.h<-.05||(y-box.y)/box.h>1.05)return false;
+                    fd.gemPos='custom:'+nx.toFixed(3)+','+ny.toFixed(3);refreshFounderEditor(!full);return true;};
+                preview.addEventListener('pointerdown',event=>{event.preventDefault();if(place(event,false)){dragging=true;try{preview.setPointerCapture(event.pointerId);}catch(e){}}});
+                preview.addEventListener('pointermove',event=>{if(dragging){event.preventDefault();place(event,false);}});
+                const end=event=>{if(!dragging)return;dragging=false;try{preview.releasePointerCapture(event.pointerId);}catch(e){}refreshFounderEditor();};
+                preview.addEventListener('pointerup',end);preview.addEventListener('pointercancel',end);
+            }
             refreshFounderEditor();
             // Prepara as texturas da cutscene de abertura enquanto o jogador personaliza a fundadora.
             if(window.GempireIntro&&GempireIntro.prepare)GempireIntro.prepare();
@@ -7149,11 +7196,8 @@ function drawColony(time){
             const fd=state.firstDiamond,f=state.founding;
             if(structureIsOperational('essence_chamber')&&!((Number(f.bathCooldown)||0)>0)){startEssenceBath();return;}
             if(f.creationActive||f.bathActive){setStatusTicker('A Diamante está ocupada e não pode realizar outra atividade.');return;}
-            if((f.essenceCooldown||0)>0){setStatusTicker('A Diamante precisa recuperar o fôlego por mais '+f.essenceCooldown.toFixed(1)+'s.');return;}
-            const amount=2*getPearlMultiplierFor('firstDiamond');
-            f.essenceCooldown=1.5/getPearlMultiplierFor('firstDiamond');
-            state.essence=essenceValue(state.essence)+amount;f.essenceOutput+=amount;f.activityCount++;f.stage='essence';
-            setStatusTicker('A Diamante produziu '+amount+' unidades de essência por esforço físico.');
+            // Essência vem só dos banhos na Câmara (não há mais produção por esforço físico).
+            setStatusTicker(structureCount('essence_chamber')?'A Câmara precisa de uma Peridot operando para o banho de essência.':'Construa a Câmara de Essência: só nela a Diamante produz essência.',true);return;
 
             updateHUD();renderDrawerContent();
         }
@@ -7363,7 +7407,7 @@ function drawColony(time){
             if (button) {
                 const cooling=(found.essenceCooldown||0)>0,chamberBuilt=structureIsOperational('essence_chamber')&&(!(found.bathCooldown>0)||found.bathActive),chamberReady=chamberBuilt;
                 button.disabled=Boolean(found.creationActive||found.bathActive||(chamberBuilt&&found.bathCooldown>0)||(!chamberBuilt&&cooling)||(chamberBuilt&&!chamberReady));
-                button.textContent=chamberBuilt?(found.bathActive?'🛁 Banho de essência · '+Math.floor(found.bathProgress||0)+'%':chamberReady?(found.bathCooldown>0?'⏳ Próximo banho em '+formatDuration(found.bathCooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):cooling?'⏳ Recuperando fôlego · '+found.essenceCooldown.toFixed(1)+'s':'💪 Exercício físico · produzir 2 essência';
+                button.textContent=chamberBuilt?(found.bathActive?'🛁 Banho de essência · '+Math.floor(found.bathProgress||0)+'%':chamberReady?(found.bathCooldown>0?'⏳ Próximo banho em '+formatDuration(found.bathCooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):'🏗️ Construa a Câmara para produzir essência';
             }
             const bathProgress=document.getElementById('founder-bath-progress'),bathLabel=document.getElementById('founder-bath-label');
             if(bathProgress)bathProgress.style.width=Math.floor(found.bathProgress||0)+'%';
