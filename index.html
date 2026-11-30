@@ -1926,6 +1926,13 @@
             };
         }
 
+        // Registro de acontecimentos reais: as Conferências só tratam do que de fato aconteceu.
+        function gempireEvent(kind,planetId,data){
+            state.recentEvents=Array.isArray(state.recentEvents)?state.recentEvents:[];
+            state.recentEvents.unshift(Object.assign({kind,planetId:planetId||null,at:gameNow(),told:false},data||{}));
+            state.recentEvents.length=Math.min(state.recentEvents.length,30);
+        }
+        window.gempireEvent=gempireEvent;
         function addChronicle(title, desc, impact) {
             state.chronicleLog.unshift({
                 cycle: state.cycleCount,
@@ -1958,8 +1965,10 @@
             const hist=state.petitionHistory&&typeof state.petitionHistory==='object'?state.petitionHistory:(state.petitionHistory={});
             const now=gameNow();
             for(let i=0;i<8;i++){
-                const pt=generateProceduralPetition();if(!pt)continue;
-                const key=petitionTopic(pt);
+                // Acontecimentos reais primeiro; os assuntos gerais vêm depois.
+                const real=window.GempireConferences&&i<4?GempireConferences.pick():null;
+                const pt=real||generateProceduralPetition();if(!pt)continue;
+                const key=pt.key||petitionTopic(pt);
                 const arc=/Cisma|Arco Histórico/.test(key);
                 if(!arc&&key===state.lastPetitionTopic)continue;
                 if(!arc&&hist[key]&&now-hist[key]<25*60000)continue;
@@ -5212,6 +5221,7 @@
             state.essence = Math.max(0, essenceValue(state.essence) - planet.unlockCost.white);
             planet.colonized = true;
             planet.governor = 'none';
+            gempireEvent('colonized',planet.id);
             planet.walkingGems = [];
             addChronicle(`Colonização de ${planet.shortName}`, `${state.firstDiamond.name} estabeleceu o primeiro núcleo administrativo em ${planet.name}.`, 'Novo mundo incorporado ao Império');
             setStatusTicker(`🚀 ${planet.shortName} foi colonizado. Escolha um estrato para iniciar a produção.`);
@@ -8442,6 +8452,7 @@ function drawColony(time){
     <script src="gempire-offcolors.js"></script>
     <script src="gempire-resistance.js"></script>
     <script src="gempire-temperament.js"></script>
+    <script src="gempire-conferences.js"></script>
     <script src="gempire-quality.js"></script>
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>

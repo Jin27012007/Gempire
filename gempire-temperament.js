@@ -145,7 +145,7 @@
     // que eliminam rebeldes podem se tornar Devotas.
     const SOLDIERS=['quartz','ruby','topaz','agate'];
     function onRebelsLost(p,n,byLoyalists){
-        if(!p||!(n>0))return;reconcile(p);
+        if(!p||!(n>0))return;reconcile(p);if(window.gempireEvent&&n>=3)gempireEvent('rebelLoss',p.id,{n:Math.round(n)});
         const k=Math.min(1,n/25);
         const toDevota=shift(p,'covarde','devota',.18*k);
         const toObed=shift(p,'covarde','obediente',.6*k);
@@ -158,7 +158,7 @@
     }
     // Quando os rebeldes vencem, parte das Obedientes e das Temidas muda de lado.
     function onRebelVictory(p,mag){
-        if(!p)return;reconcile(p);mag=Math.max(0,Number(mag)||1);
+        if(!p)return;if(window.gempireEvent&&(Number(mag)||1)>=1)gempireEvent('rebelWin',p.id,{mag:Number(mag)||1});reconcile(p);mag=Math.max(0,Number(mag)||1);
         const a=shift(p,'obediente','afrontosa',.015*mag),c=shift(p,'obediente','covarde',.01*mag),f=shift(p,'temida','afrontosa',.03*mag);
         if(a+c+f>=3)note(p,'O sucesso rebelde em '+p.shortName+' virou '+(a+c+f)+' Gems: '+[a?a+' Obedientes agora Afrontosas':'',c?c+' Obedientes agora Covardes':'',f?f+' Temidas perderam o medo':''].filter(Boolean).join(', ')+'.');
     }

@@ -132,6 +132,7 @@
             if(window.GempireTemperament){const t=GempireTemperament.desert(p,c,1);r.memberTemper=r.memberTemper||{};Object.entries(t).forEach(([k,v])=>r.memberTemper[k]=(r.memberTemper[k]||0)+v);}});
         setCensus(p,census);r.members+=2;
         const f=makeFusion(p,r,[a,b],'love');
+        if(window.gempireEvent)gempireEvent('loveFusion',p.id,{a:partLabel(a),b:partLabel(b),name:f.name});
         chronicle('Fusão ilegal em '+p.shortName,'Uma '+partLabel(a)+' e uma '+partLabel(b)+' se apaixonaram, se fundiram em '+f.name+' e fugiram para os rebeldes.','Fusão proibida');
         notify('Fusão ilegal em '+p.shortName+': '+f.name+' fugiu para os rebeldes.',true);
         return f;

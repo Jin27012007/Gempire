@@ -156,7 +156,7 @@
         const pairs=group.flatMap(g=>g.pairs);if(linked&&group.length>1)pairs.push(...(c.linkedPairs||[]));
         pairs.forEach(pr=>{try{GempireResistance.fuse(p,pr,'love');}catch(e){}});
         p.dissent=Math.min(100,(Number(p.dissent)||0)+5);
-        const r=R();r.cohorts=r.cohorts.filter(x=>!group.includes(x));r.remembered+=n;
+        const r=R();r.cohorts=r.cohorts.filter(x=>!group.includes(x));r.remembered+=n;if(window.gempireEvent)gempireEvent('memory',p.id,{n,why});
         const text=why==='love'?'Um casal rejuvenescido passou tempo demais junto em '+p.shortName+'. A memória voltou: elas se lembraram uma da outra, sabem que foram rejuvenescidas e se fundiram de novo, longe da lei.':
             n+' Gem(s) rejuvenescida(s) reconheceram '+p.shortName+', o planeta onde se rebelaram. Lembraram de tudo e sabem que foram rejuvenescidas: voltaram à resistência, mais atentas.';
         chronicle('Memória despertada em '+p.shortName,text,'Rejuvenescimento revertido');

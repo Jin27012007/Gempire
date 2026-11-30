@@ -111,6 +111,7 @@
         const add=rint(S.minerals[0],S.minerals[1]),pools=p.resourcesByType=p.resourcesByType||{},kinds=[];
         for(let i=0;i<3;i++){const k=MINERALS[Math.floor(Math.random()*MINERALS.length)],n=Math.round(add/3);pools[k]=(Number(pools[k])||0)+n;kinds.push(k);}
         p.resourcesRemaining=(Number(p.resourcesRemaining)||0)+add;p.resourceTotal=(Number(p.resourceTotal)||0)+add;
+        if(window.gempireEvent)gempireEvent('asteroid',p.id,{minerals:add,size:S.label,heat:0});
         if(lost.length||kg||gems.shattered||gems.poofed)p.recentDamage={kind:'asteroid',label:'impacto de um asteroide '+S.label,at:now(),lost:lost.slice(),kg:!!kg,told:false};
         const deg=Math.round(rnd(S.heat[0],S.heat[1])*10)/10;warm(p,deg);ballInterrupt('disaster','asteroide em '+p.shortName);if(size!=='small'&&(lost.length||gems.shattered))ballOccasion(p,'Superação do impacto em '+p.shortName);
         const parts=[lost.length?'destruiu '+lost.join(', '):'',gems.poofed?gems.poofed+' Gem(s) poofada(s)':'',gems.shattered?gems.shattered+' estilhaçada(s)':'',kg,'+'+fmt(add)+' minerais novos','+'+deg+' °C'].filter(Boolean);
@@ -150,7 +151,7 @@
     }
     function eruption(p){
         const h=hz(p),strength=Math.round(rnd(40,90));
-        h.lava={strength,startedAt:now(),endsAt:now()+15*60000};
+        h.lava={strength,startedAt:now(),endsAt:now()+15*60000};if(window.gempireEvent)gempireEvent('lava',p.id,{strength});
         const lost=hasKindergarten(p)?destroyStructures(p,rint(1,2),['injector']):[];
         (p.veins||[]).forEach(v=>{if(v.injector&&Math.random()<.5)v.injector=null;});
         const f=p.id===activeId()?state.founding:ensurePlanetEconomy(p,false).founding;(f?.creationBatches||[]).forEach(b=>{if(b&&!b.completed&&Math.random()<.5)b.progress=0;});

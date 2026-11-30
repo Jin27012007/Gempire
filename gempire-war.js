@@ -90,7 +90,7 @@
         const war={id:'war'+(w.nextId++),kind,planets:planetIds.slice(),title:kind==='bio'?'Guerra contra os nativos de '+main.shortName:'Guerra civil'+(rd?' contra '+rd.name:''),
             enemyName,killerName,front:50,stance:'defend',commanderId:null,fallen:null,startedAt:now(),eon:typeof imperialCalendar==='function'?imperialCalendar().eon:null,
             rebelDiamondId:rebelDiamondId||null,plan:0,squad:null,fusion:null,battles:0,losses:{poofed:0,shattered:0,enemy:0},log:[],ratio:.5};
-        w.active.push(war);
+        w.active.push(war);if(window.gempireEvent)gempireEvent('war',planetIds[0],{warId:war.id,warKind:kind,enemy:enemyName});
         wlog(war,'A guerra começou: '+enemyName+' pegaram em armas.');
         chronicle(war.title,kind==='bio'?'A retaliação dos seres biológicos de '+main.shortName+' virou guerra aberta.':'A rebelião ganhou escala imperial em '+planetIds.map(id=>PLANETS[id]?.shortName).join(', ')+'.','Guerra declarada');
         notify('⚔ '+war.title+'! Defina a postura e quem comanda a frente.',true);
@@ -301,7 +301,7 @@
             return false;});
     }
     function destroyWarp(war,p){
-        p.galaxyWarpBuilt=false;const e=econ(p);if(e.structures)e.structures.galaxy_warp=0;if(p.structures)p.structures.galaxy_warp=0;
+        p.galaxyWarpBuilt=false;if(window.gempireEvent)gempireEvent('warpLost',p.id,{warId:war.id,by:war.kind==='bio'?'os nativos':'os rebeldes'});const e=econ(p);if(e.structures)e.structures.galaxy_warp=0;if(p.structures)p.structures.galaxy_warp=0;
         wlog(war,(war.kind==='bio'?'Os nativos':'Os rebeldes')+' destruíram o Galaxy Warp de '+p.shortName+'. Reforços agora só por Nave de Guerra.');
         chronicle('Galaxy Warp destruído em '+p.shortName,(war.kind==='bio'?'Os nativos':'Os rebeldes')+' derrubaram o Warp: o teleporte de Gems para a frente foi cortado.','Warp perdido');
         notify('⚠ O Galaxy Warp de '+p.shortName+' foi destruído!',true);

@@ -546,7 +546,7 @@
         const place=PLANETS[m.bubbledPlanetId],f=place&&GF()?GF()._fate(place):null;
         if(f){const k=Object.keys(f.bubbles).find(k=>k.split('|')[1]==='diamond:'+m.id);if(k)delete f.bubbles[k];}
         Object.values(PLANETS).forEach(p=>{if(p.governor==='matriarch_'+m.id)p.governor='none';});
-        state.matriarchs=matriarchs().filter(x=>x!==m);
+        state.matriarchs=matriarchs().filter(x=>x!==m);if(window.gempireEvent)gempireEvent('death',null,{name:m.name,killer:opts.killer||null,mid:m.id});
         const c=ensureCourt();c.requests=c.requests.filter(r=>r.ownerId!==m.id);c.missions=c.missions.filter(x=>x.ownerId!==m.id);c.appeals=c.appeals.filter(a=>a.subId!==m.id&&a.supId!==m.id);
         Object.keys(c.relations).forEach(k=>{if(k.split('|').includes(m.id))delete c.relations[k];});
         matriarchs().forEach(o=>{if(o.superiorId===m.id)o.superiorId='first';o.delegated=o.delegated||[];
