@@ -282,8 +282,8 @@
         }
         if (!getProductionData(type)) return;
         diamond.courtProductionType = type;
-        diamond.courtProductionEnabled = true;
-        diamond.currentSpeech = 'Entendido. Minha corte priorizará a formação de ' + (FOUNDING_GEM_DATA[type]?.label || type) + ', desde que haja essência e minerais disponíveis.';
+        diamond.courtProductionEnabled = true; diamond.courtOrderLeft = 20;
+        diamond.currentSpeech = 'Entendido. Minha corte formará um lote de 20 ' + (FOUNDING_GEM_DATA[type]?.label || type) + ', desde que haja essência e minerais disponíveis.';
         setStatusTicker(diamond.name + ' recebeu uma ordem de produção: ' + (FOUNDING_GEM_DATA[type]?.label || type) + '.');
         renderSocialTab(document.getElementById('drawer-body'));
     }
@@ -297,7 +297,12 @@
             diamond.courtProductionProgress = Math.min(60, (Number(diamond.courtProductionProgress) || 0) + dt);
             if (diamond.courtProductionProgress < 60 || (Number(state.diamondSocial?.elapsed) || 0) < (Number(diamond.courtNextAttemptAt) || 0)) return;
             diamond.courtNextAttemptAt = (Number(state.diamondSocial?.elapsed) || 0) + 5;
-            const type = getProductionData(diamond.courtProductionType) ? diamond.courtProductionType : defaultProductionType(diamond);
+            // A corte só forma Gems com propósito: um lote ordenado pela Suprema (20 Gems)
+            // ou, sem ordem, a necessidade mais urgente do planeta. Sem nada a fazer, ela descansa.
+            let type = null;
+            if ((Number(diamond.courtOrderLeft) || 0) > 0 && getProductionData(diamond.courtProductionType)) type = diamond.courtProductionType;
+            else if (typeof computeGemNeeds === 'function') { const need = computeGemNeeds(true).find(n => n && n.type !== 'pearl' && getProductionData(n.type)); type = need ? need.type : null; }
+            if (!type) return;
             const gemData = getProductionData(type);
             const refinedMaterial = gemData?.refinedMaterial || null;
             const hasSubstrate = refinedMaterial
@@ -310,6 +315,7 @@
             } else {
                 state.minerals = Math.max(0, Number(state.minerals || 0) - 10);
             }
+            if ((Number(diamond.courtOrderLeft) || 0) > 0 && type === diamond.courtProductionType) diamond.courtOrderLeft = Number(diamond.courtOrderLeft) - 1;
             if (!state.census[type]) state.census[type] = 0;
             state.census[type] += 1;
             if (type === 'quartz' && state.founding?.quartzVariantCounts) {
@@ -562,9 +568,9 @@
             } else if (order.type === 'production') {
                 const type = getProductionData(order.gemType) ? order.gemType : defaultProductionType(diamond);
                 diamond.courtProductionType = type;
-                diamond.courtProductionEnabled = true;
+                diamond.courtProductionEnabled = true; diamond.courtOrderLeft = 20;
                 orderRecordLabel = 'Produção priorizada: ' + (FOUNDING_GEM_DATA[type]?.label || type);
-                result.response = 'Ordem recebida. Minha corte priorizará ' + (FOUNDING_GEM_DATA[type]?.label || type) + ', condicionada à essência e aos minerais disponíveis.';
+                result.response = 'Ordem recebida. Minha corte formará um lote de 20 ' + (FOUNDING_GEM_DATA[type]?.label || type) + ', condicionado à essência e aos minerais disponíveis.';
             } else if (order.type === 'pause') {
                 diamond.courtProductionEnabled = false;
                 orderRecordLabel = 'Suspendeu a produção da corte';
