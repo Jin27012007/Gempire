@@ -3300,6 +3300,8 @@
              if(d>25||ph>=1)add('ruby',Math.max(4,Math.ceil(pop*(d>55||ph>=2?.12:.07))),d>55||ph>=2?8:5,ph>=2?'Guardar a colônia contra os rebeldes':'Conter a dissidência');}
             // Escolta das aristocratas: 3 Rubis por nobre (5 em mundos com rebeldes, vida nativa ou guerra).
             if(window.GempireWar){const e=GempireWar.escort(p);if(e.need)add('ruby',e.need,6,'Escoltar as aristocratas ('+e.per+' Rubis cada)');if(e.tNeed)add('topaz',e.tNeed,7,'Guardar Diamantes e alta casta (duplas de Topázio)');}
+            // A Demantoide assume a frota de Injetores: sem ela, as castas estratégicas nunca seriam formadas.
+            if(structureCount('injector')>=3&&!(Number((typeof getEmpireCensus==='function'?getEmpireCensus():c).demantoid)>0))add('demantoid',1,7,'Supervisionar a frota de Injetores');
             const temp=planetTemperature(p);
             if(temp<-20)add('obsidian',3,5,'Aquecer um mundo congelado');
             if(temp>100)add('snowflake_obsidian',3,5,'Resfriar um mundo vulcânico');
@@ -3314,6 +3316,11 @@
                 if(have('bismuth')>=4&&!(Number(empire.morganite)>0))add('morganite',1,4,'Comandar Bismutos e projetar obras');
                 if(state.aristocracy&&(state.aristocracy.cases||[]).length&&(Number(empire.zircon)||0)<2)add('zircon',2,3,'Atuar nos julgamentos');
                 if(!(Number(empire.sapphire)>0))add('sapphire',1,2,'Prever desastres');
+                // Expansão: mundos reconhecidos que ainda precisam de preparação pedem a Água-marinha e a casta da etapa.
+                {const prep=Object.values(PLANETS).filter(q=>q&&q.scouted&&!q.colonized).map(q=>getAquamarinePlanetPreparation(q)).filter(r=>!r.ready&&r.caste);
+                 if(prep.length){if(!(Number(empire.aquamarine)>0))add('aquamarine',1,6,'Preparar mundos reconhecidos para colonização');
+                   const team=getAquamarineRankTeamSize('C')||3,castes={};prep.forEach(r=>castes[r.caste]=(castes[r.caste]||0)+1);
+                   Object.entries(castes).forEach(([caste,n])=>{const label={lapis:'Criar massas terrestres',obsidian:'Aquecer mundos congelados',snowflake_obsidian:'Resfriar mundos vulcânicos'}[caste]||'Preparar mundos';add(caste,Math.min(3,n)*team,5,label+' para a Água-marinha');});}}
                 if(structureCount('research_center')&&!(Number(empire.pyrope)>0)&&!(Number(c.demantoid)>0))add('pyrope',1,3,'Operar o Centro de Pesquisa');
                 if(structureCount('injector')>=3&&!(Number(empire.pyrope)>0))add('pyrope',1,3,'Administrar a qualidade dos lotes');
             }
@@ -7204,6 +7211,7 @@ function drawColony(time){
             const fd=state.firstDiamond,f=state.founding;
             if(structureIsOperational('essence_chamber')&&!((Number(f.bathCooldown)||0)>0)){startEssenceBath();return;}
             if(f.creationActive||f.bathActive){setStatusTicker('A Diamante está ocupada e não pode realizar outra atividade.');return;}
+            if(structureIsOperational('essence_chamber')&&(Number(f.bathCooldown)||0)>0){setStatusTicker('A Câmara está em recuperação. Próximo banho em '+formatDuration(f.bathCooldown)+'.');return;}
             // Essência vem só dos banhos na Câmara (não há mais produção por esforço físico).
             setStatusTicker(structureCount('essence_chamber')?'A Câmara precisa de uma Peridot operando para o banho de essência.':'Construa a Câmara de Essência: só nela a Diamante produz essência.',true);return;
 
