@@ -173,7 +173,7 @@
         if(tone==='harsh'||tone==='grand')options.push(()=>({type:'pay',title:'Tributo para a '+(tone==='harsh'?'guarda':'corte'),text:tone==='harsh'?'Preciso de minerais para equipar minha guarda.':'Quero minerais para erguer um salão digno de mim.',cost:{minerals:Math.round((180+Math.random()*320)*scale/10)*10},reward:8,penalty:7,deadline:300}));
         if(tone==='cerebral')options.push(()=>({type:'pay',title:'Verba para pesquisa',text:'Meus laboratórios precisam de tecnologia para avançar.',cost:{tech:Math.round((90+Math.random()*200)*scale/10)*10},reward:8,penalty:6,deadline:300}));
         if(tone==='gentle'||tone==='grand')options.push(()=>({type:'pay',title:'Essência para a colônia',text:tone==='gentle'?'As Gems da minha colônia estão exaustas. Um pouco de essência ajudaria.':'Uma celebração exige essência. Muita essência.',cost:{essence:Math.round((30+Math.random()*90)*scale)},reward:9,penalty:6,deadline:300}));
-        const caste=pick(CASTE_GOALS[tone]);const have=Math.floor(Number(empire[caste])||0),need=have+Math.max(3,Math.round((have*.25+3)*scale));
+        const caste=pick(CASTE_GOALS[tone]);const have=Math.floor(Number(empire[caste])||0),need=have+Math.max(3,Math.min(25,Math.round((have*.08+3)*scale)));// acréscimo limitado: pedidos atendidos não podem virar crescimento exponencial
         options.push(()=>({type:'caste',title:'Mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste),text:'O império precisa de mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste)+'. Chegue a '+fmt(need)+'.',goal:{caste,count:need},reward:11,penalty:8,deadline:900}));
         if(tone==='harsh'||m.personalityId==='visionary')options.push(()=>({type:'colonies',title:'Expandir o império',text:'Um império que não cresce apodrece. Quero mais uma colônia.',goal:{count:colonies+1},reward:12,penalty:8,deadline:1500}));
         const free=Object.values(PLANETS).filter(p=>p.colonized&&p.id!=='homeworld'&&(!p.governor||p.governor==='none'));
@@ -702,6 +702,8 @@
         ensureCourt();updatePunishments();updateAppeals(dt);updateRequests(dt);updateMissions(dt);updateIndependence(dt);updatePolitics(dt);
         // Lealdade não fica eternamente no topo: acima de 85 ela esfria devagar (−0,4 por minuto), salvo durante a Graça do baile.
         matriarchs().forEach(m=>{if(m.courtStatus==='court'&&m.loyalty>85&&!graced(m))m.loyalty=Math.max(85,m.loyalty-.4*dt/60);});
+        // Rebelada não é leal: enquanto estiver em rebelião, a lealdade não passa de 30 (só o perdão a traz de volta).
+        matriarchs().forEach(m=>{if(m.courtStatus==='rebel'&&m.loyalty>30)m.loyalty=30;});
         renderTimer-=dt;if(renderTimer<=0){renderTimer=2;if(uiGate(2000))renderIfVisible(false);}
     }
     let renderTimer=2;
