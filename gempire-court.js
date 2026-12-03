@@ -163,6 +163,10 @@
     function troubled(minPhase){return R()?Object.values(PLANETS).filter(p=>p.colonized&&p.resistance&&R().phase(p)>=minPhase&&(R().phase(p)>=3||p.resistance.detected)):[];}
     function offColorTotal(){return Object.values(PLANETS).filter(p=>p.colonized).reduce((a,p)=>a+(Number(p.offColors?.hidden)||0)+Object.values(p.offColors?.groups||{}).reduce((x,y)=>x+y,0),0);}
     function forceLaw(key){if(!O())return 'Sem efeito';state.imperialLaws.offColorLawCooldownUntil=0;O().setPolicy(key);return 'Lei Off-Color: '+key;}
+    // Teto de cada casta pelo tamanho do Império: a Corte não pede castas além do que as colônias usam
+    // (alta casta exige escolta de Rubis e Topázios, então o excesso se multiplicava).
+    const CASTE_CAPS={quartz:[80,40],ruby:[25,20],topaz:[8,10],nephrite:[2,6],lapis:[6,6],pearl:[2,4],peridot:[12,10],sapphire:[1,2],demantoid:[2,2],morganite:[1,2],jade:[2,2],emerald:[1,2]};
+    function casteCap(caste,colonies){const c=CASTE_CAPS[caste];return c?c[0]*Math.max(1,colonies)+c[1]:Infinity;}
     const GOAL_TYPES=['caste','colonies','crush','conciliate','softlaw','hardlaw','investigate'];
 
     // ---------------------------------------------------------------- 1. pedidos
@@ -173,8 +177,8 @@
         if(tone==='harsh'||tone==='grand')options.push(()=>({type:'pay',title:'Tributo para a '+(tone==='harsh'?'guarda':'corte'),text:tone==='harsh'?'Preciso de minerais para equipar minha guarda.':'Quero minerais para erguer um salão digno de mim.',cost:{minerals:Math.round((180+Math.random()*320)*scale/10)*10},reward:8,penalty:7,deadline:300}));
         if(tone==='cerebral')options.push(()=>({type:'pay',title:'Verba para pesquisa',text:'Meus laboratórios precisam de tecnologia para avançar.',cost:{tech:Math.round((90+Math.random()*200)*scale/10)*10},reward:8,penalty:6,deadline:300}));
         if(tone==='gentle'||tone==='grand')options.push(()=>({type:'pay',title:'Essência para a colônia',text:tone==='gentle'?'As Gems da minha colônia estão exaustas. Um pouco de essência ajudaria.':'Uma celebração exige essência. Muita essência.',cost:{essence:Math.round((30+Math.random()*90)*scale)},reward:9,penalty:6,deadline:300}));
-        const caste=pick(CASTE_GOALS[tone]);const have=Math.floor(Number(empire[caste])||0),need=have+Math.max(3,Math.min(25,Math.round((have*.08+3)*scale)));// acréscimo limitado: pedidos atendidos não podem virar crescimento exponencial
-        options.push(()=>({type:'caste',title:'Mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste),text:'O império precisa de mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste)+'. Chegue a '+fmt(need)+'.',goal:{caste,count:need},reward:11,penalty:8,deadline:900}));
+        const caste=pick(CASTE_GOALS[tone]);const have=Math.floor(Number(empire[caste])||0),need=Math.min(casteCap(caste,colonies),have+Math.max(3,Math.min(25,Math.round((have*.08+3)*scale))));// acréscimo limitado: pedidos atendidos não podem virar crescimento exponencial
+        if(need>have)options.push(()=>({type:'caste',title:'Mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste),text:'O império precisa de mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste)+'. Chegue a '+fmt(need)+'.',goal:{caste,count:need},reward:11,penalty:8,deadline:900}));
         if(tone==='harsh'||m.personalityId==='visionary')options.push(()=>({type:'colonies',title:'Expandir o império',text:'Um império que não cresce apodrece. Quero mais uma colônia.',goal:{count:colonies+1},reward:12,penalty:8,deadline:1500}));
         const free=Object.values(PLANETS).filter(p=>p.colonized&&p.id!=='homeworld'&&(!p.governor||p.governor==='none'));
         if(!governedPlanet(m)&&free.length)options.push(()=>{const p=pick(free);return {type:'govern',title:'Governar '+p.shortName,text:'Deixe-me governar '+p.shortName+'. Eu cuidarei dela.',planetId:p.id,reward:12,penalty:9,deadline:600};});
