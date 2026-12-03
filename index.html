@@ -4989,8 +4989,12 @@
             const active=PLANETS[state.activeColonyPlanetId||'homeworld'];if(active&&active.colonized)activatePlanetEconomy(active.id,true);
         }
         function getPlanetCensus(planetId){const planet=PLANETS[planetId];if(!planet)return {};if(planetId===(state.activeColonyPlanetId||'homeworld'))saveActivePlanetEconomy();return ensurePlanetEconomy(planet,false).census||{};}
-        function setPlanetCensus(planetId,census){const planet=PLANETS[planetId];if(!planet)return;const economy=ensurePlanetEconomy(planet,false);economy.census=clonePlanetData(census||{});if(planetId===(state.activeColonyPlanetId||'homeworld'))state.census=clonePlanetData(economy.census);}
-        function getEmpireCensus(){const total={};Object.values(PLANETS).filter(p=>p.colonized).forEach(planet=>Object.entries(getPlanetCensus(planet.id)).forEach(([type,count])=>total[type]=(Number(total[type])||0)+Math.max(0,Number(count)||0)));return total;}
+        function setPlanetCensus(planetId,census){empireCensusCache=null;const planet=PLANETS[planetId];if(!planet)return;const economy=ensurePlanetEconomy(planet,false);economy.census=clonePlanetData(census||{});if(planetId===(state.activeColonyPlanetId||'homeworld'))state.census=clonePlanetData(economy.census);}
+        // Cache do censo imperial: vale só dentro de um passo de simulação (updateWorld), onde
+        // dezenas de sistemas o consultam; fora dele (interface, ações do jogador) é sempre recalculado.
+        let empireCensusCache=null;window.__worldStep=0;window.__inWorldStep=false;
+        function getEmpireCensus(){if(window.__inWorldStep&&empireCensusCache&&empireCensusCache.step===window.__worldStep)return Object.assign({},empireCensusCache.total);const total=computeEmpireCensus();if(window.__inWorldStep)empireCensusCache={step:window.__worldStep,total:Object.assign({},total)};return total;}
+        function computeEmpireCensus(){const total={};Object.values(PLANETS).filter(p=>p.colonized).forEach(planet=>Object.entries(getPlanetCensus(planet.id)).forEach(([type,count])=>total[type]=(Number(total[type])||0)+Math.max(0,Number(count)||0)));return total;}
         window.getPlanetEconomy=function(planetId){if(planetId===(state.activeColonyPlanetId||'homeworld'))saveActivePlanetEconomy();return ensurePlanetEconomy(PLANETS[planetId],false);};
         window.withPlanetEconomy=function(planetId,callback){const previous=state.activeColonyPlanetId||'homeworld';if(!PLANETS[planetId]||!PLANETS[planetId].colonized||typeof callback!=='function')return undefined;const changed=previous!==planetId;if(changed)activatePlanetEconomy(planetId,false);try{return callback();}finally{saveActivePlanetEconomy();if(changed)activatePlanetEconomy(previous,false);}};
         function withPlanetEconomy(planetId,callback){const previous=state.activeColonyPlanetId||'homeworld';if(!PLANETS[planetId]||!PLANETS[planetId].colonized||typeof callback!=='function')return undefined;const changed=previous!==planetId;if(changed)activatePlanetEconomy(planetId,false);try{return callback();}finally{saveActivePlanetEconomy();if(changed)activatePlanetEconomy(previous,false);}}
@@ -5594,7 +5598,8 @@
             }
         }
 
-        function updateWorld(deltaMs) {
+        function updateWorld(deltaMs){window.__worldStep++;window.__inWorldStep=true;empireCensusCache=null;try{return updateWorldStep(deltaMs);}finally{window.__inWorldStep=false;empireCensusCache=null;}}
+        function updateWorldStep(deltaMs) {
             const dt = Math.min(0.05, Math.max(0, deltaMs / 1000));
             state.gameClock = (Number(state.gameClock) || 0) + dt;
             if (typeof updateDiamondGovernance === 'function') updateDiamondGovernance(dt);

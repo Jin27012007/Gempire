@@ -180,9 +180,13 @@
         if (!value || value === 'firstDiamond' || value === 'first') return 'first';
         return String(value).startsWith('matriarch_') ? String(value) : 'matriarch_' + String(value);
     }
+    let governedCache = null;
     function getGovernedPlanet(diamond) {
         if (!diamond) return null;
-        return Object.values(PLANETS || {}).find(planet => planet.governor === 'matriarch_' + diamond.id) || null;
+        // Mapa governadora→planeta refeito uma vez por passo de simulação (era uma busca por Diamante a cada consulta).
+        const step = window.__inWorldStep ? window.__worldStep : -1;
+        if (step < 0 || !governedCache || governedCache.step !== step) { const map = {}; Object.values(PLANETS || {}).forEach(p => { if (p && p.governor) map[p.governor] = p; }); if (step < 0) return map['matriarch_' + diamond.id] || null; governedCache = { step, map }; }
+        return governedCache.map['matriarch_' + diamond.id] || null;
     }
     function ensureCourtData() {
         if (!state.diamondCourts || typeof state.diamondCourts !== 'object') state.diamondCourts = {};
