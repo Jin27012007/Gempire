@@ -387,7 +387,7 @@
     // ---------------------------------------------------------------- 2. audiências
     const AUDIENCE={
         autonomy:{label:'Conceder autonomia',cooldown:300},obey:{label:'Exigir obediência',cooldown:300},
-        gift:{label:'Presentear 50 essência'},tribute:{label:'Exigir tributo',cooldown:300},commune:{label:'Comunhão · 20 essência'},report:{label:'Pedir relatório'}
+        gift:{label:'Presentear 50 essência',cooldown:120},offering:{label:'Grande Oferenda · 2.000 essência',cooldown:900},tribute:{label:'Exigir tributo',cooldown:300},commune:{label:'Comunhão · 20 essência',cooldown:180},report:{label:'Pedir relatório'}
     };
     function audience(id,action){
         const m=byId(id);if(!m)return;const L=lines(m),p=m.personalityId,def=AUDIENCE[action];
@@ -400,6 +400,7 @@
         if(action==='obey'){const d=toneOf(m)==='harsh'?-3:toneOf(m)==='gentle'?-8:-6;m.obedience=clamp(m.obedience+12);changeLoyalty(m,d,false);say(m,L.reprimand);impact='+12 obediência · '+d+' lealdade';}
         else if(action==='autonomy'){const d=['reformer','visionary','isolationist'].includes(p)?12:7;m.autonomy=clamp(m.autonomy+12);changeLoyalty(m,d);say(m,L.autonomy);impact='+'+d+' lealdade · +12 autonomia';}
         else if(action==='gift'){if(!spendEssence(50)){notify('A colônia não tem 50 de essência.',true);return;}m.essence=(Number(m.essence)||0)+50;const d=toneOf(m)==='grand'?13:9;changeLoyalty(m,d);say(m,L.gift);impact='+'+d+' lealdade';}
+        else if(action==='offering'){if(!spendEssence(2000)){notify('A Grande Oferenda exige 2.000 de essência na colônia aberta.',true);return;}m.essence=(Number(m.essence)||0)+2000;changeLoyalty(m,20);m.grievances=Math.max(0,m.grievances-2);m.authority=clamp((Number.isFinite(m.authority)?m.authority:50)+3);say(m,L.gift);impact='+20 lealdade · −2 queixas · +2.000 essência própria (a corte dela forma Gems com ela)';}
         else if(action==='commune'){if(!spendEssence(20)){notify('A Comunhão exige 20 de essência.',true);return;}changeLoyalty(m,16,false);m.grievances=Math.max(0,m.grievances-1);say(m,L.commune);impact='+16 lealdade · −1 queixa';if(Array.isArray(state.thronePulseEffects))state.thronePulseEffects.push({radius:14,alpha:1});}
         else if(action==='tribute'){
             if(m.loyalty<40||Math.random()<(m.autonomy-40)/120){changeLoyalty(m,-5);m.autonomy=clamp(m.autonomy+5);say(m,L.tributeNo);impact='Recusou · −5 lealdade';}
@@ -414,6 +415,7 @@
         }
         if(action==='autonomy')socialNudge(m,{trust:3,respect:1});
         else if(action==='gift')socialNudge(m,{friendship:3,tension:-2});
+        else if(action==='offering')socialNudge(m,{friendship:6,trust:3,tension:-5});
         else if(action==='tribute')socialNudge(m,{trust:-2,tension:4});
         else if(action==='commune')socialNudge(m,{trust:2,friendship:2,tension:-3});
         if(def&&def.cooldown)setCooldown(m,action,def.cooldown);
@@ -767,7 +769,7 @@
             (m.pearlRevoked?'<div class="court-actions"><button class="btn" onclick="GempireCourt.returnPearl(\''+m.id+'\')">Devolver o direito à Pérola</button></div>':'')+
             '<small style="display:block;color:var(--text-muted)">Toda punição aumenta a obediência da corte por medo; as gentis e as aliadas dela reagem mal. Ataque de cinese: sua '+esc(ks.kinesis)+' contra a '+esc(ks.herKinesis)+' dela; se vencer, ela é poofada e pode ser embolhada com certeza; se falhar, ela pode se rebelar. Embolhar exige Sala das Bolhas.</small>';
         if(m.courtStatus==='rebel'){html+=punish+'<div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.reconcile(\''+m.id+'\')">Reconciliação · 250 essência + 300 minerais</button>'+audienceButton(m,'report')+'</div></section>';return html;}
-        html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn btn-pink" onclick="GempireDialogue.open(\''+m.id+'\')">💬 Conversar</button></div>';
+        html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','offering','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn btn-pink" onclick="GempireDialogue.open(\''+m.id+'\')">💬 Conversar</button></div>';
         html+=punish;
         html+='<div class="court-subtitle">Missão</div>';
         if(mission){html+='<div class="stat-box"><b>'+MISSION_TYPES[mission.type].label+'</b>'+(mission.targetId?' · '+esc(PLANETS[mission.targetId]?.shortName||byId(mission.targetId)?.name||''):'')+'<div class="founding-progress"><div style="width:'+mission.progress+'%"></div></div><small>Chance de sucesso: '+Math.round(mission.chance*100)+'% · faltam '+formatDuration(mission.duration*(100-mission.progress)/100)+'</small></div>';}

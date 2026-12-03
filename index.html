@@ -941,10 +941,49 @@
         function injectorBatchSeconds(type,quality,managed){
             let s=(FOUNDING_GEM_DATA[type]&&FOUNDING_GEM_DATA[type].refinedMaterial?84:42)*(managed?0.75:1)*(window.GempireQuality?GempireQuality.RANKS[quality||'B'].time:1);
             if(techOn('diamond_drills'))s/=1.35;
+            s*=1-researchFactor('crystal_molds');
             if(currentDoctrine()==='conqueror'&&SOLDIER_CASTES.has(type))s*=0.7;
             return s;
         }
         function injectorEssenceFactor(){return techOn('automated_reefs')?0.75:1;}
+        // ---- Pesquisas contínuas -------------------------------------------------------------
+        // Depois das Tecnologias Imperiais, a tecnologia e a essência acumuladas viram melhorias
+        // em níveis. Cada nível custa 55% mais que o anterior (tecnologia do Império + essência
+        // de Homeworld) e vale para todas as colônias.
+        const RESEARCH_TRACKS=[
+            {id:'deep_extraction',icon:'⛏',name:'Extração Profunda',per:.06,tech:1500,essence:400,effect:l=>'+'+Math.round(l*6)+'% de minerais nos Extratores'},
+            {id:'crystal_molds',icon:'💎',name:'Moldes de Cristal',per:.05,tech:1800,essence:500,effect:l=>'−'+Math.round(l*5)+'% no tempo dos lotes dos Injetores'},
+            {id:'resonant_chambers',icon:'✨',name:'Câmaras Ressonantes',per:.08,tech:1600,essence:600,effect:l=>'+'+Math.round(l*8)+'% de essência por banho (você e as Diamantes)'},
+            {id:'warp_logistics',icon:'🌀',name:'Rede Logística',per:.08,tech:1200,essence:300,effect:l=>'−'+Math.round(l*8)+'% de essência no envio de minerais pelo Warp · Nave de Carga leva +'+(l*100)+' minerais'},
+            {id:'advanced_synthesis',icon:'⚗',name:'Síntese Avançada',per:.2,tech:2000,essence:400,effect:l=>(3-Math.min(2,l*.2)).toLocaleString('pt-BR',{maximumFractionDigits:1})+' de tecnologia por mineral na Síntese Mineral'}
+        ];
+        const RESEARCH_MAX_LEVEL=10;
+        function researchLevel(id){return Math.max(0,Math.min(RESEARCH_MAX_LEVEL,Math.floor(Number(state.researchLevels?.[id])||0)));}
+        function researchCost(id){const t=RESEARCH_TRACKS.find(x=>x.id===id),l=researchLevel(id),k=Math.pow(1.55,l);return t?{tech:Math.round(t.tech*k/10)*10,essence:Math.round(t.essence*k/10)*10}:null;}
+        function researchFactor(id){const t=RESEARCH_TRACKS.find(x=>x.id===id);return t?researchLevel(id)*t.per:0;}
+        function researchUnlocked(){return IMPERIAL_TECHS.filter(t=>t.id!=='rejuvenator').every(t=>techOn(t.id));}
+        function researchTrack(id){
+            const t=RESEARCH_TRACKS.find(x=>x.id===id);if(!t)return;
+            if(!researchUnlocked()){setStatusTicker('As pesquisas contínuas abrem depois das cinco Tecnologias Imperiais.',true);return;}
+            if(researchLevel(id)>=RESEARCH_MAX_LEVEL){setStatusTicker(t.name+' já está no nível máximo.',true);return;}
+            const cost=researchCost(id),ess=planetEconomyValue('homeworld','essence');
+            if((Number(state.tech)||0)<cost.tech||ess<cost.essence){setStatusTicker(t.name+' exige '+cost.tech.toLocaleString('pt-BR')+' de tecnologia e '+cost.essence.toLocaleString('pt-BR')+' de essência em Homeworld.',true);return;}
+            state.tech-=cost.tech;addPlanetEconomyValue('homeworld','essence',-cost.essence);
+            state.researchLevels=state.researchLevels&&typeof state.researchLevels==='object'?state.researchLevels:{};
+            state.researchLevels[id]=researchLevel(id)+1;
+            addChronicle('Pesquisa: '+t.name+' nível '+state.researchLevels[id],t.effect(state.researchLevels[id])+'.','Melhoria contínua');
+            setStatusTicker('🔬 '+t.name+' chegou ao nível '+state.researchLevels[id]+': '+t.effect(state.researchLevels[id])+'.');
+            updateHUD();if(typeof renderTechModal==='function')renderTechModal();renderDrawerContent();
+        }
+        function renderResearchTracks(){
+            const unlocked=researchUnlocked(),ess=Math.floor(planetEconomyValue('homeworld','essence'));
+            let html='<div class="card"><div class="card-header"><span class="card-title title-font">♾ Pesquisas contínuas</span><span class="badge">'+Math.floor(state.tech||0).toLocaleString('pt-BR')+' TEC · '+ess.toLocaleString('pt-BR')+' essência</span></div>';
+            if(!unlocked)html+='<p class="structure-desc">Abrem depois das cinco Tecnologias Imperiais. Cada pesquisa tem '+RESEARCH_MAX_LEVEL+' níveis, paga com tecnologia e essência de Homeworld.</p>';
+            html+='<div class="grid-2">'+RESEARCH_TRACKS.map(t=>{const l=researchLevel(t.id),max=l>=RESEARCH_MAX_LEVEL,c=researchCost(t.id),ok=unlocked&&!max&&(Number(state.tech)||0)>=c.tech&&ess>=c.essence;
+                return '<div class="stat-box" style="display:flex;flex-direction:column;gap:6px"><div><div style="font-weight:700;color:#fff">'+t.icon+' '+t.name+' · nível '+l+'/'+RESEARCH_MAX_LEVEL+'</div><p style="font-size:10px;color:#cbd5e1;margin-top:2px">'+(l?'Agora: '+t.effect(l)+'.':'Ainda não pesquisada.')+(max?'':' Próximo: '+t.effect(l+1)+'.')+'</p></div><button class="btn '+(ok?'active':'')+'" '+(ok?'':'disabled')+' onclick="researchTrack(\''+t.id+'\')">'+(max?'✓ Nível máximo':'Pesquisar · '+c.tech.toLocaleString('pt-BR')+' TEC · '+c.essence.toLocaleString('pt-BR')+' ess')+'</button></div>';}).join('')+'</div></div>';
+            return html;
+        }
+        window.researchTrack=researchTrack;window.researchLevel=researchLevel;window.researchFactor=researchFactor;
         window.techOn=techOn;window.currentDoctrine=currentDoctrine;
         // Rank S vem do sistema de qualidade (planeta → casta → rank); o antigo contador 'prime' não é mais usado.
         function empireRankS(planets){if(!window.GempireQuality)return 0;const list=(planets||Object.values(PLANETS).filter(p=>p&&p.colonized)).filter(Boolean);try{return Number(GempireQuality.distribution(list).S)||0;}catch(e){return 0;}}
@@ -1645,6 +1684,7 @@
                 bismuth: 1, ruby: 2, pearl: 1, prime: 2, offcolor: 0,
                 pyrope:0, agate:0, nephrite:0, jade:0, morganite:0, aquamarine:0, emerald:0, topaz:0, obsidian:0, snowflake_obsidian:0, zircon:0
             },
+            researchLevels: {},
             researchedTechs: {
                 diamond_drills: false,
                 automated_reefs: false,
@@ -3661,11 +3701,13 @@
         // Cada planeta tem seu próprio estoque de minerais. Eles podem ser enviados por três vias:
         // Galaxy Warp (instantâneo, paga essência na origem), Nave de Carga (frete gratuito, leva
         // até 800 por viagem) e Síntese Mineral (o Centro de Pesquisa converte tecnologia em minerais).
-        const CARGO_MINERAL_CAPACITY=800,WARP_MINERAL_ESSENCE_RATE=.25,SYNTHESIS_TECH_PER_MINERAL=3;
+        const CARGO_MINERAL_BASE=800,WARP_MINERAL_ESSENCE_RATE=.25;
+        function cargoMineralCapacity(){return CARGO_MINERAL_BASE+researchLevel('warp_logistics')*100;}
+        function synthesisTechPerMineral(){return 3-Math.min(2,researchFactor('advanced_synthesis'));}
         const SUPPLY_LOW=200,SUPPLY_DONOR_KEEP=1000,SUPPLY_BATCH=400,SUPPLY_TECH_RESERVE=2000;
         function planetEconomyValue(id,key){const p=PLANETS[id];if(!p||!p.colonized)return 0;const v=id===(state.activeColonyPlanetId||'homeworld')?state[key]:ensurePlanetEconomy(p,false)[key];return key==='essence'?essenceValue(v):Math.max(0,Number(v)||0);}
         function addPlanetEconomyValue(id,key,delta){const p=PLANETS[id];if(!p||!p.colonized)return;const apply=obj=>{obj[key]=Math.max(0,(key==='essence'?essenceValue(obj[key]):Number(obj[key])||0)+delta);};if(id===(state.activeColonyPlanetId||'homeworld'))apply(state);else apply(ensurePlanetEconomy(p,false));}
-        function mineralWarpEssenceCost(amount){return Math.ceil(Math.max(0,amount)*WARP_MINERAL_ESSENCE_RATE);}
+        function mineralWarpEssenceCost(amount){return Math.ceil(Math.max(0,amount)*WARP_MINERAL_ESSENCE_RATE*(1-researchFactor('warp_logistics')));}
         function empireHasResearchCenter(){return Object.values(PLANETS).some(p=>p.colonized&&planetLocalStructureCount(p,'research_center')>0);}
         function logMineralSupply(text){state.mineralSupplyLog=Array.isArray(state.mineralSupplyLog)?state.mineralSupplyLog:[];state.mineralSupplyLog.unshift({text,clock:Number(state.gameClock)||0});state.mineralSupplyLog.length=Math.min(state.mineralSupplyLog.length,8);}
         function getMineralWarpError(sourceId,targetId,amount){
@@ -3688,7 +3730,7 @@
             return true;
         }
         function synthesizeMineralsAt(targetId,amount,quiet){
-            amount=Math.floor(Number(amount)||0);const p=PLANETS[targetId],cost=amount*SYNTHESIS_TECH_PER_MINERAL;
+            amount=Math.floor(Number(amount)||0);const p=PLANETS[targetId],cost=Math.ceil(amount*synthesisTechPerMineral());
             const err=!p||!p.colonized?'Escolha uma colônia.':!empireHasResearchCenter()?'A Síntese Mineral exige um Centro de Pesquisa no Império.':!(amount>0)?'Informe quantos minerais sintetizar.':(Number(state.tech)||0)<cost?'A síntese custa '+cost.toLocaleString('pt-BR')+' de tecnologia.':'';
             if(err){if(!quiet)setStatusTicker(err,true);return false;}
             state.tech-=cost;addPlanetEconomyValue(targetId,'minerals',amount);
@@ -3703,7 +3745,7 @@
             if(!p||!p.colonized||targetId===originId)return 'O frete exige uma colônia de destino diferente da origem.';
             if(!PLANETS[originId]?.colonized)return 'A nave precisa estar numa colônia para carregar minerais.';
             if(!(amount>0))return 'Informe quantos minerais embarcar.';
-            if(amount>CARGO_MINERAL_CAPACITY)return 'A Nave de Carga leva até '+CARGO_MINERAL_CAPACITY+' minerais por viagem.';
+            if(amount>cargoMineralCapacity())return 'A Nave de Carga leva até '+cargoMineralCapacity()+' minerais por viagem.';
             if(planetEconomyValue(originId,'minerals')<amount)return PLANETS[originId].shortName+' não tem '+Math.floor(amount).toLocaleString('pt-BR')+' minerais.';
             return '';
         }
@@ -3748,7 +3790,7 @@
                     const donor=cols.filter(d=>d.id!==p.id&&d.galaxyWarpBuilt&&planetEconomyValue(d.id,'minerals')-SUPPLY_DONOR_KEEP>=need&&planetEconomyValue(d.id,'essence')>=mineralWarpEssenceCost(need)).sort((a,b)=>planetEconomyValue(b.id,'minerals')-planetEconomyValue(a.id,'minerals'))[0];
                     if(donor&&transferMineralsThroughWarp(donor.id,p.id,Math.floor(need),true))return;
                 }
-                const spare=Math.floor(((Number(state.tech)||0)-SUPPLY_TECH_RESERVE)/SYNTHESIS_TECH_PER_MINERAL);
+                const spare=Math.floor(((Number(state.tech)||0)-SUPPLY_TECH_RESERVE)/synthesisTechPerMineral());
                 if(spare>=50&&synthesized<2&&empireHasResearchCenter()&&synthesizeMineralsAt(p.id,Math.min(Math.floor(need),spare),true))synthesized++;
             });
         }
@@ -3765,7 +3807,7 @@
                 html+='<small style="display:block;color:var(--text-muted)">Instantâneo · custa 1 essência a cada '+Math.round(1/WARP_MINERAL_ESSENCE_RATE)+' minerais, paga aqui.</small><button class="btn btn-emerald btn-block" onclick="transferMineralsThroughWarp(\''+here+'\',document.getElementById(\'mineral-warp-target\').value,document.getElementById(\'mineral-warp-amount\').value)">Enviar minerais</button>';
             }else html+='<small style="display:block;margin-top:6px">'+(src?.galaxyWarpBuilt?'Nenhuma outra colônia tem Galaxy Warp: use a Nave de Carga pelo Mapa Estelar.':'Sem Galaxy Warp aqui: use a Nave de Carga pelo Mapa Estelar.')+'</small>';
             if(empireHasResearchCenter()){
-                html+='<label class="stat-label">Síntese Mineral em<select id="mineral-synth-target">'+opt(Object.values(PLANETS).filter(p=>p.colonized))+'</select></label><label class="stat-label">Minerais<input id="mineral-synth-amount" type="number" min="1" step="50" value="200"></label><small style="display:block;color:var(--text-muted)">O Centro de Pesquisa converte '+SYNTHESIS_TECH_PER_MINERAL+' de tecnologia em 1 mineral. Tecnologia: '+fmt(state.tech||0)+'.</small><button class="btn btn-block" onclick="synthesizeMineralsAt(document.getElementById(\'mineral-synth-target\').value,document.getElementById(\'mineral-synth-amount\').value)">Sintetizar minerais</button>';
+                html+='<label class="stat-label">Síntese Mineral em<select id="mineral-synth-target">'+opt(Object.values(PLANETS).filter(p=>p.colonized))+'</select></label><label class="stat-label">Minerais<input id="mineral-synth-amount" type="number" min="1" step="50" value="200"></label><small style="display:block;color:var(--text-muted)">O Centro de Pesquisa converte '+synthesisTechPerMineral().toLocaleString('pt-BR',{maximumFractionDigits:1})+' de tecnologia em 1 mineral. Tecnologia: '+fmt(state.tech||0)+'.</small><button class="btn btn-block" onclick="synthesizeMineralsAt(document.getElementById(\'mineral-synth-target\').value,document.getElementById(\'mineral-synth-amount\').value)">Sintetizar minerais</button>';
             }
             const on=state.autoMineralSupply!==false;
             html+='<button class="btn btn-block'+(on?' active':'')+'" onclick="toggleAutoMineralSupply()">Abastecimento automático: '+(on?'ligado':'desligado')+'</button><small style="display:block;color:var(--text-muted)">Ligado, colônias com menos de '+SUPPLY_LOW+' minerais recebem lotes de planetas com mais de '+fmt(SUPPLY_DONOR_KEEP)+' pelo Galaxy Warp, ou da Síntese Mineral com a tecnologia acima de '+fmt(SUPPLY_TECH_RESERVE)+'.</small>';
@@ -3774,9 +3816,9 @@
             return html+'</div>';
         }
         function renderCargoFreightBox(ship,p){
-            const max=Math.min(CARGO_MINERAL_CAPACITY,Math.floor(planetEconomyValue(ship.planetId||'homeworld','minerals')));
+            const max=Math.min(cargoMineralCapacity(),Math.floor(planetEconomyValue(ship.planetId||'homeworld','minerals')));
             const err=getMineralFreightError(ship,p.id,Math.max(1,max));
-            return '<div class="stat-box"><b>🚚 '+escapeHTML(ship.name)+' · frete de minerais</b><small style="display:block;color:var(--text-muted)">De '+escapeHTML(PLANETS[ship.planetId||'homeworld']?.shortName||'?')+' para '+escapeHTML(p.shortName)+' ('+Math.floor(planetEconomyValue(p.id,'minerals')).toLocaleString('pt-BR')+' minerais lá) · até '+CARGO_MINERAL_CAPACITY+' por viagem · '+formatDuration(getSpaceTravelSeconds(ship.planetId||'homeworld',p.id,.8))+' na ida.</small><label class="stat-label">Minerais<input id="freight-'+escapeHTML(ship.id)+'" type="number" min="1" max="'+Math.max(1,max)+'" step="50" value="'+Math.max(0,max)+'"></label>'+(err?'<small style="display:block;color:#fca5a5;margin:7px 0">'+escapeHTML(err)+'</small>':'')+'<button class="btn btn-block" '+(err?'disabled':'')+' onclick="dispatchMineralFreight(\''+ship.id+'\',\''+p.id+'\',document.getElementById(\'freight-'+ship.id+'\').value)">Enviar minerais</button></div>';
+            return '<div class="stat-box"><b>🚚 '+escapeHTML(ship.name)+' · frete de minerais</b><small style="display:block;color:var(--text-muted)">De '+escapeHTML(PLANETS[ship.planetId||'homeworld']?.shortName||'?')+' para '+escapeHTML(p.shortName)+' ('+Math.floor(planetEconomyValue(p.id,'minerals')).toLocaleString('pt-BR')+' minerais lá) · até '+cargoMineralCapacity()+' por viagem · '+formatDuration(getSpaceTravelSeconds(ship.planetId||'homeworld',p.id,.8))+' na ida.</small><label class="stat-label">Minerais<input id="freight-'+escapeHTML(ship.id)+'" type="number" min="1" max="'+Math.max(1,max)+'" step="50" value="'+Math.max(0,max)+'"></label>'+(err?'<small style="display:block;color:#fca5a5;margin:7px 0">'+escapeHTML(err)+'</small>':'')+'<button class="btn btn-block" '+(err?'disabled':'')+' onclick="dispatchMineralFreight(\''+ship.id+'\',\''+p.id+'\',document.getElementById(\'freight-'+ship.id+'\').value)">Enviar minerais</button></div>';
         }
         window.transferMineralsThroughWarp=transferMineralsThroughWarp;window.synthesizeMineralsAt=synthesizeMineralsAt;window.dispatchMineralFreight=dispatchMineralFreight;window.toggleAutoMineralSupply=toggleAutoMineralSupply;
         function getSpaceDistance(originId,targetId){const a=PLANETS[originId],b=PLANETS[targetId];if(!a||!b)return 1;const au=id=>{const p=PLANETS[id],env=PLANET_ENVIRONMENT[id]||{};return Number(env.orbitAU??p.orbitAU??(Number(p.orbitRadius)||100)/100)||0;};const sa=getStarSystem(a.systemId||'home_system'),sb=getStarSystem(b.systemId||'home_system');const between=a.systemId===b.systemId?0:(sa&&sb?1.2+Math.hypot(sa.x-sb.x,sa.y-sb.y)*2.6:3);return Math.max(.25,Math.abs(au(originId)-au(targetId))+between);}
@@ -4302,7 +4344,7 @@
                 if(peridot>=1&&quartz>0){
                     const agates=Math.max(0,Math.floor(Number(state.census.agate)||0));
                     // Quartzos de rank alto mineram mais; os de rank baixo, menos.
-                    const qMul=(window.GempireQuality?GempireQuality.factor(planet,'quartz'):1)*extractorLevelFactor();
+                    const qMul=(window.GempireQuality?GempireQuality.factor(planet,'quartz'):1)*extractorLevelFactor()*(1+researchFactor('deep_extraction'));
                     const accelerated=Math.round(Math.min(quartz,agates*20)*qMul);
                     const regular=Math.round((quartz-Math.min(quartz,agates*20))*qMul);
                     const extractMinerals=(workers)=>{
@@ -4890,6 +4932,7 @@
                         }).join('')}
                     </div>
                 </div>
+                ${renderResearchTracks()}
 
                 <div class="card"><b>Em trânsito</b>${transitHtml||'<div class="stat-box">Nenhuma Gem em transporte.</div>'}</div>
                 <div class="card">
@@ -7320,7 +7363,7 @@ function drawColony(time){
                 const stats=getEssenceChamberStats(chamber.ownerId);
                 chamber.progress=Math.min(100,(Number(chamber.progress)||0)+dt*100/Math.max(1,Number(chamber.duration)||stats.duration));
                 if(chamber.progress<100)return;
-                const owner=state.matriarchs.find(m=>m.id===chamber.ownerId),amount=stats.amount*getPearlMultiplierFor('matriarch_'+chamber.ownerId);
+                const owner=state.matriarchs.find(m=>m.id===chamber.ownerId),amount=stats.amount*getPearlMultiplierFor('matriarch_'+chamber.ownerId)*(1+researchFactor('resonant_chambers'));
                 if(owner)owner.essence=(Number(owner.essence)||0)+amount;
                 chamber.active=false;chamber.cooldown=stats.cooldown;
                 setStatusTicker('Banho concluído: '+chamber.ownerName+' produziu '+Math.round(amount).toLocaleString('pt-BR')+' unidades de essência.');
@@ -7340,7 +7383,7 @@ function drawColony(time){
             updateHUD();renderDrawerContent();
         }
         function completeEssenceBath() {
-            const f=state.founding,stats=getEssenceChamberStats('first'),amount=stats.amount*getPearlMultiplierFor('firstDiamond');
+            const f=state.founding,stats=getEssenceChamberStats('first'),amount=stats.amount*getPearlMultiplierFor('firstDiamond')*(1+researchFactor('resonant_chambers'));
             f.diamondEssence=(Number(f.diamondEssence)||0)+amount;f.essenceOutput=(Number(f.essenceOutput)||0)+amount;
             f.activityCount=(Number(f.activityCount)||0)+1;f.bathActive=false;f.bathProgress=100;f.bathCooldown=stats.cooldown;f.stage='essence';
             setStatusTicker('Banho concluído: a Diamante produziu '+Math.round(amount).toLocaleString('pt-BR')+' unidades de essência.');
