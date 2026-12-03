@@ -533,5 +533,5 @@
         return (t||oath?'<small class="aud-badges">'+(t?TITLES[t].icon+' '+esc(TITLES[t].label):'')+(t&&oath?' · ':'')+(oath?'🜃 sob juramento ('+dur((A().oaths[m.id]-now())/1000)+')':'')+'</small>':'')+
             '<button class="btn btn-cyan" '+(present(m)?'':'disabled')+' onclick="GempireAudiences.open(\''+m.id+'\')">🏛 Audiência no salão'+(left>0?' · '+dur(left):'')+'</button>';
     }
-    window.GempireAudiences={open,openJoint,openPetitions,close,set,toggle,go,grant:grantPetition,closePetitions,update,courtCard,cardButton,titleOf,_hold:hold,_holdJoint:holdJoint,_score:scoreOf,_A:A,SETTINGS,STANCES,AGENDA,TITLES};
+    window.GempireAudiences={open,openJoint,openPetitions,close,set,toggle,go,grant:grantPetition,closePetitions,update,courtCard,cardButton,titleOf,_hold:hold,_holdJoint:holdJoint,_score:scoreOf,_block:blockOf,_forecast:forecast,_A:A,SETTINGS,STANCES,AGENDA,TITLES};
 })();
