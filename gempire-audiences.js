@@ -142,10 +142,10 @@
         if(o.agenda==='gift'&&o.gift){const g=GIFTS[o.gift.kind];s+=prefOf(g,m)*.6+(g.sizes.indexOf(o.gift.size)>=0?g.sizes.indexOf(o.gift.size)*.25:0);if(o.gift.kind==='relic')s+=.3;}
         if(o.agenda==='honor'&&o.title)s+=prefOf(TITLES[o.title],m)*.7;
         if(o.agenda==='tribute')s-=(o.tribute||0)*.8;
-        s-=noveltyPenalty(m,o.agenda,o.setting);
+        if(!o.noNovelty)s-=noveltyPenalty(m,o.agenda,o.setting);
         return s;
     }
-    function tierOf(score){return score>=1.25?'brilliant':score>=.35?'good':score>=-.35?'lukewarm':'disaster';}
+    function tierOf(score){return score>=1.25?'brilliant':score>=.35?'good':score>=-.5?'lukewarm':'disaster';}
     // O que a jogadora já descobriu sobre ela: ♥ funcionou bem, ✕ foi mal.
     function learn(m,key,tier){const t=taste(m);t[key]=tier==='brilliant'||tier==='good'?1:tier==='disaster'?-1:0;}
     function mark(m,key){const v=taste(m)[key];return v===1?' <i class="aud-like">♥</i>':v===-1?' <i class="aud-dislike">✕</i>':'';}
@@ -189,7 +189,11 @@
 
     function hold(m,o){
         const block=blockOf(m,o);if(block){notify(block,true);return null;}
-        const a=A(),setting=SETTINGS[o.setting],ag=AGENDA[o.agenda],score=scoreOf(m,o)+(Math.random()-.5)*.6,tier=tierOf(score),mul=TIER[tier].mul*(setting.public?1.4:1);
+        const a=A(),setting=SETTINGS[o.setting],ag=AGENDA[o.agenda],noise=(Math.random()-.5)*.6,score=scoreOf(m,o)+noise;let tier=tierOf(score);
+        // Repetir a mesma coisa entedia (audiência morna), mas não transforma em ofensa o que ela aprovaria.
+        const bored=noveltyPenalty(m,o.agenda,o.setting)>=.3&&tierOf(scoreOf(m,Object.assign({},o,{noNovelty:true}))+noise)!=='disaster'&&tier==='disaster';
+        if(bored)tier='lukewarm';
+        const mul=TIER[tier].mul*(setting.public?1.4:1);
         const chips=[],lines=[];let extra='',duel=null;
         // A pauta em si.
         if(o.agenda==='gift'){
@@ -214,8 +218,11 @@
             else{const take=Math.floor((Number(m.essence)||0)*o.tribute)+Math.round(30*(Number(m.diamondPower)||1.5)*(1+o.tribute*2));m.essence=Math.max(0,(Number(m.essence)||0)-Math.floor((Number(m.essence)||0)*o.tribute));state.essence=essence()+take;chips.push('+'+fmt(take)+' essência');apply(m,{obedience:4,loyalty:-Math.round(4+o.tribute*18),tension:Math.round(o.tribute*8)},setting.public?1.3:1,chips);extra=Math.round(o.tribute*100)+'%';}
         }else if(o.agenda==='favor'){
             const b=bond(m),willing=(Number(m.loyalty)||0)*.6+(b?(Number(b.friendship)||0)*.4:20)+(tier==='brilliant'?20:tier==='good'?8:tier==='disaster'?-30:0);
-            if(willing>=55&&(Number(m.essence)||0)>=40){const give=Math.max(40,Math.floor((Number(m.essence)||0)*(willing>=75?.3:.18)));m.essence-=give;state.essence=essence()+give;chips.push('+'+fmt(give)+' essência dela');apply(m,{respect:1,friendship:tier==='disaster'?-2:1},1,chips);lines.push(T(m,{harsh:'Tome. Lembre-se de quem ajudou.',gentle:'Claro que ajudo. É para isso que estamos juntas.',cerebral:'Transferência feita. Considere um empréstimo.',grand:'Um gesto generoso, como todos os meus.'}));extra='aceito';}
-            else{apply(m,{tension:3,loyalty:-2},1,chips);lines.push(T(m,{harsh:'Favores se conquistam.',gentle:'Desculpe... agora não consigo.',cerebral:'Nosso saldo de confiança não comporta isso.',grand:'Favores? Primeiro me trate à altura.'}));extra='negado';}
+            const own=Number(m.essence)||0,p=governed(m),pMin=p&&typeof planetEconomyValue==='function'?Number(planetEconomyValue(p.id,'minerals'))||0:0;
+            if(willing<55){apply(m,{tension:3,loyalty:-2},1,chips);lines.push(T(m,{harsh:'Favores se conquistam.',gentle:'Desculpe... agora não consigo.',cerebral:'Nosso saldo de confiança não comporta isso.',grand:'Favores? Primeiro me trate à altura.'}));extra='negado';}
+            else if(own>=40){const give=Math.max(40,Math.floor(own*(willing>=75?.3:.18)));m.essence-=give;state.essence=essence()+give;chips.push('+'+fmt(give)+' essência dela');apply(m,{respect:1,friendship:1},1,chips);lines.push(T(m,{harsh:'Tome. Lembre-se de quem ajudou.',gentle:'Claro que ajudo. É para isso que estamos juntas.',cerebral:'Transferência feita. Considere um empréstimo.',grand:'Um gesto generoso, como todos os meus.'}));extra='essência';}
+            else if(p&&pMin>=300){const give=Math.min(Math.floor(pMin*.25),willing>=75?1500:800);addPlanetEconomyValue(p.id,'minerals',-give);state.minerals=(Number(state.minerals)||0)+give;chips.push('+'+fmt(give)+' minerais de '+p.shortName);apply(m,{respect:1,friendship:1},1,chips);lines.push(T(m,{harsh:'Essência não tenho. Minerais de '+p.shortName+', sim.',gentle:'Não tenho essência, mas '+p.shortName+' pode ajudar com minerais.',cerebral:'Sem essência disponível. Redirecionei minerais de '+p.shortName+'.',grand:'Essência? Gastei tudo, claro. Leve minerais.'}));extra='minerais';}
+            else{const n=Math.round(60*(Number(m.diamondPower)||1.5));state.tech=(Number(state.tech)||0)+n;chips.push('+'+fmt(n)+' tecnologia (ela cedeu o tempo das Gems dela)');apply(m,{friendship:2},1,chips);lines.push(T(m,{harsh:'Não tenho recursos. Mas tenho Gems: mando-as trabalhar para você.',gentle:'Não tenho nada guardado... mas posso ajudar com minhas Gems.',cerebral:'Recursos esgotados. Cedo horas de trabalho da minha corte.',grand:'Meus cofres estão vazios, mas minhas Gems são suas por hoje.'}));extra='trabalho';}
         }else if(o.agenda==='oath'){
             const chance=clamp(((Number(m.obedience)||0)*.5+(Number(m.loyalty)||0)*.5+(tier==='brilliant'?20:tier==='good'?8:tier==='disaster'?-25:-5)+(setting.public?10:0))/100,.05,.95);
             if(Math.random()<chance){a.oaths[m.id]=now()+30*MIN;apply(m,{obedience:8,autonomy:-5,loyalty:tier==='disaster'?-4:2},1,chips);chips.push('Juramento: lealdade não cai abaixo de 45 por 30 min');lines.push(T(m,{harsh:'Juro. Pela minha gema e pelas minhas tropas.',gentle:'Eu juro. Pode contar comigo.',cerebral:'Compromisso formal assumido.',grand:'Juro, e que todos ouçam.'}));extra='aceito';}
@@ -255,6 +262,7 @@
         learn(m,'s:'+o.setting,tier);learn(m,'st:'+o.stance,tier);learn(m,'a:'+o.agenda,tier);
         const h=history(m);h.unshift({agenda:o.agenda,setting:o.setting,stance:o.stance,tier,at:now(),extra});h.length=Math.min(h.length,12);
         setCd('p:'+m.id,90);
+        if(bored){chips.push('Ela já ouviu isso há pouco');lines.unshift(T(m,{harsh:'De novo isto? Mude a tática.',gentle:'Você já me disse isso... mas obrigada.',cerebral:'Repetição detectada. Efeito marginal decrescente.',grand:'Mesmo salão, mesmo discurso. Que tédio.'}));}
         const reply=lines.length?lines[0]:pick(REPLIES[tier][toneOf(m)]);
         chips.splice(0,chips.length,...mergeChips(chips));
         if(C())C().say(m,reply);
