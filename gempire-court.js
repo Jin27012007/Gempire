@@ -700,8 +700,9 @@
         if(!state||!state.firstGameStarted||!matriarchs().length)return;
         dt=Math.max(0,Math.min(5,Number(dt)||0));
         ensureCourt();updatePunishments();updateAppeals(dt);updateRequests(dt);updateMissions(dt);updateIndependence(dt);updatePolitics(dt);
-        // Lealdade não fica eternamente no topo: acima de 85 ela esfria devagar (−0,4 por minuto), salvo durante a Graça do baile.
-        matriarchs().forEach(m=>{if(m.courtStatus==='court'&&m.loyalty>85&&!graced(m))m.loyalty=Math.max(85,m.loyalty-.4*dt/60);});
+        // Lealdade não fica eternamente no topo: acima de 85 ela esfria, mais depressa quanto mais alta
+        // (−0,5 por minuto aos 85, −2,75 aos 100), salvo durante a Graça do baile.
+        matriarchs().forEach(m=>{if(m.courtStatus==='court'&&m.loyalty>85&&!graced(m))m.loyalty=Math.max(85,m.loyalty-(.5+(m.loyalty-85)*.15)*dt/60);});
         // Rebelada não é leal: enquanto estiver em rebelião, a lealdade não passa de 30 (só o perdão a traz de volta).
         matriarchs().forEach(m=>{if(m.courtStatus==='rebel'&&m.loyalty>30)m.loyalty=30;});
         renderTimer-=dt;if(renderTimer<=0){renderTimer=2;if(uiGate(2000))renderIfVisible(false);}

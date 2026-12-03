@@ -135,7 +135,7 @@
         if(d<20&&(comfort(p)>0||['tolerate','sanctuary','citizen'].includes(policy())))shift(p,'afrontosa','obediente',.02);
         if(d<20)shift(p,'temida','obediente',.01);
     }
-    function note(p,text){if(typeof setStatusTicker==='function')setStatusTicker(text,true);const w=ensure().log;w.unshift({text,cycle:Number(state.cycleCount)||1});w.length=Math.min(w.length,6);}
+    function note(p,text,good){if(typeof setStatusTicker==='function')setStatusTicker(text,!good);const w=ensure().log;w.unshift({text,cycle:Number(state.cycleCount)||1});w.length=Math.min(w.length,6);}
     function ensure(){const m=state.temperament=state.temperament&&typeof state.temperament==='object'?state.temperament:{};m.log=Array.isArray(m.log)?m.log:[];m.wishTimer=Number.isFinite(m.wishTimer)?m.wishTimer:240;return m;}
 
 
@@ -154,7 +154,7 @@
         let heroes=0;
         if(byLoyalists){let left=Math.round(n*.6);const t=store(p);SOLDIERS.forEach(c=>{if(left<=0||!t[c])return;const m=Math.min(left,Number(t[c].obediente)||0);if(m>0){t[c].obediente-=m;t[c].devota=(Number(t[c].devota)||0)+m;heroes+=m;left-=m;}});}
         const bits=[toObed+toDevota?(toObed+toDevota)+' Covardes voltaram a obedecer'+(toDevota?' ('+toDevota+' agora Devotas)':''):'',toFear?toFear+' Afrontosas passaram a temer':'',heroes?heroes+' soldados que venceram os rebeldes tornaram-se Devotas':''].filter(Boolean);
-        if(bits.length)note(p,'A queda das rebeldes em '+p.shortName+': '+bits.join('; ')+'.');
+        if(bits.length)note(p,'A queda das rebeldes em '+p.shortName+': '+bits.join('; ')+'.',true);
     }
     // Quando os rebeldes vencem, parte das Obedientes e das Temidas muda de lado.
     function onRebelVictory(p,mag){
@@ -191,7 +191,7 @@
         let text;
         if(accept){text=def.accept(w,p);if(text===null){m.wish=w;if(typeof setStatusTicker==='function')setStatusTicker('Recursos insuficientes para atender o pedido.',true);return;}}
         else{const t=store(p)[w.caste];const raw=w.n*(silent?.15:.3)*rebelFactor(w.caste);const n=Math.min(Number(t?.obediente)||0,Math.floor(raw)+(Math.random()<raw%1?1:0));if(t&&n>0){t.obediente-=n;t.afrontosa=(Number(t.afrontosa)||0)+n;}text=(silent?'O pedido ficou sem resposta':'Pedido negado')+(n>0?': '+n+' '+plural(w.caste,n)+(n===1?' passou a ser Afrontosa.':' passaram a ser Afrontosas.'):': as '+plural(w.caste,2)+' aceitaram a decisão.');}
-        note(p,text);if(typeof renderDrawerContent==='function')renderDrawerContent();
+        note(p,text,!!accept||/aceitaram a decisão/.test(text));if(typeof renderDrawerContent==='function')renderDrawerContent();
     }
     function wishCard(){
         const w=ensure().wish;if(!w)return '';const def=WISHES.find(x=>x.kind===w.kind);if(!def)return '';

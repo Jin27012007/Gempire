@@ -921,7 +921,7 @@
             {id:'shield_generator',name:'Gerador de Escudo',category:'Defesa Planetária',desc:'Barreira automática contra tempestades solares. Quando operacional e abastecido pelo Reator, o escudo protege a rede elétrica planetária e evita apagões durante eventos solares.',cost:{minerals:70,tech:25},buildTime:34,prerequisites:['reactor','defense_tower'],workers:{ruby:1,peridot:1},interaction:'Proteção automática da rede elétrica contra tempestades solares.',maxCount:2},
             {id:'red_eye',name:'Olho Vermelho',category:'Transporte e Exploração',desc:'Sonda orbital autônoma, visível como um planeta anão. Cada mundo pode abrigar até três Olhos Vermelhos em órbitas independentes. Pode ser enviada a mundos desconhecidos para retornar com dados de tamanho, distância, temperatura e composição; também rastreia Gems fugitivas e Off-Colors em colônias antigas.',cost:{minerals:150,tech:80},buildTime:60,prerequisites:['shipyard','galaxy_warp','reactor'],workers:{peridot:2,bismuth:1},interaction:'Envia sondas de reconhecimento e varreduras de rastreamento.',maxCount:3},
             {id:'royal_palace',name:'Palácio Real',category:'Corte e Residências',desc:'Construção exclusiva de Homeworld. Sua conclusão desbloqueia a janela do Palácio Real na aba Trono Diamante. Não exige Gems designadas para funcionar.',cost:{minerals:250,tech:150},buildTime:90,prerequisites:['red_eye','research_center'],workers:{},interaction:'Desbloqueia a janela do Palácio Real na aba Trono Diamante.',maxCount:1},
-            {id:'lunar_base',name:'Base Lunar',category:'Corte e Residências',desc:'Habitat de uma Diamante ou elite em uma lua natural. Consolida relatórios resumidos, alertas e informações da colônia. Só pode ser construída em planetas com ao menos uma lua.',cost:{minerals:180,tech:90},buildTime:65,prerequisites:['royal_palace','reactor'],workers:{peridot:1},interaction:'Fornece residência avançada e relatórios resumidos da colônia.',maxCount:3}
+            {id:'lunar_base',name:'Base Lunar',category:'Corte e Residências',desc:'Habitat de uma Diamante ou elite em uma lua natural. Consolida relatórios resumidos, alertas e informações da colônia. Só pode ser construída em planetas com ao menos uma lua.',cost:{minerals:120,tech:40},buildTime:45,prerequisites:['mineral_extractor'],workers:{peridot:1},interaction:'Fornece residência avançada e relatórios resumidos da colônia.',maxCount:3}
         ];
         const GEM_ROLE_NAMES = {quartz:'Quartzo · extração e infantaria',peridot:'Peridoto · engenharia e jardins',bismuth:'Bismuto · construção',lapis:'Lápis-Lazúli · manipulação da água',obsidian:'Obsidiana · manipulação do calor',snowflake_obsidian:'Obsidiana Floco de Neve · manipulação do frio',sapphire:'Safira · previsão',ruby:'Rubi · guarda pessoal',pearl:'Pérola · assistência',hessonite:'Hessonita · general',demantoid:'Demantoide · supervisão científica',pyrope:'Piropo · general',zircon:'Zircônia · tribunal',agate:'Ágata · comando de esquadrões',nephrite:'Nefrita · pilotagem de guerra',jade:'Jade · corte e eventos sociais',morganite:'Morganita · comando de obras',aquamarine:'Água-marinha · engenharia planetária',emerald:'Esmeralda · comando militar',topaz:'Topázio · guarda palaciana'};
 
@@ -950,7 +950,7 @@
         function empireRankS(planets){if(!window.GempireQuality)return 0;const list=(planets||Object.values(PLANETS).filter(p=>p&&p.colonized)).filter(Boolean);try{return Number(GempireQuality.distribution(list).S)||0;}catch(e){return 0;}}
         window.empireRankS=empireRankS;
         // Contador antigo de 60 s convertido para o calendário de Éons (600 s).
-        function cycleToEon(c){return Math.floor(Math.max(0,(Number(c)||1)-1)/10)+1;}
+        function cycleToEon(c){return Math.floor(Math.max(0,(Number(c)||1)-1)/60)+1;}
         window.cycleToEon=cycleToEon;
         // Doutrina da Fundadora: a primeira escolha é livre; trocar custa tecnologia e espera um Éon.
         const DOCTRINES={
@@ -1241,7 +1241,7 @@
         // Reservas minerais planetárias: a colonização mede a fração realmente extraída.
         function initializePlanetaryReserves(){
             const profiles={
-                homeworld:{size:'grande',min:50000,max:50000,pressure:150,forgeSeconds:45,power:2.5},
+                homeworld:{size:'grande',min:120000,max:120000,pressure:150,forgeSeconds:45,power:2.5},
                 ignis_prime:{size:'médio',min:10000,max:30000,pressure:85,forgeSeconds:95,power:1.8},
                 thalassa_9:{size:'médio',min:10000,max:30000,pressure:85,forgeSeconds:95,power:1.8},
                 caelum_gelidus:{size:'gigante rochoso',min:31000,max:50000,pressure:150,forgeSeconds:45,power:2.5},
@@ -1521,7 +1521,7 @@
 
         const state = {
             currentScreen: 'throne', // 'throne' | 'starmap' | 'colony'
-            starMapView:'galaxy', selectedStarSystemId:'home_system', cargoShipMissions:[], redEyeMissions:[], spaceDiplomacyRequests:[],
+            starMapView:'galaxy', selectedStarSystemId:'home_system', cargoShipMissions:[], mineralFreights:[], mineralSupplyLog:[], mineralSupplyTimer:0, autoMineralSupply:true, redEyeMissions:[], spaceDiplomacyRequests:[],
             drawerOpen: true,
             drawerTab: 'context',    // 'context' | 'chronicle' | 'dynasty'
             governanceSection: 'council',
@@ -3046,7 +3046,7 @@
             return origins.slice().sort((a,b)=>getSpaceTravelSeconds(a,targetId)-getSpaceTravelSeconds(b,targetId))[0];
         }
         function structureDefinition(id) { return STRUCTURE_CATALOG.find(item => item.id === id); }
-        function hasStructurePrerequisites(def) { const required=def.id==='lunar_base'?['reactor']:(def.prerequisites||[]);return required.every(id => id==='red_eye'&&def.id==='royal_palace' ? redEyeCountForPlanet('homeworld')>0 : id==='galaxy_warp'&&def.id==='red_eye' ? !!PLANETS[state.activeColonyPlanetId||'homeworld']?.galaxyWarpBuilt : structureCount(id) > 0); }
+        function hasStructurePrerequisites(def) { const required=def.prerequisites||[];return required.every(id => id==='red_eye'&&def.id==='royal_palace' ? redEyeCountForPlanet('homeworld')>0 : id==='galaxy_warp'&&def.id==='red_eye' ? !!PLANETS[state.activeColonyPlanetId||'homeworld']?.galaxyWarpBuilt : structureCount(id) > 0); }
         function totalAssignedWorkers(gemType) {
             const assignedToStructures = Object.values(state.structureAssignments || {}).reduce((sum, jobs) => sum + (Number(jobs && jobs[gemType]) || 0), 0);
             const queue=Array.isArray(state.constructionQueue)?state.constructionQueue:(state.construction&&state.construction.active?[state.construction]:[]);
@@ -3149,7 +3149,7 @@
             }
             if(def.id==='royal_palace'&&state.activeColonyPlanetId!=='homeworld')return 'O Palácio Real só pode ser construído em Homeworld.';
             {const why=structureDuplicateReason(def);if(why)return why;}
-            const requiredPrerequisites=def.id==='lunar_base'?['reactor']:(def.prerequisites||[]);
+            const requiredPrerequisites=def.prerequisites||[];
             const missing = requiredPrerequisites.filter(id => id==='red_eye'&&def.id==='royal_palace' ? redEyeCountForPlanet('homeworld')<1 : id==='galaxy_warp'&&def.id==='red_eye' ? !PLANETS[state.activeColonyPlanetId||'homeworld']?.galaxyWarpBuilt : structureCount(id) < 1);
             if (missing.length) return 'Requer: ' + missing.map(id => structureDefinition(id).name).join(', ');
             const cost=structureCost(def);
@@ -3657,6 +3657,128 @@
             html+='<button class="btn btn-emerald btn-block" onclick="mobilizeGemsThroughGalaxyWarp(document.getElementById(\'warp-mobilize-target\').value,readShipPassengerSelection(\'galaxy_warp_portal\'))">Mobilizar pelo Galaxy Warp</button></div>';
             return html;
         }
+        // ---- Abastecimento interplanetário de minerais -------------------------------------
+        // Cada planeta tem seu próprio estoque de minerais. Eles podem ser enviados por três vias:
+        // Galaxy Warp (instantâneo, paga essência na origem), Nave de Carga (frete gratuito, leva
+        // até 800 por viagem) e Síntese Mineral (o Centro de Pesquisa converte tecnologia em minerais).
+        const CARGO_MINERAL_CAPACITY=800,WARP_MINERAL_ESSENCE_RATE=.25,SYNTHESIS_TECH_PER_MINERAL=3;
+        const SUPPLY_LOW=200,SUPPLY_DONOR_KEEP=1000,SUPPLY_BATCH=400,SUPPLY_TECH_RESERVE=2000;
+        function planetEconomyValue(id,key){const p=PLANETS[id];if(!p||!p.colonized)return 0;const v=id===(state.activeColonyPlanetId||'homeworld')?state[key]:ensurePlanetEconomy(p,false)[key];return key==='essence'?essenceValue(v):Math.max(0,Number(v)||0);}
+        function addPlanetEconomyValue(id,key,delta){const p=PLANETS[id];if(!p||!p.colonized)return;const apply=obj=>{obj[key]=Math.max(0,(key==='essence'?essenceValue(obj[key]):Number(obj[key])||0)+delta);};if(id===(state.activeColonyPlanetId||'homeworld'))apply(state);else apply(ensurePlanetEconomy(p,false));}
+        function mineralWarpEssenceCost(amount){return Math.ceil(Math.max(0,amount)*WARP_MINERAL_ESSENCE_RATE);}
+        function empireHasResearchCenter(){return Object.values(PLANETS).some(p=>p.colonized&&planetLocalStructureCount(p,'research_center')>0);}
+        function logMineralSupply(text){state.mineralSupplyLog=Array.isArray(state.mineralSupplyLog)?state.mineralSupplyLog:[];state.mineralSupplyLog.unshift({text,clock:Number(state.gameClock)||0});state.mineralSupplyLog.length=Math.min(state.mineralSupplyLog.length,8);}
+        function getMineralWarpError(sourceId,targetId,amount){
+            const a=PLANETS[sourceId],b=PLANETS[targetId];
+            if(!a||!b||!a.colonized||!b.colonized||sourceId===targetId)return 'Escolha duas colônias diferentes.';
+            if(!a.galaxyWarpBuilt||!b.galaxyWarpBuilt)return 'As duas colônias precisam de Galaxy Warp.';
+            if(!(amount>0))return 'Informe quantos minerais enviar.';
+            if(planetEconomyValue(sourceId,'minerals')<amount)return a.shortName+' não tem '+Math.floor(amount).toLocaleString('pt-BR')+' minerais.';
+            const cost=mineralWarpEssenceCost(amount);if(planetEconomyValue(sourceId,'essence')<cost)return 'O envio custa '+cost.toLocaleString('pt-BR')+' de essência em '+a.shortName+'.';
+            return '';
+        }
+        function transferMineralsThroughWarp(sourceId,targetId,amount,quiet){
+            amount=Math.floor(Number(amount)||0);const err=getMineralWarpError(sourceId,targetId,amount);
+            if(err){if(!quiet)setStatusTicker(err,true);return false;}
+            const cost=mineralWarpEssenceCost(amount);
+            addPlanetEconomyValue(sourceId,'minerals',-amount);addPlanetEconomyValue(sourceId,'essence',-cost);addPlanetEconomyValue(targetId,'minerals',amount);
+            state.warpBeams=Array.isArray(state.warpBeams)?state.warpBeams:[];state.warpBeams.push({from:sourceId,to:targetId,count:amount,time:Date.now()});state.warpBeams=state.warpBeams.slice(-20);
+            const text=amount.toLocaleString('pt-BR')+' minerais de '+PLANETS[sourceId].shortName+' para '+PLANETS[targetId].shortName+' pelo Galaxy Warp ('+cost.toLocaleString('pt-BR')+' essência)';
+            logMineralSupply(text);if(!quiet){setStatusTicker('Enviados '+text+'.');updateHUD();renderDrawerContent();}
+            return true;
+        }
+        function synthesizeMineralsAt(targetId,amount,quiet){
+            amount=Math.floor(Number(amount)||0);const p=PLANETS[targetId],cost=amount*SYNTHESIS_TECH_PER_MINERAL;
+            const err=!p||!p.colonized?'Escolha uma colônia.':!empireHasResearchCenter()?'A Síntese Mineral exige um Centro de Pesquisa no Império.':!(amount>0)?'Informe quantos minerais sintetizar.':(Number(state.tech)||0)<cost?'A síntese custa '+cost.toLocaleString('pt-BR')+' de tecnologia.':'';
+            if(err){if(!quiet)setStatusTicker(err,true);return false;}
+            state.tech-=cost;addPlanetEconomyValue(targetId,'minerals',amount);
+            const text=amount.toLocaleString('pt-BR')+' minerais sintetizados em '+p.shortName+' ('+cost.toLocaleString('pt-BR')+' tecnologia)';
+            logMineralSupply(text);if(!quiet){setStatusTicker(text+'.');updateHUD();renderDrawerContent();}
+            return true;
+        }
+        function getMineralFreightError(ship,targetId,amount){
+            const p=PLANETS[targetId],originId=ship?.planetId||'homeworld';
+            if(!ship||ship.type!=='cargo')return 'Nave de Carga inválida.';
+            if(ship.status!=='orbital')return 'A nave não está disponível.';
+            if(!p||!p.colonized||targetId===originId)return 'O frete exige uma colônia de destino diferente da origem.';
+            if(!PLANETS[originId]?.colonized)return 'A nave precisa estar numa colônia para carregar minerais.';
+            if(!(amount>0))return 'Informe quantos minerais embarcar.';
+            if(amount>CARGO_MINERAL_CAPACITY)return 'A Nave de Carga leva até '+CARGO_MINERAL_CAPACITY+' minerais por viagem.';
+            if(planetEconomyValue(originId,'minerals')<amount)return PLANETS[originId].shortName+' não tem '+Math.floor(amount).toLocaleString('pt-BR')+' minerais.';
+            return '';
+        }
+        function dispatchMineralFreight(shipId,targetId,amount){
+            const ship=(state.shipFleet||[]).find(x=>x.id===shipId);amount=Math.floor(Number(amount)||0);
+            const err=getMineralFreightError(ship,targetId,amount);if(err){setStatusTicker(err,true);return false;}
+            const originId=ship.planetId||'homeworld';addPlanetEconomyValue(originId,'minerals',-amount);
+            const duration=getSpaceTravelSeconds(originId,targetId,.8);
+            ship.status='travelling';ship.destinationPlanetId=targetId;ship.missionProgress=0;ship.missionDuration=duration;
+            state.mineralFreights=Array.isArray(state.mineralFreights)?state.mineralFreights:[];
+            state.mineralFreights.push({shipId,originId,targetId,amount,phase:'outbound',progress:0,duration});
+            setStatusTicker(ship.name+' partiu de '+PLANETS[originId].shortName+' para '+PLANETS[targetId].shortName+' com '+amount.toLocaleString('pt-BR')+' minerais.');
+            updateHUD();renderDrawerContent();return true;
+        }
+        function updateMineralFreights(dt){
+            const list=state.mineralFreights;if(!Array.isArray(list)||!list.length)return;
+            list.forEach(f=>{const ship=(state.shipFleet||[]).find(x=>x.id===f.shipId);if(!ship){f.done=true;return;}
+                f.progress=Math.min(100,(Number(f.progress)||0)+dt*100/Math.max(1,f.duration));ship.missionProgress=f.progress;
+                if(f.progress<100)return;
+                if(f.phase==='outbound'){
+                    if(PLANETS[f.targetId]?.colonized)addPlanetEconomyValue(f.targetId,'minerals',f.amount);else addPlanetEconomyValue(f.originId,'minerals',f.amount);
+                    logMineralSupply(f.amount.toLocaleString('pt-BR')+' minerais de '+PLANETS[f.originId].shortName+' para '+PLANETS[f.targetId].shortName+' pela '+ship.name);
+                    setStatusTicker(ship.name+' entregou '+f.amount.toLocaleString('pt-BR')+' minerais em '+PLANETS[f.targetId].shortName+' e voltou para '+PLANETS[f.originId].shortName+'.');
+                    f.phase='return';f.progress=0;ship.destinationPlanetId=f.originId;ship.missionProgress=0;
+                }else{ship.status='orbital';ship.planetId=f.originId;ship.destinationPlanetId=null;ship.missionProgress=0;f.done=true;}
+            });
+            state.mineralFreights=list.filter(f=>!f.done);
+        }
+        // Abastecimento automático: a cada 30 s, colônias com menos de 200 minerais recebem lotes
+        // de planetas ricos pela rede de Galaxy Warps; sem doadora, o Centro de Pesquisa sintetiza
+        // a partir da tecnologia que exceder a reserva de 2.000.
+        function updateMineralSupply(dt){
+            updateMineralFreights(dt);
+            if(state.autoMineralSupply===false||!state.firstGameStarted)return;
+            state.mineralSupplyTimer=(Number(state.mineralSupplyTimer)||0)+dt;if(state.mineralSupplyTimer<30)return;state.mineralSupplyTimer=0;
+            const cols=Object.values(PLANETS).filter(p=>p.colonized);if(cols.length<2)return;
+            const poor=cols.filter(p=>planetEconomyValue(p.id,'minerals')<SUPPLY_LOW).sort((a,b)=>planetEconomyValue(a.id,'minerals')-planetEconomyValue(b.id,'minerals'));
+            let synthesized=0;
+            poor.forEach(p=>{
+                const need=SUPPLY_BATCH-planetEconomyValue(p.id,'minerals');if(need<=0)return;
+                if(p.galaxyWarpBuilt){
+                    const donor=cols.filter(d=>d.id!==p.id&&d.galaxyWarpBuilt&&planetEconomyValue(d.id,'minerals')-SUPPLY_DONOR_KEEP>=need&&planetEconomyValue(d.id,'essence')>=mineralWarpEssenceCost(need)).sort((a,b)=>planetEconomyValue(b.id,'minerals')-planetEconomyValue(a.id,'minerals'))[0];
+                    if(donor&&transferMineralsThroughWarp(donor.id,p.id,Math.floor(need),true))return;
+                }
+                const spare=Math.floor(((Number(state.tech)||0)-SUPPLY_TECH_RESERVE)/SYNTHESIS_TECH_PER_MINERAL);
+                if(spare>=50&&synthesized<2&&empireHasResearchCenter()&&synthesizeMineralsAt(p.id,Math.min(Math.floor(need),spare),true))synthesized++;
+            });
+        }
+        function toggleAutoMineralSupply(){state.autoMineralSupply=state.autoMineralSupply===false;setStatusTicker('Abastecimento automático de minerais '+(state.autoMineralSupply?'ativado':'desativado')+'.');renderDrawerContent();}
+        function renderMineralSupplyPanel(){
+            const here=state.activeColonyPlanetId||'homeworld',src=PLANETS[here],cols=Object.values(PLANETS).filter(p=>p.colonized&&p.id!==here);
+            const fmt=n=>Math.floor(n).toLocaleString('pt-BR');
+            let html='<div class="stat-box"><b>⛏ Abastecimento de minerais</b><small style="display:block;color:var(--text-muted)">Cada colônia tem seu próprio estoque. '+escapeHTML(src?.shortName||'')+': <b>'+fmt(planetEconomyValue(here,'minerals'))+'</b> minerais · '+fmt(planetEconomyValue(here,'essence'))+' essência.</small>';
+            if(!cols.length)return html+'<small style="display:block;margin-top:6px">Nenhuma outra colônia para abastecer.</small></div>';
+            const warpTargets=src?.galaxyWarpBuilt?cols.filter(p=>p.galaxyWarpBuilt):[];
+            const opt=list=>list.map(p=>'<option value="'+p.id+'">'+escapeHTML(p.shortName)+' · '+fmt(planetEconomyValue(p.id,'minerals'))+' min</option>').join('');
+            if(warpTargets.length){
+                html+='<label class="stat-label">Enviar pelo Galaxy Warp para<select id="mineral-warp-target">'+opt(warpTargets)+'</select></label><label class="stat-label">Minerais<input id="mineral-warp-amount" type="number" min="1" step="50" value="'+Math.max(0,Math.min(400,Math.floor(planetEconomyValue(here,'minerals'))))+'"></label>';
+                html+='<small style="display:block;color:var(--text-muted)">Instantâneo · custa 1 essência a cada '+Math.round(1/WARP_MINERAL_ESSENCE_RATE)+' minerais, paga aqui.</small><button class="btn btn-emerald btn-block" onclick="transferMineralsThroughWarp(\''+here+'\',document.getElementById(\'mineral-warp-target\').value,document.getElementById(\'mineral-warp-amount\').value)">Enviar minerais</button>';
+            }else html+='<small style="display:block;margin-top:6px">'+(src?.galaxyWarpBuilt?'Nenhuma outra colônia tem Galaxy Warp: use a Nave de Carga pelo Mapa Estelar.':'Sem Galaxy Warp aqui: use a Nave de Carga pelo Mapa Estelar.')+'</small>';
+            if(empireHasResearchCenter()){
+                html+='<label class="stat-label">Síntese Mineral em<select id="mineral-synth-target">'+opt(Object.values(PLANETS).filter(p=>p.colonized))+'</select></label><label class="stat-label">Minerais<input id="mineral-synth-amount" type="number" min="1" step="50" value="200"></label><small style="display:block;color:var(--text-muted)">O Centro de Pesquisa converte '+SYNTHESIS_TECH_PER_MINERAL+' de tecnologia em 1 mineral. Tecnologia: '+fmt(state.tech||0)+'.</small><button class="btn btn-block" onclick="synthesizeMineralsAt(document.getElementById(\'mineral-synth-target\').value,document.getElementById(\'mineral-synth-amount\').value)">Sintetizar minerais</button>';
+            }
+            const on=state.autoMineralSupply!==false;
+            html+='<button class="btn btn-block'+(on?' active':'')+'" onclick="toggleAutoMineralSupply()">Abastecimento automático: '+(on?'ligado':'desligado')+'</button><small style="display:block;color:var(--text-muted)">Ligado, colônias com menos de '+SUPPLY_LOW+' minerais recebem lotes de planetas com mais de '+fmt(SUPPLY_DONOR_KEEP)+' pelo Galaxy Warp, ou da Síntese Mineral com a tecnologia acima de '+fmt(SUPPLY_TECH_RESERVE)+'.</small>';
+            const log=Array.isArray(state.mineralSupplyLog)?state.mineralSupplyLog:[];
+            if(log.length)html+='<div style="margin-top:6px">'+log.slice(0,4).map(e=>'<small style="display:block;color:var(--text-muted)">• '+escapeHTML(e.text)+'</small>').join('')+'</div>';
+            return html+'</div>';
+        }
+        function renderCargoFreightBox(ship,p){
+            const max=Math.min(CARGO_MINERAL_CAPACITY,Math.floor(planetEconomyValue(ship.planetId||'homeworld','minerals')));
+            const err=getMineralFreightError(ship,p.id,Math.max(1,max));
+            return '<div class="stat-box"><b>🚚 '+escapeHTML(ship.name)+' · frete de minerais</b><small style="display:block;color:var(--text-muted)">De '+escapeHTML(PLANETS[ship.planetId||'homeworld']?.shortName||'?')+' para '+escapeHTML(p.shortName)+' ('+Math.floor(planetEconomyValue(p.id,'minerals')).toLocaleString('pt-BR')+' minerais lá) · até '+CARGO_MINERAL_CAPACITY+' por viagem · '+formatDuration(getSpaceTravelSeconds(ship.planetId||'homeworld',p.id,.8))+' na ida.</small><label class="stat-label">Minerais<input id="freight-'+escapeHTML(ship.id)+'" type="number" min="1" max="'+Math.max(1,max)+'" step="50" value="'+Math.max(0,max)+'"></label>'+(err?'<small style="display:block;color:#fca5a5;margin:7px 0">'+escapeHTML(err)+'</small>':'')+'<button class="btn btn-block" '+(err?'disabled':'')+' onclick="dispatchMineralFreight(\''+ship.id+'\',\''+p.id+'\',document.getElementById(\'freight-'+ship.id+'\').value)">Enviar minerais</button></div>';
+        }
+        window.transferMineralsThroughWarp=transferMineralsThroughWarp;window.synthesizeMineralsAt=synthesizeMineralsAt;window.dispatchMineralFreight=dispatchMineralFreight;window.toggleAutoMineralSupply=toggleAutoMineralSupply;
         function getSpaceDistance(originId,targetId){const a=PLANETS[originId],b=PLANETS[targetId];if(!a||!b)return 1;const au=id=>{const p=PLANETS[id],env=PLANET_ENVIRONMENT[id]||{};return Number(env.orbitAU??p.orbitAU??(Number(p.orbitRadius)||100)/100)||0;};const sa=getStarSystem(a.systemId||'home_system'),sb=getStarSystem(b.systemId||'home_system');const between=a.systemId===b.systemId?0:(sa&&sb?1.2+Math.hypot(sa.x-sb.x,sa.y-sb.y)*2.6:3);return Math.max(.25,Math.abs(au(originId)-au(targetId))+between);}
         function getSpaceTravelSeconds(originId,targetId,factor=1){return Math.max(12,Math.ceil((30+getSpaceDistance(originId,targetId)*150)/Math.max(.25,factor)));}
         function startRedEyeMission(targetId,requestedOrigin){if(!PLANETS[targetId]||PLANETS[targetId].scouted){setStatusTicker('Selecione um planeta ainda não reconhecido.',true);return;}const originId=requestedOrigin&&PLANETS[requestedOrigin]?requestedOrigin:pickRedEyeOrigin(targetId);if(!originId||getAvailableRedEyeCountAt(originId)<1){setStatusTicker('Não há Olho Vermelho livre'+(requestedOrigin?' em '+(PLANETS[requestedOrigin]?.shortName||'origem'):'')+'. Aguarde uma missão ou construa outra unidade.',true);return;}state.redEyeMissions=Array.isArray(state.redEyeMissions)?state.redEyeMissions:[];state.redEyeMissions.push({id:'eye_'+Date.now()+'_'+Math.floor(Math.random()*1e5),planetId:targetId,originId,phase:'outbound',phaseProgress:0,phaseDuration:getSpaceTravelSeconds(originId,targetId),progress:0,active:true,reportDraft:null});setStatusTicker('Olho Vermelho enviado de '+PLANETS[originId].shortName+' para '+PLANETS[targetId].shortName+'.');updateHUD();renderDrawerContent();}
@@ -3874,18 +3996,23 @@
             setStatusTicker(ship.name+' iniciou viagem para '+p.shortName+(passenger?' transportando '+passenger.toLocaleString('pt-BR')+' Gem(s).':'.'));
             updateHUD();renderDrawerContent();
         }
-        function updateFleetTravel(dt){(state.shipFleet||[]).forEach(s=>{if(s.status!=='travelling'||s.type==='cargo')return;s.missionProgress=Math.min(100,(Number(s.missionProgress)||0)+dt*100/Math.max(1,s.missionDuration||1));if(s.missionProgress>=100){const p=PLANETS[s.destinationPlanetId];if(p){p.fleetVisits=Array.isArray(p.fleetVisits)?p.fleetVisits:[];p.fleetVisits.push({shipId:s.id,name:s.name});disembarkShipGem(s,p);s.planetId=p.id;}s.destinationPlanetId=null;s.status='orbital';if(s.type==='diamond'&&s.diamondColonyOwnerId){const ownerId=s.diamondColonyOwnerId;if(s.returningToHomeworld){s.returningToHomeworld=false;activatePlanetEconomy('homeworld',false);state.activeDiamondColonyOwnerId=null;state.activeColonyPlanetId='homeworld';switchScreen('throne');}else if(p&&p.lunarBaseBuilt){activatePlanetEconomy(p.id,false);state.activeDiamondColonyOwnerId=ownerId;state.activeColonyPlanetId=p.id;state.selectedStarMapPlanetId=p.id;state.selectedVeinIndex=0;switchScreen('colony');setStatusTicker(getDiamondOwnerById(ownerId)?.name+' assumiu a Base Lunar de '+p.shortName+'.');}}else setStatusTicker(s.name+' chegou ao destino.');}});}
+        function updateFleetTravel(dt){(state.shipFleet||[]).forEach(s=>{if(s.status!=='travelling'||s.type==='cargo')return;s.missionProgress=Math.min(100,(Number(s.missionProgress)||0)+dt*100/Math.max(1,s.missionDuration||1));if(s.missionProgress>=100){const p=PLANETS[s.destinationPlanetId];if(p){p.fleetVisits=Array.isArray(p.fleetVisits)?p.fleetVisits:[];p.fleetVisits.push({shipId:s.id,name:s.name});disembarkShipGem(s,p);s.planetId=p.id;}s.destinationPlanetId=null;s.status='orbital';if(s.type==='diamond'&&s.diamondColonyOwnerId){const ownerId=s.diamondColonyOwnerId;if(s.returningToHomeworld){s.returningToHomeworld=false;activatePlanetEconomy('homeworld',false);state.activeDiamondColonyOwnerId=null;state.activeColonyPlanetId='homeworld';switchScreen('throne');}else if(p&&diamondSeatReady(p)){activatePlanetEconomy(p.id,false);state.activeDiamondColonyOwnerId=ownerId;state.activeColonyPlanetId=p.id;state.selectedStarMapPlanetId=p.id;state.selectedVeinIndex=0;switchScreen('colony');setStatusTicker(getDiamondOwnerById(ownerId)?.name+' assumiu a '+(p.lunarBaseBuilt?'Base Lunar':'sede planetária')+' de '+p.shortName+'.');}}else setStatusTicker(s.name+' chegou ao destino.');}});}
         function getDiamondOwnerById(ownerId){return getDiamondOwners().find(owner=>owner.id===ownerId)||null;}
         function getDiamondGovernorPlanet(ownerId){
             const governor=ownerId==='first'?'none':'matriarch_'+ownerId;
             return Object.values(PLANETS).find(planet=>planet.colonized&&(planet.governor||'none')===governor)||null;
         }
         function getDiamondShip(ownerId){return (state.shipFleet||[]).find(ship=>ship.type==='diamond'&&ship.ownerId===ownerId)||null;}
+        // Sede de uma Diamante numa colônia: a Base Lunar; num planeta sem lua natural, um Reator
+        // operando na própria colônia sustenta a sede planetária.
+        function planetLocalStructureCount(p,id){if(!p)return 0;const st=p.id===(state.activeColonyPlanetId||'homeworld')?state.structures:ensurePlanetEconomy(p,false)?.structures;return Math.max(0,Number(st?.[id])||0);}
+        function diamondSeatReady(p){if(!p)return false;if(p.lunarBaseBuilt)return true;return !(p.moons||[]).length&&planetLocalStructureCount(p,'reactor')>0;}
+        function diamondSeatMissing(p){return (p?.moons||[]).length?'Aguardando Base Lunar':'Aguardando Reator (planeta sem lua)';}
         function dispatchDiamondToColony(ownerId){
             const owner=getDiamondOwnerById(ownerId),ship=getDiamondShip(ownerId),planet=getDiamondGovernorPlanet(ownerId);
             if(!owner||!ship){setStatusTicker('Esta Diamante ainda não possui sua Nave Diamante.',true);return;}
             if(!planet){setStatusTicker(owner.name+' ainda não governa uma colônia.',true);return;}
-            if(!planet.lunarBaseBuilt){setStatusTicker('A colônia de '+owner.name+' precisa ter uma Base Lunar concluída antes da transferência da sede.',true);return;}
+            if(!diamondSeatReady(planet)){setStatusTicker('A colônia de '+owner.name+' precisa de '+((planet.moons||[]).length?'uma Base Lunar concluída':'um Reator (o planeta não tem lua para uma Base Lunar)')+' antes da transferência da sede.',true);return;}
             if(ship.status!=='orbital'){setStatusTicker('A Nave Diamante não está disponível para viajar.',true);return;}
             if((ship.planetId||'homeworld')===planet.id){activatePlanetEconomy(planet.id,false);state.activeColonyPlanetId=planet.id;state.activeDiamondColonyOwnerId=ownerId;switchScreen('colony');return;}
             ship.originPlanetId=ship.planetId||'homeworld';ship.status='travelling';ship.destinationPlanetId=planet.id;ship.missionProgress=0;
@@ -3894,8 +4021,8 @@
         }
         function buildDiamondColonyCommandHTML(){
             return '<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">🚀 Sedes das Diamantes</span></div>'+
-                getDiamondOwners().map(owner=>{const ship=getDiamondShip(owner.id),planet=getDiamondGovernorPlanet(owner.id),ready=!!(planet&&planet.lunarBaseBuilt&&ship&&ship.status==='orbital');
-                    const status=!ship?'Sem Nave Diamante':!planet?'Sem colônia governada':!planet.lunarBaseBuilt?'Aguardando Base Lunar':ship.status==='travelling'?'Em viagem':ship.planetId===planet.id?'Na colônia':'Pronta para viajar';
+                getDiamondOwners().map(owner=>{const ship=getDiamondShip(owner.id),planet=getDiamondGovernorPlanet(owner.id),ready=!!(planet&&diamondSeatReady(planet)&&ship&&ship.status==='orbital');
+                    const status=!ship?'Sem Nave Diamante':!planet?'Sem colônia governada':!diamondSeatReady(planet)?diamondSeatMissing(planet):ship.status==='travelling'?'Em viagem':ship.planetId===planet.id?'Na colônia':'Pronta para viajar';
                     return '<div class="stat-box"><b>'+escapeHTML(owner.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(planet?.shortName||'Nenhuma colônia atribuída')+' · '+status+'</small>'+
                     (ready?'<button class="btn btn-block" onclick="dispatchDiamondToColony(\''+owner.id+'\')">Viajar para a colônia governada</button>':'')+'</div>';
                 }).join('')+'</div>';
@@ -4125,7 +4252,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);if(window.GempirePearl)GempirePearl.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateMineralSupply(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);if(window.GempirePearl)GempirePearl.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -4337,6 +4464,7 @@
                             html+='<div class="founding-note">Liga os planetas com Galaxy Warp: Gems em massa, sem limite e sem viagem.</div>';
                             html+='<div class="stat-box"><b>Rede interplanetária · '+nodes.length+' ponto(s)</b><small style="display:block;color:var(--text-muted);margin-top:5px">'+(nodes.length>=2?names:'A rede aguarda a construção de um segundo Galaxy Warp em outro planeta.')+'</small></div>';
                             html+=renderGalaxyWarpMobilization();
+                            html+=renderMineralSupplyPanel();
                         } else if(def.id==='red_eye'){
                             html+='<div class="founding-note">Olho Vermelho instalado: '+redEyeCountForPlanet(state.activeColonyPlanetId||'homeworld')+'. Suas missões e relatórios são acessados pelo Mapa Estelar.</div>';
                         } else if(def.id==='shipyard'){
@@ -4398,6 +4526,8 @@
                 }else{
                     html+='<p class="structure-desc">'+escapeHTML(p.lore||'Planeta catalogado.')+'</p><div class="grid-2"><div class="stat-box">Temperatura <b>'+report.temperatureC+' °C</b></div><div class="stat-box">Pressão <b>'+report.pressureAtm+' atm</b></div><div class="stat-box">Distância <b>'+report.distanceAU+' UA</b></div><div class="stat-box">Luas <b>'+report.moons+'</b></div><div class="stat-box">Água <b>'+(report.water?'Detectada':'Não detectada')+'</b></div><div class="stat-box">Vida <b>'+(report.organicLifePresent?'Detectada':report.organicLifePopulation===null?'Indeterminada':'Não detectada')+'</b></div></div><div class="stat-box"><b>Materiais</b>'+(report.composition||[]).map(x=>'<small style="display:block">'+escapeHTML(x.type)+' · '+Number(x.amount).toLocaleString('pt-BR')+'</small>').join('')+'</div><div class="stat-box">Habitabilidade: <b>'+escapeHTML(report.habitability)+'</b></div><label class="stat-label">Nome do planeta</label><input id="scouted-planet-name" type="text" maxlength="32" value="'+escapeHTML(p.shortName)+'"><button class="btn btn-block" onclick="renameScoutedPlanet(\''+p.id+'\',document.getElementById(\'scouted-planet-name\').value)">Salvar nome</button><button class="btn btn-emerald btn-block" onclick="executeStarMapPrimaryAction()">'+(p.colonized?'Entrar na colônia':'Iniciar colonização')+'</button>';
                     (state.shipFleet||[]).filter(ship=>ship.status==='orbital'&&ship.planetId!==p.id).forEach(ship=>{
+                        if(ship.type==='cargo'&&p.colonized&&PLANETS[ship.planetId||'homeworld']?.colonized){html+=renderCargoFreightBox(ship,p);
+                            if(p.galaxyWarpBuilt||getPlanetStructureCount(p,'galaxy_warp')>0)return;}
                         if(ship.type==='cargo'){
                             const cargoCrew=getCargoCrewPlan(ship),cargoReason=getCargoValidation(ship,p.id);
                             const pilotLabel=cargoCrew.pilotType==='nephrite'?'Nefrita':cargoCrew.pilotType==='peridot'?'Peridot':'indisponível';
@@ -4453,11 +4583,11 @@
         // 10D. Sub-Aba 2: Crônicas & Doutrina
         function buildCalendarCard(){
             const cal=imperialCalendar(),eras=ensureEras().slice().reverse();
-            return '<div class="card card-cyan cal-card"><div class="card-header"><span class="card-title title-font">⏳ Calendário Imperial</span><span class="badge">Éon '+cal.eon+' · ciclo '+cal.cycle+'/10</span></div>'+
+            return '<div class="card card-cyan cal-card"><div class="card-header"><span class="card-title title-font">⏳ Calendário Imperial</span><span class="badge">Éon '+cal.eon+' · ciclo '+cal.cycle+'/60</span></div>'+
                 '<div class="cal-now"><b>Era '+cal.era+'</b><span>'+escapeHTML(cal.eraName)+'</span></div>'+
                 '<div class="cal-bar"><i style="width:'+Math.round(cal.eonProgress*100)+'%"></i></div>'+
                 '<div class="cal-eras">'+eras.map(e=>'<div class="cal-era'+(e.n===cal.era?' cur':'')+'"><b>Era '+e.n+'</b><span>'+escapeHTML(e.name)+'</span><small>'+escapeHTML(e.cause)+' · Éon '+eonAt(e.clock)+'</small></div>').join('')+'</div>'+
-                '<small class="governance-muted">1 éon = 10 ciclos. Novas eras começam com o fim da Era Primitiva, o nascimento ou a morte de uma Diamante e as crises de recursos (esgotamento do planeta natal e Grande Escassez).</small></div>';
+                '<small class="governance-muted">1 éon = 60 ciclos (1 hora de jogo). Novas eras começam com o fim da Era Primitiva, o nascimento ou a morte de uma Diamante e as crises de recursos (esgotamento do planeta natal e Grande Escassez).</small></div>';
         }
         function renderChronicleTab(container) {
             const pct = Math.round(((state.ideologyAxis + 100) / 200) * 100);
@@ -5040,6 +5170,10 @@
             // herdar, por referência, o censo e os recursos do planeta anterior.
             ensurePlanetEconomy(planet,false);
             activatePlanetEconomy(planet.id,false);
+            // A expedição de colonização deixa um estoque inicial para as primeiras obras.
+            const starter=Math.max(250,Math.round(planet.unlockCost.minerals*.75));
+            state.minerals=(Number(state.minerals)||0)+starter;
+            setStatusTicker(`🚀 ${planet.shortName} foi colonizado com ${starter} minerais de estoque inicial. Escolha um estrato para iniciar a produção.`);
             state.selectedVeinIndex = 0;
             switchScreen('colony');
         }
@@ -5132,9 +5266,9 @@
         // tréguas, prazos e esperas. Não há aceleração: o tempo corre em velocidade normal ou pausa.
         const TIME_SPEEDS = [0, 1];
         // ---- Calendário imperial ---------------------------------------------------------
-        // 1 ciclo = 1 minuto de jogo; 1 éon = 10 ciclos. As eras mudam com marcos da dinastia:
+        // 1 ciclo = 1 minuto de jogo; 1 éon = 60 ciclos (uma hora de jogo). As eras mudam com marcos da dinastia:
         // fim da Era Primitiva, nascimento de uma Diamante, morte de uma Diamante...
-        const EON_SECONDS = 600;
+        const EON_SECONDS = 3600;
         function imperialCalendar() {
             const clock = Math.max(0, Number(state.gameClock) || 0);
             const eras = ensureEras(), cur = eras[eras.length - 1];
@@ -7788,7 +7922,7 @@ function drawColony(time){
                 if (!PLANETS[state.activeColonyPlanetId] || !PLANETS[state.activeColonyPlanetId].colonized) state.activeColonyPlanetId = 'homeworld';
                 initializePlanetEconomies(true);
                 const savedDiamondOwner=state.activeDiamondColonyOwnerId,savedDiamondShip=(state.shipFleet||[]).find(ship=>ship.type==='diamond'&&ship.ownerId===savedDiamondOwner);
-                if(savedDiamondOwner&&savedDiamondShip&&savedDiamondShip.status==='orbital'&&savedDiamondShip.planetId===state.activeColonyPlanetId&&PLANETS[state.activeColonyPlanetId]?.lunarBaseBuilt)state.currentScreen='colony';else{state.activeDiamondColonyOwnerId=null;activatePlanetEconomy('homeworld',false);state.activeColonyPlanetId='homeworld';state.currentScreen='throne';}
+                if(savedDiamondOwner&&savedDiamondShip&&savedDiamondShip.status==='orbital'&&savedDiamondShip.planetId===state.activeColonyPlanetId&&diamondSeatReady(PLANETS[state.activeColonyPlanetId]))state.currentScreen='colony';else{state.activeDiamondColonyOwnerId=null;activatePlanetEconomy('homeworld',false);state.activeColonyPlanetId='homeworld';state.currentScreen='throne';}
                 if (!PLANETS[state.selectedStarMapPlanetId]) state.selectedStarMapPlanetId = 'homeworld';
                 state.selectedVeinIndex = Math.max(0, Math.min(PLANETS[state.activeColonyPlanetId].veins.length - 1, Number(state.selectedVeinIndex) || 0));
                 state.aquamarineTerraforming=state.aquamarineTerraforming||{teams:[],completed:[],nextId:1,uiAccumulator:0};

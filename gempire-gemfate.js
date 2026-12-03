@@ -85,7 +85,7 @@
         const p=PLANETS[planetId];if(!p)return;const f=fate(p),g=f.poofed.find(x=>x.id===groupId);if(!g||g.owner!=='rebels')return;
         if(action==='bubble'){const n=bubble(p,g.caste,g.n,g.leader?'leader':'rebel',g.off,null);if(!n){notify('A Sala das Bolhas de '+p.shortName+' está cheia ou não existe.',true);return;}g.n-=n;notify(n+' gema(s) rebelde(s) embolhada(s) como prisioneiras.');courtReact(.1,.1,0);}
         else if(action==='shatter'){stats().shattered+=g.n;if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,g.n,false);courtReact(-.5,.2,g.n);chronicle('Rebeldes estilhaçadas em '+p.shortName,g.n+' gema(s) rebelde(s) foram estilhaçadas.','Perda permanente');
-            const r=p.resistance;if(r){p.dissent=Math.min(100,(Number(p.dissent)||0)+g.n*1.5);}g.n=0;notify('Gemas rebeldes estilhaçadas. A colônia reage.',true);}
+            const r=p.resistance;if(r){p.dissent=Math.min(100,(Number(p.dissent)||0)+g.n*1.5);}g.n=0;notify('Gemas rebeldes estilhaçadas. A colônia reage.');}
         else if(action==='reform'){g.pending=false;}
         else if(action==='rejuvenate'){if(!window.GempireRejuvenator)return;const k=GempireRejuvenator.absorb(p,g.caste,g.n,g.leader?'líder rebelde poofada':'rebeldes poofadas');if(!k)return;g.n-=k;stats().poofed=Math.max(0,stats().poofed);}
         f.poofed=f.poofed.filter(x=>x.n>0);refresh();

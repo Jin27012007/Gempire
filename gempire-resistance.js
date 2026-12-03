@@ -400,7 +400,7 @@
         }else{
             r.strength=clamp(r.strength+5);p.dissent=Math.min(100,(Number(p.dissent)||0)+5);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,2);
             const shattered=window.GempireGemFate?GempireGemFate.enemyShatter(p,r.leader&&r.leader.type==='radical'?.4:.25,'Ataque repelido'):0;
-            rlog(p,'Ataque repelido: '+lostQ+' Quartzo(s) poofado(s), '+shattered+' estilhaçado(s) pelos rebeldes, +5 de força rebelde.');chronicle('Ataque fracassado em '+p.shortName,'Os rebeldes repeliram as tropas e ficaram com o campo.',lostQ+' poofadas');notify('O ataque em '+p.shortName+' foi repelido.',true);
+            rlog(p,'Ataque repelido: '+lostQ+' Quartzo(s) poofado(s), '+shattered+' estilhaçado(s) pelos rebeldes, +5 de força rebelde.');chronicle('Ataque fracassado em '+p.shortName,'Os rebeldes repeliram as tropas e ficaram com o campo.',lostQ+' poofadas');notify('O ataque em '+p.shortName+' foi repelido.');
         }
         courtReact('assault');
         const to=phaseFor(r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);refresh();

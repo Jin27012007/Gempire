@@ -311,11 +311,13 @@
         if(!v){notify('Bailes exigem o Palácio Real em Homeworld ou um Palácio de Recepção das Morganitas.',true);return;}
         if(a.ballReadyAt>now()){notify('O salão ainda está sendo preparado ('+dur((a.ballReadyAt-now())/1000)+').',true);return;}
         const scale=v.intimateOnly?'intimate':(SCALES[plan.scale]?plan.scale:'intimate'),cost=ballCost(scale);
+        const diamonds=presentDiamonds().filter(m=>invited(plan,m.id)).map(m=>m.id);
+        const nobles=guestNobles(scale).map(n=>n.id);
+        // Um salão vazio não é baile: é preciso ao menos uma Diamante ou nobre convidada.
+        if(!diamonds.length&&!nobles.length){notify('Não há convidadas: nenhuma Diamante presente na Corte nem nobre disponível.',true);return;}
         if(!canPay(cost)){notify('O baile custa '+fmt(cost.minerals)+' minerais e '+fmt(cost.essence)+' de essência.',true);return;}
         pay(cost);
-        const diamonds=presentDiamonds().filter(m=>invited(plan,m.id)).map(m=>m.id);
         const honoree=plan.honoree&&diamonds.includes(plan.honoree)?plan.honoree:null;
-        const nobles=guestNobles(scale).map(n=>n.id);
         a.occasions=a.occasions.filter(o=>o.expires>now());
         const occ=a.occasions.find(o=>o.id===plan.occasionId)||a.occasions[0]||null;
         if(occ)a.occasions=a.occasions.filter(o=>o!==occ);
@@ -732,7 +734,8 @@
             h+='<div class="court-subtitle">Nobres convidadas (as de maior prestígio)</div><small class="governance-muted">'+(N.length?N.map(n=>esc(n.name)).join(', '):'nenhuma')+'. Vaidosas deixadas de fora perdem favor.</small>';
             {const nD=inv.length,rivals=inv.filter((x,i)=>inv.slice(i+1).some(y=>relation(x.id,y.id)<=-10)).length,est=25+(v?v.bonus:0)+({intimate:0,grand:5,imperial:10})[v&&v.intimateOnly?'intimate':plan.scale]+Math.min(60,nD*12)+(occSel?5:0)+(A().offices.ceremonies?8:0),jades=empireCount('jade');
              h+='<div class="ar-preview"><span>Qualidade prevista <b style="color:'+tierOf(est).color+'">'+est+' · '+tierOf(est).label+'</b></span><span>Graça do baile <b>'+dur(jades*10)+'</b> <small>('+jades+' Jade(s) × 10 s)</small></span>'+(rivals?'<span class="ar-warn">⚔ Há rivais entre as convidadas: brigas podem interromper o salão (−10 cada).</span>':'')+'<small class="governance-muted">Ataques rebeldes e desastres durante o baile custam −15 cada.'+(A().offices.architect?' Arquiteta dos Salões: −30% no custo.':'')+'</small></div>';}
-            h+='<div class="court-actions"><button class="btn btn-emerald" '+(v&&ready&&canPay(cost)?'':'disabled')+' onclick="GempireAristocracy.startBall()">Abrir o baile · '+fmt(cost.minerals)+' minerais · '+fmt(cost.essence)+' essência</button></div>'+(ready?'':'<small class="governance-muted">O salão estará pronto em '+dur((a.ballReadyAt-now())/1000)+'.</small>')+'</section>';
+            const noGuests=!inv.length&&!N.length;if(noGuests)h+='<small class="ar-warn">Sem convidadas: chame uma Diamante à Corte ou conquiste nobres antes de abrir o salão.</small>';
+            h+='<div class="court-actions"><button class="btn btn-emerald" '+(v&&ready&&canPay(cost)&&!noGuests?'':'disabled')+' onclick="GempireAristocracy.startBall()">Abrir o baile · '+fmt(cost.minerals)+' minerais · '+fmt(cost.essence)+' essência</button></div>'+(ready?'':'<small class="governance-muted">O salão estará pronto em '+dur((a.ballReadyAt-now())/1000)+'.</small>')+'</section>';
         }
         if(a.balls.length)h+='<section class="card"><div class="card-header"><span class="card-title">Bailes anteriores</span></div>'+a.balls.map(x=>'<div class="court-log" style="border-left-color:'+x.color+'"><span><b>'+esc(THEMES[x.theme]?.label||'')+'</b> · '+SCALES[x.scale].label+' · <b style="color:'+x.color+'">'+x.tier+' ('+x.score+')</b>'+(x.early?' · encerrado cedo':'')+(x.occasion?' · '+esc(x.occasion):'')+(x.authority&&x.authority.length?' · autoridade '+esc(x.authority.join(', ')):'')+(x.grace?' · graça '+dur(x.grace):'')+'</span><small>'+x.diamonds+' Diamante(s) · '+x.nobles+' nobre(s)</small></div>').join('')+'</section>';
         return h;
