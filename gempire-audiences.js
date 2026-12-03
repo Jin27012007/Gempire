@@ -83,16 +83,16 @@
         favor:{icon:'🤝',label:'Pedir um favor (essência dela)',pref:{gentle:.3,harsh:.1,cerebral:0,grand:-.2},base:{respect:1}},
         tribute:{icon:'⚖',label:'Exigir tributo',pref:{harsh:0,cerebral:-.2,gentle:-.4,grand:-.6},base:{obedience:4,loyalty:-4},sub:'tribute'},
         performance:{icon:'♪',label:'Pedir uma apresentação',pref:{grand:.9,cerebral:.3,gentle:.2,harsh:-.2},like:['artist','hedonist','visionary'],base:{loyalty:5,friendship:3}},
-        spar:{icon:'⚔',label:'Duelo de treino',pref:{harsh:.9,grand:.1,cerebral:-.2,gentle:-.7},like:['militarist','guardian','zealot'],base:{respect:4}},
+        duel:{icon:'⚔',label:'Duelo de entretenimento',pref:{harsh:.8,grand:.8,cerebral:.2,gentle:.1},like:['militarist','guardian','zealot','hedonist','artist'],base:{loyalty:4,friendship:4,tension:-2}},
         reprimand:{icon:'⚠',label:'Repreender a conduta',pref:{harsh:-.2,cerebral:-.3,gentle:-.6,grand:-.8},base:{obedience:7,loyalty:-5,tension:3}},
         freedom:{icon:'🕊',label:'Conceder liberdade de governo',pref:{grand:.5,gentle:.4,cerebral:.4,harsh:.2},like:['reformer','visionary','isolationist'],need:m=>governed(m)?'':'Ela não governa nenhuma colônia',base:{autonomy:12,loyalty:6}}
     };
     // Combinações que fazem sentido juntas rendem mais.
     const COMBOS=[
-        {s:'yard',a:'spar',v:.4},{s:'observatory',a:'counsel',v:.4},{s:'garden',a:'confide',v:.45},{s:'hall',a:'performance',v:.45},
+        {s:'yard',a:'duel',v:.45},{s:'hall',a:'duel',v:.35},{s:'observatory',a:'counsel',v:.4},{s:'garden',a:'confide',v:.45},{s:'hall',a:'performance',v:.45},
         {s:'hall',a:'honor',v:.4},{s:'throne',a:'oath',v:.45},{s:'colony',a:'freedom',v:.35},{s:'colony',a:'praise',v:.3},
         {st:'warm',a:'confide',v:.25},{st:'stern',a:'reprimand',v:.2},{st:'flattering',a:'performance',v:.25},{st:'candid',a:'counsel',v:.25},
-        {st:'warm',a:'tribute',v:-.35},{st:'flattering',a:'reprimand',v:-.4},{st:'stern',a:'confide',v:-.45},{s:'garden',a:'spar',v:-.3},{s:'hall',a:'confide',v:-.6}
+        {st:'warm',a:'tribute',v:-.35},{st:'flattering',a:'reprimand',v:-.4},{st:'stern',a:'confide',v:-.45},{s:'garden',a:'duel',v:-.25},{s:'hall',a:'confide',v:-.6}
     ];
     const GIFTS={
         essence:{label:'Essência',sizes:[150,600,2000],unit:'essência',pref:{grand:.6,gentle:.2,cerebral:0,harsh:0}},
@@ -190,7 +190,7 @@
     function hold(m,o){
         const block=blockOf(m,o);if(block){notify(block,true);return null;}
         const a=A(),setting=SETTINGS[o.setting],ag=AGENDA[o.agenda],score=scoreOf(m,o)+(Math.random()-.5)*.6,tier=tierOf(score),mul=TIER[tier].mul*(setting.public?1.4:1);
-        const chips=[],lines=[];let extra='';
+        const chips=[],lines=[];let extra='',duel=null;
         // A pauta em si.
         if(o.agenda==='gift'){
             const g=o.gift,def=GIFTS[g.kind],p=governed(m);
@@ -227,12 +227,13 @@
             const leaks=(m.personalityId==='manipulator'?.35:0)+(m.loyalty<40?.35:0)+(tier==='disaster'?.3:0)+(setting.public?.5:0);
             if(Math.random()<leaks){a.secrets++;matriarchs().forEach(x=>{if(x!==m&&present(x)){x.obedience=clamp((Number(x.obedience)||0)-3);}});chips.push('O segredo vazou: −3 obediência na Corte');lines.push(T(m,{harsh:'...Talvez eu tenha comentado com alguém.',gentle:'Eu juro que não queria contar!',cerebral:'Informação, uma vez dita, circula.',grand:'Um segredo bom demais para guardar.'}));extra='vazou';}
             else extra='guardado';
-        }else if(o.agenda==='spar'){
-            const mine=(Number(state.firstDiamond?.diamondPower)||2.5)+Math.random(),hers=(Number(m.diamondPower)||1.8)+Math.random();
-            const win=mine>=hers;apply(m,scaled(ag.base,mul),1,chips);
-            if(win){apply(m,{obedience:5,respect:3},1,chips);lines.push(T(m,{harsh:'Bom golpe. Você ainda é a mais forte.',gentle:'Ai... você venceu. Foi bonito de ver.',cerebral:'Derrota registrada. Aprendi muito.',grand:'Hmpf. Sorte de principiante.'}));extra='você venceu';}
-            else{apply(m,{authority:6,loyalty:toneOf(m)==='harsh'?3:0,obedience:-3},1,chips);lines.push(T(m,{harsh:'Venci. Treine mais, Minha Diamante.',gentle:'Desculpe! Machuquei você?',cerebral:'Vitória por margem estreita.',grand:'Ah, que espetáculo! Eu, vitoriosa.'}));extra='ela venceu';}
-            if(setting.public)matriarchs().forEach(x=>{if(x!==m&&present(x))x.obedience=clamp((Number(x.obedience)||0)+(win?2:-2));});
+        }else if(o.agenda==='duel'){
+            // Puro entretenimento: ninguém perde nada além do orgulho.
+            const d=runDuel(['first',m.id]);duel=d;apply(m,scaled(ag.base,Math.max(.3,mul)),1,chips);
+            const herWin=d.winner===m.id;
+            if(herWin){apply(m,{authority:2,loyalty:2},1,chips);lines.push(T(m,{harsh:'Minha soldado venceu. Treinei-a eu mesma.',gentle:'Ela venceu! Ah, espero que a sua esteja bem!',cerebral:'Vitória prevista em 58% dos meus cálculos.',grand:'Viu só? Até minhas soldados brilham.'}));extra=d.champ[m.id].name+' venceu';}
+            else{apply(m,{respect:2},1,chips);lines.push(T(m,{harsh:'Bela luta. Na próxima, a vitória é minha.',gentle:'Ela lutou tão bem... foi divertido!',cerebral:'Derrota interessante. Vou reajustar o treino.',grand:'Uma derrota com estilo ainda é estilo.'}));extra=d.champ.first.name+' venceu';}
+            if(setting.public||o.setting==='yard'){matriarchs().forEach(x=>{if(x!==m&&present(x)&&C())C().changeLoyalty(x,toneOf(x)==='gentle'?1:2,false);});chips.push('A Corte vibrou com a luta: +1 a +2 lealdade das outras');}
         }else if(o.agenda==='performance'){
             apply(m,scaled(ag.base,mul),1,chips);
             if(setting.public&&tier!=='disaster'){matriarchs().forEach(x=>{if(x!==m&&present(x)&&C())C().changeLoyalty(x,toneOf(x)==='grand'?2:1,false);});chips.push('A Corte se divertiu: +1 a +2 lealdade das outras');}
@@ -261,7 +262,7 @@
         if(C())C().log('Audiência com '+m.name+': '+title+'. Resultado: '+TIER[tier].label+'.',chips.slice(0,4).join(' · '),m.colorHex);
         const s=state.diamondSocial;if(s&&Array.isArray(s.history)){s.history.unshift({cycle:Number(state.cycleCount)||1,diamondId:m.id,diamondName:m.name,actionId:'audience',actionLabel:'Audiência: '+AGENDA[o.agenda].label,response:reply,detail:TIER[tier].label,relationship:''});s.history.length=Math.min(s.history.length,40);}
         if(C())C().refresh();
-        return {tier,reply,chips,title,lines};
+        return {tier,reply,chips,title,lines,duel};
     }
     // Soma efeitos repetidos: "+3 amizade" e "+2 amizade" viram "+5 amizade".
     function mergeChips(list){
@@ -280,12 +281,55 @@
         const others=matriarchs().filter(x=>x!==m&&present(x));others.forEach(x=>{if(C())C().changeLoyalty(x,2,false);});chips.push('+2 lealdade das outras Diamantes');lines.push('Dê à Corte um motivo para brilhar. Já espalhei que você está de bom humor.');return 'charme';
     }
 
+    // ------------------------------------------------------------ duelo de campeãs Quartzo
+    // Cada Diamante (e a Suprema) tem uma campeã fixa, com nome, arma, estilo e histórico.
+    const QUARTZ=[{gem:'Ametista',c:'#a78bfa'},{gem:'Jaspe',c:'#f97316'},{gem:'Ágata',c:'#60a5fa'},{gem:'Carneliana',c:'#ef4444'},{gem:'Citrino',c:'#facc15'},{gem:'Quartzo Rosa',c:'#f9a8d4'},{gem:'Quartzo Fumê',c:'#94a3b8'},{gem:'Olho de Tigre',c:'#d97706'}];
+    const WEAPONS=[{w:'chicote',hit:['{a} estala o chicote no ombro de {b}.','{a} enrola o chicote no braço de {b} e a puxa ao chão.']},{w:'machado',hit:['{a} desce o machado contra a guarda de {b}.','{a} gira o machado e acerta {b} de raspão.']},{w:'manoplas',hit:['{a} acerta um soco em cheio em {b}.','{a} encaixa um gancho e {b} cambaleia.']},{w:'maça',hit:['{a} esmaga a guarda de {b} com a maça.','{a} acerta a maça nas costas de {b}.']},{w:'lança',hit:['{a} estoca a lança contra {b}.','{a} varre as pernas de {b} com o cabo da lança.']},{w:'escudo',hit:['{a} avança com o escudo sobre {b}.','{a} arremessa o escudo, que ricocheteia em {b}.']}];
+    const STYLES={harsh:'disciplinada',gentle:'cautelosa',cerebral:'calculista',grand:'exibida'};
+    const FACETS='ABCDEFGHJKLMNPRSTXYZ';
+    function champion(id){
+        const a=A();a.champions=a.champions&&typeof a.champions==='object'?a.champions:{};
+        let c=a.champions[id];
+        if(!c){const q=pick(QUARTZ),w=pick(WEAPONS);c=a.champions[id]={gem:q.gem,color:q.c,weapon:w.w,code:Math.floor(1+Math.random()*9)+FACETS[Math.floor(Math.random()*FACETS.length)]+FACETS[Math.floor(Math.random()*FACETS.length)],wins:0,losses:0,poofedUntil:0};}
+        c.name=c.gem+' '+c.code;return c;
+    }
+    function ownerName(id){return id==='first'?supreme():(byId(id)?.name||'?');}
+    function ownerPower(id){return id==='first'?(Number(state.firstDiamond?.diamondPower)||2.5):(Number(byId(id)?.diamondPower)||1.8);}
+    function ownerTone(id){return id==='first'?'harsh':toneOf(byId(id));}
+    function bout(aId,bId,log){
+        const A1=champion(aId),B1=champion(bId);
+        const f=[{id:aId,c:A1,hp:100,atk:40+ownerPower(aId)*3+A1.wins*.6+Math.random()*10,st:ownerTone(aId)},{id:bId,c:B1,hp:100,atk:40+ownerPower(bId)*3+B1.wins*.6+Math.random()*10,st:ownerTone(bId)}];
+        log.push({t:'intro',text:A1.name+' ('+A1.weapon+', '+STYLES[f[0].st]+', '+A1.wins+'V/'+A1.losses+'D) de '+short(ownerName(aId))+' × '+B1.name+' ('+B1.weapon+', '+STYLES[f[1].st]+', '+B1.wins+'V/'+B1.losses+'D) de '+short(ownerName(bId))+'.'});
+        for(let r=0;r<40&&f[0].hp>0&&f[1].hp>0;r++){
+            const i=Math.random()<f[0].atk/(f[0].atk+f[1].atk)?0:1,x=f[i],y=f[1-i];
+            const roll=Math.random();let dmg,txt;const wpn=WEAPONS.find(w=>w.w===x.c.weapon)||WEAPONS[0];
+            if(roll<.14){dmg=0;txt=y.c.name+' desvia por um fio'+(y.st==='grand'?' e ainda acena para a plateia':'')+'.';}
+            else if(roll>.88){dmg=Math.round(x.atk*.75);txt=x.c.name+' avança girando como um projétil e atinge '+y.c.name+' em cheio!';}
+            else{dmg=Math.round(x.atk*(.28+Math.random()*.3));txt=pick(wpn.hit).replace('{a}',x.c.name).replace('{b}',y.c.name);}
+            y.hp=Math.max(0,y.hp-dmg);
+            log.push({t:dmg>=x.atk*.7?'crit':'hit',side:x.id,text:txt+(dmg&&y.hp>0&&y.hp<35&&!y.shaky&&(y.shaky=true)?' A forma de '+y.c.name+' começa a tremular.':'')});
+        }
+        const w=f[0].hp>=f[1].hp?f[0]:f[1],l=w===f[0]?f[1]:f[0];
+        if(l.hp>0)l.hp=0;
+        log.push({t:'poof',side:w.id,text:'POOF! '+l.c.name+' se desfaz numa nuvem de luz e a gema cai na arena. '+w.c.name+' vence por '+short(ownerName(w.id))+'!'});
+        w.c.wins++;l.c.losses++;
+        return w.id;
+    }
+    function runDuel(ids){
+        const log=[];let alive=ids.slice(),champ={};ids.forEach(id=>champ[id]=champion(id));
+        let winner=alive[0];
+        if(alive.length===2)winner=bout(alive[0],alive[1],log);
+        else{const order=alive.slice().sort(()=>Math.random()-.5);const w1=bout(order[0],order[1],log);log.push({t:'intro',text:'Final: a campeã de '+short(ownerName(w1))+' enfrenta a de '+short(ownerName(order[2]))+'.'});winner=bout(w1,order[2],log);}
+        return {log,winner,champ};
+    }
+
     // ------------------------------------------------------------ audiência conjunta
     const JOINT={
         reconcile:{icon:'🕊',label:'Reconciliar',desc:'Pôr as rivalidades na mesa. Funciona melhor com quem está leal.'},
         alliance:{icon:'🤝',label:'Selar uma aliança',desc:'Exige que já estejam próximas (relação ≥ 20). As outras sentem ciúme.'},
         judge:{icon:'⚖',label:'Arbitrar a favor de uma',desc:'A favorecida sobe, a outra se ressente.'},
         plan:{icon:'🗺',label:'Planejar juntas',desc:'Somam forças sobre as colônias mais agitadas.'},
+        duel:{icon:'⚔',label:'Torneio de campeãs',desc:'Cada uma manda sua melhor soldado Quartzo. Puro entretenimento: todas se divertem, a vencedora se gaba.'},
         divide:{icon:'🜏',label:'Jogar uma contra a outra',desc:'Dividir para reinar: mais obediência, menos união.'}
     };
     function relOf(a,b){return C()?C().relation(a.id,b.id):0;}
@@ -294,7 +338,7 @@
         const list=ids.map(byId).filter(present);
         if(list.length<2){notify('Escolha ao menos duas Diamantes presentes na Corte.',true);return null;}
         const left=cdLeft('joint');if(left>0){notify('A Corte ainda comenta a última audiência conjunta · '+dur(left),true);return null;}
-        const chips=[],lines=[];const name=list.map(x=>short(x.name)).join(', ');
+        const chips=[],lines=[];let duel=null;const name=list.map(x=>short(x.name)).join(', ');
         const avgL=list.reduce((s,x)=>s+(Number(x.loyalty)||0),0)/list.length;
         if(kind==='reconcile'){
             pairs(list).forEach(([a,b])=>{const r=relOf(a,b),d=Math.round((avgL>=55?16:avgL>=35?9:3)+(r<0?4:0)+(Math.random()*6-3));if(C())C().changeRelation(a.id,b.id,d);chips.push(short(a.name)+' × '+short(b.name)+' +'+d);});
@@ -318,6 +362,14 @@
             cols.forEach(p=>{const r=Math.min(14,Math.round(4*power*eff/list.length+3));if(window.addDissentRelief){addDissentRelief(p,r,20,'Plano conjunto da Corte');chips.push('−'+r+' dissidência em '+p.shortName);}});
             pairs(list).forEach(([a,b])=>{if(C())C().changeRelation(a.id,b.id,harmony>=0?5:-3);});
             lines.push(harmony>=0?'Trabalharam bem juntas. Os mundos agitados sentiram.':'Discutiram o tempo todo, mas o plano saiu.');
+        }else if(kind==='duel'){
+            duel=runDuel(list.map(x=>x.id));const w=byId(duel.winner);
+            list.forEach(x=>{if(C())C().changeLoyalty(x,x===w?5:3,false);const b=bond(x);if(b){b.friendship=clamp(b.friendship+3);b.tension=clamp(b.tension-3);}});
+            pairs(list).forEach(([a,b])=>{if(C())C().changeRelation(a.id,b.id,4);});
+            if(w)w.authority=clamp((Number.isFinite(w.authority)?w.authority:50)+2);
+            matriarchs().forEach(x=>{if(present(x)&&!list.includes(x)&&C())C().changeLoyalty(x,1,false);});
+            chips.push('+3 lealdade e +3 amizade de todas · +4 relação entre elas');if(w)chips.push(short(w.name)+' +2 lealdade extra e +2 autoridade');
+            lines.push(w?w.name+' ergue a taça em nome da '+duel.champ[w.id].name+'.':'');
         }else if(kind==='divide'){
             pairs(list).forEach(([a,b])=>{if(C())C().changeRelation(a.id,b.id,-15);});
             list.forEach(x=>{x.obedience=clamp((Number(x.obedience)||0)+7);if(C())C().changeLoyalty(x,toneOf(x)==='gentle'?-4:-1,false);const b=bond(x);if(b)b.trust=clamp(b.trust-3);});
@@ -326,7 +378,7 @@
         }
         setCd('joint',300);
         if(C()){C().log('Audiência conjunta ('+JOINT[kind].label+'): '+name+'.',chips.slice(0,3).join(' · '),'#c9a6ff');C().refresh();}
-        return {chips,lines,title:JOINT[kind].icon+' '+JOINT[kind].label+' · '+name};
+        return {chips,lines:lines.filter(Boolean),duel,title:JOINT[kind].icon+' '+JOINT[kind].label+' · '+name};
     }
 
     // ------------------------------------------------------------ dia de petições
@@ -415,7 +467,7 @@
     const chip=(on,html,onclick,dis,title)=>'<button class="aud-chip'+(on?' on':'')+'" '+(dis?'disabled ':'')+(title?'title="'+esc(title)+'" ':'')+'onclick="'+onclick+'">'+html+'</button>';
     function resultBox(r){
         if(!r)return '';const t=r.tier?TIER[r.tier]:null;
-        return '<div class="aud-result" style="border-color:'+(t?t.color:'#c9a6ff')+'">'+(t?'<b style="color:'+t.color+'">Audiência '+t.label.toLowerCase()+'</b> · ':'')+'<small>'+esc(r.title)+'</small>'+(r.reply?'<div class="aud-reply">“'+esc(r.reply)+'”</div>':'')+(r.lines||[]).filter(x=>x!==r.reply).map(x=>'<div class="aud-reply">'+esc(x)+'</div>').join('')+'<div class="dlg-chips">'+r.chips.map(c=>{const bad=/tensão|queixa|vazou|perdeu/.test(c),up=/^\+/.test(c),down=/^−|^-/.test(c);return '<span class="'+((up&&!bad)||(down&&bad)?'up':(down&&!bad)||(up&&bad)?'down':'')+'">'+esc(c)+'</span>';}).join('')+'</div></div>';
+        return '<div class="aud-result" style="border-color:'+(t?t.color:'#c9a6ff')+'">'+(t?'<b style="color:'+t.color+'">Audiência '+t.label.toLowerCase()+'</b> · ':'')+'<small>'+esc(r.title)+'</small>'+(r.duel?'<div class="aud-duel">'+r.duel.log.map((l,i)=>'<div class="aud-duel-line '+l.t+'" style="animation-delay:'+(i*.45).toFixed(2)+'s'+(l.side?';border-color:'+esc((r.duel.champ[l.side]||{}).color||'#c9a6ff'):'')+'">'+esc(l.text)+'</div>').join('')+'</div>':'')+(r.reply?'<div class="aud-reply">“'+esc(r.reply)+'”</div>':'')+(r.lines||[]).filter(x=>x!==r.reply).map(x=>'<div class="aud-reply">'+esc(x)+'</div>').join('')+'<div class="dlg-chips">'+r.chips.map(c=>{const bad=/tensão|queixa|vazou|perdeu/.test(c),up=/^\+/.test(c),down=/^−|^-/.test(c);return '<span class="'+((up&&!bad)||(down&&bad)?'up':(down&&!bad)||(up&&bad)?'down':'')+'">'+esc(c)+'</span>';}).join('')+'</div></div>';
     }
     function shell(title,sub,color,body){
         let el=document.getElementById('aud-overlay');
@@ -440,6 +492,7 @@
         }
         if(o.agenda==='honor')h+='<div class="aud-sub">'+Object.entries(TITLES).map(([k,tt])=>{const holder=byId(A().titles[k]);return '<div class="aud-subrow">'+chip(o.title===k,tt.icon+' '+tt.label,'GempireAudiences.set(\'title\',\''+k+'\')',holder===m)+'<small>'+esc(tt.desc)+(holder?' · com <b>'+esc(short(holder.name))+'</b>'+(holder!==m?' (vai perder)':''):'')+'</small></div>';}).join('')+'</div>';
         if(o.agenda==='tribute')h+='<div class="aud-sub"><div class="aud-subrow"><span>Quanto</span>'+TRIBUTES.map(x=>chip(o.tribute===x.p,x.label,'GempireAudiences.set(\'tribute\','+x.p+')')).join('')+'</div><small class="aud-hint">Ela tem '+fmt(m.essence)+' de essência própria. Quanto mais você exige, mais ela se ressente e maior a chance de recusa.</small></div>';
+        if(o.agenda==='duel'){const me=champion('first'),her=champion(m.id);h+='<div class="aud-sub"><small class="aud-hint">⚔ Sua campeã: <b style="color:'+esc(me.color)+'">'+esc(me.name)+'</b> ('+esc(me.weapon)+', '+me.wins+'V/'+me.losses+'D) × campeã de '+esc(short(m.name))+': <b style="color:'+esc(her.color)+'">'+esc(her.name)+'</b> ('+esc(her.weapon)+', '+her.wins+'V/'+her.losses+'D). Luta amistosa até uma poofar a outra; ninguém perde nada além do orgulho. No Pátio ou no Salão, a Corte inteira assiste.</small></div>';}
         const block=blockOf(m,o),fc=!block?forecast(m,o):null;
         if(fc)h+='<div class="aud-forecast">🔮 '+esc(fc)+(noveltyPenalty(m,o.agenda,o.setting)>.2?' Ela já viu isso há pouco.':'')+'</div>';
         h+='<button class="btn btn-emerald btn-block aud-go" '+(block?'disabled':'')+' onclick="GempireAudiences.go()">'+(block?esc(block):'Conduzir a audiência')+'</button>';

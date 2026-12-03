@@ -967,3 +967,10 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .aud-rels{display:flex;flex-wrap:wrap;gap:4px}
 .aud-pet{padding:8px 10px;border-radius:10px;background:rgba(201,166,255,.06);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .aud-badges{display:block;width:100%;color:#f2cf86;font-size:12px}
+.aud-duel{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.aud-duel-line{font-size:13px;padding:5px 8px;border-left:3px solid rgba(201,166,255,.5);border-radius:6px;background:rgba(255,255,255,.04);opacity:0;animation:audIn .35s ease forwards}
+.aud-duel-line.intro{border-left-color:#f2cf86;color:#fde68a}
+.aud-duel-line.crit{background:rgba(251,113,133,.1);font-weight:600}
+.aud-duel-line.poof{background:rgba(110,231,183,.12);font-weight:700;color:#ecfdf5}
+@keyframes audIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.aud-duel-line{animation:none;opacity:1}}
