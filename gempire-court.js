@@ -771,7 +771,7 @@
             (m.pearlRevoked?'<div class="court-actions"><button class="btn" onclick="GempireCourt.returnPearl(\''+m.id+'\')">Devolver o direito à Pérola</button></div>':'')+
             '<small style="display:block;color:var(--text-muted)">Toda punição aumenta a obediência da corte por medo; as gentis e as aliadas dela reagem mal. Ataque de cinese: sua '+esc(ks.kinesis)+' contra a '+esc(ks.herKinesis)+' dela; se vencer, ela é poofada e pode ser embolhada com certeza; se falhar, ela pode se rebelar. Embolhar exige Sala das Bolhas.</small>';
         if(m.courtStatus==='rebel'){html+=punish+'<div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.reconcile(\''+m.id+'\')">Reconciliação · 250 essência + 300 minerais</button>'+audienceButton(m,'report')+'</div></section>';return html;}
-        html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','offering','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn btn-pink" onclick="GempireDialogue.open(\''+m.id+'\')">💬 Conversar</button></div>';
+        html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','offering','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn btn-pink" onclick="GempireDialogue.open(\''+m.id+'\')">💬 Conversar</button>'+(window.GempireAudiences?GempireAudiences.cardButton(m):'')+'</div>';
         html+=punish;
         html+='<div class="court-subtitle">Missão</div>';
         if(mission){html+='<div class="stat-box"><b>'+MISSION_TYPES[mission.type].label+'</b>'+(mission.targetId?' · '+esc(PLANETS[mission.targetId]?.shortName||byId(mission.targetId)?.name||''):'')+'<div class="founding-progress"><div style="width:'+mission.progress+'%"></div></div><small>Chance de sucesso: '+Math.round(mission.chance*100)+'% · faltam '+formatDuration(mission.duration*(100-mission.progress)/100)+'</small></div>';}
@@ -791,6 +791,7 @@
         const c=ensureCourt();let html='';
         const avg=ms.reduce((a,m)=>a+m.loyalty,0)/ms.length;
         html+='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Corte das Diamantes</span><span class="badge">'+ms.length+' Matriarca(s) · lealdade média '+Math.round(avg)+'%</span></div><details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">Atenda pedidos, conduza audiências, delegue missões e decida as disputas e votações. Lealdade abaixo de 35% leva a ações independentes; abaixo de 15% com 3 queixas, a Diamante se rebela.</p></details></section>';
+        if(window.GempireAudiences)html+=GempireAudiences.courtCard();
         if(window.GempireTreasury)html+=GempireTreasury.card();
         if(window.GempireSecond)html+=GempireSecond.card();
         if(window.GempireDiscipline)html+=GempireDiscipline.card();
