@@ -5870,7 +5870,8 @@
                 state.cycleCount++;
                 for (const matriarch of state.matriarchs) {
                     const governed = Object.values(PLANETS).some(p => p.governor === `matriarch_${matriarch.id}`);
-                    if (governed) matriarch.loyalty = Math.min(100, matriarch.loyalty + 1.5);
+                    // Governar dá estabilidade, não devoção: o bônus para em 80; acima disso a lealdade depende da Suprema.
+                    if (governed) { if (matriarch.courtStatus !== 'rebel' && matriarch.loyalty < 80) matriarch.loyalty = Math.min(80, matriarch.loyalty + 1.5); }
                     else matriarch.loyalty = Math.max(0, matriarch.loyalty - 0.25);
                     matriarch.autonomy = Math.min(100, matriarch.autonomy + 0.2);
                 }
