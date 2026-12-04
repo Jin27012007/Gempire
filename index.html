@@ -4164,7 +4164,7 @@
             for(let i=0;i<count;i++){
                 state.minerals-=bp.cost.minerals;state.tech-=bp.cost.tech;
                 const owner=type==='diamond'?getDiamondOwnersWithoutShip()[0]:null;
-                const ship={id:'ship_'+Date.now()+'_'+i+'_'+Math.floor(Math.random()*1e5),type,name:bp.name,ownerId:owner?.id||null,ownerName:owner?.name||null,capacity:bp.capacity,speed:bp.speed,shape:bp.shape,color:type==='ruby'?'#ef4444':null,description:bp.description,planetId:state.activeColonyPlanetId,crew:[],status:'orbital',pilotType:type==='cargo'?(freeGemWorkers('nephrite')>0?'nephrite':'peridot'):null,manifest:[]};
+                const ship={id:'ship_'+Date.now()+'_'+i+'_'+Math.floor(Math.random()*1e5),type,name:bp.name,ownerId:owner?.id||null,ownerName:owner?.name||null,court:(()=>{const g=String((PLANETS[state.activeColonyPlanetId]||{}).governor||'');return g.startsWith('matriarch_')?g.slice(10):'first';})(),capacity:bp.capacity,speed:bp.speed,shape:bp.shape,color:type==='ruby'?'#ef4444':null,description:bp.description,planetId:state.activeColonyPlanetId,crew:[],status:'orbital',pilotType:type==='cargo'?(freeGemWorkers('nephrite')>0?'nephrite':'peridot'):null,manifest:[]};
                 state.shipFleet.push(ship);
                 state.ships=(Number(state.ships)||0)+1;
             }

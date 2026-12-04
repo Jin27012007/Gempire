@@ -11,12 +11,17 @@
  * carrega de 35% a 60% da potência dela (mais com as armas exclusivas que a
  * Diamante já desenvolveu, até 4). Nenhuma soldada empunha o poder inteiro.
  *
- * Forja: Centro de Pesquisa, lotes de 10 armas pagos em tecnologia e
- * minerais. A Diamante precisa estar na Corte e aceitar (lealdade ≥ 30).
- * Uso: cada guerra recebe a sua parte do arsenal, até o número de soldadas
- * na frente. Soldadas armadas poofadas perdem parte das armas.
+ * Armas perigosas, de disponibilidade limitada:
+ *  - só empunham Hessonitas e Ágatas de rank alto (S ou A), e as Naves da
+ *    Elite (até 3 armas montadas) e de Excursão (até 2);
+ *  - cada arma só funciona nas mãos da corte da própria Diamante: portadoras
+ *    e naves usam sempre as armas da Diamante a quem pertencem;
+ *  - extremamente caras, forjadas uma a uma, e cada Diamante só mantém um
+ *    arsenal pequeno (6, mais 2 por arma exclusiva dela).
+ * Forja no Centro de Pesquisa; a Diamante precisa estar na Corte e aceitar
+ * (lealdade ≥ 30). Com a frente abaixo de 40%, armas podem cair no campo.
  * Se a Diamante se rebela, ela corta o poder: as armas dela se apagam.
- * Guardado em state.kinArms.
+ * Guardado em state.kinArms; a corte de cada nave em ship.court.
  * ========================================================================= */
 (function(){
     'use strict';
@@ -26,8 +31,9 @@
     const pct=x=>Math.round(x*100)+'%';
     const censusOf=p=>(p.id===(state.activeColonyPlanetId||'homeworld')?state.census:ensurePlanetEconomy(p,false).census)||{};
     const notify=(t,e)=>{if(typeof setStatusTicker==='function')setStatusTicker(t,!!e);};
-    const LOT=10,COST={tech:80,minerals:120},MIN_FRAC=.35,MAX_FRAC=.6;
-    const SOLDIER=['quartz','ruby','topaz','jade','obsidian','snowflake_obsidian','agate','hessonite','pyrope','bismuth','nephrite'];
+    const COST={tech:400,minerals:600},MIN_FRAC=.35,MAX_FRAC=.6;
+    const SHIP_SLOTS={elite:3,excursion:2},HIGH_RANK=new Set(['S','A']);
+    const BEARER_LABEL={hessonite:['Hessonita','Hessonitas'],agate:['Ágata de rank alto','Ágatas de rank alto'],elite:['Nave da Elite','Naves da Elite'],excursion:['Nave de Excursão','Naves de Excursão']};
 
     // poof: chance de um golpe poofar na hora · dmg: desgaste · fx: efeito de apoio na frente.
     const ARMS={
@@ -69,13 +75,20 @@
     // Potência efetiva da pilha (fração × potência da cinese da dona, guardada na forja).
     const potOf=st=>(Number(st.pot)||1)*(Number(st.frac)||MIN_FRAC);
 
+    const keyOf=m=>m===state.firstDiamond?'first':m.id;
+    // Corte no formato das fichas de Gems ('first' ou 'matriarch_<id>') → chave da Diamante.
+    const courtKey=o=>{o=String(o||'first');return o.startsWith('matriarch_')?o.slice(10):'first';};
+    function capFor(m){const w=typeof diamondWeaponsOf==='function'?Math.min(4,diamondWeaponsOf(m.name)):0;return 6+2*w;}
+    const held=key=>S().stacks.filter(st=>st.owner===key).reduce((a,st)=>a+st.n,0);
+
     // ------------------------------------------------------------ forja
     function canForge(m){
         if(!m)return 'Escolha uma Diamante.';
         if(m.courtStatus&&m.courtStatus!=='court'&&m!==state.firstDiamond)return m.name+' não está na Corte.';
         if(m!==state.firstDiamond&&(Number(m.loyalty)||0)<30)return m.name+' se recusa a ceder o próprio poder (lealdade abaixo de 30).';
         if(typeof structureIsOperational==='function'&&!structureIsOperational('research_center'))return 'A forja de cinese precisa de um Centro de Pesquisa operando.';
-        if((Number(state.tech)||0)<COST.tech||(Number(state.minerals)||0)<COST.minerals)return 'Um lote custa '+COST.tech+' de tecnologia e '+COST.minerals+' minerais.';
+        if(held(keyOf(m))>=capFor(m))return m.name+' já mantém o máximo de armas de cinese ('+capFor(m)+').';
+        if((Number(state.tech)||0)<COST.tech||(Number(state.minerals)||0)<COST.minerals)return 'Cada arma custa '+COST.tech+' de tecnologia e '+COST.minerals+' minerais.';
         return '';
     }
     function forge(key){
@@ -85,68 +98,76 @@
         let st=s.stacks.find(x=>x.owner===key&&x.kinesis===(k&&k.name));
         if(!st){st={owner:key,ownerName:m.name,kinesis:k?k.name:'Telecinese',color:m.colorHex||'#e9d5ff',n:0,frac,pot};s.stacks.push(st);}
         // Lotes novos com fração maior elevam a média da pilha.
-        st.frac=(st.frac*st.n+frac*LOT)/(st.n+LOT);st.pot=pot;st.n+=LOT;st.ownerName=m.name;s.made+=LOT;
-        notify(a.icon+' '+LOT+' '+a.plural+' forjadas com '+pct(frac)+' do poder de '+m.name+'.');
-        if(typeof addChronicle==='function'&&st.n===LOT)addChronicle('Armas de cinese: '+a.plural,m.name+' infundiu parte da '+st.kinesis+' em armas para as tropas.','Arsenal da Diamante');
+        st.frac=(st.frac*st.n+frac)/(st.n+1);st.pot=pot;st.n+=1;st.ownerName=m.name;s.made+=1;
+        notify(a.icon+' '+a.name+' forjado com '+pct(frac)+' do poder de '+m.name+' · arsenal dela: '+held(key)+'/'+capFor(m)+'.');
+        if(typeof addChronicle==='function'&&s.made===1)addChronicle('Armas de cinese: '+a.plural,m.name+' infundiu parte da '+st.kinesis+' em armas para as tropas.','Arsenal da Diamante');
         if(typeof updateHUD==='function')updateHUD();if(typeof renderDrawerContent==='function')renderDrawerContent();
         if(window.GempireWar&&GempireWar._api)GempireWar._api.refresh();
     }
 
     // ------------------------------------------------------------ guerra
     const wars=()=>((state.war&&state.war.active)||[]).filter(Boolean);
-    function troops(war){
-        let n=0;(war.planets||[]).forEach(id=>{const p=PLANETS[id];if(!p)return;const c=censusOf(p);
-            SOLDIER.forEach(k=>n+=Math.max(0,Number(c[k])||0));if(window.GempireResistance)n+=GempireResistance.deployedSoldiers(p);});
-        return n;
+    // Corte de uma nave: a da colônia onde foi construída (naves antigas: a do planeta onde estão).
+    function shipCourt(sh){if(sh.ownerId)return sh.ownerId;if(!sh.court){const p=PLANETS[sh.originPlanetId||sh.planetId];const g=String(p&&p.governor||'');sh.court=g.startsWith('matriarch_')?g.slice(10):'first';}return sh.court;}
+    // Portadoras na frente, por corte: Hessonitas, Ágatas S/A, a general Hessonita e as naves.
+    function bearers(war){
+        const out={};const add=(k,t,n)=>{if(n<=0)return;const o=out[k]=out[k]||{slots:0,by:{}};o.slots+=n;o.by[t]=(o.by[t]||0)+n;};
+        (war.planets||[]).forEach(id=>{const p=PLANETS[id];if(!p)return;
+            const ros=Array.isArray(p.gemRoster)?p.gemRoster:[];
+            if(ros.length)ros.forEach(g=>{if(!g)return;if(g.c==='hessonite')add(courtKey(g.o),'hessonite',1);else if(g.c==='agate'&&HIGH_RANK.has(g.r))add(courtKey(g.o),'agate',1);});
+            else{const c=censusOf(p),g=String(p.governor||''),k=g.startsWith('matriarch_')?g.slice(10):'first';add(k,'hessonite',Math.max(0,Number(c.hessonite)||0));add(k,'agate',Math.floor((Number(c.agate)||0)*.25));}
+            (state.shipFleet||[]).forEach(sh=>{if(!sh||sh.planetId!==id||sh.status==='travelling'||sh.status==='war_transit'||!SHIP_SLOTS[sh.type])return;add(shipCourt(sh),sh.type,SHIP_SLOTS[sh.type]);});
+        });
+        if(war.hcmd&&war.hcmd.rec)add(courtKey(war.hcmd.rec.o),'hessonite',1);
+        return out;
     }
-    // Quantas armas de cada pilha estão nesta frente (o arsenal é dividido entre as guerras abertas).
+    // Armas em uso nesta frente: cada corte só empunha as armas da própria Diamante, até o número
+    // de portadoras; o arsenal de cada Diamante é dividido entre as guerras abertas.
     function alloc(war){
-        const s=S(),open=Math.max(1,wars().length),cap=troops(war);let left=cap;
-        return s.stacks.filter(st=>!dark(st)).sort((a,b)=>potOf(b)-potOf(a)).map(st=>{const n=Math.min(left,Math.floor(st.n/open));left-=n;return {st,n};}).filter(x=>x.n>0);
+        const s=S(),all=wars(),open=Math.max(1,all.length),idx=Math.max(0,all.indexOf(war)),b=bearers(war);
+        return s.stacks.filter(st=>!dark(st)&&b[st.owner]).map(st=>{const share=Math.floor(st.n/open)+(idx<st.n%open?1:0);return {st,n:Math.min(b[st.owner].slots,share),by:b[st.owner].by};}).filter(x=>x.n>0);
     }
-    const strength=(x)=>Math.min(1,x.n/40)*potOf(x.st)/.5;
+    const strength=x=>Math.min(1,x.n/8)*potOf(x.st)/.5;
     // Força extra no cálculo do Império.
-    function power(war){return alloc(war).reduce((a,x)=>a+x.n*.6*armOf(x.st.kinesis).dmg*potOf(x.st)/.5,0);}
+    function power(war){return alloc(war).reduce((a,x)=>a+x.n*4*armOf(x.st.kinesis).dmg*potOf(x.st)/.5,0);}
     // Efeitos de apoio, combinados com os golpes de cinese (GempireMoveset.mods).
     function mods(war){
         const out={enemy:1,empire:1,cas:1,risk:1,hold:1};if(!war)return out;
         alloc(war).forEach(x=>{const f=armOf(x.st.kinesis).fx;if(!f)return;const s=strength(x);Object.entries(f).forEach(([k,v])=>{out[k]*=1+(v-1)*s;});});
-        out.hold=Math.max(.7,out.hold);out.cas=Math.max(.7,out.cas);out.enemy=Math.max(.75,out.enemy);out.empire=Math.min(1.2,out.empire);
+        out.hold=Math.max(.75,out.hold);out.cas=Math.max(.75,out.cas);out.enemy=Math.max(.8,out.enemy);out.empire=Math.min(1.15,out.empire);
         return out;
     }
-    // Chamado em cada combate: golpes das soldadas armadas.
+    // Chamado em cada combate: golpes das portadoras.
     function onBattle(war,wlog){
         const list=alloc(war);if(!list.length)return;
         const s=S();let poofs=0,hits=0,dmg=0;const names=[];
-        list.forEach(x=>{const a=armOf(x.st.kinesis),P=potOf(x.st)/.5,h=Math.round(x.n*.05*(.6+Math.random()*.8));if(h<=0)return;
+        list.forEach(x=>{const a=armOf(x.st.kinesis),P=potOf(x.st)/.5;let h=0;for(let i=0;i<x.n;i++)if(Math.random()<.3)h++;if(!h)return;
             let pf=0;for(let i=0;i<h;i++)if(Math.random()<Math.min(.95,a.poof*P))pf++;
-            hits+=h;poofs+=pf;dmg+=h*a.dmg*P;x.pf=pf;if(pf)names.push(pf+' por '+a.plural);});
-        if(!hits)return;
-        poofs=Math.min(poofs,8);
-        war.losses.enemy+=dmg*.5+poofs;
-        if(war.kind==='bio'){
-            const p=PLANETS[war.planets[0]],N=window.GempireWar&&GempireWar._api?GempireWar._api.natives(p):null;
-            if(N)N.hostility=cl(N.hostility-dmg*.25,0,100);
-            if(Math.random()<.35)wlog(war,'Armas de cinese: '+hits+' golpe(s) derrubaram nativos na linha de frente.');
-        }else{
-            let left=poofs;
-            war.planets.forEach(id=>{const p=PLANETS[id];if(!p||!window.GempireResistance||left<=0)return;const r=GempireResistance._res(p);const take=Math.min(left,Math.max(0,Number(r.members)||0));
-                if(take>0){GempireResistance.takeMembers(p,take);left-=take;}
-                GempireResistance.reduce(p,dmg*.3/war.planets.length);});
-            const done=poofs-left;s.poofs+=done;war.kinPoofs=(Number(war.kinPoofs)||0)+done;
-            if(done)wlog(war,'⚡ Armas de cinese poofaram '+done+' rebelde(s) num só golpe ('+names.join(', ')+'). As gemas foram embolhadas.');
+            hits+=h;poofs+=pf;dmg+=h*a.dmg*P;if(pf)names.push(pf+' por '+(pf===1?a.name:a.plural));});
+        if(hits){
+            poofs=Math.min(poofs,4);
+            war.losses.enemy+=dmg*.5+poofs;
+            if(war.kind==='bio'){
+                const p=PLANETS[war.planets[0]],N=window.GempireWar&&GempireWar._api?GempireWar._api.natives(p):null;
+                if(N)N.hostility=cl(N.hostility-dmg*.25,0,100);
+                if(Math.random()<.35)wlog(war,'Armas de cinese: '+hits+' golpe(s) derrubaram nativos na linha de frente.');
+            }else{
+                let left=poofs;
+                war.planets.forEach(id=>{const p=PLANETS[id];if(!p||!window.GempireResistance)return;const r=GempireResistance._res(p);const take=Math.min(left,Math.max(0,Number(r.members)||0));
+                    if(take>0){GempireResistance.takeMembers(p,take);left-=take;}
+                    GempireResistance.reduce(p,dmg*.3/war.planets.length);});
+                const done=poofs-left;s.poofs+=done;war.kinPoofs=(Number(war.kinPoofs)||0)+done;
+                if(done)wlog(war,'⚡ Armas de cinese poofaram '+done+' rebelde(s) num só golpe ('+names.join(', ')+'). As gemas foram embolhadas.');
+            }
+            // Animação no globo, de vez em quando, na cor da Diamante dona da arma.
+            try{if(window.GempireDisasterFX&&Math.random()<.35){const x=list[0],hx=String(x.st.color||'#e9d5ff').replace('#',''),n=parseInt(hx.length===3?hx.split('').map(c=>c+c).join(''):hx,16)||0xe9d5ff;
+                GempireDisasterFX.spawn(war.planets[0],'kinesis',{rgb:((n>>16)&255)+','+((n>>8)&255)+','+(n&255),label:armOf(x.st.kinesis).name,big:false});}}catch(e){}
         }
-        // Animação no globo, de vez em quando, na cor da Diamante dona da arma.
-        try{if(window.GempireDisasterFX&&Math.random()<.35){const x=list[0],hx=String(x.st.color||'#e9d5ff').replace('#',''),n=parseInt(hx.length===3?hx.split('').map(c=>c+c).join(''):hx,16)||0xe9d5ff;
-            GempireDisasterFX.spawn(war.planets[0],'kinesis',{rgb:((n>>16)&255)+','+((n>>8)&255)+','+(n&255),label:armOf(x.st.kinesis).name,big:false});}}catch(e){}
+        // Com a linha cedendo, uma portadora pode perder a arma no campo.
+        if(war.front<40&&Math.random()<.06*(40-war.front)/40+.02){const x=list[Math.floor(Math.random()*list.length)];x.st.n--;s.lost++;s.stacks=s.stacks.filter(st=>st.n>0);
+            wlog(war,'Uma portadora perdeu um(a) '+armOf(x.st.kinesis).name+' no campo de batalha.');}
     }
-    // Soldadas armadas poofadas deixam as armas no campo: parte se perde.
-    function lose(war,cas){
-        if(!(cas>0))return;const list=alloc(war),armed=list.reduce((a,x)=>a+x.n,0);if(!armed)return;
-        const share=armed/Math.max(1,troops(war)),gone=Math.round(cas*share*.5);if(!gone)return;
-        let left=gone;const s=S();list.forEach(x=>{if(left<=0)return;const t=Math.min(left,x.st.n);x.st.n-=t;left-=t;});s.lost+=gone-left;
-        s.stacks=s.stacks.filter(st=>st.n>0);
-    }
+    function lose(){} // compatibilidade: as armas só caem pela regra acima
 
     // ------------------------------------------------------------ painéis
     function effText(st){
@@ -158,27 +179,29 @@
         return '<div class="ka-row'+(d?' ka-dark':'')+'"><i class="ka-dot" style="background:'+esc(st.color)+'"></i><span><b>'+a.icon+' '+fmt(st.n)+' '+esc(st.n===1?a.name:a.plural)+'</b>'+
             '<small>'+esc(st.kinesis)+' de '+esc(st.ownerName)+' · '+(d?esc(st.ownerName)+' se rebelou e cortou o poder: as armas dela estão apagadas.':pct(st.frac)+' do poder dela · '+esc(effText(st)))+(extra||'')+'</small></span></div>';
     }
+    const byText=by=>Object.entries(by).map(([t,n])=>{const ship=!!SHIP_SLOTS[t],c=ship?Math.round(n/SHIP_SLOTS[t]):n;return c+' '+BEARER_LABEL[t][c===1?0:1]+(ship?' ('+n+' vagas)':'');}).join(', ');
     function warLine(war){
-        const s=S(),list=alloc(war);
-        if(!s.stacks.length)return '<div class="war-label">Armas de cinese</div><small class="war-sub">Nenhuma arma de cinese no arsenal. Forje no Centro de Pesquisa: uma Diamante infunde parte da cinese dela em armas para as tropas.</small>';
-        const armed=list.reduce((a,x)=>a+x.n,0),tr=troops(war);
-        let h='<div class="war-label">Armas de cinese</div><div class="ka-list">';
-        list.forEach(x=>{h+=stackRow(Object.assign({},x.st,{n:x.n}));});
-        h+='</div><small class="war-sub">'+fmt(armed)+' de '+fmt(tr)+' soldada(s) na frente armadas'+(war.kind!=='bio'?' · '+fmt(war.kinPoofs||0)+' rebelde(s) poofadas na hora':'')+'. O poder das armas é sempre menor que o da Diamante dona da cinese.</small>';
+        const s=S(),list=alloc(war),b=bearers(war);
+        if(!s.stacks.length)return '<div class="war-label">Armas de cinese</div><small class="war-sub">Nenhuma arma de cinese no arsenal. São raras e caras: forje no Centro de Pesquisa.</small>';
+        let h='<div class="war-label">Armas de cinese</div>';
+        if(list.length){h+='<div class="ka-list">';list.forEach(x=>{h+=stackRow(Object.assign({},x.st,{n:x.n}),'<br>Portadoras da corte dela: '+esc(byText(x.by)));});h+='</div>';}
+        const idle=s.stacks.filter(st=>!dark(st)&&!list.some(x=>x.st===st));
+        if(idle.length)h+='<small class="war-sub">Sem portadoras na frente: '+idle.map(st=>esc(armOf(st.kinesis).plural)+' de '+esc(st.ownerName)).join(', ')+'. Só Hessonitas, Ágatas de rank S/A e Naves da Elite ou de Excursão da corte dela podem usá-las.</small>';
+        h+='<small class="war-sub">'+(war.kind!=='bio'?fmt(war.kinPoofs||0)+' rebelde(s) poofadas na hora. ':'')+'O poder das armas é sempre menor que o da Diamante dona da cinese.</small>';
         return h;
     }
     function forgePanel(){
         const s=S(),list=diamonds();
-        let h='<div class="founding-note ka-forge"><b>Armas de cinese para as tropas</b><br><small>Uma Diamante infunde parte do próprio poder em '+LOT+' armas por lote ('+COST.tech+' tecnologia + '+COST.minerals+' minerais). A arma carrega de '+pct(MIN_FRAC)+' a '+pct(MAX_FRAC)+' da potência dela (mais com as armas exclusivas dela), nunca o poder inteiro.</small></div>';
+        let h='<div class="founding-note ka-forge"><b>Armas de cinese</b><br><small>Armas perigosas: uma Diamante infunde parte do próprio poder em cada uma ('+COST.tech+' tecnologia + '+COST.minerals+' minerais por arma). Carregam de '+pct(MIN_FRAC)+' a '+pct(MAX_FRAC)+' da potência dela, nunca o poder inteiro. Só Hessonitas, Ágatas de rank S/A e as Naves da Elite (3 armas) e de Excursão (2) da corte dela podem usá-las. Cada Diamante mantém até 6 armas, mais 2 por arma exclusiva.</small></div>';
         list.forEach(d=>{const m=d._obj,k=kinOf(m),a=armOf(k&&k.name),why=canForge(m),frac=fracFor(m);
             if(m!==state.firstDiamond&&m.courtStatus!=='court')return;
-            h+='<div class="stat-box ka-opt"><b>'+a.icon+' '+esc(a.name)+'</b> <small style="color:var(--text-muted)">· '+esc(k?k.name:'Cinese')+' de '+esc(m.name)+' · '+pct(frac)+' do poder dela</small><small style="display:block;color:var(--text-muted)">'+esc(a.desc)+' '+esc(effText({kinesis:k&&k.name,frac,pot:Number(k&&k.potency)||1}))+'</small>'+
-                '<button class="btn btn-block" onclick="GempireKinArms.forge(\''+esc(d._key)+'\')" '+(why?'disabled title="'+esc(why)+'"':'')+'>⚒ Forjar '+LOT+' '+esc(a.plural)+'</button></div>';});
+            h+='<div class="stat-box ka-opt"><b>'+a.icon+' '+esc(a.name)+'</b> <small style="color:var(--text-muted)">· '+esc(k?k.name:'Cinese')+' de '+esc(m.name)+' · '+pct(frac)+' do poder dela · arsenal '+held(d._key)+'/'+capFor(m)+'</small><small style="display:block;color:var(--text-muted)">'+esc(a.desc)+' '+esc(effText({kinesis:k&&k.name,frac,pot:Number(k&&k.potency)||1}))+'</small>'+
+                '<button class="btn btn-block" onclick="GempireKinArms.forge(\''+esc(d._key)+'\')" '+(why?'disabled title="'+esc(why)+'"':'')+'>⚒ Forjar 1 '+esc(a.name)+' · '+COST.tech+' TEC + '+COST.minerals+' MIN</button></div>';});
         if(s.stacks.length){h+='<div class="ka-list">';s.stacks.forEach(st=>h+=stackRow(st));h+='</div>';}
         h+='<small class="war-sub">Arsenal: '+fmt(s.stacks.reduce((a,x)=>a+x.n,0))+' arma(s) · forjadas '+fmt(s.made)+' · perdidas em combate '+fmt(s.lost)+' · rebeldes poofadas '+fmt(s.poofs)+'.</small>';
         return h;
     }
     function codex(){return Object.entries(ARMS).map(([k,a])=>'<p><b>'+a.icon+' '+esc(a.name)+'</b> ('+esc(k)+'): '+esc(a.desc)+'</p>').join('');}
 
-    window.GempireKinArms={ARMS,forge,power,mods,onBattle,lose,warLine,forgePanel,codex,alloc,troops,fracFor,diamondPotency,_S:S};
+    window.GempireKinArms={ARMS,forge,power,mods,onBattle,lose,warLine,forgePanel,codex,alloc,bearers,capFor,fracFor,diamondPotency,shipCourt,_S:S};
 })();
