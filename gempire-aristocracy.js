@@ -497,7 +497,7 @@
         let D=40+(c.truth?-2:6)+Math.random()*10+(def?(def.grade==='S'?16:8):-6)+(dn?dn.prestige/8:0);
         Object.assign(c,{status:'trial',prosecutor:pros.id,defender:def?def.id:null,P:Math.round(P),D:Math.round(D),round:0,stage:'args',clues:[],args:[],delegated:judgeId||null,started:now(),twist:null,jp:0,jd:0,nP:0,nD:0,used:{},invest:0,council:null});
         if(judgeId){const m=diamondById(judgeId);c.judgeName=m?.name||'Diamante';c.endsAt=now()+90000;log(c.judgeName+' preside o julgamento de '+caseName(c)+'.','Decisão em 1:30','#5eead4');}
-        else{nextArgs(c);a.view='trials';}
+        else{nextArgs(c);a.view='trials';if(window.GempireTribunal){c.sc=GempireTribunal.build(c);setTimeout(()=>GempireTribunal.open(c.id),0);}}
         refresh();
     }
     const PROS_LINES={
@@ -630,7 +630,8 @@
         if(c.defendant.kind==='noble'){const n=nobleById(c.defendant.nobleId);if(n&&n.patron!=='first'){const m=diamondById(n.patron);loyalty(m,c.verdict?-h*2-(c.patronHeard?0:2):2);}}
         c.status='closed';c.closedAt=now();
         c.verdictText=c.verdict?'Culpada':'Inocente';c.sentenceText=sentence?SENTENCES[sentence].label:'';
-        if(c.verdict!==c.truth&&Math.random()<.4)c.revealAt=now()+(4+Math.random()*8)*60000;
+        // Veredito errado sempre vem à tona (sem sorteio): só não se sabe quando.
+        if(c.verdict!==c.truth)c.revealAt=now()+(4+Math.random()*8)*60000;
         a.history.unshift({id:c.id,name:caseName(c),charge:CHARGES[c.charge].label,verdict:c.verdictText,sentence:c.sentenceText+(result?' · '+result:''),at:now(),judge,justice:j,notes:notes.join(', ')});a.history.length=Math.min(a.history.length,12);
         a.pendingReveals=(a.pendingReveals||[]).concat(c.revealAt?[{at:c.revealAt,name:caseName(c),truth:c.truth,verdict:c.verdict,defendant:Object.assign({},c.defendant),charge:c.charge}]:[]);
         log('Julgamento de '+caseName(c)+': '+c.verdictText+(sentence?' · '+SENTENCES[sentence].label:'')+'.',(j>=0?'+':'')+j+' justiça','#5eead4');
@@ -806,7 +807,9 @@
         const zs=zircons();
         h+='<section class="card"><div class="card-header"><span class="card-title title-font">⚖️ Tribunal das Zircônias</span><span class="badge">'+(hasPalace()?'Palácio Real':'Sem Palácio Real')+'</span></div><details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">Uma Zircônia acusa; com duas ou mais, outra defende (sem defensora, a ré fala por si e perde força). Em cada uma das três rodadas você escolhe uma ação: investigar, interrogar a ré, chamar uma testemunha (cada uma depõe uma vez) ou acolher um lado. A Corte julga você pelas provas: acolher sempre o mesmo lado é visto como parcialidade. Antes do veredito, pode ouvir as Diamantes. Você também pode delegar a uma Diamante: Duras condenam com facilidade e punem forte, Gentis absolvem e perdoam, Racionais seguem a verdade, Grandiosas favorecem quem tem mais prestígio.</p></details><small class="governance-muted">Zircônias na Corte: '+(zs.length?zs.map(z=>esc(z.name)+(a.offices.prosecutor===z.id?' (Promotora)':'')).join(', '):'nenhuma — forme Zircônias com Silicato refinado')+'</small></section>';
         const mine=a.cases.find(c=>c.status==='trial'&&!c.delegated);
-        if(mine){const c=mine,pros=nobleById(c.prosecutor),def=nobleById(c.defender);
+        if(mine&&window.GempireTribunal){const c=mine,sc=c.sc||{},facts=sc.facts||[];
+            h+='<section class="card card-cyan ar-trial ar-wide">'+caseHeader(c)+'<small class="governance-muted" style="display:block;margin-top:6px">Sessão em andamento · paciência da Corte '+(sc.patience??10)+'/10 · '+facts.length+' fato(s) estabelecido(s)'+(sc.stage==='verdict'?' · aguardando o veredito':sc.stage==='sentence'?' · aguardando a sentença':'')+'.</small><button class="btn btn-emerald btn-block" style="margin-top:8px" onclick="GempireTribunal.open(\''+c.id+'\')">⚖ Entrar na sala do Tribunal</button></section>';}
+        else if(mine){const c=mine,pros=nobleById(c.prosecutor),def=nobleById(c.defender);
             h+='<section class="card card-cyan ar-trial ar-wide">'+caseHeader(c)+scaleHTML(c);
             h+='<div class="ar-bench"><div style="--gem:'+colorOf('zircon')+'"><small>Acusação</small><b>'+esc(pros?.name||'Zircônia')+'</b></div><div style="--gem:'+(def?colorOf('zircon'):'#94a3b8')+'"><small>Defesa</small><b>'+esc(def?def.name:'A própria ré')+'</b></div></div>';
             if(c.stage==='args'){h+='<div class="court-subtitle">Rodada '+c.round+' de 3</div><div class="ar-event"><span><b>Promotora:</b> "'+esc(c.args[0])+'"</span><span><b>Defesa:</b> '+(c.defender?'"'+esc(c.args[1])+'"':esc(c.args[1]))+'</span></div>'+
@@ -849,6 +852,8 @@
     window.GempireAristocracy={update,render,throneCard,view:setView,honor,reprimand,appoint,dismiss,exile:exileAction,accuse:accuseAction,petition:resolvePetition,plan:setPlan,startBall,choose,startTrial,act,dismissCase,amends:makeAmends,
         summary:()=>({nobles:activeNobles().length,cases:A().cases.length,ball:!!A().ball,justice:A().justice,prestige:A().prestige}),
         occasion,interrupt,graced,gracedPlanet,authorityOf,
+        _trial:{A,caseName,CHARGES,SENTENCES,nobleById,activeNobles,label,patronOf,presentDiamonds,loyalty,openCase,refresh,act:(id,k)=>{const c=A().cases.find(x=>x.id===id);if(!c)return;if(k==='innocent'||k==='guilty')c.stage='verdict';else if(SENTENCES[k])c.stage='sentence';act(id,k);},
+            sentenceBlocked:(c,k)=>{if(k==='exile'&&!exileTarget(nobleById(c.defendant.nobleId)||{}))return 'sem colônia de exílio';if(k==='bubble'&&c.defendant.kind!=='leader'){const p=c.defendant.planetId?PLANETS[c.defendant.planetId]:PLANETS[nobleById(c.defendant.nobleId)?.planetId];if(!(p&&GF()&&GF().freeSpace(p)>0))return 'sem espaço na Sala das Bolhas';}return '';}},
         _debug:{A,sync,openCase,intrigue,finishBall,defect,nobleById,EVENTS}};
     window.diamondBallGrace=m=>graced(m);window.planetBallGrace=id=>gracedPlanet(id);
     window.renderAristocracyTab=render;
