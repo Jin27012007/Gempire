@@ -623,6 +623,7 @@
     <main id="viewport">
         <canvas id="gameCanvas"></canvas>
         <button id="starmap-back" class="starmap-back hidden" onclick="returnToGalaxyMap()">← Galáxia</button>
+        <div id="galaxy-zoom" class="galaxy-zoom hidden" role="group" aria-label="Zoom do mapa galáctico"><button onclick="galaxyZoom(1.35)" aria-label="Aproximar">＋</button><button onclick="galaxyZoom(1/1.35)" aria-label="Afastar">－</button><button onclick="galaxyHome()" aria-label="Voltar ao mundo natal" title="Mundo natal">⌂</button><button onclick="galaxyFit()" aria-label="Ver a galáxia inteira" title="Galáxia inteira">⤢</button></div>
 
         <section id="governance-screen" class="governance-screen hidden" aria-label="Governo Imperial">
             <header class="governance-screen-header">
@@ -1772,7 +1773,9 @@
         // Terra-Veritas) continuam existindo e são posicionados em sistemas sorteados.
         // A galáxia inteira fica no save (state.galaxy + PLANETS), então não muda ao recarregar.
         const SPECIAL_WORLD_IDS=['ignis_prime','thalassa_9','caelum_gelidus','terra_veritas'];
-        const GALAXY_VERSION=1;
+        const GALAXY_VERSION=2;
+        // Raio da galáxia em unidades do mapa (o mundo natal fica no centro; antes tudo cabia no raio 1).
+        const GALAXY_RADIUS=2.5;
         const STAR_CLASSES=[
             {cls:'M',label:'Anã vermelha',color:'#ff9a7a',lum:.3,size:5,weight:30},
             {cls:'K',label:'Anã laranja',color:'#ffc48a',lum:.6,size:6,weight:24},
@@ -1780,11 +1783,14 @@
             {cls:'F',label:'Estrela branco-amarelada',color:'#fff4dc',lum:2,size:8,weight:12},
             {cls:'A',label:'Estrela branca',color:'#e6ecff',lum:5,size:9,weight:7},
             {cls:'B',label:'Gigante azul',color:'#a8c8ff',lum:14,size:11,weight:4},
-            {cls:'X',label:'Estrela cristalina',color:'#e7c4ff',lum:2.5,size:9,weight:3}
+            {cls:'X',label:'Estrela cristalina',color:'#e7c4ff',lum:2.5,size:9,weight:3},
+            {cls:'R',label:'Gigante vermelha',color:'#ff7a5c',lum:30,size:12,weight:3},
+            {cls:'D',label:'Anã branca',color:'#f4f6ff',lum:.06,size:4,weight:4},
+            {cls:'P',label:'Estrela rosada',color:'#ffb0dc',lum:1.4,size:7,weight:3}
         ];
         const GALAXY_SYLLABLES=['Ae','Bel','Cor','Dra','Eos','Fen','Gal','Hel','Ix','Ka','Lor','Myr','Nyx','Or','Pra','Quel','Ry','Sel','Tal','Ur','Vel','Xan','Yr','Zel','Ast','Cael','Mor','Sil','Ther','Vor'];
         const GALAXY_ENDINGS=['a','ia','on','is','ar','eth','ium','ora','ys','ax','el','ine','os','ara'];
-        const ROMAN=['I','II','III','IV','V','VI','VII'];
+        const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
         const BIOME_WORLD_DATA={
             volcanic:{tag:'Vulcânico',palette:{primary:'#ea580c',secondary:'#facc15',core:'#fef08a',mantle:'#dc2626',ocean:'#9a3412',continent:'#431407',drainedCrust:'#44403c',atmosphere:'rgba(249,115,22,.42)',cloud:'rgba(253,186,116,.2)'},
                 veins:[['metallic','Veio Metálico Magmático'],['quartz','Quartzo Ígneo'],['obsidian','Veio de Obsidiana'],['silicate','Basalto Silicatado'],['metallic','Forja Metálica'],['garnet','Granada Vulcânica'],['quartz','Quartzo Avermelhado'],['metallic','Núcleo Metálico']],
@@ -1861,42 +1867,77 @@
             return planet;
         }
 
+        // Posições das estrelas: um aglomerado perto do mundo natal e braços espirais até a borda.
+        function galaxyPositions(random,count,existing,nearCount){
+            const pts=existing.map(q=>({x:q.x,y:q.y})).concat([{x:0,y:0}]),out=[];
+            const arms=2+Math.floor(random()*2),base=random()*Math.PI*2,twist=(random()<.5?1:-1)*(1.3+random()*.7);
+            const free=(x,y,min)=>!pts.some(q=>Math.hypot(q.x-x,q.y-y)<min);
+            for(let attempt=0;out.length<count&&attempt<12000;attempt++){
+                let x,y,r;
+                if(out.length<(nearCount||0)){const a=random()*Math.PI*2;r=.3+Math.sqrt(random())*.75;x=Math.cos(a)*r;y=Math.sin(a)*r;}
+                else if(random()<.78){
+                    // Braço espiral: ângulo cresce com a distância, com dispersão.
+                    const arm=Math.floor(random()*arms);r=.35+Math.pow(random(),.8)*(GALAXY_RADIUS-.35);
+                    const a=base+arm/arms*Math.PI*2+twist*r+(random()-.5)*.6;x=Math.cos(a)*r;y=Math.sin(a)*r;
+                }else{const a=random()*Math.PI*2;r=.35+Math.sqrt(random())*(GALAXY_RADIUS-.35);x=Math.cos(a)*r;y=Math.sin(a)*r;}
+                if(!free(x,y,.27))continue;
+                pts.push({x,y});out.push({x:Math.round(x*1000)/1000,y:Math.round(y*1000)/1000,dist:Math.round(Math.hypot(x,y)*100)/100});
+            }
+            return out;
+        }
+        function makeGalaxySystem(index,pos,random,used){
+            let name=galaxyName(random);while(used.has(name))name=galaxyName(random);used.add(name);
+            const star=pickWeighted(STAR_CLASSES,random);
+            return {id:'sys_'+index,name,starClass:star.cls,starLabel:star.label,color:star.color,size:star.size,lum:Math.round(star.lum*(.8+random()*.4)*100)/100,x:pos.x,y:pos.y,dist:pos.dist};
+        }
+        // Planetas de um sistema (opcionalmente com um mundo especial numa das órbitas).
+        function populateGalaxySystem(system,random,special){
+            // Gigantes e estrelas brilhantes seguram mais planetas; anãs brancas, menos.
+            const extra=system.lum>=10?1:0,few=system.starClass==='D';
+            const planetCount=Math.max(1,Math.min(ROMAN.length,1+Math.floor(Math.pow(random(),.8)*(few?3:5))+(extra&&random()<.6?1:0))),ids=[];
+            const specialSlot=special?Math.floor(random()*planetCount):-1;
+            for(let k=0;k<planetCount;k++){
+                const au=Math.round((.3+.5*k+random()*.22)*Math.sqrt(system.lum)*100)/100;
+                if(k===specialSlot){
+                    const p=PLANETS[special];
+                    Object.assign(p,{systemId:system.id,orbitRadius:70+k*48,orbitAngle:random()*Math.PI*2,orbitSpeed:.00004+.00022/(k+1),orbitAU:au,unlockCost:{minerals:Math.round((150+system.dist*120+k*15)/10)*10,white:Math.round((40+system.dist*35+k*5)/5)*5}});
+                    ensurePlanetSurfaceProfile(p);p.surfaceProfile.seed=Math.floor(random()*0xffffffff)>>>0;
+                    ids.push(special);continue;
+                }
+                const planet=generateProceduralPlanet(system,k,au,random);
+                PLANETS[planet.id]=planet;ids.push(planet.id);
+            }
+            system.planetIds=ids;
+        }
         function generateGalaxy(seed){
             seed=(Number(seed)>>>0)||newGalaxySeed();
             const random=surfaceRandom(seed);
             // Remove mundos de galáxias anteriores (gerados ou de fronteira); preserva Homeworld e os especiais.
             Object.keys(PLANETS).forEach(id=>{if(id!=='homeworld'&&!SPECIAL_WORLD_IDS.includes(id))delete PLANETS[id];});
-            const count=7+Math.floor(random()*5),systems=[],used=new Set();
-            for(let attempt=0;systems.length<count&&attempt<4000;attempt++){
-                const a=random()*Math.PI*2,r=.3+Math.sqrt(random())*.7,x=Math.cos(a)*r,y=Math.sin(a)*r;
-                if(systems.some(s=>Math.hypot(s.x-x,s.y-y)<.27))continue;
-                let name=galaxyName(random);while(used.has(name))name=galaxyName(random);used.add(name);
-                const star=pickWeighted(STAR_CLASSES,random);
-                systems.push({id:'sys_'+systems.length,name,starClass:star.cls,starLabel:star.label,color:star.color,size:star.size,lum:Math.round(star.lum*(.8+random()*.4)*100)/100,x:Math.round(x*1000)/1000,y:Math.round(y*1000)/1000,dist:Math.round(r*100)/100});
-            }
-            // Mundos especiais: cada um em um sistema distinto, sorteado.
-            const order=systems.map((s,i)=>i).sort(()=>random()-.5);
-            const specialAt={};SPECIAL_WORLD_IDS.forEach((id,k)=>{if(PLANETS[id]&&order[k]!==undefined)specialAt[order[k]]=id;});
-            systems.forEach((system,si)=>{
-                const planetCount=1+Math.floor(Math.pow(random(),.8)*5),ids=[];
-                const special=specialAt[si],specialSlot=special?Math.floor(random()*planetCount):-1;
-                for(let k=0;k<planetCount;k++){
-                    const au=Math.round((.3+.5*k+random()*.22)*Math.sqrt(system.lum)*100)/100;
-                    if(k===specialSlot){
-                        const p=PLANETS[special];
-                        Object.assign(p,{systemId:system.id,orbitRadius:70+k*48,orbitAngle:random()*Math.PI*2,orbitSpeed:.00004+.00022/(k+1),orbitAU:au,unlockCost:{minerals:Math.round((150+system.dist*120+k*15)/10)*10,white:Math.round((40+system.dist*35+k*5)/5)*5}});
-                        ensurePlanetSurfaceProfile(p);p.surfaceProfile.seed=Math.floor(random()*0xffffffff)>>>0;
-                        ids.push(special);continue;
-                    }
-                    const planet=generateProceduralPlanet(system,k,au,random);
-                    PLANETS[planet.id]=planet;ids.push(planet.id);
-                }
-                system.planetIds=ids;
-            });
+            const count=26+Math.floor(random()*11),used=new Set();
+            const systems=galaxyPositions(random,count,[],8).map((pos,i)=>makeGalaxySystem(i,pos,random,used));
+            // Mundos especiais: cada um em um sistema distinto, entre os mais próximos do mundo natal.
+            const near=systems.map((s,i)=>i).sort((a,b)=>systems[a].dist-systems[b].dist).slice(0,8).sort(()=>random()-.5);
+            const specialAt={};SPECIAL_WORLD_IDS.forEach((id,k)=>{if(PLANETS[id]&&near[k]!==undefined)specialAt[near[k]]=id;});
+            systems.forEach((system,si)=>populateGalaxySystem(system,random,specialAt[si]));
             const home=PLANETS.homeworld;ensurePlanetSurfaceProfile(home);home.surfaceProfile.seed=Math.floor(random()*0xffffffff)>>>0;home.systemId='home_system';
             state.galaxy={version:GALAXY_VERSION,seed,systems:[{id:'home_system',name:'Homeworld',starClass:'M',starLabel:'Estrela moribunda',color:'#ff9e6e',size:16,lum:.9,x:0,y:0,dist:0,home:true,planetIds:['homeworld']},...systems]};
+            state.galaxyCam={x:0,y:0,zoom:1};
             PLANET_SURFACE_CACHE.clear();
             return state.galaxy;
+        }
+        // Saves com a galáxia pequena (versão 1): acrescenta novos sistemas nos braços externos,
+        // sem mexer nos que já existem.
+        function expandGalaxy(){
+            const g=state.galaxy;if(!g||g.legacy||!(Number(g.version)<2)||!Array.isArray(g.systems))return;
+            const random=surfaceRandom(((Number(g.seed)>>>0)^0x5eed2a1)>>>0),used=new Set(g.systems.map(s=>s.name));
+            const have=g.systems.filter(s=>!s.home),target=26+Math.floor(random()*11);
+            let next=have.reduce((m,s)=>Math.max(m,(Number(String(s.id).replace('sys_',''))||0)+1),0);
+            galaxyPositions(random,Math.max(0,target-have.length),have,0).forEach(pos=>{
+                let id='sys_'+next;while(g.systems.some(s=>s.id===id))id='sys_'+(++next);
+                const sys=makeGalaxySystem(next++,pos,random,used);sys.id=id;populateGalaxySystem(sys,random,null);g.systems.push(sys);
+            });
+            g.version=GALAXY_VERSION;
         }
         // Saves anteriores à galáxia procedural: monta o mapa a partir dos sistemas fixos antigos.
         function ensureGalaxyState(){
@@ -3827,7 +3868,7 @@
             return '<div class="stat-box"><b>🚚 '+escapeHTML(ship.name)+' · frete de minerais</b><small style="display:block;color:var(--text-muted)">De '+escapeHTML(PLANETS[ship.planetId||'homeworld']?.shortName||'?')+' para '+escapeHTML(p.shortName)+' ('+Math.floor(planetEconomyValue(p.id,'minerals')).toLocaleString('pt-BR')+' minerais lá) · até '+cargoMineralCapacity()+' por viagem · '+formatDuration(getSpaceTravelSeconds(ship.planetId||'homeworld',p.id,.8))+' na ida.</small><label class="stat-label">Minerais<input id="freight-'+escapeHTML(ship.id)+'" type="number" min="1" max="'+Math.max(1,max)+'" step="50" value="'+Math.max(0,max)+'"></label>'+(err?'<small style="display:block;color:#fca5a5;margin:7px 0">'+escapeHTML(err)+'</small>':'')+'<button class="btn btn-block" '+(err?'disabled':'')+' onclick="dispatchMineralFreight(\''+ship.id+'\',\''+p.id+'\',document.getElementById(\'freight-'+ship.id+'\').value)">Enviar minerais</button></div>';
         }
         window.transferMineralsThroughWarp=transferMineralsThroughWarp;window.synthesizeMineralsAt=synthesizeMineralsAt;window.dispatchMineralFreight=dispatchMineralFreight;window.toggleAutoMineralSupply=toggleAutoMineralSupply;
-        function getSpaceDistance(originId,targetId){const a=PLANETS[originId],b=PLANETS[targetId];if(!a||!b)return 1;const au=id=>{const p=PLANETS[id],env=PLANET_ENVIRONMENT[id]||{};return Number(env.orbitAU??p.orbitAU??(Number(p.orbitRadius)||100)/100)||0;};const sa=getStarSystem(a.systemId||'home_system'),sb=getStarSystem(b.systemId||'home_system');const between=a.systemId===b.systemId?0:(sa&&sb?1.2+Math.hypot(sa.x-sb.x,sa.y-sb.y)*2.6:3);return Math.max(.25,Math.abs(au(originId)-au(targetId))+between);}
+        function getSpaceDistance(originId,targetId){const a=PLANETS[originId],b=PLANETS[targetId];if(!a||!b)return 1;const au=id=>{const p=PLANETS[id],env=PLANET_ENVIRONMENT[id]||{};return Number(env.orbitAU??p.orbitAU??(Number(p.orbitRadius)||100)/100)||0;};const sa=getStarSystem(a.systemId||'home_system'),sb=getStarSystem(b.systemId||'home_system');const between=a.systemId===b.systemId?0:(sa&&sb?(()=>{const d=Math.hypot(sa.x-sb.x,sa.y-sb.y);return 1.2+Math.min(d,1)*2.6+Math.max(0,d-1)*1.5;})():3);return Math.max(.25,Math.abs(au(originId)-au(targetId))+between);}
         function getSpaceTravelSeconds(originId,targetId,factor=1){return Math.max(12,Math.ceil((30+getSpaceDistance(originId,targetId)*150)/Math.max(.25,factor)));}
         function startRedEyeMission(targetId,requestedOrigin){if(!PLANETS[targetId]||PLANETS[targetId].scouted){setStatusTicker('Selecione um planeta ainda não reconhecido.',true);return;}const originId=requestedOrigin&&PLANETS[requestedOrigin]?requestedOrigin:pickRedEyeOrigin(targetId);if(!originId||getAvailableRedEyeCountAt(originId)<1){setStatusTicker('Não há Olho Vermelho livre'+(requestedOrigin?' em '+(PLANETS[requestedOrigin]?.shortName||'origem'):'')+'. Aguarde uma missão ou construa outra unidade.',true);return;}state.redEyeMissions=Array.isArray(state.redEyeMissions)?state.redEyeMissions:[];state.redEyeMissions.push({id:'eye_'+Date.now()+'_'+Math.floor(Math.random()*1e5),planetId:targetId,originId,phase:'outbound',phaseProgress:0,phaseDuration:getSpaceTravelSeconds(originId,targetId),progress:0,active:true,reportDraft:null});setStatusTicker('Olho Vermelho enviado de '+PLANETS[originId].shortName+' para '+PLANETS[targetId].shortName+'.');updateHUD();renderDrawerContent();}
         // ---- Renomear planetas e estrelas ----------------------------------------------
@@ -4562,10 +4603,10 @@
             const activeMissions=missions.filter(m=>m.active);
             let html='<div class="card card-cyan"><div class="card-header"><b class="card-title">'+(state.starMapView==='galaxy'?'Mapa galáctico':'Sistema estelar · '+escapeHTML(getStarSystemName(systemId)))+'</b><span class="badge">'+Object.values(PLANETS).filter(x=>x.scouted).length+'/'+Object.keys(PLANETS).length+' reconhecidos</span></div>';
             if(state.starMapView==='galaxy'){
-                html+='<p class="structure-desc">Homeworld é um sistema isolado com um único planeta. Esta galáxia tem '+(getGalaxySystems().length-1)+' outros sistemas'+(state.galaxy?.seed?' · semente '+state.galaxy.seed:'')+'. Selecione uma estrela para explorar seus mundos.</p>';
+                html+='<p class="structure-desc">Homeworld é um sistema isolado com um único planeta. Esta galáxia tem '+(getGalaxySystems().length-1)+' outros sistemas, espalhados em braços espirais'+(state.galaxy?.seed?' · semente '+state.galaxy.seed:'')+'. Selecione uma estrela para explorar seus mundos.</p>';
                 html+='<div class="stat-box"><b>☀ Sistema '+escapeHTML(getStarSystemName('home_system'))+'</b><small style="display:block;color:var(--text-muted)">1 planeta · estrela moribunda · sistema inicial</small><button class="btn btn-emerald btn-block" onclick="selectStarSystem(\'home_system\')">Entrar no sistema</button></div>';
                 const homeSys=getStarSystem('home_system')||{x:0,y:0};
-                getGalaxySystems().filter(sys=>!sys.home).slice().sort((a,b)=>Math.hypot(a.x-homeSys.x,a.y-homeSys.y)-Math.hypot(b.x-homeSys.x,b.y-homeSys.y)).forEach(sys=>{const ws=getPlanetsInStarSystem(sys.id),colonies=ws.filter(w=>w.colonized).length;html+='<div class="stat-box"><b>✦ '+escapeHTML(sys.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(sys.starLabel||'Estrela')+' · '+ws.length+' planeta(s) · '+ws.filter(w=>w.scouted).length+' reconhecido(s)'+(colonies?' · '+colonies+' colônia(s)':'')+'</small><button class="btn btn-block" onclick="selectStarSystem(\''+sys.id+'\')">Viajar até a estrela</button></div>';});
+                getGalaxySystems().filter(sys=>!sys.home).slice().sort((a,b)=>Math.hypot(a.x-homeSys.x,a.y-homeSys.y)-Math.hypot(b.x-homeSys.x,b.y-homeSys.y)).forEach(sys=>{const ws=getPlanetsInStarSystem(sys.id),colonies=ws.filter(w=>w.colonized).length;html+='<div class="stat-box"><b>✦ '+escapeHTML(sys.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(sys.starLabel||'Estrela')+' · '+ws.length+' planeta(s) · '+ws.filter(w=>w.scouted).length+' reconhecido(s)'+(colonies?' · '+colonies+' colônia(s)':'')+' · '+(Math.hypot(sys.x-homeSys.x,sys.y-homeSys.y)*12).toFixed(1).replace('.',',')+' anos-luz</small><div class="court-actions"><button class="btn" onclick="galaxyLocate(\''+sys.id+'\')">Localizar no mapa</button><button class="btn" onclick="selectStarSystem(\''+sys.id+'\')">Viajar até a estrela</button></div></div>';});
             }else{
                 html+='<button class="btn" onclick="returnToGalaxyMap()">← Voltar ao mapa galáctico</button><div class="stat-box"><label class="stat-label">Nome da estrela</label><input id="star-system-name" type="text" maxlength="32" value="'+escapeHTML(getStarSystemName(systemId))+'"><button class="btn btn-block" onclick="renameStarSystem(\''+systemId+'\',document.getElementById(\'star-system-name\').value)">Renomear estrela</button></div><p class="structure-desc">Escolha um planeta deste sistema. Cada Olho Vermelho parte do planeta onde foi construído e retorna a ele.</p>';
                 worlds.forEach(w=>html+='<button class="btn btn-block '+(w.id===p.id?'active':'')+'" onclick="selectStarMapPlanet(\''+w.id+'\')">'+(w.scouted?'◈ ':'? ')+escapeHTML(w.shortName)+(w.scouted?' · Reconhecido':' · Não reconhecido')+'</button>');
@@ -6560,22 +6601,54 @@
             ctx.font='500 11px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#b4a3d4';ctx.fillText(subtitle,cx,48);ctx.restore();
         }
         // Botão flutuante para voltar ao mapa galáctico quando um sistema está aberto.
-        function syncStarmapBack(){const b=document.getElementById('starmap-back');if(!b)return;b.classList.toggle('hidden',!(state.currentScreen==='starmap'&&state.starMapView==='system'));}
+        function syncStarmapBack(){const b=document.getElementById('starmap-back');if(b)b.classList.toggle('hidden',!(state.currentScreen==='starmap'&&state.starMapView==='system'));const z=document.getElementById('galaxy-zoom');if(z)z.classList.toggle('hidden',!(state.currentScreen==='starmap'&&state.starMapView!=='system'));}
+        // Câmera do mapa galáctico.
+        const GALAXY_ZOOM=[.32,2.6];let galaxyFlash=null;
+        function galaxyView(){
+            const cam=state.galaxyCam=state.galaxyCam&&typeof state.galaxyCam==='object'?state.galaxyCam:{x:0,y:0,zoom:1};
+            cam.zoom=Math.max(GALAXY_ZOOM[0],Math.min(GALAXY_ZOOM[1],Number(cam.zoom)||1));
+            const lim=GALAXY_RADIUS*1.05;cam.x=Math.max(-lim,Math.min(lim,Number(cam.x)||0));cam.y=Math.max(-lim,Math.min(lim,Number(cam.y)||0));
+            const spanX=Math.min(canvasWidth*.42,canvasHeight*.62)*cam.zoom,spanY=Math.min(canvasHeight*.36,canvasWidth*.3)*cam.zoom;
+            return {cam,spanX,spanY};
+        }
+        function galaxyZoom(factor,px,py){
+            const G=galaxyView(),c=getVisibleCenter(canvasWidth,canvasHeight),ax=px==null?c.cx:px,ay=py==null?c.cy-8:py;
+            // Mantém fixo o ponto sob o cursor.
+            const gx=G.cam.x+(ax-c.cx)/G.spanX,gy=G.cam.y+(ay-(c.cy-8))/G.spanY;
+            G.cam.zoom=Math.max(GALAXY_ZOOM[0],Math.min(GALAXY_ZOOM[1],G.cam.zoom*factor));
+            const H=galaxyView();H.cam.x=gx-(ax-c.cx)/H.spanX;H.cam.y=gy-(ay-(c.cy-8))/H.spanY;galaxyView();
+        }
+        function galaxyLocate(id){const sys=getStarSystem(id);if(!sys)return;const G=galaxyView();G.cam.x=sys.x;G.cam.y=sys.y;G.cam.zoom=Math.max(1,G.cam.zoom);galaxyView();galaxyFlash={id,at:performance.now()};}
+        window.galaxyLocate=galaxyLocate;
+        function galaxyHome(){const G=galaxyView();G.cam.x=0;G.cam.y=0;G.cam.zoom=1;}
+        function galaxyFit(){const G=galaxyView();G.cam.x=0;G.cam.y=0;G.cam.zoom=Math.max(GALAXY_ZOOM[0],1/(GALAXY_RADIUS*1.08));}
+        window.galaxyZoom=galaxyZoom;window.galaxyHome=galaxyHome;window.galaxyFit=galaxyFit;
         function drawStarMap(time){
             syncStarmapBack();
             const {cx,cy}=getVisibleCenter(canvasWidth,canvasHeight);starMapHitTargets=[];
             if(state.starMapView!=='system'){
-                // Galáxia procedural: posições normalizadas (-1..1) projetadas na área visível.
-                const spanX=Math.min(canvasWidth*.42,canvasHeight*.62),spanY=Math.min(canvasHeight*.36,canvasWidth*.3);
-                const nodes=getGalaxySystems().map(sys=>({id:sys.id,x:cx+sys.x*spanX,y:cy-8+sys.y*spanY,r:sys.home?16:sys.size*.8,label:sys.home?(sys.name||getHomeworldName()).toUpperCase()+' · SISTEMA SOLO':sys.name.toUpperCase(),color:sys.color,home:!!sys.home,known:getPlanetsInStarSystem(sys.id).some(p=>p.scouted)}));
-                // Rotas tênues: cada estrela ligada às duas vizinhas mais próximas.
+                // Galáxia procedural: câmera com arrasto e zoom (posições em unidades do mapa).
+                const G=galaxyView(),spanX=G.spanX,spanY=G.spanY,cam=G.cam,systems=getGalaxySystems(),far=cam.zoom<.62;
+                const toScreen=sys=>({x:cx+(sys.x-cam.x)*spanX,y:cy-8+(sys.y-cam.y)*spanY});
+                const starScale=Math.max(.55,Math.min(1.25,cam.zoom));
+                const nodes=systems.map(sys=>{const P=toScreen(sys),known=getPlanetsInStarSystem(sys.id).some(p=>p.scouted);
+                    return {id:sys.id,x:P.x,y:P.y,gx:sys.x,gy:sys.y,r:(sys.home?16:sys.size*.8)*starScale,label:sys.home?(sys.name||getHomeworldName()).toUpperCase()+' · SISTEMA SOLO':sys.name.toUpperCase(),color:sys.color,home:!!sys.home,known,
+                        colonized:getPlanetsInStarSystem(sys.id).some(p=>p.colonized),on:P.x>-60&&P.x<canvasWidth+60&&P.y>-60&&P.y<canvasHeight+60};});
+                // Rotas tênues: cada estrela ligada às duas vizinhas mais próximas (no espaço da galáxia).
                 ctx.save();ctx.setLineDash([2,7]);ctx.lineWidth=1;const drawn=new Set();
-                nodes.forEach(n=>{nodes.filter(m=>m!==n).sort((p,q)=>Math.hypot(p.x-n.x,p.y-n.y)-Math.hypot(q.x-n.x,q.y-n.y)).slice(0,2).forEach(m=>{const k=[n.id,m.id].sort().join('|');if(drawn.has(k))return;drawn.add(k);ctx.strokeStyle=n.known&&m.known||n.home&&m.known||m.home&&n.known?'rgba(242,207,134,.35)':'rgba(201,166,255,.16)';ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(m.x,m.y);ctx.stroke();});});
+                nodes.forEach(n=>{nodes.filter(m=>m!==n).sort((p,q)=>Math.hypot(p.gx-n.gx,p.gy-n.gy)-Math.hypot(q.gx-n.gx,q.gy-n.gy)).slice(0,2).forEach(m=>{if(!n.on&&!m.on)return;const k=[n.id,m.id].sort().join('|');if(drawn.has(k))return;drawn.add(k);ctx.strokeStyle=n.known&&m.known||n.home&&m.known||m.home&&n.known?'rgba(242,207,134,.35)':'rgba(201,166,255,.16)';ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(m.x,m.y);ctx.stroke();});});
                 ctx.restore();
+                // Estrela localizada pelo painel pisca por alguns segundos.
+                const fl=galaxyFlash;if(fl&&performance.now()-fl.at<3500){const n=nodes.find(q=>q.id===fl.id);if(n&&n.on){const k=(performance.now()-fl.at)/3500;ctx.save();ctx.strokeStyle='rgba(255,231,176,'+(1-k)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(n.x,n.y,n.r*2+10+18*((k*3)%1),0,Math.PI*2);ctx.stroke();ctx.restore();}}
+                // Colônias ganham um anel dourado.
+                nodes.forEach(n=>{if(n.on&&n.colonized&&!n.home){ctx.save();ctx.strokeStyle='rgba(242,207,134,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(n.x,n.y,n.r*2.4+4,0,Math.PI*2);ctx.stroke();ctx.restore();}});
                 const placed=[],narrow=canvasWidth<520;
-                nodes.forEach(n=>{if(narrow&&n.home)n.label=(n.label.split(' · ')[0]);const w=n.label.length*6.6+18,below=n.y+n.r*2.6+12,above=n.y-n.r*2.2-8,hit=y=>placed.some(q=>Math.abs(q.x-n.x)<(q.w+w)/2&&Math.abs(q.y-y)<16);n.ly=!hit(below)?below:!hit(above)?above:below+16;placed.push({x:n.x,y:n.ly,w});});
-                nodes.forEach(n=>{GempirePlanetArt.drawStar(ctx,n.x,n.y,n.r,n.color,time,n.home);drawMapLabel(n.label,n.x,n.ly,n.home?'#ffe7b0':n.known?'#f2e6ff':'#cdb8ef',n.home);starMapHitTargets.push({type:'star',id:n.id,x:n.x,y:n.y,radius:Math.max(n.r*2,14)});});
-                drawMapHeading('MAPA GALÁCTICO','Selecione a estrela para entrar no sistema',cx);return;
+                // De longe, só aparecem os nomes do mundo natal, das colônias e dos sistemas conhecidos.
+                nodes.forEach(n=>{n.showLabel=n.on&&(!far||n.home||n.known||n.colonized);if(!n.showLabel)return;if(narrow&&n.home)n.label=(n.label.split(' · ')[0]);const w=n.label.length*6.6+18,below=n.y+n.r*2.6+12,above=n.y-n.r*2.2-8,hit=y=>placed.some(q=>Math.abs(q.x-n.x)<(q.w+w)/2&&Math.abs(q.y-y)<16);n.ly=!hit(below)?below:!hit(above)?above:below+16;placed.push({x:n.x,y:n.ly,w});});
+                nodes.forEach(n=>{if(!n.on)return;GempirePlanetArt.drawStar(ctx,n.x,n.y,n.r,n.color,time,n.home);if(n.showLabel)drawMapLabel(n.label,n.x,n.ly,n.home?'#ffe7b0':n.known?'#f2e6ff':'#cdb8ef',n.home);starMapHitTargets.push({type:'star',id:n.id,x:n.x,y:n.y,radius:Math.max(n.r*2,14)});});
+                // Seta apontando para o mundo natal quando ele sai da tela.
+                const home=nodes.find(n=>n.home);if(home&&!home.on){const a=Math.atan2(home.y-cy,home.x-cx),ex=cx+Math.cos(a)*Math.min(canvasWidth*.45,canvasHeight*.4),ey=cy+Math.sin(a)*Math.min(canvasWidth*.45,canvasHeight*.4);ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle='rgba(255,231,176,.85)';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();}
+                drawMapHeading('MAPA GALÁCTICO',systems.length+' sistemas · arraste para explorar, use a roda ou dois dedos para zoom',cx);return;
             }
             const maxOrbit=Math.min(canvasWidth*.34,canvasHeight*.36,280),sys=getStarSystem(state.selectedStarSystemId||'home_system');
             const planets=getPlanetsInStarSystem(state.selectedStarSystemId||'home_system').slice().sort((a,b)=>(Number(a.orbitAU)||0)-(Number(b.orbitAU)||0));
@@ -6803,6 +6876,7 @@ function drawColony(time){
             }
         }
 
+        const galaxyPointers=new Map();let galaxyDrag=null;
         function bindCanvasControls() {
             if (!canvas) return;
             canvas.addEventListener('pointerdown', event => {
@@ -6816,13 +6890,31 @@ function drawColony(time){
                     state.planetCamera.dragStartRot = state.planetCamera.rotation;
                     state.planetCamera.dragStartPitch = Number(state.planetCamera.pitch) || 0;
                 }
+                if (state.currentScreen === 'starmap' && state.starMapView !== 'system') {
+                    galaxyPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+                    const cam=galaxyView().cam;galaxyDrag={x:event.clientX,y:event.clientY,camX:cam.x,camY:cam.y,pinch:null};
+                    if(galaxyPointers.size===2){const [a,b]=[...galaxyPointers.values()];galaxyDrag.pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,zoom:cam.zoom};}
+                }
                 if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
             });
+            canvas.addEventListener('wheel', event => {
+                if (state.currentScreen !== 'starmap' || state.starMapView === 'system') return;
+                event.preventDefault();const rect=canvas.getBoundingClientRect();
+                galaxyZoom(event.deltaY<0?1.15:1/1.15,event.clientX-rect.left,event.clientY-rect.top);
+            }, { passive: false });
             canvas.addEventListener('pointermove', event => {
                 if (state.currentScreen === 'throne') {
                     const rect=canvas.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
                     if(authorityDrag&&event.buttons){authorityDrag.x=px;authorityDrag.y=py;if(!authorityDrag.active&&Math.hypot(px-authorityDrag.sx,py-authorityDrag.sy)>8){authorityDrag.active=true;}if(authorityDrag.active&&lastPointerPosition)lastPointerPosition.moved=true;canvas.style.cursor='grabbing';return;}
                     const t=authorityTargetAt(px,py);authorityHoverId=t?t.id:null;canvas.style.cursor=t?(t.id==='first'?'pointer':'grab'):'';
+                }
+                if (galaxyDrag && galaxyPointers.has(event.pointerId) && state.currentScreen === 'starmap' && state.starMapView !== 'system') {
+                    galaxyPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});const G=galaxyView();
+                    if(galaxyPointers.size>=2&&galaxyDrag.pinch){const [a,b]=[...galaxyPointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,rect=canvas.getBoundingClientRect();
+                        galaxyZoom((galaxyDrag.pinch.zoom*d/galaxyDrag.pinch.d)/G.cam.zoom,(a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top);if(lastPointerPosition)lastPointerPosition.moved=true;}
+                    else if(galaxyPointers.size===1){const dx=event.clientX-galaxyDrag.x,dy=event.clientY-galaxyDrag.y;
+                        if(Math.hypot(dx,dy)>4&&lastPointerPosition)lastPointerPosition.moved=true;
+                        if(lastPointerPosition&&lastPointerPosition.moved){G.cam.x=galaxyDrag.camX-dx/G.spanX;G.cam.y=galaxyDrag.camY-dy/G.spanY;galaxyView();}}
                 }
                 if (!lastPointerPosition) return;
                 if (state.currentScreen === 'colony' && state.planetCamera.isDragging && event.buttons) {
@@ -6838,6 +6930,9 @@ function drawColony(time){
                 }
             });
             const finishPointer = event => {
+                galaxyPointers.delete(event.pointerId);
+                if(galaxyPointers.size===1&&galaxyDrag){const [a]=[...galaxyPointers.values()],cam=galaxyView().cam;galaxyDrag={x:a.x,y:a.y,camX:cam.x,camY:cam.y,pinch:null};if(lastPointerPosition)lastPointerPosition.moved=true;return;}
+                if(!galaxyPointers.size)galaxyDrag=null;
                 if (authorityDrag) {
                     const drag=authorityDrag;authorityDrag=null;canvas.style.cursor='';
                     if(drag.active){
@@ -6857,7 +6952,8 @@ function drawColony(time){
                 lastPointerPosition = null;
             };
             canvas.addEventListener('pointerup', finishPointer);
-            canvas.addEventListener('pointercancel', () => {
+            canvas.addEventListener('pointercancel', event => {
+                galaxyPointers.delete(event.pointerId);if(!galaxyPointers.size)galaxyDrag=null;
                 authorityDrag = null;
                 state.planetCamera.isDragging = false;
                 lastPointerPosition = null;
@@ -7831,7 +7927,7 @@ function drawColony(time){
                     Object.assign(PLANETS[id], savedPlanet);
                 });
                 if (typeof PLANET_SURFACE_CACHE !== 'undefined') PLANET_SURFACE_CACHE.clear();
-                ensureGalaxyState();
+                ensureGalaxyState();expandGalaxy();
                 state.gameClock = Number(state.gameClock) || 0;
                 if (!Number.isFinite(state.gameEpochMs)) state.gameEpochMs = Date.now() - state.gameClock * 1000;
                 state.timeSpeed = Number(state.timeSpeed) === 0 ? 0 : 1;ensureEras();
