@@ -1003,3 +1003,13 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .court-warn{margin:6px 0;padding:6px 10px;border-left:3px solid #fb923c;background:rgba(70,35,10,.35);color:#fed7aa;font-size:12px}
 @keyframes courtPulse{0%,100%{box-shadow:0 0 0 rgba(251,113,133,0)}50%{box-shadow:0 0 14px rgba(251,113,133,.35)}}
 @media (prefers-reduced-motion:reduce){.court-ultimatum{animation:none}}
+.attr-block{margin:8px 0;padding:8px 10px;border:1px solid rgba(201,166,255,.18);border-radius:10px;background:rgba(20,10,40,.35)}
+.attr-arenas{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-muted);margin:4px 0}
+.attr-arenas b{color:#f5e8ff}
+.attr-forecast{display:block;margin:4px 0;color:#fed7aa;font-size:12px}
+.attr-table-wrap{overflow-x:auto;max-width:100%}
+.attr-table{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0}
+.attr-table th,.attr-table td{padding:3px 4px;text-align:center;border-bottom:1px solid rgba(201,166,255,.12);white-space:nowrap}
+.attr-table th:first-child,.attr-table td:first-child{text-align:left}
+.attr-table td.up{color:#6ee7b7;font-weight:700}
+.attr-table td small{color:var(--text-muted)}

@@ -125,7 +125,7 @@
             const pop=Math.max(0,Number(p.organicLifePopulation)||0),hf=window.GempireXeno?GempireXeno.hostilityFactor(p):1;
             return N.hostility*1.2+Math.log10(pop+1)*8*hf;
         }
-        let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+r.members*1.5+(Number(p.offColors?.hidden)||0)+(window.GempireResistance&&GempireResistance.fusionPower?GempireResistance.fusionPower(p)*1.2:0):0);},0);
+        let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+(window.GempireAttributes&&r.members>0?GempireAttributes.tactic(p,r,window.GempireResistance&&GempireResistance.fusions?GempireResistance.fusions(p):[]).eff:r.members)*1.5+(Number(p.offColors?.hidden)||0)+(window.GempireResistance&&GempireResistance.fusionPower?GempireResistance.fusionPower(p)*1.2:0):0);},0);
         const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel')e+=80;
         return e;
     }
@@ -136,6 +136,8 @@
         const t=now(),S=STANCES[war.stance]||STANCES.defend;
         if(war.stance==='siege'&&!warShips(war))war.stance='defend';
         const {F,E,ratio}=stats(war);war.ratio=ratio;war.battles++;
+        // Guerra civil: cada batalha ensina os dois lados na arena em que as rebeldes lutam.
+        if(war.kind!=='bio'&&window.GempireAttributes&&window.GempireResistance&&war.battles%6===0)war.planets.forEach(id=>{const p=PLANETS[id],r=p&&p.resistance;if(!r||!(r.members>0))return;const t=GempireAttributes.tactic(p,r,GempireResistance.fusions(p));war.tactic=t.tactic;const mc=Object.keys(r.memberCastes||{}).filter(k=>r.memberCastes[k]>0),attr=t.tactic==='choque'?'cmb':'cun';GempireAttributes.grow('empire',p.id,Object.keys(censusOf(p)),attr,.5);GempireAttributes.grow('rebels',p.id,mc,attr,.5);});
         const move=(ratio-.5)*12*S.move+(Math.random()*3-1.5);
         war.front=clamp(war.front+move);
         // Baixas imperiais: Gems poofadas; em campo inimigo podem ser estilhaçadas depois.
