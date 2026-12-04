@@ -162,6 +162,7 @@
     function all(){
         const out=[];Object.values(PLANETS).forEach(p=>{if(p&&p.colonized&&Array.isArray(p.gemRoster))p.gemRoster.forEach(g=>out.push({g,pid:p.id}));});
         ensure().gemLimbo.forEach(e=>out.push({g:e.g,pid:null,from:e.from}));
+        (state.shipFleet||[]).forEach(sh=>{const r=sh&&sh.passengers&&sh.passengers.roster;if(Array.isArray(r))r.forEach(g=>out.push({g,pid:null,ship:sh.name,from:sh.originPlanetId,to:sh.destinationPlanetId}));});
         return out;
     }
     const fullName=g=>gemLabel(g.c,g.v)+' — '+g.nm;
@@ -209,7 +210,7 @@
     function find(id){return all().find(e=>e.g.id===Number(id))||null;}
     function rankBadge(r){return '<span class="gr-rank" style="--rk:'+RANK_COLOR[r]+'">'+r+'</span>';}
     function sortValue(e){const k=F.sort;if(['str','spd','dex','cun','cmb'].includes(k))return ' · '+SORTS[k]+' '+Math.round(effAttrs(e)[k]);if(k==='obed'||k==='rebel')return ' · obediência '+obedOf(e.g)+'%';return '';}
-    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span></span><small>'+(e.pid?esc(planetName(e.pid)):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
+    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span></span><small>'+(e.pid?esc(planetName(e.pid)):e.ship?'a bordo da '+esc(e.ship):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
     function favBtn(g){return '<button type="button" class="gr-fav'+(g.f?' on':'')+'" onclick="GempireRoster.toggleFav('+g.id+')" aria-pressed="'+(g.f?'true':'false')+'" aria-label="'+(g.f?'Desfavoritar':'Favoritar')+' '+esc(g.nm)+'" title="'+(g.f?'Desfavoritar':'Favoritar: sempre no topo da busca')+'">'+(g.f?'★':'☆')+'</button>';}
     let query='';
     function results(){
@@ -274,7 +275,7 @@
         const trait=T&&T.TRAITS?T.TRAITS[g.m]:null,obed=Math.max(0,Math.min(100,(OBEDIENCE[g.m]??70)+g.ob));
         const age=Math.max(0,(now()-g.bt)/1000),cycles=Math.max(0,(Number(state.cycleCount)||1)-(g.bc||1));
         const pros=g.x?'Sim · membro aprimorado (opera como rank '+(g.r==='D'?'C':'B')+')':(g.r==='C'||g.r==='D'?'Não · aguardando prótese da Oficina':'Não precisa');
-        const where=e.pid?esc(planetName(e.pid)):'Fora das colônias (em trânsito, em bolha ou desaparecida desde que deixou '+esc(planetName(e.from))+')';
+        const where=e.pid?esc(planetName(e.pid)):e.ship?'A bordo da '+esc(e.ship)+(e.to?' · rumo a '+esc(planetName(e.to)):''):'Fora das colônias (em trânsito, em bolha ou desaparecida desde que deixou '+esc(planetName(e.from))+')';
         const info=[
             ['Rank',rankBadge(g.r)+' '+RANK_NAME[g.r]],
             ['Classe',clsInfo?clsInfo.label:'—'],
@@ -306,5 +307,74 @@
     }
     function close(){const m=document.getElementById('gem-sheet-modal');if(m)m.remove();}
 
-    window.GempireRoster={born,reconcile,update,avg,best,search,find,sheet,open,close,searchCard,setQuery,setFilter,clearFilters,toggleFav,_fo:v=>{filtersOpen=!!v;},initials,fullName,_all:all};
+    // ------------------------------------------------------------ escolha pelo nome ao embarcar em naves
+    // Cada formulário de envio tem uma chave (id da nave, 'galaxy_warp_portal', 'pearl-ex'...).
+    const picks={};
+    const safe=k=>String(k).replace(/[^\w-]/g,'_');
+    function pickState(key,pid){let s=picks[key];if(!s||s.pid!==pid)s=picks[key]={pid,ids:new Set(),q:'',exclude:[]};return s;}
+    function picked(key){const s=picks[key];if(!s)return [];const p=PLANETS[s.pid];return p&&Array.isArray(p.gemRoster)?p.gemRoster.filter(g=>s.ids.has(g.id)):[];}
+    function pickedCounts(key){const o={};picked(key).forEach(g=>o[g.c]=(o[g.c]||0)+1);return o;}
+    function pickRow(key,g){const on=picks[key].ids.has(g.id),T=window.GempireTemperament,tr=T&&T.TRAITS?T.TRAITS[g.m]:null;
+        return '<label class="gr-pick'+(on?' on':'')+(g.f?' fav':'')+'"><input type="checkbox"'+(on?' checked':'')+' onchange="GempireRoster.togglePick(\''+esc(key)+'\','+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span>'+(g.f?' <span class="gr-star">★</span>':'')+'</span><small>'+(tr?tr.label:'')+' · obediência '+obedOf(g)+'%'+(g.x?' · prótese':'')+' · '+['For','Vel','Des','Ast','Com'].map((l,i)=>l+' '+g.a[i]).join(' ')+'</small></span></label>';}
+    function pickList(key){
+        const s=picks[key];if(!s)return '';const p=PLANETS[s.pid];const list=(p&&Array.isArray(p.gemRoster)?p.gemRoster:[]).filter(g=>!s.exclude.includes(g.c));
+        const n=strip(s.q).toLowerCase().trim(),nc=n.replace(/^faceta\s*/,'').replace(/\s/g,'');
+        let r=n?list.filter(g=>strip(fullName(g)).toLowerCase().includes(n)||strip(g.nm).toLowerCase().replace(/^faceta\s*/,'').includes(nc)):list.slice();
+        r.sort((a,b)=>(s.ids.has(b.id)?1:0)-(s.ids.has(a.id)?1:0)||(b.f?1:0)-(a.f?1:0)||b.bt-a.bt);
+        const total=r.length;r=r.slice(0,40);
+        if(!list.length)return '<small class="governance-muted">Nenhuma Gem com ficha em '+esc(planetName(s.pid))+'.</small>';
+        return (r.length?r.map(g=>pickRow(key,g)).join(''):'<small class="governance-muted">Nenhuma Gem com esse nome aqui.</small>')+(total>r.length?'<small class="governance-muted">Mostrando 40 de '+total+'. Refine pelo nome.</small>':'');
+    }
+    function pickBadge(key){const n=picks[key]?picks[key].ids.size:0;return n?n+' escolhida'+(n>1?'s':''):'nenhuma escolhida';}
+    function pickSummary(key){const c=pickedCounts(key);const t=Object.entries(c).map(([k,n])=>n+' '+label(k)).join(', ');return t?'Embarcam com certeza: '+t+'. O restante de cada quantidade é completado pela tripulação.':'Sem escolha, a tripulação embarca as Gems livres de cada casta (as favoritas ficam por último).';}
+    function picker(key,pid,opts){
+        const s=pickState(key,pid);s.exclude=(opts&&opts.exclude)||[];const k=safe(key);
+        return '<details class="gr-picker" data-pick-key="'+esc(key)+'"'+(s.open?' open':'')+' ontoggle="GempireRoster._po(\''+esc(key)+'\',this.open)"><summary>👤 Escolher Gems pelo nome <span class="badge" id="gr-pick-badge-'+k+'">'+pickBadge(key)+'</span></summary>'+
+            '<div class="gr-search"><span aria-hidden="true">🔍</span><input type="search" autocomplete="off" placeholder="Faceta (ex.: PD10HA) ou Gem" value="'+esc(s.q)+'" oninput="GempireRoster.pickQuery(\''+esc(key)+'\',this.value)" aria-label="Buscar Gem para embarcar"></div>'+
+            '<small class="governance-muted" id="gr-pick-sum-'+k+'">'+esc(pickSummary(key))+'</small>'+
+            '<div class="gr-results" id="gr-pick-list-'+k+'">'+pickList(key)+'</div></details>';
+    }
+    function refreshPick(key){const k=safe(key),l=document.getElementById('gr-pick-list-'+k),b=document.getElementById('gr-pick-badge-'+k),m=document.getElementById('gr-pick-sum-'+k);if(l)l.innerHTML=pickList(key);if(b)b.textContent=pickBadge(key);if(m)m.textContent=pickSummary(key);}
+    function pickQuery(key,v){if(!picks[key])return;picks[key].q=String(v||'').slice(0,40);refreshPick(key);}
+    // Ao marcar, a quantidade da casta no formulário sobe para incluir as escolhidas.
+    function bumpInputs(key){
+        const box=document.querySelector('.gr-picker[data-pick-key="'+key+'"]');const scope=box&&(box.closest('.ship-passengers,.gr-pick-scope')||box.parentElement);if(!scope)return;
+        const c=pickedCounts(key);scope.querySelectorAll('input[data-gem-type],input[data-type]').forEach(i=>{const t=i.dataset.gemType||i.dataset.type,n=c[t]||0;if((Number(i.value)||0)<n){i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));}});
+    }
+    function togglePick(key,id){const s=picks[key];if(!s)return;if(s.ids.has(id))s.ids.delete(id);else s.ids.add(id);refreshPick(key);bumpInputs(key);}
+    // A quantidade final de cada casta nunca é menor que o número de escolhidas.
+    function mergePicks(key,selection){const out=Object.assign({},selection||{});Object.entries(pickedCounts(key)).forEach(([c,n])=>{if((Number(out[c])||0)<n)out[c]=n;});return out;}
+    function bindPicks(from,to){if(picks[from]){picks[to]=picks[from];delete picks[from];}}
+    // Embarque: as escolhidas primeiro; o resto da quantidade sai das livres (favoritas por último).
+    function embark(p,counts,key){
+        if(!p||!Array.isArray(p.gemRoster))return [];
+        const list=p.gemRoster,ids=picks[key]&&picks[key].pid===p.id?picks[key].ids:new Set(),need={},out=[];
+        Object.entries(counts||{}).forEach(([c,n])=>{if(!SKIP.has(c))need[c]=Math.max(0,Math.floor(Number(n)||0));});
+        const take=test=>{for(let i=list.length-1;i>=0;i--){const g=list[i];if(need[g.c]>0&&test(g)){list.splice(i,1);out.push(g);need[g.c]--;}}};
+        take(g=>ids.has(g.id));take(g=>!g.f);take(()=>true);
+        depart(p,out);delete picks[key];dirty[p.id]=true;return out;
+    }
+    // Tira das contagens do planeta o rank, o temperamento e a prótese de quem sai (e devolve na chegada),
+    // para que as fichas das outras Gems não mudem.
+    function depart(p,gs){
+        gs.forEach(g=>{
+            if(g.r==='E'){const r=p.offColors&&p.offColors.groups;if(r){const k=Object.keys(r).find(k=>k.split('|')[0]===g.c&&r[k]>0);if(k){r[k]--;if(!r[k])delete r[k];g.dk=k;}}}
+            else{const q=p.quality&&p.quality[g.c];if(q&&q[g.r]>0)q[g.r]--;}
+            const t=p.temper&&p.temper[g.c];if(t&&t[g.m]>0)t[g.m]--;
+            if(g.x){const f=p.prosthetics&&p.prosthetics.fitted&&p.prosthetics.fitted[g.c];if(f&&f[g.r]>0)f[g.r]--;}
+        });
+    }
+    function arrive(p,gs){
+        if(!p||!Array.isArray(gs)||!gs.length)return;const list=roster(p);
+        gs.forEach(g=>{
+            if(g.r==='E'){const r=window.GempireOffColors&&GempireOffColors._registry?GempireOffColors._registry(p):(p.offColors=p.offColors||{groups:{}});const k=g.dk||g.c+'|color';r.groups[k]=(r.groups[k]||0)+1;}
+            else{p.quality=p.quality||{};const q=p.quality[g.c]=p.quality[g.c]||{};q[g.r]=(Number(q[g.r])||0)+1;}
+            p.temper=p.temper||{};const t=p.temper[g.c]=p.temper[g.c]||{};t[g.m]=(Number(t[g.m])||0)+1;
+            if(g.x){p.prosthetics=p.prosthetics||{};p.prosthetics.fitted=p.prosthetics.fitted||{};const f=p.prosthetics.fitted[g.c]=p.prosthetics.fitted[g.c]||{};f[g.r]=(Number(f[g.r])||0)+1;}
+            delete g.dk;list.push(g);
+        });
+        dirty[p.id]=true;
+    }
+
+    window.GempireRoster={born,reconcile,update,avg,best,search,find,sheet,open,close,searchCard,setQuery,setFilter,clearFilters,toggleFav,picker,pickQuery,togglePick,mergePicks,bindPicks,pickedCounts,embark,arrive,_po:(k,v)=>{if(picks[k])picks[k].open=!!v;},_fo:v=>{filtersOpen=!!v;},initials,fullName,_all:all};
 })();

@@ -3966,13 +3966,13 @@
             const stock=getShipPassengerStock(ship),cap=getShipGemCapacity(ship);
             if(!cap)return '<small style="display:block;color:var(--text-muted)">Esta nave não transporta Gems.</small>';
             if(!stock.length)return '<small style="display:block;color:var(--text-muted)">Nenhuma Gem livre em '+escapeHTML(PLANETS[ship.planetId||'homeworld']?.shortName||'origem')+' para embarcar.</small>';
-            return '<div class="ship-passengers" data-ship-id="'+escapeHTML(ship.id)+'"><label class="stat-label">'+(cap===Infinity?'Gems livres para mobilizar · sem limite':'Passageiras · capacidade '+cap+' Gems')+'</label>'+stock.map(x=>'<div class="gstep-pick"><div class="gstep-pick-head"><span>'+escapeHTML(x.label)+'</span><small>'+x.available.toLocaleString('pt-BR')+' livres</small></div><input type="number" min="0" step="1" value="0" max="'+Math.min(x.available,cap)+'" data-gem-type="'+escapeHTML(x.type)+'"></div>').join('')+'</div>';
+            return '<div class="ship-passengers" data-ship-id="'+escapeHTML(ship.id)+'"><label class="stat-label">'+(cap===Infinity?'Gems livres para mobilizar · sem limite':'Passageiras · capacidade '+cap+' Gems')+'</label>'+stock.map(x=>'<div class="gstep-pick"><div class="gstep-pick-head"><span>'+escapeHTML(x.label)+'</span><small>'+x.available.toLocaleString('pt-BR')+' livres</small></div><input type="number" min="0" step="1" value="0" max="'+Math.min(x.available,cap)+'" data-gem-type="'+escapeHTML(x.type)+'"></div>').join('')+(window.GempireRoster?GempireRoster.picker(ship.id,ship.planetId||'homeworld'):'')+'</div>';
         }
         function readShipPassengerSelection(shipId){
             const box=document.querySelector('.ship-passengers[data-ship-id="'+shipId+'"]'),out={};
             if(!box)return out;
             box.querySelectorAll('input[data-gem-type]').forEach(input=>{const n=Math.max(0,Math.floor(Number(input.value)||0));if(n)out[input.dataset.gemType]=n;});
-            return out;
+            return window.GempireRoster?GempireRoster.mergePicks(shipId,out):out;
         }
         function normalizePassengerSelection(ship,selection){
             if(!selection)return {};
@@ -4003,8 +4003,9 @@
                 origin.walkingGems=Array.isArray(origin.walkingGems)?origin.walkingGems:[];
                 for(let i=origin.walkingGems.length-1,left=n;i>=0&&left>0;i--){const g=origin.walkingGems[i];if(g&&(g.caste||g.type)===type){walkers.push(Object.assign(origin.walkingGems.splice(i,1)[0],{transportStatus:'aboard'}));left--;}}
             });
+            const roster=window.GempireRoster?GempireRoster.embark(origin,selection,ship.id):[];
             setPlanetCensus(originId,census);
-            return {counts:Object.assign({},selection),walkers,quartzVariants:variants};
+            return {counts:Object.assign({},selection),walkers,quartzVariants:variants,roster};
         }
         function getShipPassengerCount(ship){return Object.values(ship?.passengers?.counts||{}).reduce((a,b)=>a+(Number(b)||0),0)+(ship?.passengerGem?1:0);}
         function disembarkShipGem(ship,target){
@@ -4024,6 +4025,7 @@
                 setPlanetCensus(target.id,census);
                 const f=getPlanetFounding(target.id);
                 if(f&&Object.keys(load.quartzVariants||{}).length){f.quartzVariantCounts=Object.assign({carnelian:0,amethyst:0,jasper:0,rose:0,citrine:0,ruby:0,onyx:0,tigerEye:0,chalcedony:0,rutile:0},f.quartzVariantCounts||{});Object.entries(load.quartzVariants).forEach(([k,v])=>f.quartzVariantCounts[k]=(Number(f.quartzVariantCounts[k])||0)+v);}
+                if(window.GempireRoster&&Array.isArray(load.roster))GempireRoster.arrive(target,load.roster);
                 (load.walkers||[]).forEach(gem=>{gem.angle=Math.random()*Math.PI*2;gem.transportStatus=null;gem.bubbleText='🛸 Chegou de '+origin;target.walkingGems.push(gem);});
             }
             ship.passengers=null;

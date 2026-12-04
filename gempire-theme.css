@@ -1059,3 +1059,13 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .gr-open{min-height:44px;height:auto;white-space:normal}
 .gr-name,.gr-name>span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
 .gr-code{white-space:nowrap}
+/* Escolha de Gems pelo nome ao embarcar */
+.gr-picker{margin:8px 0;border:1px solid rgba(196,181,253,.25);border-radius:8px;padding:4px 8px;background:rgba(0,0,0,.15)}
+.gr-picker summary{cursor:pointer;padding:6px 0;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gr-picker summary .badge{margin-left:auto}
+.gr-pick{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(255,255,255,.04);cursor:pointer;min-height:44px}
+.gr-pick input{flex:none;width:20px;height:20px;accent-color:#c4b5fd;margin:0}
+.gr-pick.on{border-color:rgba(110,231,183,.55);background:rgba(110,231,183,.08)}
+.gr-pick.fav:not(.on){border-color:rgba(252,211,77,.35)}
+.gr-pick .gr-name small{font-size:.78em}
+.gr-star{color:#fcd34d}
