@@ -4344,7 +4344,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateMineralSupply(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireAttributes)GempireAttributes.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireRoster)GempireRoster.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireAudiences)GempireAudiences.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);if(window.GempirePearl)GempirePearl.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateMineralSupply(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempirePerfection)GempirePerfection.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireAttributes)GempireAttributes.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireRoster)GempireRoster.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireAudiences)GempireAudiences.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);if(window.GempirePearl)GempirePearl.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -7755,6 +7755,7 @@ function drawColony(time){
                     <div class="menu-option"><div><strong>Qualidade visual</strong><small>Resolução das texturas dos planetas. Baixa roda melhor em aparelhos simples; Alta deixa os planetas mais nítidos e pede mais do aparelho.</small></div><div class="quality-pick">${[['low','Baixa'],['medium','Média'],['high','Alta']].map(([k,l])=>'<button type="button" class="btn'+((gameSettings.quality||'medium')===k?' active':'')+'" onclick="setVisualQuality(\''+k+'\')">'+l+'</button>').join('')}</div></div>
                     <div class="menu-option"><div><strong>Distribuir Gems livres automaticamente</strong><small>Gems sem função vão sozinhas para as vagas das estruturas (Peridots para o Extrator e os Injetores, Bismutos para a Refinaria…).</small></div><input type="checkbox" aria-label="Distribuir Gems livres automaticamente" ${gameSettings.autoStaff !== false ? 'checked' : ''} onchange="updateGameSetting('autoStaff', this.checked)"></div>
                     <div class="menu-option"><div><strong>Interface compacta</strong><small>Reduz o tamanho de botões e indicadores para telas menores.</small></div><input type="checkbox" aria-label="Interface compacta" ${gameSettings.compactUI ? 'checked' : ''} onchange="updateGameSetting('compactUI', this.checked)"></div>
+                    ${window.GempireGuide?GempireGuide.settingsHTML():''}
                     ${window.GempireAudio?GempireAudio.settingsHTML():''}
                     <p style="color:#94a3b8;font-size:10px;line-height:1.5;">As configurações são guardadas separadamente dos arquivos de progresso.</p>
                 `;
@@ -8208,6 +8209,8 @@ function drawColony(time){
     <script src="gempire-moveset.js"></script>
     <script src="gempire-kinesis-arms.js"></script>
     <script src="gempire-audio.js"></script>
+    <script src="gempire-perfection.js"></script>
+    <script src="gempire-guide.js"></script>
     <script src="gempire-rejuvenator.js"></script>
     <script src="gempire-treasury.js"></script>
     <script src="gempire-dialogue.js"></script>

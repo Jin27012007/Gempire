@@ -99,11 +99,15 @@
             beat(t,b,ch,s){if(b===0)sub(ch[0]-12,t,s.dur,.12);if(Math.random()<.22)bell(pick(s.scale),t,.04,null,.95,4);if(b===6&&Math.random()<.5)bell(ch[ch.length-1]+12,t,.03,null,1,5);}},
         colony:{bpm:72,beats:8,cut:850,chords:[[48,55,58,62,63],[53,57,60,63,67],[51,55,58,62,65],[46,53,57,62,65]],scale:[60,62,63,65,67,69,70,72,74],
             beat(t,b,ch,s){if(b===0)sub(ch[0]-12,t,s.dur,.09);const m=pick(s.scale);if(Math.random()<.5)pluck(m,t,.07,null,'triangle',.7);if(Math.random()<.25)pluck(m+7,t+s.spb/2,.04,null,'triangle',.5);}},
+        // Era de Ouro: o Trono mais luminoso, com sinos em cascata.
+        golden:{bpm:70,beats:8,cut:1600,chords:[[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64]],scale:[74,76,78,79,81,83,85,86,88,90],
+            beat(t,b,ch,s){if(b===0)sub(ch[0]-12,t,s.dur,.1);bell(pick(s.scale),t,.045);if(Math.random()<.5)bell(pick(s.scale)+12,t+s.spb/2,.03);if(b===4)sparkleM(t,ch);}},
         war:{bpm:84,beats:8,cut:650,chords:[[45,52,57,60],[41,48,53,57],[38,45,50,53],[40,47,52,56]],scale:[57,59,60,62,64,65,68,69],
             beat(t,b,ch,s){drum(t,b%4===0?.32:.14,null,b%4===0?95:130);if(b%4===3)drum(t+s.spb/2,.12,null,140);
                 pluck(ch[0]-12+(b%2?7:0),t,.09,null,'sawtooth',.25);pluck(ch[0]-12+(b%2?7:0),t+s.spb/2,.06,null,'sawtooth',.2);
                 if(b===0&&Math.random()<.6)brass([ch[0],ch[1]],t,s.spb*3,.08);if(b===4&&Math.random()<.35)bell(pick(s.scale)+12,t,.035);}}
     };
+    function sparkleM(t,ch){[0,4,7,12].forEach((iv,i)=>bell(ch[ch.length-1]+12+iv,t+i*.09,.025,null,.9,2));}
     let mood='throne',nextMood='throne',chordIx=0,beatIx=0,nextT=0,timer=null;
     function scheduler(){
         if(!ctx||ctx.state!=='running')return;
@@ -136,6 +140,7 @@
         try{
             if(state.war&&Array.isArray(state.war.active)&&state.war.active.length)return 'war';
             const sc=state.currentScreen;if(sc==='starmap')return 'starmap';if(sc==='colony')return 'colony';
+            if(window.GempirePerfection&&GempirePerfection.golden())return 'golden';
         }catch(e){}
         return 'throne';
     }
@@ -281,7 +286,7 @@
     function settingsHTML(){
         const row=(k,l,d)=>'<div class="menu-option"><div><strong>'+l+'</strong><small>'+d+'</small></div><input type="range" min="0" max="100" value="'+Math.round(cfg[k]*100)+'" aria-label="'+l+'" oninput="GempireAudio.set(\''+k+'\',this.value/100)"></div>';
         return '<div class="menu-option"><div><strong>Som</strong><small>Música, ambiente e efeitos sonoros, todos gerados no próprio jogo.</small></div><input type="checkbox" aria-label="Som" '+(cfg.on?'checked':'')+' onchange="GempireAudio.set(\'on\',this.checked)"></div>'+
-            row('music','Música','Trilha que muda com a tela: Trono, Galáxia, Crosta e guerra.')+
+            row('music','Música','Trilha que muda com a tela: Trono, Galáxia, Crosta, guerra e Era de Ouro.')+
             row('amb','Ambiente','O fundo do espaço e do planeta.')+
             row('sfx','Efeitos sonoros','Cliques, avisos, desastres, golpes de cinese, Gems poofadas…');
     }
