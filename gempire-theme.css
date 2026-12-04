@@ -1109,3 +1109,8 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .ka-row.ka-dark{opacity:.55;filter:grayscale(.6)}
 .ka-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;margin-top:4px;box-shadow:0 0 6px currentColor}
 .ka-opt .btn{margin-top:6px}
+/* Menu: a moldura (pseudo-elementos) fica fixa e só o conteúdo rola por dentro dela. */
+.game-menu-shell:not(.founder-mode){overflow:hidden!important;display:flex;flex-direction:column}
+.game-menu-shell:not(.founder-mode)>.game-menu-panel,.game-menu-shell:not(.founder-mode)>.game-menu-content{overflow-y:auto;min-height:0;flex:0 1 auto;overscroll-behavior:contain;padding-right:4px}
+.game-menu-shell:not(.founder-mode)>header,.game-menu-shell:not(.founder-mode)>.menu-status,.game-menu-shell:not(.founder-mode)>.menu-footer{flex:0 0 auto}
+.game-menu-panel.hidden,.game-menu-content.hidden{display:none!important}

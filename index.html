@@ -612,6 +612,7 @@
             <button class="btn btn-pink" onclick="openDrawerDynasty()" title="Dinastia & Forja">👑<span class="lbl"> Dinastia & Forja</span></button>
             <button class="btn btn-amber" onclick="toggleModal('codex-modal')" title="Códice">📖<span class="lbl"> Códice</span></button>
             <button class="btn btn-emerald" onclick="toggleModal('tech-modal')" title="Tecnologia & Logística">🔬<span class="lbl"> Tecnol. & Logística</span></button>
+            <button id="btn-sound" class="btn active" onclick="GempireAudio.toggle()" title="Som ligado">🔊</button>
             <button class="btn btn-amber" onclick="openGameMenu()" title="Menu">☰<span class="lbl"> Menu</span></button>
             <button id="btn-top-drawer" class="btn active" onclick="toggleDrawer()" title="Painel">🗂️<span class="lbl"> Painel</span></button>
         </div>
@@ -7754,6 +7755,7 @@ function drawColony(time){
                     <div class="menu-option"><div><strong>Qualidade visual</strong><small>Resolução das texturas dos planetas. Baixa roda melhor em aparelhos simples; Alta deixa os planetas mais nítidos e pede mais do aparelho.</small></div><div class="quality-pick">${[['low','Baixa'],['medium','Média'],['high','Alta']].map(([k,l])=>'<button type="button" class="btn'+((gameSettings.quality||'medium')===k?' active':'')+'" onclick="setVisualQuality(\''+k+'\')">'+l+'</button>').join('')}</div></div>
                     <div class="menu-option"><div><strong>Distribuir Gems livres automaticamente</strong><small>Gems sem função vão sozinhas para as vagas das estruturas (Peridots para o Extrator e os Injetores, Bismutos para a Refinaria…).</small></div><input type="checkbox" aria-label="Distribuir Gems livres automaticamente" ${gameSettings.autoStaff !== false ? 'checked' : ''} onchange="updateGameSetting('autoStaff', this.checked)"></div>
                     <div class="menu-option"><div><strong>Interface compacta</strong><small>Reduz o tamanho de botões e indicadores para telas menores.</small></div><input type="checkbox" aria-label="Interface compacta" ${gameSettings.compactUI ? 'checked' : ''} onchange="updateGameSetting('compactUI', this.checked)"></div>
+                    ${window.GempireAudio?GempireAudio.settingsHTML():''}
                     <p style="color:#94a3b8;font-size:10px;line-height:1.5;">As configurações são guardadas separadamente dos arquivos de progresso.</p>
                 `;
             } else if (panelName === 'saves') {
@@ -8205,6 +8207,7 @@ function drawColony(time){
     <script src="gempire-war.js"></script>
     <script src="gempire-moveset.js"></script>
     <script src="gempire-kinesis-arms.js"></script>
+    <script src="gempire-audio.js"></script>
     <script src="gempire-rejuvenator.js"></script>
     <script src="gempire-treasury.js"></script>
     <script src="gempire-dialogue.js"></script>
