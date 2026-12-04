@@ -5368,6 +5368,7 @@
 
         // --- 15. AUTONOMIA, CICLOS E ATUALIZAÇÃO DO MUNDO ---
         let lastFrameTime = 0;
+        let frameRateTarget = 30, frameWorkAvg = 8, frameGapAvg = 33, frameHoldUntil = 0; // ritmo adaptativo do quadro (30 ou 60/s)
         let uiRefreshAccumulator = 0;
         let cycleAccumulator = 0;
         // ---- Relógio do jogo ------------------------------------------------------------
@@ -6980,12 +6981,14 @@ function drawColony(time){
             // Durante a cutscene de abertura o mundo fica parado.
             if (window.GEMPIRE_CUTSCENE || window.GEMPIRE_LOADING) { lastFrameTime = timestamp; requestAnimationFrame(animationFrame); return; }
             if (!lastFrameTime) lastFrameTime = timestamp;
-            // 30 quadros/s bastam para as cenas do jogo e aliviam o celular.
-            const frameInterval=1000/30;
+            // Ritmo adaptativo: 60 quadros/s quando o aparelho folga, 30 quando o quadro pesa.
+            // A tolerância evita alternar 33/50 ms (o "tranco") quando o relógio do monitor oscila.
+            const frameInterval=1000/frameRateTarget;
             const elapsed=timestamp-lastFrameTime;
-            if(elapsed<frameInterval){requestAnimationFrame(animationFrame);return;}
-            const delta=elapsed;
+            if(elapsed<frameInterval-4){requestAnimationFrame(animationFrame);return;}
+            const delta=Math.min(elapsed,250);
             lastFrameTime=timestamp;
+            const workStart=performance.now();
             if (state.planetCamera.autoRotate && state.currentScreen === 'colony' && !state.planetCamera.isDragging) {
                 const currentPlanet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld;
                 if(getPlanetVisualStats(currentPlanet).stage<2)state.planetCamera.rotation += delta * 0.00012;
@@ -7010,6 +7013,12 @@ function drawColony(time){
             }
             // O canvas não é desenhado quando está coberto (menu, editor da fundadora, Governo Imperial).
             if (!menuActive && state.currentScreen !== 'governance') drawGame(timestamp);
+            // Média do custo do quadro (simulação + desenho) decide o ritmo, com folga para não oscilar.
+            // Também conta o intervalo real entre quadros (pintura, que o cronômetro não vê).
+            frameWorkAvg=frameWorkAvg*.9+(performance.now()-workStart)*.1;
+            frameGapAvg=frameGapAvg*.9+delta*.1;
+            if(frameRateTarget===60&&(frameWorkAvg>9||frameGapAvg>24)){frameRateTarget=30;frameHoldUntil=timestamp+20000;}
+            else if(frameRateTarget===30&&frameWorkAvg<4.5&&frameGapAvg<36&&timestamp>frameHoldUntil){frameRateTarget=60;frameGapAvg=16.7;}
             requestAnimationFrame(animationFrame);
         }
 

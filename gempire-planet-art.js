@@ -1197,7 +1197,7 @@
     }
     function watchShipPreviews(){
         paintShipPreviews(document);paintStructurePreviews(document);
-        new MutationObserver(()=>{paintShipPreviews(document);paintStructurePreviews(document);}).observe(document.body,{childList:true,subtree:true});
+        let q=false;new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;paintShipPreviews(document);paintStructurePreviews(document);});}).observe(document.body,{childList:true,subtree:true});
     }
     if(document.body)watchShipPreviews();else document.addEventListener('DOMContentLoaded',watchShipPreviews);
 

@@ -77,7 +77,8 @@
     }
     // ------------------------------------------------------------ lista (select)
     const optText=o=>o?(o.label||o.textContent||'').trim():'';
-    function syncSelect(sel){const b=sel._gx;if(!b)return;const o=sel.options[sel.selectedIndex];b.querySelector('.gx-sel-text').textContent=optText(o)||'—';b.disabled=sel.disabled;}
+    // Só escreve quando muda: escrever sempre disparava o observador de novo (redesenho a cada quadro).
+    function syncSelect(sel){const b=sel._gx;if(!b)return;const o=sel.options[sel.selectedIndex],txt=optText(o)||'—',sp=b.querySelector('.gx-sel-text');if(sp&&sp.textContent!==txt)sp.textContent=txt;if(b.disabled!==sel.disabled)b.disabled=sel.disabled;}
     function enhanceSelect(sel){
         if(sel._gx||sel.multiple||sel.dataset.native==='1')return;
         const b=document.createElement('button');b.type='button';b.className='gx-select';
@@ -118,7 +119,7 @@
     const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
     function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}return [h,mx?d/mx:0,mx];}
     function hsv2rgb(h,s,v){const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return [(r+m)*255,(g+m)*255,(b+m)*255];}
-    function syncColor(inp){const b=inp._gx;if(b)b.querySelector('.gx-swatch').style.background=inp.value;}
+    function syncColor(inp){const b=inp._gx;if(!b)return;const sw=b.querySelector('.gx-swatch');if(sw&&sw.dataset.c!==inp.value){sw.dataset.c=inp.value;sw.style.background=inp.value;}}
     function enhanceColor(inp){
         if(inp._gx)return;
         const b=document.createElement('button');b.type='button';b.className='gx-color';b.innerHTML='<span class="gx-swatch"></span>';

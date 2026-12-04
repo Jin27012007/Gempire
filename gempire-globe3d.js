@@ -288,12 +288,17 @@
         // Reaproveita o último quadro por alguns milissegundos, mesmo girando: o globo 3D é redesenhado a ~30 quadros/s
         // intacto, ~15 com dano e ~10 estilhaçado; a tela continua a 60. (O ângulo de câmera não entra na chave.)
         const key=[o.tex.key||'',o.seed,o.stage,o.depleted,(+o.shatter||0).toFixed(3),o.gloom,o.debris,o.glow,o.size,o.biome,Math.round(o.radius)].join('|'),nowT=performance.now();
-        if(key===lastKey&&nowT-lastAt<lastInterval&&snap&&snap.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(snap,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
+        // Sem o jogador arrastando, o giro automático é lento: um quadro 3D a cada ~110 ms basta.
+        let dragging=false;try{dragging=!!(typeof state!=='undefined'&&state.planetCamera&&state.planetCamera.isDragging);}catch(e){}
+        const interval=dragging?lastInterval:Math.max(lastInterval,110);
+        if(key===lastKey&&nowT-lastAt<interval&&snap&&snap.width){const R0=o.radius*lastK;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(snap,o.cx-R0,o.cy-R0,R0*2,R0*2);ctx.restore();return true;}
         lastKey=key;lastAt=nowT;
         const shatter=Math.max(0,Math.min(1,Number(o.shatter)||0)),debris=Math.max(0,Math.floor(Number(o.debris)||0));
         const stage=shatter?4:Math.max(0,Math.min(4,Number(o.stage)||0));
         const ejecta=stage>=1.8||shatter>0||(!!o.depleted&&stage>=1.5);const k=debris?1.5:(ejecta?1.32:1.08);lastK=k;
-        const dpr=Math.max(1,Math.min(1.5,window.devicePixelRatio||1)),size=Math.max(64,Math.min(1400,Math.round(o.radius*2*k*dpr)));
+        // Resolução do globo conforme a qualidade gráfica: copiar o quadro 3D para a tela é o passo mais caro.
+        const qk=(window.GempirePlanetArt&&GempirePlanetArt.getQuality&&GempirePlanetArt.getQuality())||'medium',QG=qk==='high'?[1.5,1400]:qk==='low'?[1,640]:[1.25,960];
+        const dpr=Math.max(1,Math.min(QG[0],window.devicePixelRatio||1)),size=Math.max(64,Math.min(QG[1],Math.round(o.radius*2*k*dpr)));
         if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
         gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.useProgram(prog);
