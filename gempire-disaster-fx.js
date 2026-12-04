@@ -24,7 +24,7 @@
     const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
     const ease=t=>1-Math.pow(1-clamp(t,0,1),3);
     function rng(seed){let s=(seed>>>0)||1;return ()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
-    const DUR={meteor:26000,intercept:4200,quake:22000,eruption:14000,tsunami:24000,storm:9000,shield:5000,ambush:5000,natives:5000};
+    const DUR={meteor:26000,intercept:4200,quake:22000,eruption:14000,tsunami:24000,storm:9000,shield:5000,ambush:5000,natives:5000,kinesis:4200};
     const MAX=24;
 
     // ------------------------------------------------------------ projeção
@@ -91,7 +91,7 @@
                 const u=((s.u+du)%1+1)%1;if(tex){const x=Math.floor(u*tex.W)%tex.W,y=clamp(Math.floor(v*tex.H),0,tex.H-1);if(tex.flags[y*tex.W+x]===1)continue;}
                 e.flood.push({u,v,r:.03+R()*.035,d:d/reach});}}
         else if(e.kind==='storm'||e.kind==='shield'){e.u=0;e.v=.5;}
-        else{const s=pickSite(g,tex,R,e.kind==='ambush'||e.kind==='natives'||e.kind==='quake'?isLand:null,.45);e.u=s.u;e.v=s.v;}
+        else{const s=pickSite(g,tex,R,e.kind==='ambush'||e.kind==='natives'||e.kind==='kinesis'||e.kind==='quake'?isLand:null,.45);e.u=s.u;e.v=s.v;}
     }
 
     // ------------------------------------------------------------ API
@@ -330,12 +330,13 @@
 
     // ------------------------------------------------------------ combates
     function drawSkirmish(ctx,e,g,t){
-        const P=proj(e.u,e.v,g,0),a=vis(P),r=g.radius,R=rng(e.seed),nat=e.kind==='natives';
+        const P=proj(e.u,e.v,g,0),a=vis(P),r=g.radius,R=rng(e.seed),nat=e.kind==='natives',kin=e.kind==='kinesis',rgb=kin?(e.data.rgb||'233,213,255'):nat?'90,220,80':'255,60,90',spread=kin&&e.data.big?.24:.14;
         const fade=1-smooth(3.5,5,t);
-        for(let i=0;i<22;i++){const off=R()*TAU,d=r*.14*R(),ph=(t*1.8+R())%1,x=P.x+Math.cos(off)*d,y=P.y+Math.sin(off)*d*Math.max(.3,P.z);
-            if(ph<.35){glow(ctx,x,y,r*.045*(1+ph*2),nat?'90,220,80':'255,60,90',a*fade*(1-ph/.35));puff(ctx,x,y,r*.012,'#fff6e0',a*fade*(1-ph/.35));}
+        if(kin){ctx.save();ctx.globalCompositeOperation='lighter';glow(ctx,P.x,P.y,r*spread*1.4*(.6+.4*Math.sin(Math.min(1,t/1.2)*Math.PI)),rgb,a*fade*.7);ctx.restore();}
+        for(let i=0;i<22;i++){const off=R()*TAU,d=r*spread*R(),ph=(t*1.8+R())%1,x=P.x+Math.cos(off)*d,y=P.y+Math.sin(off)*d*Math.max(.3,P.z);
+            if(ph<.35){glow(ctx,x,y,r*.045*(1+ph*2),rgb,a*fade*(1-ph/.35));puff(ctx,x,y,r*.012,'#fff6e0',a*fade*(1-ph/.35));}
             else puff(ctx,x,y-ph*r*.05,r*.02*(1+ph),'#5e4766',a*fade*(1-ph)*.55);}
-        label(ctx,P,nat?'Ataque nativo':'Emboscada!',t,nat?'#b6f7a0':'#ff9fb0');
+        label(ctx,P,kin?e.data.label:nat?'Ataque nativo':'Emboscada!',t,kin?'rgb('+rgb+')':nat?'#b6f7a0':'#ff9fb0');
     }
 
     // ------------------------------------------------------------ quadro

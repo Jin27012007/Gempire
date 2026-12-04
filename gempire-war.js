@@ -118,17 +118,17 @@
         const c=commanderPower(byId(war.commanderId)),hc=war.hcmd?hessPower(war.hcmd.rec):null;
         f+=fusionPower(war)+tfusionPower(war);
         if(hc)return (f+hc.flat)*hc.mult*(Number(war.intelUntil)>now()?1.1:1);
-        return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1);
+        return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1)*(window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).empire;
     }
     function enemyPower(war){
         if(war.kind==='bio'){
             const p=PLANETS[war.planets[0]],N=natives(p);if(!p||!N)return 0;
             const pop=Math.max(0,Number(p.organicLifePopulation)||0),hf=window.GempireXeno?GempireXeno.hostilityFactor(p):1;
-            return N.hostility*1.2+Math.log10(pop+1)*8*hf;
+            return (N.hostility*1.2+Math.log10(pop+1)*8*hf)*(window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).enemy;
         }
         let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+(window.GempireAttributes&&r.members>0?GempireAttributes.tactic(p,r,window.GempireResistance&&GempireResistance.fusions?GempireResistance.fusions(p):[]).eff:r.members)*1.5+(Number(p.offColors?.hidden)||0)+(window.GempireResistance&&GempireResistance.fusionPower?GempireResistance.fusionPower(p)*1.2:0):0);},0);
         const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel')e+=80;
-        return e;
+        return e*(window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).enemy;
     }
     function stats(war){const F=empirePower(war),E=enemyPower(war);return {F,E,ratio:F/(F+E+1)};}
 
@@ -136,17 +136,20 @@
     function battle(war){
         const t=now(),S=STANCES[war.stance]||STANCES.defend;
         if(war.stance==='siege'&&!warShips(war))war.stance='defend';
+        // A Diamante no comando luta com os golpes da cinese dela.
+        if(window.GempireMoveset)GempireMoveset.onBattle(war,byId(war.commanderId));
+        const MV=window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1};
         const {F,E,ratio}=stats(war);war.ratio=ratio;war.battles++;
         // Guerra civil: cada batalha ensina os dois lados na arena em que as rebeldes lutam.
         if(war.kind!=='bio'&&window.GempireAttributes&&window.GempireResistance&&war.battles%6===0)war.planets.forEach(id=>{const p=PLANETS[id],r=p&&p.resistance;if(!r||!(r.members>0))return;const t=GempireAttributes.tactic(p,r,GempireResistance.fusions(p));war.tactic=t.tactic;const mc=Object.keys(r.memberCastes||{}).filter(k=>r.memberCastes[k]>0),attr=t.tactic==='choque'?'cmb':'cun';GempireAttributes.grow('empire',p.id,Object.keys(censusOf(p)),attr,.5);GempireAttributes.grow('rebels',p.id,mc,attr,.5);});
         let move=(ratio-.5)*12*S.move+(Math.random()*3-1.5);
         // Recuo: a postura segura a linha (o cerco orbital mais que todas) e, abaixo de 50%,
         // os defensores lutam no próprio terreno: a frente cede cada vez mais devagar.
-        if(move<0){move*=S.hold??1;if(war.front<50)move*=.4+.6*war.front/50;}
+        if(move<0){move*=(S.hold??1)*MV.hold;if(war.front<50)move*=.4+.6*war.front/50;}
         war.front=clamp(war.front+move);
         // Baixas imperiais: Gems poofadas; em campo inimigo podem ser estilhaçadas depois.
         const main=PLANETS[war.planets[Math.floor(Math.random()*war.planets.length)]];
-        const enemyField=war.front<40,cas=Math.round(Math.min(12,E/45)*(1-ratio)*S.cas*(war.hcmd?.85:1)*(.6+Math.random()*.8));
+        const enemyField=war.front<40,cas=Math.round(Math.min(12,E/45)*(1-ratio)*S.cas*(war.hcmd?.85:1)*MV.cas*(.6+Math.random()*.8));
         if(cas>0&&main&&window.GempireGemFate){const c=censusOf(main),caste=(Number(c.ruby)||0)>0&&Math.random()<.3?'ruby':'quartz';
             const n=GempireGemFate.poof(main,caste,Math.min(Number(c[caste])||0,cas),{reason:'Poofada na guerra',enemyField});war.losses.poofed+=n;}
         if(war.front<35&&main&&window.GempireGemFate&&Math.random()<.3){const s=GempireGemFate.enemyShatter(main,.15,'Campo de batalha');if(s){war.losses.shattered+=s;wlog(war,s+' Gem(s) caídas foram estilhaçadas pelo inimigo.');}}
@@ -197,7 +200,7 @@
         }
         if(m&&war.front<45){
             const fp=PLANETS[war.planets[0]],guarded=diamondGuarded(fp,m.id);
-            const risk=(.012+Math.max(0,45-war.front)/45*.05)*S.risk*(toneOf(m)==='gentle'?.8:1)*(guarded?.6:1);
+            const risk=(.012+Math.max(0,45-war.front)/45*.05)*S.risk*(toneOf(m)==='gentle'?.8:1)*(guarded?.6:1)*(window.GempireMoveset?GempireMoveset.mods(war).risk:1);
             // A dupla de Topázios se funde e recebe o golpe no lugar da Diamante.
             if(Math.random()<risk&&guarded&&Math.random()<.6){const n=window.GempireGemFate?GempireGemFate.poof(fp,'topaz',TOPAZ_PAIR,{reason:'Protegendo '+m.name,enemyField:war.front<40}):0;war.losses.poofed+=n;wlog(war,'As Topázios de '+m.name+' se fundiram e receberam o golpe por ela ('+n+' poofada(s)).');notify('As Topázios salvaram '+m.name+'!');}
             else if(Math.random()<risk){
@@ -675,9 +678,9 @@
         h+='<div class="war-label">Postura</div><div class="war-stances">'+Object.entries(STANCES).map(([k,s])=>'<button class="btn'+(war.stance===k?' active':'')+'" '+(k==='siege'&&!warShips(war)?'disabled title="Exige Nave de Guerra em órbita"':'')+' onclick="GempireWar.stance(\''+war.id+'\',\''+k+'\')">'+s.label+'</button>').join('')+'</div><small class="war-sub">'+esc(S.desc)+'</small>';
         const free=commanders();
         h+='<div class="war-label">Comando</div>';
-        if(cmd)h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc(cmd.colorHex||'#fff')+'"></i><span><b>'+esc(cmd.name)+'</b> comanda a frente · autoridade '+Math.round(Number.isFinite(cmd.authority)?cmd.authority:50)+'<small>Reforço +'+fmt(commanderPower(cmd).flat)+' e ×1,2. Pode cair em combate se a frente ficar abaixo de 45%.</small></span><button class="btn" onclick="GempireWar.assign(\''+war.id+'\',null)">Chamar de volta</button></div>';
+        if(cmd)h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc(cmd.colorHex||'#fff')+'"></i><span><b>'+esc(cmd.name)+'</b> comanda a frente · autoridade '+Math.round(Number.isFinite(cmd.authority)?cmd.authority:50)+'<small>Reforço +'+fmt(commanderPower(cmd).flat)+' e ×1,2. Pode cair em combate se a frente ficar abaixo de 45%.</small></span><button class="btn" onclick="GempireWar.assign(\''+war.id+'\',null)">Chamar de volta</button></div>'+(window.GempireMoveset?GempireMoveset.card(war,cmd):'');
         else if(war.hcmd){const g=war.hcmd.rec,pw=hessPower(g);h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc((FOUNDING_GEM_DATA.hessonite||{}).color||'#f97316')+'"></i><span><b>'+esc(hessName(g))+'</b> comanda a frente · rank '+esc(g.r)+' · Combate '+g.a[4]+' · Astúcia '+g.a[3]+'<small>Reforço +'+fmt(pw.flat)+' e ×1,1; formações: −15% de baixas. Pode cair em combate abaixo de 45%; a perda dela não abre a Era do Luto.</small></span><button class="btn" onclick="GempireRoster.open('+g.id+')">Ficha</button><button class="btn" onclick="GempireWar.recallHess(\''+war.id+'\')">Chamar de volta</button></div>';}
-        else h+=(free.length?'<div class="war-stances">'+free.map(m=>'<button class="btn" onclick="GempireWar.assign(\''+war.id+'\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+esc(m.colorHex||'#fff')+'"></i> '+esc(m.name)+'</button>').join('')+'</div><small class="war-sub">Uma Diamante na frente reforça muito o ataque, mas arrisca a própria vida.</small>':'<small class="war-sub">Nenhuma Diamante da Corte está disponível para comandar.</small>')+hessPick(war);
+        else h+=(free.length?'<div class="war-stances">'+free.map(m=>'<button class="btn" onclick="GempireWar.assign(\''+war.id+'\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+esc(m.colorHex||'#fff')+'"></i> '+esc(m.name)+'</button>').join('')+'</div><small class="war-sub">Uma Diamante na frente reforça muito o ataque e luta com 4 golpes da própria cinese, mas arrisca a própria vida.</small>':'<small class="war-sub">Nenhuma Diamante da Corte está disponível para comandar.</small>')+hessPick(war);
         const w=W(),kcd=Math.max(0,(w.kinesisAt-now())/1000),rts=routes(war),btnR=via=>{const coming=w.reinforcements.find(r=>r.warId===war.id&&r.via===via),r=rts.find(x=>x.via===via);
             if(coming)return '<button class="btn" disabled>'+(via==='warp'?'Warp':'Nave')+': '+coming.n+' Quartzos chegam em '+dur((coming.eta-now())/1000)+'</button>';
             if(!r)return '<button class="btn" disabled>'+(via==='warp'?(warpDown.length?'Warp destruído':'Sem rota de Warp'):'Sem Nave de Guerra disponível')+'</button>';
@@ -706,6 +709,7 @@
             '<p><b>Guerra civil:</b> começa quando duas colônias estão em insurreição e uma delas já é um mundo rebelde, quando três estão em insurreição, ou quando uma Diamante rebelde governa uma colônia em insurreição.</p>'+
             '<p><b>Frente:</b> a cada 10 segundos a força imperial (guarnição, batalhões, naves em órbita, torres, escudos e a Diamante no comando) enfrenta a inimiga. Vence quem levar a frente a 100%; a 0% o Império perde.</p>'+
             '<p><b>Diamante no comando:</b> reforça muito a frente, mas com a frente abaixo de 45% pode ser poofada. Caída com a frente abaixo de 30%, o inimigo pode estilhaçá-la: é a morte por terceiros, que abre a Era do Luto.</p>'+
+            '<p><b>Golpes de cinese:</b> toda Diamante no comando luta com 4 golpes da cinese dela: golpes diretos, ataques em área, defesas (menos baixas e menos risco de cair), controle (o inimigo não recua a linha), enfraquecimento, inspiração e um golpe supremo. Cada um recarrega em alguns combates; a força vem da potência da cinese, das armas e da autoridade dela. No automático ela escolhe sozinha; você também pode ordenar.</p>'+(window.GempireMoveset?'<details class="ui-more"><summary>Golpes de cada cinese</summary>'+GempireMoveset.codex()+'</details>':'')+
             '<p><b>Frota de guerra:</b> Naves de Guerra, da Elite e de Excursão podem ir à frente levando Quartzos, Rubis, Topázios e Ágatas (escolha quantas e, se quiser, quais pelo nome). Em órbita, os canhões disparam a cada combate: desgastam o inimigo, empurram a linha e, na guerra civil, poofam rebeldes e destroem as forjas de armas. Nave de Guerra: 4 canhões pesados; Elite: 2 leves; Excursão: 1 fraco. O inimigo atira nos cascos (mais quando a frente está perdida; as rebeldes armadas acertam mais). Casco a 0% derruba a nave; retirada para uma colônia em paz, ela se repara (mais rápido com Estaleiro).</p>'+
             '<p><b>Armas rebeldes:</b> nas colônias com células, insurreição ou mundo rebelde, as rebeldes forjam espadas, arcos, machados, martelos de guerra e escudos com minerais roubados. Cada arma soma atributos à Gem que a empunha, deixando as rebeldes mais fortes na guerra, nas contenções e nas emboscadas. Veja o arsenal no painel de Resistência de cada colônia.</p>'+
             '<p><b>Galaxy Warp e reforços:</b> com a frente abaixo de 55% o inimigo pode destruir o Warp do planeta. Sem ele, os reforços vão de Nave de Guerra, e enquanto viajam o inimigo se recupera e prepara uma emboscada para o desembarque. Uma infiltração Rubi desfaz esses planos.</p>'+
@@ -721,6 +725,6 @@
     function summary(){return W().active.map(x=>({id:x.id,title:x.title,front:x.front,fallen:!!x.fallen}));}
     function visible(){const w=W();return w.active.length>0||w.history.length>0;}
 
-    window.GempireWar={sendToFront,setForm,withdraw,volleyOf,frontCandidates,CANNONS,refresh,rerender,_fo:(id,o)=>{const w=find(id);if(w)form(w).open=o;},assignHess,recallHess,hessCandidates,hessPower,atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,rubyPower,command,diamondGuarded,diamondsAt,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
+    window.GempireWar={_api:{wlog,find,byId,natives,refresh,end:(war,r)=>end(war,r)},sendToFront,setForm,withdraw,volleyOf,frontCandidates,CANNONS,refresh,rerender,_fo:(id,o)=>{const w=find(id);if(w)form(w).open=o;},assignHess,recallHess,hessCandidates,hessPower,atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,rubyPower,command,diamondGuarded,diamondsAt,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
     window.renderWarTab=render;
 })();
