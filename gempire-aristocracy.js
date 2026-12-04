@@ -54,14 +54,23 @@
         offense:{label:'Ofensa a uma Diamante',sev:2},
         rebellion:{label:'Liderar a rebelião',sev:3}
     };
+    // harsh: peso da pena. O Tribunal compara com a gravidade da acusação (ideal: leve .5, média 1.5, grave 3).
     const SENTENCES={
         warning:{label:'Advertência pública',harsh:0,kinds:['noble','gem']},
         pardon:{label:'Anistia condicional',harsh:0,kinds:['leader']},
+        labor:{label:'Trabalho de reparação',harsh:.5,kinds:['noble','gem']},
         fine:{label:'Multa ao trono',harsh:1,kinds:['noble']},
+        patron:{label:'Transferência de patrona',harsh:1,kinds:['noble']},
         reassign:{label:'Reatribuição a outra colônia',harsh:1,kinds:['gem']},
+        separate:{label:'Separação da fusão',harsh:1,kinds:['gem']},
         strip:{label:'Perda de título e cargo',harsh:1,kinds:['noble']},
+        confine:{label:'Confinamento (15 min)',harsh:1.5,kinds:['noble']},
+        bubble15:{label:'Bolha por 15 min',harsh:1.5,kinds:['noble','gem','leader'],mins:15},
+        bubble30:{label:'Bolha por 30 min',harsh:2,kinds:['noble','gem','leader'],mins:30},
         exile:{label:'Exílio numa colônia distante',harsh:2,kinds:['noble']},
-        bubble:{label:'Embolhamento',harsh:3,kinds:['noble','gem','leader']},
+        bubble60:{label:'Bolha por 1 hora',harsh:2.5,kinds:['noble','gem','leader'],mins:60},
+        bubble:{label:'Embolhamento perpétuo',harsh:3,kinds:['noble','gem','leader']},
+        rejuvenate:{label:'Rejuvenescimento',harsh:3,kinds:['noble','gem','leader']},
         shatter:{label:'Estilhaçamento',harsh:4,kinds:['noble','gem','leader']}
     };
     const THEMES={
@@ -118,6 +127,7 @@
         a.petitions=Array.isArray(a.petitions)?a.petitions:[];
         a.cases=Array.isArray(a.cases)?a.cases:[];
         a.history=Array.isArray(a.history)?a.history:[];
+        a.timed=Array.isArray(a.timed)?a.timed:[];
         a.amends=Array.isArray(a.amends)?a.amends:[];
         a.balls=Array.isArray(a.balls)?a.balls:[];
         a.log=Array.isArray(a.log)?a.log:[];
@@ -136,7 +146,7 @@
     function log(text,impact,color){const a=A();a.log.unshift({text,impact:impact||'',color:color||null,at:now()});a.log.length=Math.min(a.log.length,40);}
     const nobleById=id=>A().nobles.find(n=>n.id===id)||null;
     const activeNobles=()=>A().nobles.filter(n=>n.status==='court'||n.status==='trial');
-    const atCourt=n=>n&&n.status==='court'&&!(Number(n.exiledUntil)>now());
+    const atCourt=n=>n&&n.status==='court'&&!(Number(n.exiledUntil)>now())&&!(Number(n.confinedUntil)>now());
 
     // ------------------------------------------------------------ nomes e sincronia com o censo
     const CODES='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -587,7 +597,7 @@
             else if(action==='innocent'){c.verdict=false;closeTrial(c,null,'Você');}
             else return;
         }else if(c.stage==='sentence'){
-            if(!SENTENCES[action]||!SENTENCES[action].kinds.includes(c.defendant.kind))return;
+            if(!SENTENCES[action]||!SENTENCES[action].kinds.includes(c.defendant.kind)||sentenceBlocked(c,action))return;
             closeTrial(c,action,'Você');
         }
         refresh();
@@ -647,6 +657,15 @@
             if(d.kind==='noble'&&c.charge==='offcolor')n.hiddenDefect=false;
             if(sentence==='warning'){n.favor=clamp(n.favor-10);n.prestige=clamp(n.prestige-10);return '';}
             if(sentence==='fine'){const gain=Math.round(150+n.prestige*6);state.minerals=(Number(state.minerals)||0)+gain*2;state.tech=(Number(state.tech)||0)+Math.round(gain/2);n.favor=clamp(n.favor-15);n.prestige=clamp(n.prestige-8);return '+'+(gain*2)+' minerais e +'+Math.round(gain/2)+' tecnologia ao trono';}
+            if(sentence==='labor'){const gain=Math.round(100+n.prestige*3);state.minerals=(Number(state.minerals)||0)+gain;n.favor=clamp(n.favor-6);n.prestige=clamp(n.prestige-4);return '+'+gain+' minerais em trabalho';}
+            if(sentence==='patron'){const to=patronTarget(n);if(!to)return 'nenhuma outra Diamante presente: advertida';const from=n.patron!=='first'?diamondById(n.patron):null;n.patron=to.id;n.favor=clamp(n.favor-8);loyalty(to,2);if(from)loyalty(from,-3);return 'agora serve a '+to.name;}
+            if(sentence==='confine'){n.confinedUntil=now()+15*60000;if(n.office){A().offices[n.office]=null;n.office=null;}n.favor=clamp(n.favor-12);n.prestige=clamp(n.prestige-6);return 'confinada por 15 min';}
+            if(SENTENCES[sentence]&&SENTENCES[sentence].mins){const p=PLANETS[n.planetId];if(!(p&&GF()&&GF().freeSpace(p)>0)){exile(n,true);return 'sem Sala das Bolhas: exilada';}
+                addCensus(p,n.caste,-1);GF().bubble(p,n.caste,1,'empire',false,null);n.status='bubbled';if(n.office){A().offices[n.office]=null;n.office=null;}
+                const until=now()+SENTENCES[sentence].mins*60000;n.bubbleUntil=until;A().timed.push({kind:'noble',nobleId:n.id,planetId:p.id,caste:n.caste,key:n.caste+'|empire|0|',at:until,name:n.name});return 'solta em '+SENTENCES[sentence].mins+' min';}
+            if(sentence==='rejuvenate'){const p=PLANETS[n.planetId];const why=p&&window.GempireRejuvenator?GempireRejuvenator.needs(p.id):'sem Rejuvenescedor';if(why){exile(n,true);return 'sem rejuvenescimento possível: exilada';}
+                addCensus(p,n.caste,-1);const k=GempireRejuvenator.absorb(p,n.caste,1,'condenada pelo Tribunal');if(!k){addCensus(p,n.caste,1);exile(n,true);return 'exilada';}
+                if(n.office){A().offices[n.office]=null;n.office=null;}A().nobles=A().nobles.filter(x=>x!==n);return 'memória apagada: voltou como Gem nova';}
             if(sentence==='strip'){if(n.office){A().offices[n.office]=null;n.office=null;}n.prestige=0;n.favor=clamp(n.favor-25);return '';}
             if(sentence==='exile'){exile(n,true);return PLANETS[n.planetId]?.shortName||'';}
             const p=PLANETS[n.planetId];
@@ -658,6 +677,10 @@
         }
         if(d.kind==='gem'){
             const p=PLANETS[d.planetId];if(!p||!c.verdict)return '';
+            if(sentence==='labor'){const gain=150*d.castes.length;state.minerals=(Number(state.minerals)||0)+gain;p.dissent=Math.max(0,(Number(p.dissent)||0)-1);return '+'+gain+' minerais em trabalho';}
+            if(sentence==='separate'){const others=colonies().filter(q=>q.id!==p.id);if(!others.length)return 'sem outra colônia: advertidas';let k=0,dest=[];d.castes.forEach((caste,i)=>{const to=i===0?p:others[(i-1)%others.length];if(to===p)return;if((Number(censusOf(p)[caste])||0)>0){addCensus(p,caste,-1);addCensus(to,caste,1);dest.push(to.shortName);k++;}});return k?'separadas: '+dest.join(', '):'';}
+            if(SENTENCES[sentence]&&SENTENCES[sentence].mins){let k=0;const until=now()+SENTENCES[sentence].mins*60000;d.castes.forEach(caste=>{if((Number(censusOf(p)[caste])||0)>0&&GF()&&GF().freeSpace(p)>0){addCensus(p,caste,-1);GF().bubble(p,caste,1,'empire',!!d.off,null);A().timed.push({kind:'gem',planetId:p.id,caste,key:caste+'|empire|'+(d.off?1:0)+'|',at:until,name:label(caste)});k++;}});return k?k+' embolhada(s) por '+SENTENCES[sentence].mins+' min':'sem Sala das Bolhas';}
+            if(sentence==='rejuvenate'){if(!window.GempireRejuvenator||GempireRejuvenator.needs(p.id))return 'sem rejuvenescimento possível';let k=0;d.castes.forEach(caste=>{if((Number(censusOf(p)[caste])||0)>0){addCensus(p,caste,-1);const r=GempireRejuvenator.absorb(p,caste,1,'condenada pelo Tribunal');if(r)k++;else addCensus(p,caste,1);}});return k?k+' rejuvenescida(s)':'';}
             if(sentence==='reassign'){const to=colonies().filter(q=>q.id!==p.id).sort((x,y)=>(Number(y.dissent)||0)-(Number(x.dissent)||0))[0];if(!to)return 'sem outra colônia: advertida';let k=0;d.castes.forEach(caste=>{if((Number(censusOf(p)[caste])||0)>0){addCensus(p,caste,-1);addCensus(to,caste,1);k++;}});return k?'transferida para '+to.shortName:'';}
             if(sentence==='bubble'){let k=0;d.castes.forEach(caste=>{if((Number(censusOf(p)[caste])||0)>0&&GF()&&GF().freeSpace(p)>0){addCensus(p,caste,-1);GF().bubble(p,caste,1,'empire',!!d.off,null);k++;}});return k?k+' embolhada(s)':'sem Sala das Bolhas';}
             if(sentence==='shatter'){let k=0;d.castes.forEach(caste=>{if((Number(censusOf(p)[caste])||0)>0){addCensus(p,caste,-1);k++;}});if(GF())GF().stats().shattered+=k;p.dissent=Math.min(100,(Number(p.dissent)||0)+3*k);return k+' estilhaçada(s)';}
@@ -666,10 +689,37 @@
         if(d.kind==='leader'){
             const p=PLANETS[d.planetId];if(!p||!GF())return '';
             if(!c.verdict||sentence==='pardon'){GF().release(p.id,d.key,'free');const r=R()&&R()._res(p);if(r){r.strength=clamp(r.strength-8);}return 'libertada';}
+            if(SENTENCES[sentence]&&SENTENCES[sentence].mins){A().timed.push({kind:'leader',planetId:p.id,caste:d.caste||String(d.key).split('|')[0],key:d.key,at:now()+SENTENCES[sentence].mins*60000,name:d.name||'Líder rebelde'});return 'solta em '+SENTENCES[sentence].mins+' min';}
+            if(sentence==='rejuvenate'){if(!window.GempireRejuvenator||GempireRejuvenator.needs(p.id))return 'segue embolhada';GF().release(p.id,d.key,'rejuvenate');const r=R()&&R()._res(p);if(r)r.strength=clamp(r.strength-6);return 'memória apagada';}
             if(sentence==='shatter'){GF().release(p.id,d.key,'shatter');const r=R()&&R()._res(p);if(r)r.strength=clamp(r.strength-4);return 'mártir para os rebeldes';}
             return 'segue embolhada';
         }
         return '';
+    }
+    function patronTarget(n){const cur=n&&n.patron;return presentDiamonds().filter(m=>m.id!==cur).sort((x,y)=>(Number(y.loyalty)||0)-(Number(x.loyalty)||0))[0]||null;}
+    function sentenceBlocked(c,k){
+        const d=c.defendant,n=d.kind==='noble'?nobleById(d.nobleId):null,p=d.kind==='noble'?PLANETS[n?.planetId]:PLANETS[d.planetId];
+        if(k==='exile'&&!exileTarget(n||{}))return 'sem colônia de exílio';
+        if((k==='bubble'||(SENTENCES[k]&&SENTENCES[k].mins))&&d.kind!=='leader'&&!(p&&GF()&&GF().freeSpace(p)>0))return 'sem espaço na Sala das Bolhas';
+        if(k==='rejuvenate'){if(!window.GempireRejuvenator)return 'sem Rejuvenescedor';const w=p?GempireRejuvenator.needs(p.id):'sem planeta';if(w)return w;}
+        if(k==='patron'&&!patronTarget(n))return 'nenhuma outra Diamante presente';
+        if(k==='separate'&&!((d.castes||[]).length>1&&colonies().length>1))return (d.castes||[]).length>1?'sem outra colônia':'só para fusões';
+        return '';
+    }
+    // Penas com prazo: ao fim do tempo, a bolha se abre e a Gem volta.
+    function updateTimed(){
+        const a=A();if(!a.timed.length)return;
+        a.timed=a.timed.filter(t=>{
+            if(t.at>now())return true;
+            const p=PLANETS[t.planetId],f=p&&GF()?GF()._fate(p):null,inBubble=f&&(Number(f.bubbles[t.key])||0)>0;
+            const n=t.kind==='noble'?nobleById(t.nobleId):null;
+            if(!inBubble){if(n){a.nobles=a.nobles.filter(x=>x!==n);}return false;}
+            f.bubbles[t.key]-=1;if(f.bubbles[t.key]<=0)delete f.bubbles[t.key];
+            addCensus(p,t.caste,1);
+            if(n){n.status='court';n.bubbleUntil=null;n.favor=clamp(n.favor-5);}
+            if(t.kind==='leader'){const r=R()&&R()._res(p);if(r)r.strength=clamp(r.strength-4);}
+            log((t.name||'A condenada')+' cumpriu a pena e saiu da bolha em '+p.shortName+'.','',t.kind==='noble'?colorOf(t.caste):'#5eead4');
+            return false;});
     }
     function makeAmends(id){
         const a=A(),x=a.amends.find(e=>e.id===id);if(!x)return;
@@ -688,13 +738,13 @@
         else{const acc=c.accuser.type==='noble'?nobleById(c.accuser.nobleId):null,dn=c.defendant.kind==='noble'?nobleById(c.defendant.nobleId):null;guilty=(acc?acc.prestige:50)>(dn?dn.prestige:30)||bal>.5;}
         c.verdict=guilty;
         let s=null;
-        if(guilty){const kind=c.defendant.kind;const want=t==='harsh'?(sev>=2?'shatter':'bubble'):t==='gentle'?(kind==='leader'?'pardon':'warning'):t==='cerebral'?(sev>=3?'bubble':sev===2?(kind==='noble'?'strip':'bubble'):(kind==='leader'?'pardon':'warning')):(kind==='noble'?'exile':'bubble');
-            s=SENTENCES[want].kinds.includes(kind)?want:(kind==='leader'?'bubble':'warning');}
+        if(guilty){const kind=c.defendant.kind;const want=t==='harsh'?(sev>=2?'shatter':'bubble'):t==='gentle'?(kind==='leader'?'pardon':sev>=2?'labor':'warning'):t==='cerebral'?(sev>=3?'rejuvenate':sev===2?(kind==='noble'?'strip':'bubble'):(kind==='leader'?'pardon':'warning')):(kind==='noble'?'exile':'bubble');
+            s=SENTENCES[want].kinds.includes(kind)&&!sentenceBlocked(c,want)?want:(kind==='leader'?'bubble':'warning');}
         loyalty(m,3);
         closeTrial(c,s,m?.name||'Diamante');
     }
     function updateTrials(){
-        const a=A();
+        const a=A();updateTimed();
         a.cases.slice().forEach(c=>{
             if(c.status==='trial'&&c.delegated&&c.endsAt<=now())delegatedVerdict(c);
             else if(c.status==='pending'&&c.expires<=now()){c.status='closed';freeDefendant(c);a.cases=a.cases.filter(x=>x!==c);a.justice=clamp(a.justice-2);log('O caso contra '+caseName(c)+' prescreveu sem julgamento.','−2 justiça',null);}
@@ -742,7 +792,7 @@
         const a=A(),exiled=Number(n.exiledUntil)>now(),p=PLANETS[n.planetId];
         const offices=Object.entries(OFFICES).filter(([,o])=>o.castes.includes(n.caste));
         let h='<div class="ar-noble'+(n.status==='trial'?' ar-ontrial':'')+'" style="--gem:'+colorOf(n.caste)+'"><div class="court-row"><b><i class="ar-gem"></i>'+esc(n.name)+(n.grade==='S'?' <span class="badge">Rank S</span>':'')+'</b><span class="badge" title="'+esc(TRAITS[n.trait].desc)+'">'+TRAITS[n.trait].label+'</span></div>'+
-            '<small class="governance-muted">'+esc(label(n.caste))+' · '+esc(p?.shortName||'')+' · corte de '+esc(patronName(n.patron))+(n.office?' · <b style="color:#f2cf86">'+OFFICES[n.office].label+'</b>':'')+(exiled?' · exilada ('+dur((n.exiledUntil-now())/1000)+')':'')+(n.status==='trial'?' · <b style="color:#5eead4">em julgamento</b>':'')+(n.status==='poofed'?' · <b style="color:#fb7185">poofada</b>':'')+'</small>'+
+            '<small class="governance-muted">'+esc(label(n.caste))+' · '+esc(p?.shortName||'')+' · corte de '+esc(patronName(n.patron))+(n.office?' · <b style="color:#f2cf86">'+OFFICES[n.office].label+'</b>':'')+(exiled?' · exilada ('+dur((n.exiledUntil-now())/1000)+')':'')+(n.status==='trial'?' · <b style="color:#5eead4">em julgamento</b>':'')+(n.status==='poofed'?' · <b style="color:#fb7185">poofada</b>':'')+(n.status==='bubbled'?' · <b style="color:#93c5fd">embolhada ('+dur(Math.max(0,(n.bubbleUntil||0)-now())/1000)+')</b>':'')+(Number(n.confinedUntil)>now()?' · confinada ('+dur((n.confinedUntil-now())/1000)+')':'')+'</small>'+
             bar('Favor',n.favor,n.favor<25?'#fb7185':'#6ee7b7')+bar('Prestígio',n.prestige,'#c4b5fd');
         if(n.status==='court'&&!exiled){
             h+='<div class="court-actions"><button class="btn" onclick="GempireAristocracy.honor('+n.id+')">Honrar · 20 essência</button><button class="btn" onclick="GempireAristocracy.reprimand('+n.id+')">Repreender</button>'+
@@ -752,7 +802,7 @@
         return h+'</div>';
     }
     function renderNobles(){
-        const a=A(),list=activeNobles().concat(a.nobles.filter(n=>n.status==='poofed'));
+        const a=A(),list=activeNobles().concat(a.nobles.filter(n=>n.status==='poofed'||n.status==='bubbled'));
         let h=window.GempireWar?GempireWar.escortCard():'';
         if(a.petitions.length){h+='<section class="card card-amber"><div class="card-header"><span class="card-title">Pedidos da nobreza</span><span class="badge">'+a.petitions.length+'</span></div>'+a.petitions.map(pt=>{const n=nobleById(pt.nobleId);if(!n)return '';
             const t=pt.kind==='office'?n.name+' pede o cargo de '+OFFICES[pt.office].label+'.'+(a.offices[pt.office]?' (Hoje com '+esc(nobleById(a.offices[pt.office])?.name||'outra')+'.)':''):pt.kind==='gift'?n.name+' oferece ao trono um tributo do seu domínio: '+(pt.amount*4)+' minerais e '+pt.amount+' de tecnologia.':n.name+' pede para deixar a corte de '+patronName(n.patron)+' e servir '+patronName(pt.to)+'.';
@@ -824,7 +874,7 @@
                 (c.council?'<div class="ar-notes">'+c.council.map(x=>'<small><b>'+esc(x.name)+'</b> ('+(x.guilty?'culpada':'inocente')+'): “'+esc(x.line)+'”</small>').join('')+'</div>':'')+
                 '<div class="court-actions">'+(c.council||!presentDiamonds().length?'':'<button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'council\')">👑 Ouvir as Diamantes</button>')+'<button class="btn btn-pink" onclick="GempireAristocracy.act(\''+c.id+'\',\'guilty\')">Culpada</button><button class="btn btn-emerald" onclick="GempireAristocracy.act(\''+c.id+'\',\'innocent\')">Inocente</button></div><small class="governance-muted">Um veredito contra as provas custa justiça; vereditos errados podem ser revelados mais tarde.'+(c.council?' Quem você ouviu gosta de ser seguida (+2) e se ressente de ser ignorada (−1).':'')+'</small>';}
             else if(c.stage==='sentence'){const p=c.defendant.planetId?PLANETS[c.defendant.planetId]:PLANETS[nobleById(c.defendant.nobleId)?.planetId];const bubbleOk=c.defendant.kind==='leader'||(p&&GF()&&GF().freeSpace(p)>0);
-                h+='<div class="court-subtitle">Sentença</div><div class="court-actions">'+Object.entries(SENTENCES).filter(([,s])=>s.kinds.includes(c.defendant.kind)).map(([k,s])=>{const lbl=c.defendant.kind==='leader'&&k==='bubble'?'Manter embolhada':s.label;const dis=(k==='bubble'&&!bubbleOk)||(k==='exile'&&!exileTarget(nobleById(c.defendant.nobleId)||{}));return '<button class="btn'+(s.harsh>=3?' btn-pink':'')+'" '+(dis?'disabled':'')+' onclick="GempireAristocracy.act(\''+c.id+'\',\''+k+'\')">'+lbl+'</button>';}).join('')+'</div><small class="governance-muted">Sentenças proporcionais à gravidade aumentam a justiça; exageros ou brandura demais a reduzem.</small>';}
+                h+='<div class="court-subtitle">Sentença</div><div class="court-actions">'+Object.entries(SENTENCES).filter(([,s])=>s.kinds.includes(c.defendant.kind)).map(([k,s])=>{const lbl=c.defendant.kind==='leader'&&k==='bubble'?'Manter embolhada':s.label;const dis=!!sentenceBlocked(c,k);return '<button class="btn'+(s.harsh>=3?' btn-pink':'')+'" '+(dis?'disabled':'')+' onclick="GempireAristocracy.act(\''+c.id+'\',\''+k+'\')">'+lbl+'</button>';}).join('')+'</div><small class="governance-muted">Sentenças proporcionais à gravidade aumentam a justiça; exageros ou brandura demais a reduzem.</small>';}
             if(c.clues.length)h+='<div class="ar-notes">'+c.clues.map(x=>'<small>'+esc(x)+'</small>').join('')+'</div>';
             h+='</section>';}
         a.cases.filter(c=>c.status==='trial'&&c.delegated).forEach(c=>{h+='<section class="card">'+caseHeader(c)+'<small class="governance-muted">'+esc(c.judgeName)+' preside. Veredito em '+dur((c.endsAt-now())/1000)+'.</small>'+scaleHTML(c)+'</section>';});
@@ -853,8 +903,8 @@
         summary:()=>({nobles:activeNobles().length,cases:A().cases.length,ball:!!A().ball,justice:A().justice,prestige:A().prestige}),
         occasion,interrupt,graced,gracedPlanet,authorityOf,
         _trial:{A,caseName,CHARGES,SENTENCES,nobleById,activeNobles,label,patronOf,presentDiamonds,loyalty,openCase,refresh,act:(id,k)=>{const c=A().cases.find(x=>x.id===id);if(!c)return;if(k==='innocent'||k==='guilty')c.stage='verdict';else if(SENTENCES[k])c.stage='sentence';act(id,k);},
-            sentenceBlocked:(c,k)=>{if(k==='exile'&&!exileTarget(nobleById(c.defendant.nobleId)||{}))return 'sem colônia de exílio';if(k==='bubble'&&c.defendant.kind!=='leader'){const p=c.defendant.planetId?PLANETS[c.defendant.planetId]:PLANETS[nobleById(c.defendant.nobleId)?.planetId];if(!(p&&GF()&&GF().freeSpace(p)>0))return 'sem espaço na Sala das Bolhas';}return '';}},
-        _debug:{A,sync,openCase,intrigue,finishBall,defect,nobleById,EVENTS}};
+            sentenceBlocked},
+        _debug:{A,sync,openCase,intrigue,finishBall,defect,nobleById,EVENTS,updateTrials,sentenceBlocked}};
     window.diamondBallGrace=m=>graced(m);window.planetBallGrace=id=>gracedPlanet(id);
     window.renderAristocracyTab=render;
 })();

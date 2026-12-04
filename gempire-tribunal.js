@@ -226,8 +226,8 @@
         if(!guilty){T().act(c.id,'innocent');finish(c);return;}
         T().act(c.id,'guilty');sc.stage='sentence';render();
     }
-    const SENT_LINES={warning:'“Que isto sirva de lição. Advertência pública.”',fine:'“Pagará ao trono pelo que fez.”',reassign:'“Servirá longe daqui, onde for mais útil.”',strip:'“Perde o título e o cargo.”',exile:'“Exílio numa colônia distante.”',pardon:'“Anistia condicional. Uma última chance.”',bubble:'“Que seja embolhada.”',shatter:'“Estilhaçamento.”'};
-    function sentence(k){const c=C();if(!c)return;say(c.sc,'me',SENT_LINES[k]||k);T().act(c.id,k);finish(c);}
+    const SENT_LINES={warning:'“Que isto sirva de lição. Advertência pública.”',fine:'“Pagará ao trono pelo que fez.”',reassign:'“Servirá longe daqui, onde for mais útil.”',strip:'“Perde o título e o cargo.”',exile:'“Exílio numa colônia distante.”',pardon:'“Anistia condicional. Uma última chance.”',labor:'“Vai reparar o dano com trabalho, até o último mineral.”',patron:'“Servirá a outra Diamante, que saiba guiá-la.”',separate:'“Separem-nas. Cada uma para uma colônia diferente.”',confine:'“Confinada aos seus aposentos. Sem Corte, sem cargo.”',bubble15:'“Quinze minutos numa bolha. Que reflita.”',bubble30:'“Meia hora embolhada.”',bubble60:'“Uma hora inteira numa bolha.”',rejuvenate:'“Rejuvenesçam-na. Que recomece do zero.”',bubble:'“Que seja embolhada, para sempre.”',shatter:'“Estilhaçamento.”'};
+    function sentence(k){const c=C();if(!c||T().sentenceBlocked(c,k))return;say(c.sc,'me',SENT_LINES[k]||k);T().act(c.id,k);finish(c);}
     function finish(c){
         const t=T(),h=t.A().history[0];
         closedView={name:t.caseName(c),log:c.sc.log.slice(-6),facts:c.sc.facts,verdict:h?h.verdict:'',sentence:h?h.sentence:'',justice:h?h.justice:0,notes:h?h.notes:'',truthHint:c.sc.facts.length?'':'Nenhum fato foi estabelecido: a decisão foi tomada no escuro.'};
@@ -269,7 +269,7 @@
         h+='<div class="dlg-log" id="trib-log">'+sc.log.map(line).join('')+'</div>';
         h+='<div class="dlg-choices">';
         if(sc.stage==='sentence'){
-            h+='<div class="dlg-group">Sentença</div>'+Object.entries(t.SENTENCES).filter(([,s])=>s.kinds.includes(c.defendant.kind)).map(([k,s])=>{const dis=t.sentenceBlocked(c,k);return '<button class="dlg-choice" '+(dis?'disabled title="'+esc(dis)+'"':'')+' onclick="GempireTribunal.sentence(\''+k+'\')">'+esc(SENT_LINES[k]||s.label)+' <small>('+esc(s.label)+(dis?' · '+esc(dis):'')+')</small></button>';}).join('')+'<small class="dlg-note">Sentenças proporcionais à gravidade ('+t.CHARGES[c.charge].sev+') aumentam a justiça.</small>';
+            const sev=t.CHARGES[c.charge].sev,ideal=sev===1?.5:sev===2?1.5:3;h+='<div class="dlg-group">Sentença</div>'+Object.entries(t.SENTENCES).filter(([,s])=>s.kinds.includes(c.defendant.kind)).map(([k,s])=>{const dis=t.sentenceBlocked(c,k);return '<button class="dlg-choice" '+(dis?'disabled title="'+esc(dis)+'"':'')+' onclick="GempireTribunal.sentence(\''+k+'\')">'+esc(SENT_LINES[k]||s.label)+' <small>('+esc(s.label)+(dis?' · '+esc(dis):Math.abs(s.harsh-ideal)<=1?' · ⚖ proporcional':s.harsh>ideal?' · dura demais':' · branda demais')+')</small></button>';}).join('')+'<small class="dlg-note">Sentenças proporcionais à gravidade ('+t.CHARGES[c.charge].sev+') aumentam a justiça.</small>';
         }else if(sc.stage==='verdict'){
             h+='<div class="trib-facts">'+(sc.facts.length?sc.facts.map(f=>'<small class="'+f.side+'">⚖ '+esc(f.text)+'</small>').join(''):'<small>Nenhum fato foi estabelecido. Um veredito agora é um palpite, e erros acabam vindo à tona.</small>')+'</div>';
             if(!sc.council&&t.presentDiamonds().length)h+='<button class="dlg-choice" onclick="GempireTribunal.act(\'council\')">“Diamantes, o que a Corte pensa?”</button>';
