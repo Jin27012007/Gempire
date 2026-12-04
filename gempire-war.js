@@ -605,8 +605,8 @@
         const war=find(id),w=W();if(!war)return;
         if(w.kinesisAt>now()){notify('A Suprema precisa recuperar a cinese: '+dur((w.kinesisAt-now())/1000)+'.',true);return;}
         const f=state.founding||{},pool=Number(f.diamondEssence)||0;
-        if(pool<KINESIS_COST&&essence()<KINESIS_COST){notify('A intervenção consome '+KINESIS_COST+' de essência.',true);return;}
-        if(pool>=KINESIS_COST)f.diamondEssence=pool-KINESIS_COST;else state.essence=essence()-KINESIS_COST;
+        if((Number(state.tech)||0)<KINESIS_COST){notify('A intervenção consome '+KINESIS_COST+' de tecnologia.',true);return;}
+        state.tech-=KINESIS_COST;
         const bonus=3*Math.min(5,typeof diamondWeaponsOf==='function'&&state.firstDiamond?diamondWeaponsOf(state.firstDiamond.name):0);w.kinesisAt=now()+KINESIS_CD*1000;war.front=clamp(war.front+15+bonus);
         const kin=typeof ensureDiamondKinesis==='function'&&state.firstDiamond?ensureDiamondKinesis(state.firstDiamond).name:'cinese';
         if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility-10);}else war.planets.forEach(id=>window.GempireResistance&&GempireResistance.reduce(PLANETS[id],6/war.planets.length));
@@ -616,9 +616,9 @@
     function peace(id){
         const war=find(id);if(!war)return;
         if(war.front<30){notify('O inimigo só aceita negociar com a frente em 30% ou mais.',true);return;}
-        const cost=war.kind==='bio'?{minerals:400,ess:80}:{minerals:250,ess:40};
-        if((Number(state.minerals)||0)<cost.minerals||essence()<cost.ess){notify('A paz custa '+cost.minerals+' minerais e '+cost.ess+' de essência.',true);return;}
-        state.minerals-=cost.minerals;state.essence=essence()-cost.ess;
+        const cost=war.kind==='bio'?{minerals:400,tech:80}:{minerals:250,tech:40};
+        if((Number(state.minerals)||0)<cost.minerals||(Number(state.tech)||0)<cost.tech){notify('A paz custa '+cost.minerals+' minerais e '+cost.tech+' de tecnologia.',true);return;}
+        state.minerals-=cost.minerals;state.tech-=cost.tech;
         if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N){N.truceUntil=now()+45*60000;N.hostility=Math.max(0,N.hostility-70);}}
         else war.planets.forEach(id=>{const p=PLANETS[id],r=resistanceOf(p);if(r){r.truceUntil=now()+20*60000;}if(window.GempireResistance)GempireResistance.reduce(p,20,'Armistício');});
         matriarchs().forEach(m=>{if(m.courtStatus!=='court')return;const t=toneOf(m),d=t==='gentle'?5:t==='harsh'?-5:0;if(d&&!(d<0&&window.diamondBallGrace&&diamondBallGrace(m)))m.loyalty=clamp((Number(m.loyalty)||0)+d);});
@@ -691,8 +691,8 @@
         h+='<div class="war-label">Fusões · comando das Hessonitas</div><small class="war-sub">'+rubyLine+'</small><small class="war-sub">'+topLine+'</small>';
         h+='<div class="war-label">Esquadrão Rubi</div><div class="war-orders"><button class="btn" onclick="GempireWar.squad(\''+war.id+'\',\'recon\')" '+(war.squad||!(sqP||rubyShipSource(war))?'disabled':'')+'>'+(war.squad?'Esquadrão Rubi em missão · '+dur((war.squad.until-now())/1000):'🔻 Infiltração (5 Rubis)')+'</button></div>';
         h+='<div class="war-label">Ordens</div><div class="war-orders">'+
-            '<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' essência')+'</button>'+
-            '<button class="btn" onclick="GempireWar.peace(\''+war.id+'\')" '+(war.front<30?'disabled':'')+'>'+(war.kind==='bio'?'Tratado de paz · 400 min / 80 ess':'Armistício · 250 min / 40 ess')+'</button></div>';
+            '<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' tecnologia')+'</button>'+
+            '<button class="btn" onclick="GempireWar.peace(\''+war.id+'\')" '+(war.front<30?'disabled':'')+'>'+(war.kind==='bio'?'Tratado de paz · 400 min / 80 tec':'Armistício · 250 min / 40 tec')+'</button></div>';
         if(war.log.length)h+='<details class="ui-more"><summary>Relatos da frente</summary>'+war.log.map(l=>'<div class="war-log">'+esc(l.text)+'</div>').join('')+'</details>';
         return h+'</section>';
     }

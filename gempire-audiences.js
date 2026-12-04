@@ -405,7 +405,7 @@
         const r=pick(opts);if(r.kind==='essence')r.amt=Number(r.text.match(/\d[\d.]*/)[0].replace(/\./g,''));
         return Object.assign({mid:m.id,granted:false},r);
     }
-    function petitionCost(pt){return pt.kind==='essence'||pt.kind==='feast'?{essence:pt.amt}:pt.kind==='minerals'?{minerals:pt.amt}:pt.kind==='tech'?{tech:pt.amt}:{};}
+    function petitionCost(pt){return pt.kind==='essence'?{essence:pt.amt}:pt.kind==='feast'?{minerals:pt.amt}:pt.kind==='minerals'?{minerals:pt.amt}:pt.kind==='tech'?{tech:pt.amt}:{};}
     function costLabel(c){return Object.entries(c).map(([k,v])=>fmt(v)+' '+(k==='minerals'?'minerais':k==='tech'?'tecnologia':'essência')).join(' + ');}
     function canPayCost(c){return Object.entries(c).every(([k,v])=>(k==='essence'?essence():Number(state[k])||0)>=v);}
     function payCost(c){Object.entries(c).forEach(([k,v])=>{if(k==='essence')state.essence=Math.max(0,essence()-v);else state[k]=Math.max(0,(Number(state[k])||0)-v);});}
@@ -421,7 +421,7 @@
         if(pd.granted>=3){notify('Você já atendeu três petições hoje.',true);return;}
         const m=byId(pt.mid);if(!m)return;const cost=petitionCost(pt);if(!canPayCost(cost)){notify('Faltam recursos: '+costLabel(cost)+'.',true);return;}
         payCost(cost);const chips=[];const p=governed(m);
-        if(pt.kind==='essence'||pt.kind==='feast')m.essence=(Number(m.essence)||0)+pt.amt;
+        if(pt.kind==='essence')m.essence=(Number(m.essence)||0)+pt.amt;
         if(pt.kind==='minerals'&&p&&typeof addPlanetEconomyValue==='function')addPlanetEconomyValue(p.id,'minerals',pt.amt);
         if(pt.kind==='autonomy')m.autonomy=clamp((Number(m.autonomy)||0)+10);
         if(pt.kind==='pearl'&&window.GempireCourt)GempireCourt.returnPearl(m.id);

@@ -167,7 +167,7 @@
 
     // ------------------------------------------------------------ treino
     const TRAIN={
-        drill:{label:'Treino de combate',desc:'Soldados treinam no pátio: +3 Combate e +1 Destreza.',cost:{essence:60,minerals:150},mins:8},
+        drill:{label:'Treino de combate',desc:'Soldados treinam no pátio: +3 Combate e +1 Destreza.',cost:{tech:60,minerals:150},mins:8},
         wargame:{label:'Jogos de guerra',desc:'Safiras, Ágatas ou Hessonitas montam simulações: +2 Astúcia para soldados e conselheiras.',cost:{tech:120},mins:8,needs:['sapphire','agate','hessonite','emerald','pyrope']}
     };
     function jobAt(pid){return T().jobs.find(j=>j.pid===pid)||null;}

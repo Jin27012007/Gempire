@@ -61,9 +61,9 @@
         {id:'extract',title:'Intensificar a extração em todas as colônias',text:'Mais Injetores, turnos dobrados e metas maiores de minerais.',pref:{harsh:1,cerebral:.6,grand:0,gentle:-1},
             effect(){state.minerals=(Number(state.minerals)||0)+400;eachColony(p=>p.dissent=Math.min(100,(Number(p.dissent)||0)+10));return '+400 minerais · +10 dissidência nas colônias';}},
         {id:'life',title:'Proteger a vida orgânica',text:'Reservas naturais nos mundos com biosfera nativa.',pref:{gentle:1,grand:.4,cerebral:0,harsh:-.8},
-            effect(){state.essence=Math.max(0,essenceValue(state.essence)-30);eachColony(p=>{if(p.organicLifePresent)p.dissent=Math.max(0,(Number(p.dissent)||0)-15);});return '−30 essência · −15 dissidência em mundos com vida';}},
+            effect(){state.minerals=Math.max(0,(Number(state.minerals)||0)-90);eachColony(p=>{if(p.organicLifePresent)p.dissent=Math.max(0,(Number(p.dissent)||0)-15);});return '−90 minerais · −15 dissidência em mundos com vida';}},
         {id:'festival',title:'Celebrar um baile na Corte',text:'Uma grande festa para unir as Diamantes.',pref:{grand:1,gentle:.5,cerebral:-.6,harsh:-.5},
-            effect(){state.essence=Math.max(0,essenceValue(state.essence)-60);matriarchs().forEach(m=>changeLoyalty(m,4,false));return '−60 essência · +4 lealdade de todas';}},
+            effect(){state.minerals=Math.max(0,(Number(state.minerals)||0)-180);matriarchs().forEach(m=>changeLoyalty(m,4,false));return '−180 minerais · +4 lealdade de todas';}},
         {id:'research',title:'Investir em pesquisa',text:'Desviar minerais para laboratórios e Safiras.',pref:{cerebral:1,grand:.2,gentle:0,harsh:-.4},
             effect(){const pay=Math.min(300,Number(state.minerals)||0);state.minerals-=pay;state.tech=(Number(state.tech)||0)+Math.round(pay*.85);return '−'+pay+' minerais · +'+Math.round(pay*.85)+' tecnologia';}},
         {id:'discipline',title:'Reforçar a disciplina imperial',text:'Mais vigilância, menos liberdade para as governantes.',pref:{harsh:1,cerebral:.2,grand:-.4,gentle:-.6},
@@ -176,7 +176,7 @@
         const scale=1+matriarchs().indexOf(m)*.15+(Number(state.era)||1)*.1;
         if(tone==='harsh'||tone==='grand')options.push(()=>({type:'pay',title:'Tributo para a '+(tone==='harsh'?'guarda':'corte'),text:tone==='harsh'?'Preciso de minerais para equipar minha guarda.':'Quero minerais para erguer um salão digno de mim.',cost:{minerals:Math.round((180+Math.random()*320)*scale/10)*10},reward:8,penalty:7,deadline:300}));
         if(tone==='cerebral')options.push(()=>({type:'pay',title:'Verba para pesquisa',text:'Meus laboratórios precisam de tecnologia para avançar.',cost:{tech:Math.round((90+Math.random()*200)*scale/10)*10},reward:8,penalty:6,deadline:300}));
-        if(tone==='gentle'||tone==='grand')options.push(()=>({type:'pay',title:'Essência para a colônia',text:tone==='gentle'?'As Gems da minha colônia estão exaustas. Um pouco de essência ajudaria.':'Uma celebração exige essência. Muita essência.',cost:{essence:Math.round((30+Math.random()*90)*scale)},reward:9,penalty:6,deadline:300}));
+        if(tone==='gentle'||tone==='grand')options.push(()=>({type:'pay',title:'Recursos para a colônia',text:tone==='gentle'?'As Gems da minha colônia estão exaustas. Minerais para reparos ajudariam.':'Uma celebração exige minerais. Muitos minerais.',cost:{minerals:Math.round((90+Math.random()*270)*scale)},reward:9,penalty:6,deadline:300}));
         const caste=pick(CASTE_GOALS[tone]);const have=Math.floor(Number(empire[caste])||0),need=Math.min(casteCap(caste,colonies),have+Math.max(3,Math.min(25,Math.round((have*.08+3)*scale))));// acréscimo limitado: pedidos atendidos não podem virar crescimento exponencial
         if(need>have)options.push(()=>({type:'caste',title:'Mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste),text:'O império precisa de mais '+(FOUNDING_GEM_DATA?.[caste]?.label||caste)+'. Chegue a '+fmt(need)+'.',goal:{caste,count:need},reward:11,penalty:8,deadline:900}));
         if(tone==='harsh'||m.personalityId==='visionary')options.push(()=>({type:'colonies',title:'Expandir o império',text:'Um império que não cresce apodrece. Quero mais uma colônia.',goal:{count:colonies+1},reward:12,penalty:8,deadline:1500}));
@@ -401,7 +401,7 @@
             const tone=toneOf(m);let what='';
             if(tone==='harsh'){const n=Math.floor((Number(state.minerals)||0)*.15);state.minerals-=n;m.essence=(Number(m.essence)||0)+n;what='confiscou '+fmt(n)+' minerais para sua guarda';}
             else if(tone==='cerebral'){const n=Math.floor((Number(state.tech)||0)*.15);state.tech-=n;what='desviou '+fmt(n)+' de tecnologia para os próprios laboratórios';}
-            else if(tone==='grand'){const n=Math.floor(colonyEssence()*.15);state.essence=colonyEssence()-n;m.essence=(Number(m.essence)||0)+n;what='gastou '+fmt(n)+' de essência em festas próprias';}
+            else if(tone==='grand'){const n=Math.floor((Number(state.minerals)||0)*.15);state.minerals-=n;what='gastou '+fmt(n)+' minerais em festas próprias';}
             else{const p=governedPlanet(m)||pick(Object.values(PLANETS).filter(x=>x.colonized));if(p)p.dissent=Math.min(100,(Number(p.dissent)||0)+15);what='suspendeu ordens em '+(p?.shortName||'sua colônia')+' (+15 dissidência)';}
             m.autonomy=clamp(m.autonomy+3);log(m.name+' agiu por conta própria: '+what+'.','Ação independente','#fb923c');notify(m.name+' '+what+'.',true);
         });
@@ -410,7 +410,7 @@
     // ---------------------------------------------------------------- 2. audiências
     const AUDIENCE={
         autonomy:{label:'Conceder autonomia',cooldown:300},obey:{label:'Exigir obediência',cooldown:300},
-        gift:{label:'Presentear 50 essência',cooldown:120},offering:{label:'Grande Oferenda · 2.000 essência',cooldown:900},tribute:{label:'Exigir tributo',cooldown:300},commune:{label:'Comunhão · 20 essência',cooldown:180},report:{label:'Pedir relatório'}
+        gift:{label:'Presentear 50 essência (reserva dela)',cooldown:120},offering:{label:'Grande Oferenda · 2.000 essência (reserva dela)',cooldown:900},tribute:{label:'Exigir tributo',cooldown:300},commune:{label:'Comunhão · 30 tecnologia',cooldown:180},report:{label:'Pedir relatório'}
     };
     function audience(id,action){
         const m=byId(id);if(!m)return;const L=lines(m),p=m.personalityId,def=AUDIENCE[action];
@@ -424,7 +424,7 @@
         else if(action==='autonomy'){const d=['reformer','visionary','isolationist'].includes(p)?12:7;m.autonomy=clamp(m.autonomy+12);changeLoyalty(m,d);say(m,L.autonomy);impact='+'+d+' lealdade · +12 autonomia';}
         else if(action==='gift'){if(!spendEssence(50)){notify('A colônia não tem 50 de essência.',true);return;}m.essence=(Number(m.essence)||0)+50;const d=toneOf(m)==='grand'?13:9;changeLoyalty(m,d);say(m,L.gift);impact='+'+d+' lealdade';}
         else if(action==='offering'){if(!spendEssence(2000)){notify('A Grande Oferenda exige 2.000 de essência na colônia aberta.',true);return;}m.essence=(Number(m.essence)||0)+2000;changeLoyalty(m,20);m.grievances=Math.max(0,m.grievances-2);m.authority=clamp((Number.isFinite(m.authority)?m.authority:50)+3);say(m,L.gift);impact='+20 lealdade · −2 queixas · +2.000 essência própria (a corte dela forma Gems com ela)';}
-        else if(action==='commune'){if(!spendEssence(20)){notify('A Comunhão exige 20 de essência.',true);return;}changeLoyalty(m,16,false);m.grievances=Math.max(0,m.grievances-1);say(m,L.commune);impact='+16 lealdade · −1 queixa';if(Array.isArray(state.thronePulseEffects))state.thronePulseEffects.push({radius:14,alpha:1});}
+        else if(action==='commune'){if((Number(state.tech)||0)<30){notify('A Comunhão exige 30 de tecnologia.',true);return;}state.tech-=30;changeLoyalty(m,16,false);m.grievances=Math.max(0,m.grievances-1);say(m,L.commune);impact='+16 lealdade · −1 queixa';if(Array.isArray(state.thronePulseEffects))state.thronePulseEffects.push({radius:14,alpha:1});}
         else if(action==='tribute'){
             if(m.loyalty<40||Math.random()<(m.autonomy-40)/120){changeLoyalty(m,-5);m.autonomy=clamp(m.autonomy+5);say(m,L.tributeNo);impact='Recusou · −5 lealdade';}
             else{const take=Math.floor((Number(m.essence)||0)*.3)+Math.round(40*(Number(m.diamondPower)||1.5));m.essence=Math.max(0,(Number(m.essence)||0)-Math.floor((Number(m.essence)||0)*.3));state.essence=colonyEssence()+take;changeLoyalty(m,-10);m.autonomy=clamp(m.autonomy-5);say(m,L.tributeOk);impact='+'+fmt(take)+' essência · −10 lealdade';}
@@ -447,10 +447,10 @@
     }
     function reconcile(id){
         const m=byId(id);if(!m||m.courtStatus!=='rebel')return;
-        const cost={essence:250,minerals:300};if(!canPay(cost)){notify('A reconciliação exige '+costText(cost)+'.',true);return;}
+        const cost={tech:250,minerals:300};if(!canPay(cost)){notify('A reconciliação exige '+costText(cost)+'.',true);return;}
         pay(cost);m.courtStatus='court';m.loyalty=45;m.grievances=0;m.autonomy=clamp(m.autonomy-10);
         const p=governedPlanet(m);if(p){p.rebellionActive=false;p.dissent=Math.min(Number(p.dissent)||0,40);}
-        say(m,lines(m).reconcile);log(m.name+' voltou à corte após a reconciliação.','−250 essência · −300 minerais',m.colorHex);notify(m.name+' aceitou a reconciliação.');refresh();
+        say(m,lines(m).reconcile);log(m.name+' voltou à corte após a reconciliação.','−250 tecnologia · −300 minerais',m.colorHex);notify(m.name+' aceitou a reconciliação.');refresh();
     }
 
     // ---------------------------------------------------------------- punição: embolhar uma Diamante
@@ -542,8 +542,8 @@
     }
     function punishKinesis(id){
         const m=byId(id);if(!punishCommon(m))return;const st=kinesisStats(m),f=state.founding||{};
-        const pool=Number(f.diamondEssence)||0;if(pool<st.cost&&essenceValue(state.essence)<st.cost){notify('O ataque de cinese consome '+st.cost+' de essência da Suprema.',true);return;}
-        if(pool>=st.cost)f.diamondEssence=pool-st.cost;else state.essence=essenceValue(state.essence)-st.cost;
+        if((Number(state.tech)||0)<st.cost){notify('O ataque de cinese consome '+st.cost+' de tecnologia.',true);return;}
+        state.tech-=st.cost;
         setCooldown(m,'punish',PUNISH_COOLDOWN);
         if(Math.random()<st.chance){
             // Poofada: fora de ação até se reformar (Diamantes demoram), vulnerável a ser embolhada.
@@ -696,7 +696,7 @@
             if(winRank>loseRank){win.obedience=clamp(win.obedience-5);changeLoyalty(lose,-3,false);impact+=' · contra a hierarquia (−5 obediência)';}
             else{lose.obedience=clamp(lose.obedience+5);impact+=' · hierarquia reforçada (+5 obediência de '+lose.name+')';}
         }
-        else if(choice==='mediate'){if(!spendEssence(40)){c.dispute=d;notify('A mediação exige 40 de essência.',true);return;}changeLoyalty(a,3,false);changeLoyalty(b,3,false);changeRelation(a.id,b.id,22);impact='Mediação · −40 essência';}
+        else if(choice==='mediate'){if((Number(state.minerals)||0)<100){c.dispute=d;notify('A mediação exige 100 minerais.',true);return;}state.minerals-=100;changeLoyalty(a,3,false);changeLoyalty(b,3,false);changeRelation(a.id,b.id,22);impact='Mediação · −100 minerais';}
         else{changeLoyalty(a,-3,false);changeLoyalty(b,-3,false);changeRelation(a.id,b.id,-10);impact='Ignorada';}
         log('Disputa entre '+a.name+' e '+b.name+' resolvida.',impact,'#f2cf86');refresh();
     }
@@ -791,11 +791,11 @@
             pb(m.courtStatus!=='court'||isolated(m),isolated(m)?'Isolada · '+formatDuration((m.isolatedUntil-gameNow())/1000):'Isolamento (10 min)','isolate')+
             pb(last,'Queda na hierarquia','demote')+
             pb(!gp,'Tomar colônia'+(gp?' ('+esc(gp.shortName)+')':' (nenhuma)'),'takeColony')+
-            pb(false,'Ataque de cinese · '+ks.cost+' essência · '+Math.round(ks.chance*100)+'%','kinesis')+
+            pb(false,'Ataque de cinese · '+ks.cost+' tecnologia · '+Math.round(ks.chance*100)+'%','kinesis')+
             pb(false,'Embolhar · '+Math.round(bubbleChance(m)*100)+'%','punish')+'</div>'+
             (m.pearlRevoked?'<div class="court-actions"><button class="btn" onclick="GempireCourt.returnPearl(\''+m.id+'\')">Devolver o direito à Pérola</button></div>':'')+
             '<small style="display:block;color:var(--text-muted)">Toda punição aumenta a obediência da corte por medo; as gentis e as aliadas dela reagem mal. Ataque de cinese: sua '+esc(ks.kinesis)+' contra a '+esc(ks.herKinesis)+' dela; se vencer, ela é poofada e pode ser embolhada com certeza; se falhar, ela pode se rebelar. Embolhar exige Sala das Bolhas.</small>';
-        if(m.courtStatus==='rebel'){html+=punish+'<div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.reconcile(\''+m.id+'\')">Reconciliação · 250 essência + 300 minerais</button>'+audienceButton(m,'report')+'</div></section>';return html;}
+        if(m.courtStatus==='rebel'){html+=punish+'<div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.reconcile(\''+m.id+'\')">Reconciliação · 250 tecnologia + 300 minerais</button>'+audienceButton(m,'report')+'</div></section>';return html;}
         html+='<div class="court-subtitle">Audiência política</div><div class="court-actions">'+['autonomy','obey','gift','offering','tribute','commune','report'].map(k=>audienceButton(m,k)).join('')+'<button class="btn btn-pink" onclick="GempireDialogue.open(\''+m.id+'\')">💬 Conversar</button>'+(window.GempireAudiences?GempireAudiences.cardButton(m):'')+'</div>';
         html+=punish;
         html+='<div class="court-subtitle">Missão</div>';
@@ -831,7 +831,7 @@
                 bar('Obediência',m.obedience,m.obedience<35?'#fb7185':m.obedience<60?'#f2cf86':'#c9a6ff')+
                 '<label class="stat-label">Responde a<select onchange="GempireCourt.setSuperior(\''+m.id+'\',this.value)">'+sups.map(id=>'<option value="'+esc(id)+'"'+((m.superiorId||'first')===id?' selected':'')+'>'+(id==='first'?'Fundadora (você)':esc(byId(id)?.name))+'</option>').join('')+'</select></label>'+
                 (superiorOf(m)?'<div class="court-actions">'+Object.entries(DELEGABLE).map(([k,l])=>'<button class="btn'+(m.delegated.includes(k)?' active':'')+'" onclick="GempireCourt.toggleDelegation(\''+m.id+'\',\''+k+'\')">'+(m.delegated.includes(k)?'✓ ':'')+l+'</button>').join('')+'</div>':'<small style="color:var(--text-muted)">Responde diretamente a você; nenhum pedido é delegado.</small>')+'</div>';}).join('')+'</details></section>';
-        if(c.dispute){const a=byId(c.dispute.a),b=byId(c.dispute.b);if(a&&b)html+='<section class="card"><div class="card-header"><span class="card-title">Disputa na corte</span><span class="badge">'+formatDuration(c.dispute.remaining)+'</span></div><p class="structure-desc">'+esc(c.dispute.text)+'</p><small style="color:var(--text-muted)">Relação atual: '+relationLabel(relation(a.id,b.id))+'. Favorecer uma afasta as duas; mediar aproxima.</small><div class="court-actions"><button class="btn" onclick="GempireCourt.dispute(\'a\')">Apoiar '+esc(a.name)+'</button><button class="btn" onclick="GempireCourt.dispute(\'b\')">Apoiar '+esc(b.name)+'</button><button class="btn btn-emerald" onclick="GempireCourt.dispute(\'mediate\')">Mediar · 40 essência</button><button class="btn btn-pink" onclick="GempireCourt.dispute(\'ignore\')">Ignorar</button></div></section>';}
+        if(c.dispute){const a=byId(c.dispute.a),b=byId(c.dispute.b);if(a&&b)html+='<section class="card"><div class="card-header"><span class="card-title">Disputa na corte</span><span class="badge">'+formatDuration(c.dispute.remaining)+'</span></div><p class="structure-desc">'+esc(c.dispute.text)+'</p><small style="color:var(--text-muted)">Relação atual: '+relationLabel(relation(a.id,b.id))+'. Favorecer uma afasta as duas; mediar aproxima.</small><div class="court-actions"><button class="btn" onclick="GempireCourt.dispute(\'a\')">Apoiar '+esc(a.name)+'</button><button class="btn" onclick="GempireCourt.dispute(\'b\')">Apoiar '+esc(b.name)+'</button><button class="btn btn-emerald" onclick="GempireCourt.dispute(\'mediate\')">Mediar · 100 minerais</button><button class="btn btn-pink" onclick="GempireCourt.dispute(\'ignore\')">Ignorar</button></div></section>';}
         if(c.vote){const prop=PROPOSALS.find(p=>p.id===c.vote.id);if(prop){const entries=Object.entries(c.vote.votes),yes=entries.filter(([,x])=>x==='yes').length;
             html+='<section class="card"><div class="card-header"><span class="card-title">Conselho · '+esc(prop.title)+'</span><span class="badge">'+formatDuration(c.vote.remaining)+'</span></div><p class="structure-desc">'+esc(prop.text)+'</p><div class="court-rels">'+entries.map(([id,x])=>{const m=byId(id);return m?'<span class="badge" style="border-color:'+(x==='yes'?'#6ee7b7':'#fb7185')+'">'+esc(m.name)+' · '+(x==='yes'?'a favor':'contra')+(c.vote.follows&&c.vote.follows[id]?' (segue '+esc(shortName(byId(c.vote.follows[id])?.name))+')':'')+'</span>':'';}).join(' ')+'</div><small style="color:var(--text-muted)">'+yes+' a favor, '+(entries.length-yes)+' contra. Quem votou com você ganha lealdade; contrariar a maioria custa lealdade de todas.</small><div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.vote(true)">Aprovar</button><button class="btn btn-pink" onclick="GempireCourt.vote(false)">Rejeitar</button></div></section>';}}
         html+='<section class="card"><div class="card-header"><span class="card-title">Pedidos</span><span class="badge">'+c.requests.length+' aberto(s)</span></div>'+(c.requests.length?c.requests.map(renderRequest).join(''):'<p class="governance-muted">Nenhum pedido no momento. As Diamantes trazem novos pedidos de tempos em tempos.</p>')+'</section>';

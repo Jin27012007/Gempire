@@ -80,9 +80,9 @@
         garden:{label:'Baile do Jardim',desc:'Jardins vivos, água e silêncio. Agrada às Gentis.',pref:{gentle:1,cerebral:.2,grand:.1,harsh:-.4}}
     };
     const SCALES={
-        intimate:{label:'Íntimo',cost:{minerals:150,essence:20},base:22,mult:1,nobles:4,moments:2,duration:150},
-        grand:{label:'Grandioso',cost:{minerals:350,essence:50},base:30,mult:1.6,nobles:8,moments:3,duration:210},
-        imperial:{label:'Imperial',cost:{minerals:700,essence:120},base:38,mult:2.4,nobles:16,moments:4,duration:270}
+        intimate:{label:'Íntimo',cost:{minerals:150,tech:20},base:22,mult:1,nobles:4,moments:2,duration:150},
+        grand:{label:'Grandioso',cost:{minerals:350,tech:50},base:30,mult:1.6,nobles:8,moments:3,duration:210},
+        imperial:{label:'Imperial',cost:{minerals:700,tech:120},base:38,mult:2.4,nobles:16,moments:4,duration:270}
     };
     const TIERS=[{min:-999,label:'Desastroso',f:-1,color:'#fb7185'},{min:35,label:'Morno',f:.3,color:'#f2cf86'},{min:55,label:'Elegante',f:1,color:'#6ee7b7'},{min:75,label:'Lendário',f:1.6,color:'#c4b5fd'}];
     const BALL_COOLDOWN=480;
@@ -106,8 +106,8 @@
     function structuresOf(p){return p.id===activeId()?(state.structures||{}):(ensurePlanetEconomy(p,false).structures||{});}
     function empireCount(caste){return colonies().reduce((a,p)=>a+Math.max(0,Math.floor(Number(censusOf(p)[caste])||0)),0);}
     function essence(){return typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0;}
-    function canPay(cost){return (Number(state.minerals)||0)>=(cost.minerals||0)&&essence()>=(cost.essence||0);}
-    function pay(cost){state.minerals=Math.max(0,(Number(state.minerals)||0)-(cost.minerals||0));state.essence=Math.max(0,essence()-(cost.essence||0));}
+    function canPay(cost){return (Number(state.minerals)||0)>=(cost.minerals||0)&&(Number(state.tech)||0)>=(cost.tech||0);}
+    function pay(cost){state.minerals=Math.max(0,(Number(state.minerals)||0)-(cost.minerals||0));state.tech=Math.max(0,(Number(state.tech)||0)-(cost.tech||0));}
     const matriarchs=()=>Array.isArray(state.matriarchs)?state.matriarchs:[];
     const diamondById=id=>matriarchs().find(m=>m.id===id)||null;
     const presentDiamonds=()=>matriarchs().filter(m=>(m.courtStatus||'court')==='court'&&!(Number(m.isolatedUntil)>now()));
@@ -182,10 +182,10 @@
 
     // ------------------------------------------------------------ nobreza: ações
     function honor(id){
-        const n=nobleById(id);if(!atCourt(n))return;const cost=20;
-        if(essence()<cost){notify('Honrarias custam '+cost+' de essência.',true);return;}
+        const n=nobleById(id);if(!atCourt(n))return;const cost=50;
+        if((Number(state.minerals)||0)<cost){notify('Honrarias custam '+cost+' minerais.',true);return;}
         if(Number(n.honorAt)>now()){notify(n.name+' já foi honrada há pouco.',true);return;}
-        state.essence=essence()-cost;n.honorAt=now()+120000;
+        state.minerals-=cost;n.honorAt=now()+120000;
         const k=A().offices.counselor?1.25:1;
         n.favor=clamp(n.favor+12*k);n.prestige=clamp(n.prestige+8);
         activeNobles().filter(o=>o!==n&&o.trait==='vain'&&o.planetId===n.planetId).forEach(o=>o.favor=clamp(o.favor-3));
@@ -313,7 +313,7 @@
         if(hw&&hw.colonized&&state.firstGameStarted)return {id:'throne',label:'Salão do Trono · '+(hw.shortName||'Homeworld'),planetId:'homeworld',bonus:0,intimateOnly:true};
         return null;
     }
-    function ballCost(scale){const c=SCALES[scale].cost,f=A().offices.architect?.7:1;return {minerals:Math.round(c.minerals*f),essence:Math.round(c.essence*f)};}
+    function ballCost(scale){const c=SCALES[scale].cost,f=A().offices.architect?.7:1;return {minerals:Math.round(c.minerals*f),tech:Math.round(c.tech*f)};}
     function guestNobles(scale){return activeNobles().filter(atCourt).sort((x,y)=>y.prestige-x.prestige).slice(0,SCALES[scale].nobles);}
     // Convite padrão: toda Diamante presente vai ao baile, a não ser que a jogadora a tire da lista.
     const invited=(plan,id)=>plan.diamonds[id]!==false;
@@ -328,7 +328,7 @@
         const nobles=guestNobles(scale).map(n=>n.id);
         // Um salão vazio não é baile: é preciso ao menos uma Diamante ou nobre convidada.
         if(!diamonds.length&&!nobles.length){notify('Não há convidadas: nenhuma Diamante presente na Corte nem nobre disponível.',true);return;}
-        if(!canPay(cost)){notify('O baile custa '+fmt(cost.minerals)+' minerais e '+fmt(cost.essence)+' de essência.',true);return;}
+        if(!canPay(cost)){notify('O baile custa '+fmt(cost.minerals)+' minerais e '+fmt(cost.tech)+' de tecnologia.',true);return;}
         pay(cost);
         const honoree=plan.honoree&&diamonds.includes(plan.honoree)?plan.honoree:null;
         a.occasions=a.occasions.filter(o=>o.expires>now());
@@ -541,7 +541,7 @@
         const pat=patronOf(c);if(pat&&presentDiamonds().includes(pat))list.push({id:'patron',label:pat.name+' (patrona da ré)',hint:'defende a sua nobre; ouvi-la agrada a ela'});
         return list;
     }
-    const INVEST_COST=[10,25,50];
+    const INVEST_COST=[15,40,80]; // tecnologia
     const TELLS={
         guilty:['evita o seu olhar e muda de versão sobre os horários','responde rápido demais, como quem ensaiou','se contradiz ao descrever onde estava','pede para falar com a sua Diamante antes de responder'],
         innocent:['responde com calma, e os detalhes batem com os registros','lembra de um detalhe que só quem estava longe saberia','não hesita e encara a Corte','pede que chamem testemunhas que a promotoria ignorou']
@@ -563,7 +563,7 @@
         if(c.stage==='args'){
             if(action==='pros'){const v=8+Math.round(Math.random()*4);c.P+=v;c.D-=3;c.nP+=v;c.jp++;c.clues.push('⚖ Você acolheu a acusação. A Corte nota a sua inclinação.');}
             else if(action==='def'){const v=8+Math.round(Math.random()*4);c.D+=v;c.P-=3;c.nD+=v;c.jd++;c.clues.push('⚖ Você acolheu a objeção da defesa. A Corte nota a sua inclinação.');}
-            else if(action==='investigate'){if(c.invest>=INVEST_COST.length){notify('As investigadoras já vasculharam tudo o que podiam.',true);return;}const cost=INVEST_COST[c.invest];if(essence()<cost){notify('Esta investigação custa '+cost+' de essência.',true);return;}state.essence=essence()-cost;c.invest++;clue(c,.66+(a.offices.seer?.15:0),'Investigação');}
+            else if(action==='investigate'){if(c.invest>=INVEST_COST.length){notify('As investigadoras já vasculharam tudo o que podiam.',true);return;}const cost=INVEST_COST[c.invest];if((Number(state.tech)||0)<cost){notify('Esta investigação custa '+cost+' de tecnologia.',true);return;}state.tech=(Number(state.tech)||0)-cost;c.invest++;clue(c,.66+(a.offices.seer?.15:0),'Investigação');}
             else if(action==='interrogate'){if(c.used.interrogate){notify('A ré já foi interrogada.',true);return;}c.used.interrogate=1;interrogate(c);}
             else if(action==='witness'){
                 if(c.used[arg]){notify('Essa testemunha já depôs neste julgamento.',true);return;}
@@ -726,7 +726,7 @@
     }
     function makeAmends(id){
         const a=A(),x=a.amends.find(e=>e.id===id);if(!x)return;
-        if(x.kind==='rehab'){const cost={essence:150};if(!canPay(cost)){notify('A reabilitação pública custa 150 de essência.',true);return;}pay(cost);a.justice=clamp(a.justice+8);
+        if(x.kind==='rehab'){const cost={minerals:300};if(!canPay(cost)){notify('A reabilitação pública custa 300 minerais.',true);return;}pay(cost);a.justice=clamp(a.justice+8);
             const n=x.defendant&&x.defendant.kind==='noble'?nobleById(x.defendant.nobleId):null;if(n){n.favor=clamp(n.favor+20);n.prestige=clamp(n.prestige+10);}
             byTone(t=>t==='gentle'?2:t==='cerebral'?1:0);log('Você reabilitou publicamente '+x.name+' e reconheceu o erro do Tribunal.','+8 justiça','#6ee7b7');chronicle('Reabilitação',x.name+' foi reabilitada pelo trono.','Justiça +8');}
         else{const d=x.defendant;if(d&&d.kind==='noble'&&!nobleById(d.nobleId)){notify('A ré já não está ao alcance do Tribunal.',true);return;}
@@ -882,7 +882,7 @@
             '<small class="governance-muted">'+esc(label(n.caste))+' · '+esc(p?.shortName||'')+' · corte de '+esc(patronName(n.patron))+(n.office?' · <b style="color:#f2cf86">'+OFFICES[n.office].label+'</b>':'')+(exiled?' · exilada ('+dur((n.exiledUntil-now())/1000)+')':'')+(n.status==='trial'?' · <b style="color:#5eead4">em julgamento</b>':'')+(n.status==='poofed'?' · <b style="color:#fb7185">poofada</b>':'')+(n.status==='bubbled'?' · <b style="color:#93c5fd">embolhada ('+dur(Math.max(0,(n.bubbleUntil||0)-now())/1000)+')</b>':'')+(Number(n.confinedUntil)>now()?' · confinada ('+dur((n.confinedUntil-now())/1000)+')':'')+'</small>'+
             bar('Favor',n.favor,n.favor<25?'#fb7185':'#6ee7b7')+bar('Prestígio',n.prestige,'#c4b5fd');
         if(n.status==='court'&&!exiled){
-            h+='<div class="court-actions"><button class="btn" onclick="GempireAristocracy.honor('+n.id+')">Honrar · 20 essência</button><button class="btn" onclick="GempireAristocracy.reprimand('+n.id+')">Repreender</button>'+
+            h+='<div class="court-actions"><button class="btn" onclick="GempireAristocracy.honor('+n.id+')">Honrar · 50 minerais</button><button class="btn" onclick="GempireAristocracy.reprimand('+n.id+')">Repreender</button>'+
                 (n.office?'<button class="btn" onclick="GempireAristocracy.dismiss('+n.id+')">Dispensar do cargo</button>':offices.map(([k,o])=>'<button class="btn" onclick="GempireAristocracy.appoint('+n.id+',\''+k+'\')" title="'+esc(o.desc)+'">'+o.label+(a.offices[k]?' (substituir)':'')+'</button>').join(''))+
                 '<button class="btn" onclick="GempireAristocracy.exile('+n.id+')">Exilar</button><button class="btn btn-pink" onclick="GempireAristocracy.accuse('+n.id+')">Levar ao Tribunal</button></div>';
         }
@@ -930,7 +930,7 @@
             {const nD=inv.length,rivals=inv.filter((x,i)=>inv.slice(i+1).some(y=>relation(x.id,y.id)<=-10)).length,est=25+(v?v.bonus:0)+({intimate:0,grand:5,imperial:10})[v&&v.intimateOnly?'intimate':plan.scale]+Math.min(60,nD*12)+(occSel?5:0)+(A().offices.ceremonies?8:0),jades=empireCount('jade');
              h+='<div class="ar-preview"><span>Qualidade prevista <b style="color:'+tierOf(est).color+'">'+est+' · '+tierOf(est).label+'</b></span><span>Graça do baile <b>'+dur(jades*10)+'</b> <small>('+jades+' Jade(s) × 10 s)</small></span>'+(rivals?'<span class="ar-warn">⚔ Há rivais entre as convidadas: brigas podem interromper o salão (−10 cada).</span>':'')+'<small class="governance-muted">Ataques rebeldes e desastres durante o baile custam −15 cada.'+(A().offices.architect?' Arquiteta dos Salões: −30% no custo.':'')+'</small></div>';}
             const noGuests=!inv.length&&!N.length;if(noGuests)h+='<small class="ar-warn">Sem convidadas: chame uma Diamante à Corte ou conquiste nobres antes de abrir o salão.</small>';
-            h+='<div class="court-actions"><button class="btn btn-emerald" '+(v&&ready&&canPay(cost)&&!noGuests?'':'disabled')+' onclick="GempireAristocracy.startBall()">Abrir o baile · '+fmt(cost.minerals)+' minerais · '+fmt(cost.essence)+' essência</button></div>'+(ready?'':'<small class="governance-muted">O salão estará pronto em '+dur((a.ballReadyAt-now())/1000)+'.</small>')+'</section>';
+            h+='<div class="court-actions"><button class="btn btn-emerald" '+(v&&ready&&canPay(cost)&&!noGuests?'':'disabled')+' onclick="GempireAristocracy.startBall()">Abrir o baile · '+fmt(cost.minerals)+' minerais · '+fmt(cost.tech)+' tecnologia</button></div>'+(ready?'':'<small class="governance-muted">O salão estará pronto em '+dur((a.ballReadyAt-now())/1000)+'.</small>')+'</section>';
         }
         if(a.balls.length)h+='<section class="card"><div class="card-header"><span class="card-title">Bailes anteriores</span></div>'+a.balls.map(x=>'<div class="court-log" style="border-left-color:'+x.color+'"><span><b>'+esc(THEMES[x.theme]?.label||'')+'</b> · '+SCALES[x.scale].label+' · <b style="color:'+x.color+'">'+x.tier+' ('+x.score+')</b>'+(x.early?' · encerrado cedo':'')+(x.occasion?' · '+esc(x.occasion):'')+(x.authority&&x.authority.length?' · autoridade '+esc(x.authority.join(', ')):'')+(x.grace?' · graça '+dur(x.grace):'')+'</span><small>'+x.diamonds+' Diamante(s) · '+x.nobles+' nobre(s)</small></div>').join('')+'</section>';
         return h;
@@ -951,7 +951,7 @@
             h+='<div class="ar-bench"><div style="--gem:'+colorOf('zircon')+'"><small>Acusação</small><b>'+esc(pros?.name||'Zircônia')+'</b></div><div style="--gem:'+(def?colorOf('zircon'):'#94a3b8')+'"><small>Defesa</small><b>'+esc(def?def.name:'A própria ré')+'</b></div></div>';
             if(c.stage==='args'){h+='<div class="court-subtitle">Rodada '+c.round+' de 3</div><div class="ar-event"><span><b>Promotora:</b> "'+esc(c.args[0])+'"</span><span><b>Defesa:</b> '+(c.defender?'"'+esc(c.args[1])+'"':esc(c.args[1]))+'</span></div>'+
                 '<small class="governance-muted" style="display:block">Cada rodada permite <b>uma</b> ação. Escolha bem o que ouvir: três rodadas, várias fontes.</small>'+
-                '<div class="court-subtitle">Investigar</div><div class="court-actions">'+(c.invest<INVEST_COST.length?'<button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'investigate\')">🔎 Exigir provas · '+INVEST_COST[c.invest]+' essência</button>':'<button class="btn" disabled>🔎 Nada mais a investigar</button>')+
+                '<div class="court-subtitle">Investigar</div><div class="court-actions">'+(c.invest<INVEST_COST.length?'<button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'investigate\')">🔎 Exigir provas · '+INVEST_COST[c.invest]+' tecnologia</button>':'<button class="btn" disabled>🔎 Nada mais a investigar</button>')+
                 '<button class="btn" '+(c.used.interrogate?'disabled':'')+' onclick="GempireAristocracy.act(\''+c.id+'\',\'interrogate\')">🗣 Interrogar a ré'+(c.used.interrogate?' (feito)':'')+'</button></div>'+
                 (witnesses(c).length?'<div class="court-subtitle">Testemunhas</div><div class="court-actions">'+witnesses(c).map(w=>'<button class="btn ar-witness" '+(c.used[w.id]?'disabled':'')+' onclick="GempireAristocracy.act(\''+c.id+'\',\'witness\',\''+w.id+'\')"><b>'+esc(w.label)+(c.used[w.id]?' (já depôs)':'')+'</b><small>'+esc(w.hint)+'</small></button>').join('')+'</div>':'')+
                 '<div class="court-subtitle">Conduzir</div><div class="court-actions"><button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'pros\')">Acolher a acusação</button><button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'def\')">Acolher a objeção da defesa</button></div>'+
@@ -968,7 +968,7 @@
             if(c.delegated==='council'&&c.plan){const f=Math.max(0,Math.min(1,(now()-c.started)/Math.max(1,c.endsAt-c.started)));const shown=c.plan.lines.filter(l=>l.at<=f&&l.at<.9);
                 h+='<section class="card card-cyan">'+caseHeader(c)+'<small class="governance-muted">👑 O Conselho das Diamantes delibera sem você. Veredito em '+dur((c.endsAt-now())/1000)+'.</small><div class="ar-notes ar-minutes">'+shown.map(l=>'<small>'+(l.who?'<b>'+esc(l.who)+':</b> ':'<i>')+esc(l.text)+(l.who?'':'</i>')+'</small>').join('')+(shown.length<c.plan.lines.length?'<small class="governance-muted">…</small>':'')+'</div></section>';return;}
             h+='<section class="card">'+caseHeader(c)+'<small class="governance-muted">'+esc(c.judgeName)+' preside. Veredito em '+dur((c.endsAt-now())/1000)+'.</small>'+scaleHTML(c)+'</section>';});
-        if(a.amends.length)h+='<section class="card card-amber"><div class="card-header"><span class="card-title">Erros do Tribunal</span><span class="badge">'+a.amends.length+'</span></div>'+a.amends.map(x=>'<div class="ar-event"><span>'+esc(x.text)+'</span><small class="governance-muted">A Corte espera uma resposta · '+dur((x.until-now())/1000)+'</small><div class="court-actions">'+(x.kind==='rehab'?'<button class="btn btn-emerald" onclick="GempireAristocracy.amends(\''+x.id+'\')">Reabilitar publicamente · 150 essência (+8 justiça)</button>':'<button class="btn btn-emerald" onclick="GempireAristocracy.amends(\''+x.id+'\')">Reabrir o caso com as novas provas (+4 justiça)</button>')+'</div></div>').join('')+'</section>';
+        if(a.amends.length)h+='<section class="card card-amber"><div class="card-header"><span class="card-title">Erros do Tribunal</span><span class="badge">'+a.amends.length+'</span></div>'+a.amends.map(x=>'<div class="ar-event"><span>'+esc(x.text)+'</span><small class="governance-muted">A Corte espera uma resposta · '+dur((x.until-now())/1000)+'</small><div class="court-actions">'+(x.kind==='rehab'?'<button class="btn btn-emerald" onclick="GempireAristocracy.amends(\''+x.id+'\')">Reabilitar publicamente · 300 minerais (+8 justiça)</button>':'<button class="btn btn-emerald" onclick="GempireAristocracy.amends(\''+x.id+'\')">Reabrir o caso com as novas provas (+4 justiça)</button>')+'</div></div>').join('')+'</section>';
         const pend=a.cases.filter(c=>c.status==='pending');
         h+='<section class="card"><div class="card-header"><span class="card-title">Casos aguardando</span><span class="badge">'+pend.length+'</span></div>'+(pend.length?pend.map(c=>{const why=trialRequirements(c);const judges=presentDiamonds();
             return '<div class="ar-event">'+caseHeader(c)+'<small class="governance-muted">Prescreve em '+dur((c.expires-now())/1000)+'.'+(why?' '+esc(why):'')+'</small><div class="court-actions"><button class="btn btn-emerald" '+(why||mine?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\')">Presidir o julgamento</button>'+(judges.length>=2?'<button class="btn" '+(why?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\',\'council\')">👑 Abster-me: o Conselho decide</button>':'')+judges.map(m=>'<button class="btn" '+(why?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\',\''+m.id+'\')">Delegar a '+esc(m.name)+'</button>').join('')+'<button class="btn" onclick="GempireAristocracy.dismissCase(\''+c.id+'\')">Arquivar</button></div></div>';}).join(''):'<p class="governance-muted">Nenhum caso. Escândalos nos bailes, intrigas da nobreza e líderes rebeldes embolhadas chegam aqui.</p>')+'</section>';

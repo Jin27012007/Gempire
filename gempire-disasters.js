@@ -200,8 +200,8 @@
     }
     function treatyNatives(planetId){
         const p=PLANETS[planetId],N=p&&hz(p).natives;if(!N)return;
-        const ess=typeof essenceValue==='function'?essenceValue(state.essence):0;if((Number(state.minerals)||0)<200||ess<50){notify('O tratado exige 200 minerais e 50 de essência.',true);return;}
-        state.minerals-=200;state.essence=ess-50;N.truceUntil=now()+30*60000;N.hostility=Math.max(0,N.hostility-60);
+        if((Number(state.minerals)||0)<200||(Number(state.tech)||0)<50){notify('O tratado exige 200 minerais e 50 de tecnologia.',true);return;}
+        state.minerals-=200;state.tech-=50;N.truceUntil=now()+30*60000;N.hostility=Math.max(0,N.hostility-60);
         (state.matriarchs||[]).forEach(m=>{const t=({harsh:'h',gentle:'g'})[(window.DIAMOND_TONES||{})[m.personalityId]];if(t==='g')m.loyalty=clamp((Number(m.loyalty)||0)+4);if(t==='h')m.loyalty=clamp((Number(m.loyalty)||0)-2);});
         log(p,'natives','Tratado de convivência com os nativos por 30 minutos.','Hostilidade −60');chronicle('Tratado com nativos em '+p.shortName,'O Império firmou um tratado de convivência.','Trégua de 30 minutos');refresh();
     }

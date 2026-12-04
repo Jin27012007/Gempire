@@ -166,14 +166,14 @@
         notify('Os '+s.name+' foram erradicados.',true);checkRequests();refresh();
     }
     function freeEnclosures(){return zooCapacity()-X().enclosures.length-X().captures.length;}
-    function captureCost(s){const k=KINDS[s.kind].capture;return {minerals:Math.round(120*k),essence:Math.round(20*k),time:Math.round(90*k)};}
+    function captureCost(s){const k=KINDS[s.kind].capture;return {minerals:Math.round(120*k),tech:Math.round(20*k),time:Math.round(90*k)};}
     function capture(id){
         const f=speciesById(id);if(!f||!f.s.discovered||f.s.pop<=0)return;const s=f.s;
         if(!hasZooHere()){notify('Construa um Zoológico Orbital primeiro.',true);return;}
         if(freeEnclosures()<1){notify('Não há recinto livre no Zoológico.',true);return;}
         if(inZoo(s.id)||X().captures.some(c=>c.speciesId===s.id)){notify('Esta espécie já está no Zoológico.',true);return;}
-        const c=captureCost(s);if((Number(state.minerals)||0)<c.minerals||essence()<c.essence){notify('A captura custa '+c.minerals+' minerais e '+c.essence+' de essência.',true);return;}
-        state.minerals-=c.minerals;state.essence=essence()-c.essence;
+        const c=captureCost(s);if((Number(state.minerals)||0)<c.minerals||(Number(state.tech)||0)<c.tech){notify('A captura custa '+c.minerals+' minerais e '+c.tech+' de tecnologia.',true);return;}
+        state.minerals-=c.minerals;state.tech-=c.tech;
         X().captures.push({id:'cp'+(X().nextId++),speciesId:s.id,planetId:f.p.id,remaining:c.time,total:c.time});
         log('Uma expedição partiu para capturar um casal de '+s.name+' em '+f.p.shortName+'.','Chega em '+dur(c.time),null);refresh();
     }
@@ -351,7 +351,7 @@
             h+='<div class="court-actions">';
             if(s.pop>0)h+='<button class="btn'+(s.reserve?' active':'')+'" onclick="GempireXeno.reserve(\''+s.id+'\')" title="Protege a espécie; −6% de extração no planeta">'+(s.reserve?'Desfazer reserva':'Criar reserva')+'</button>';
             if(s.pop>0&&!s.studied)h+='<button class="btn" onclick="GempireXeno.study(\''+s.id+'\')">Estudar · 25 tec</button>';
-            if(s.pop>0&&!zoo&&!cap)h+='<button class="btn" '+(hasZooHere()&&freeEnclosures()>0?'':'disabled')+' onclick="GempireXeno.capture(\''+s.id+'\')" title="'+cc.minerals+' minerais · '+cc.essence+' essência · '+dur(cc.time)+'">Capturar para o Zoológico</button>';
+            if(s.pop>0&&!zoo&&!cap)h+='<button class="btn" '+(hasZooHere()&&freeEnclosures()>0?'':'disabled')+' onclick="GempireXeno.capture(\''+s.id+'\')" title="'+cc.minerals+' minerais · '+cc.tech+' tecnologia · '+dur(cc.time)+'">Capturar para o Zoológico</button>';
             if(cap)h+='<span class="badge">Captura em andamento · '+dur(cap.remaining)+'</span>';
             if(zoo&&s.pop<=0)h+='<button class="btn btn-emerald" onclick="GempireXeno.release(\''+s.id+'\')">Reintroduzir em '+esc(p.shortName)+'</button>';
             if(s.pop>0)h+='<button class="btn btn-pink" onclick="GempireXeno.eradicate(\''+s.id+'\')" title="150 minerais e ao menos 10 soldados">'+(s.intel===3?'Exterminar a civilização':'Erradicar')+'</button>';

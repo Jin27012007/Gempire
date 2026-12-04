@@ -87,7 +87,7 @@
         const r=res(p),g=garrison(p),gs=stanceOf(governorOf(p));
         const tac=window.GempireAttributes&&r.members>0?GempireAttributes.tactic(p,r,fusionsOf(r)):null,rebels=tac?tac.eff:r.members;
         const chance=clamp(.3+(g/(r.strength*3+rebels*2+10))*.35+(gs?gs.contain:0),.1,.95);
-        return {cost:Math.round(20+r.strength*1.2),duration:Math.round(45+r.strength*1.5),chance,garrison:g,tactic:tac?tac.tactic:null};
+        return {cost:Math.round((20+r.strength*1.2)*4/10)*10,duration:Math.round(45+r.strength*1.5),chance,garrison:g,tactic:tac?tac.tactic:null};
     }
 
     // ------------------------------------------------------------ fusões ilegais
@@ -293,9 +293,9 @@
         const p=PLANETS[planetId||activeId()];if(!p||!p.colonized)return;
         const r=res(p);if(r.operation){notify('Já há uma operação de contenção em '+p.shortName+'.',true);return;}
         if(r.strength<10&&!p.rebellionActive){notify(p.shortName+' não tem resistência organizada para conter.',true);return;}
-        const st=containStats(p),ess=essenceValue(state.essence);
-        if(ess<st.cost){notify('A operação de contenção exige '+st.cost+' de essência.',true);return;}
-        state.essence=ess-st.cost;
+        const st=containStats(p);
+        if((Number(state.minerals)||0)<st.cost){notify('A operação de contenção exige '+st.cost+' minerais.',true);return;}
+        state.minerals-=st.cost;
         r.operation={progress:0,duration:st.duration,chance:st.chance,garrison:st.garrison,tactic:st.tactic};
         rlog(p,'Operação de contenção iniciada ('+Math.round(st.chance*100)+'% de chance).');notify('Guarnição mobilizada em '+p.shortName+'. Duração: '+dur(st.duration)+'.');
         refresh();
@@ -380,15 +380,15 @@
         const tac=window.GempireAttributes&&r.members>0?GempireAttributes.tactic(p,r,fusionsOf(r),deployedSoldiers(p)*1.3):null;
         const defense=r.strength*5+(tac?tac.eff:r.members)*3*fury+(Number(p.offColors?.hidden)||0)*2+(tac?0:fusionPowerOf(p)*3);
         const intelBonus=r.intelUntil>gameNow()?.15:0;
-        return {attack,defense,chance:clamp(.2+attack/(attack+defense+1)*.7+intelBonus,.05,.95),duration:Math.round(90+r.strength),cost:30,intel:intelBonus>0,tactic:tac?tac.tactic:null};
+        return {attack,defense,chance:clamp(.2+attack/(attack+defense+1)*.7+intelBonus,.05,.95),duration:Math.round(90+r.strength),cost:150,intel:intelBonus>0,tactic:tac?tac.tactic:null};
     }
     function assault(planetId){
         const p=PLANETS[planetId];if(!p)return;const r=res(p);
         if(r.assault||r.operation){notify('Já há uma operação militar em '+p.shortName+'.',true);return;}
         if(r.strength<10){notify('Não há força rebelde para atacar.',true);return;}
         const st=assaultStats(p);if(st.attack<=0){notify('Sem tropas na colônia para atacar.',true);return;}
-        if(essenceValue(state.essence)<st.cost){notify('O ataque exige '+st.cost+' de essência.',true);return;}
-        state.essence=essenceValue(state.essence)-st.cost;
+        if((Number(state.minerals)||0)<st.cost){notify('O ataque exige '+st.cost+' minerais.',true);return;}
+        state.minerals-=st.cost;
         r.assault={progress:0,duration:st.duration,chance:st.chance,intel:st.intel,attack:st.attack,defense:st.defense,tactic:st.tactic};
         rlog(p,'Ataque militar iniciado ('+Math.round(st.chance*100)+'% de chance).');notify('As tropas avançam sobre os rebeldes de '+p.shortName+'.');refresh();
     }
@@ -461,12 +461,12 @@
         courtReact('negotiate');const to=phaseOf(p,r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);refresh();
     }
     // Anistia avulsa: desertoras podem voltar ao censo.
-    function amnestyStats(p){const r=res(p),pol=policyKey();const chance=clamp(.35+({tolerate:.15,sanctuary:.25,citizen:.35,bubble:-.05,recycle:-.1,purge:-.3}[pol]||0)+(r.truceUntil>gameNow()?.2:0)-r.phase*.05,.05,.95);return {cost:Math.max(10,r.members*8),chance};}
+    function amnestyStats(p){const r=res(p),pol=policyKey();const chance=clamp(.35+({tolerate:.15,sanctuary:.25,citizen:.35,bubble:-.05,recycle:-.1,purge:-.3}[pol]||0)+(r.truceUntil>gameNow()?.2:0)-r.phase*.05,.05,.95);return {cost:Math.max(30,r.members*20),chance};}
     function amnesty(planetId){
         const p=PLANETS[planetId],r=res(p);if(!r.members){notify('Não há desertoras.',true);return;}
         const cd=cooldownLeft(r,'amnesty');if(cd>0){notify('Nova anistia em '+dur(cd)+'.',true);return;}
-        const st=amnestyStats(p);if(essenceValue(state.essence)<st.cost){notify('A anistia exige '+st.cost+' de essência.',true);return;}
-        state.essence=essenceValue(state.essence)-st.cost;setCd(r,'amnesty',480);
+        const st=amnestyStats(p);if((Number(state.minerals)||0)<st.cost){notify('A anistia exige '+st.cost+' minerais.',true);return;}
+        state.minerals-=st.cost;setCd(r,'amnesty',480);
         let n=0;for(let i=0;i<r.members;i++)if(Math.random()<st.chance)n++;
         const back=returnMembers(p,r,n);r.strength=clamp(r.strength-back.returned*.8);if(back.returned)r.lastAmnestyAt=gameNow();
         rlog(p,'Anistia: '+back.returned+' de '+(back.returned+r.members)+' desertora(s) voltaram.');notify(back.returned+' desertora(s) aceitaram a anistia em '+p.shortName+'.');
@@ -525,7 +525,7 @@
         const gov=governorOf(p),gs=stanceOf(gov);if(gov)html+='<small style="display:block;color:#c9a6ff">Governante: '+esc(gov.name)+(gov.courtStatus==='rebel'?' · rebelde':' · '+gs.label+(gs.growth>0?' (alimenta a revolta, contém melhor)':gs.growth<0?' (acalma a revolta)':''))+'</small>';
         html+='<small style="display:block;color:var(--text-muted)">'+esc(ph.desc)+(k.exact?' · tendência '+(g>0.05?'subindo':g<-0.05?'caindo':'estável'):'')+(r.members?' · '+fmt(r.members)+' desertora(s)':'')+(r.sabotageUntil>gameNow()?' · produção sabotada':'')+(k.exact?'':' · Safiras na colônia revelariam a força exata')+'</small>';
         if(r.operation)html+='<div class="stat-box">Operação de contenção<div class="founding-progress"><div style="width:'+r.operation.progress+'%"></div></div><small>Chance '+Math.round(r.operation.chance*100)+'% · faltam '+dur(r.operation.duration*(100-r.operation.progress)/100)+'</small></div>';
-        else if(r.strength>=10||p.rebellionActive)html+='<button class="btn btn-pink btn-block" onclick="GempireResistance.contain(\''+p.id+'\')">Operação de contenção · '+st.cost+' essência · '+dur(st.duration)+' · '+Math.round(st.chance*100)+'%</button><small style="display:block;color:var(--text-muted)">Guarnição: '+fmt(st.garrison)+' (Quartzos, Rubis, Topázios e Ágatas; generais reforçam). A missão "Pacificar" da Corte também enfraquece a resistência.</small>';
+        else if(r.strength>=10||p.rebellionActive)html+='<button class="btn btn-pink btn-block" onclick="GempireResistance.contain(\''+p.id+'\')">Operação de contenção · '+st.cost+' minerais · '+dur(st.duration)+' · '+Math.round(st.chance*100)+'%</button><small style="display:block;color:var(--text-muted)">Guarnição: '+fmt(st.garrison)+' (Quartzos, Rubis, Topázios e Ágatas; generais reforçam). A missão "Pacificar" da Corte também enfraquece a resistência.</small>';
         {validateFusions(r);const fz=fusionsOf(r);if(fz.length&&(k.exact||r.phase>=2))html+='<div class="resist-fusions"><b>🔀 Fusões ilegais ('+fz.length+')</b>'+fz.slice(0,4).map(f=>'<small>'+esc(f.name)+' · '+f.parts.map(partLabel).map(esc).join(' + ')+' · '+FUSION_REASON[f.reason]+' · força '+fusionStrength(f).toFixed(1)+'</small>').join('')+(fz.length>4?'<small>+'+(fz.length-4)+' outras</small>':'')+'</div>';}
         if(window.GempireTemperament)html+=GempireTemperament.line(p);
         if(window.GempireArmory)html+=GempireArmory.line(p,k.exact||r.intelUntil>gameNow());
@@ -551,13 +551,13 @@
             '<small style="display:block;color:var(--text-muted)">Safiras: força exata, identificam a líder e preveem a próxima sabotagem. Olho Vermelho: mapeia as células (+15% no ataque) e conta as galerias. Espiã (Pérola ou Quartzo): pode identificar a líder ou ser capturada.</small>';
         // Ataque
         if(r.assault)h+='<div class="stat-box">Ataque militar<div class="founding-progress"><div style="width:'+r.assault.progress+'%"></div></div><small>Chance '+Math.round(r.assault.chance*100)+'% · faltam '+dur(r.assault.duration*(100-r.assault.progress)/100)+'</small></div>';
-        else if(r.strength>=10){const a=assaultStats(p);h+='<div class="court-subtitle">Força</div>'+btn('Ataque militar · '+a.cost+' essência · '+dur(a.duration)+' · '+Math.round(a.chance*100)+'%'+(a.intel?' (com mapa)':''),"GempireResistance.assault('"+id+"')",!!r.operation,'btn-pink')+'<small style="display:block;color:var(--text-muted)">Tropas: '+fmt(a.attack)+' contra '+fmt(a.defense)+' (força, desertoras e galerias). Decisivo (−50 a −65). Soldados feridos são poofados e se reformam; se o ataque falhar, os rebeldes estilhaçam parte das gemas caídas. Na vitória, as rebeldes poofadas esperam sua decisão: embolhar ou estilhaçar. Diamantes duras aprovam; gentis reprovam.</small>';}
+        else if(r.strength>=10){const a=assaultStats(p);h+='<div class="court-subtitle">Força</div>'+btn('Ataque militar · '+a.cost+' minerais · '+dur(a.duration)+' · '+Math.round(a.chance*100)+'%'+(a.intel?' (com mapa)':''),"GempireResistance.assault('"+id+"')",!!r.operation,'btn-pink')+'<small style="display:block;color:var(--text-muted)">Tropas: '+fmt(a.attack)+' contra '+fmt(a.defense)+' (força, desertoras e galerias). Decisivo (−50 a −65). Soldados feridos são poofados e se reformam; se o ataque falhar, os rebeldes estilhaçam parte das gemas caídas. Na vitória, as rebeldes poofadas esperam sua decisão: embolhar ou estilhaçar. Diamantes duras aprovam; gentis reprovam.</small>';}
         // Negociação
         if(r.negotiation){const n=r.negotiation;h+='<div class="court-subtitle">Negociação · '+dur(n.remaining)+'</div>'+n.demands.map((d,i)=>'<div class="court-row resist-demand"><span>'+(d.granted?'✓ ':'')+esc(d.label)+(d.cost?' · '+fmt(d.cost.minerals)+' minerais':'')+'</span>'+(d.granted?'<small>Concedido</small>':btn('Conceder',"GempireResistance.grant('"+id+"',"+i+")"))+'</div>').join('')+
             '<div class="court-actions">'+btn('Fechar acordo',"GempireResistance.deal('"+id+"')",false,'btn-emerald')+btn('Romper',"GempireResistance.deal('"+id+"',true)",false,'btn-pink')+'</div><small style="display:block;color:var(--text-muted)">Tudo concedido: trégua de 20 min e −50 de força. Metade ou mais: trégua de 10 min e −25. A Radical só aceita tudo.</small>';}
         else if(L&&L.identified&&r.strength>=10){const cd=cooldownLeft(r,'negotiate');h+='<div class="court-subtitle">Diplomacia</div>'+btn('Negociar com '+esc(L.name)+(cd?' · '+dur(cd):''),"GempireResistance.negotiate('"+id+"')",cd>0);}
         // Anistia
-        if(r.members>0){const a=amnestyStats(p),cd=cooldownLeft(r,'amnesty');h+='<div class="court-subtitle">Anistia</div>'+btn('Oferecer anistia · '+a.cost+' essência · ~'+Math.round(a.chance*100)+'% aceitam'+(cd?' · '+dur(cd):''),"GempireResistance.amnesty('"+id+"')",cd>0)+'<small style="display:block;color:var(--text-muted)">'+fmt(r.members)+' desertora(s): '+Object.entries(r.memberCastes).map(([k,n])=>n+' '+casteName(k.split('|')[0])+(k.endsWith('|off')?' off-color':'')).join(', ')+'. Leis brandas e tréguas aumentam a adesão.</small>';}
+        if(r.members>0){const a=amnestyStats(p),cd=cooldownLeft(r,'amnesty');h+='<div class="court-subtitle">Anistia</div>'+btn('Oferecer anistia · '+a.cost+' minerais · ~'+Math.round(a.chance*100)+'% aceitam'+(cd?' · '+dur(cd):''),"GempireResistance.amnesty('"+id+"')",cd>0)+'<small style="display:block;color:var(--text-muted)">'+fmt(r.members)+' desertora(s): '+Object.entries(r.memberCastes).map(([k,n])=>n+' '+casteName(k.split('|')[0])+(k.endsWith('|off')?' off-color':'')).join(', ')+'. Leis brandas e tréguas aumentam a adesão.</small>';}
         return h;
     }
     // Áreas rebeldes visíveis no globo da colônia.

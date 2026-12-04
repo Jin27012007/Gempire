@@ -3,7 +3,7 @@
  *
  * Tecnologia imperial (2.500 de tecnologia) que reinicia uma Gem à "versão de
  * fábrica": apaga personalidade e memória. A energia é imbuída em armas
- * (600 de tecnologia + 100 de essência = 3 cortes), tão perigosas que só Gems
+ * (600 de tecnologia + 250 minerais = 3 cortes), tão perigosas que só Gems
  * de comando as empunham: Hessonitas, Piropos, Ágatas e Morganitas. Sem uma
  * delas no planeta, não há corte.
  *
@@ -27,7 +27,7 @@
 (function(){
     'use strict';
     const COMMAND=['hessonite','pyrope','agate','morganite'];
-    const CRAFT={tech:600,essence:100,charges:3},PER_CUT=6,MIN=60000;
+    const CRAFT={tech:600,minerals:250,charges:3},PER_CUT=6,MIN=60000;
     const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,Number(v)||0));
     const esc=s=>typeof escapeHTML==='function'?escapeHTML(String(s??'')):String(s??'');
     const now=()=>typeof gameNow==='function'?gameNow():Date.now();
@@ -76,8 +76,8 @@
     // ------------------------------------------------------------ armas
     function craft(){
         if(!researched()){notify('Pesquise o Rejuvenescedor nas Tecnologias Imperiais.',true);return;}
-        if((Number(state.tech)||0)<CRAFT.tech||essence()<CRAFT.essence){notify('Uma arma de rejuvenescimento custa '+CRAFT.tech+' de tecnologia e '+CRAFT.essence+' de essência.',true);return;}
-        state.tech-=CRAFT.tech;state.essence=essence()-CRAFT.essence;const r=R();r.charges+=CRAFT.charges;r.crafted++;
+        if((Number(state.tech)||0)<CRAFT.tech||(Number(state.minerals)||0)<CRAFT.minerals){notify('Uma arma de rejuvenescimento custa '+CRAFT.tech+' de tecnologia e '+CRAFT.minerals+' minerais.',true);return;}
+        state.tech-=CRAFT.tech;state.minerals-=CRAFT.minerals;const r=R();r.charges+=CRAFT.charges;r.crafted++;
         notify('🌀 Arma de rejuvenescimento forjada: +'+CRAFT.charges+' cortes.');
         if(r.crafted===1)chronicle('Primeira arma de rejuvenescimento','A energia capaz de apagar a memória de uma Gem foi imbuída numa lâmina. Só Gems de comando podem empunhá-la.','Arsenal proibido');
         refresh();
@@ -208,7 +208,7 @@
         const opts=['<option value="auto"'+(r.dest==='auto'?' selected':'')+'>Automático (longe da revolta)</option>'].concat(colonies().map(p=>'<option value="'+p.id+'"'+(r.dest===p.id?' selected':'')+'>'+esc(p.shortName)+'</option>')).join('');
         let h='<section class="card rj-card"><div class="card-header"><span class="card-title title-font">🌀 Rejuvenescedor</span><span class="badge">'+r.charges+' corte(s)</span></div>'+
             '<small class="governance-muted" style="display:block">Cada corte reinicia até '+PER_CUT+' Gems à versão de fábrica. Só Hessonitas, Piropos, Ágatas e Morganitas empunham a arma. Usado nas células rebeldes de cada colônia (abaixo) e nas rebeldes poofadas ou embolhadas.</small>'+
-            '<button class="btn btn-pink btn-block" onclick="GempireRejuvenator.craft()" '+((Number(state.tech)||0)<CRAFT.tech||essence()<CRAFT.essence?'disabled':'')+'>Forjar arma · '+CRAFT.tech+' tecnologia + '+CRAFT.essence+' essência · '+CRAFT.charges+' cortes</button>'+
+            '<button class="btn btn-pink btn-block" onclick="GempireRejuvenator.craft()" '+((Number(state.tech)||0)<CRAFT.tech||(Number(state.minerals)||0)<CRAFT.minerals?'disabled':'')+'>Forjar arma · '+CRAFT.tech+' tecnologia + '+CRAFT.minerals+' minerais · '+CRAFT.charges+' cortes</button>'+
             '<label class="stat-label" style="margin-top:8px;display:block">Destino das rejuvenescidas</label><select onchange="GempireRejuvenator.setDest(this.value)">'+opts+'</select>'+
             '<small class="governance-muted" style="display:block;margin-top:4px">Ao voltar ao planeta onde se rebelou, ou se um casal que se fundia por amor passar tempo demais junto, a memória pode voltar: ela lembra de tudo, sabe que foi rejuvenescida e volta à resistência, mais atenta.</small>';
         if(r.cohorts.length)h+='<div class="court-subtitle">Rejuvenescidas sob observação</div>'+r.cohorts.map(cohortLine).join('');

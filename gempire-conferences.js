@@ -122,8 +122,8 @@
             const h=Math.round(GempireDisasters._hz(p).natives.hostility);
             return {key:'natives:'+p.id,arcTag:'🌿 Nativos inquietos • '+p.shortName,speaker:reporter(p,'military'),
                 text:'Os seres biológicos de '+p.name+' estão cada vez mais agressivos (hostilidade '+h+'%). Atacaram patrulhas perto das brocas. Se nada mudar, isso vira guerra.',
-                consequenceHint:'Repelir custa soldados; o tratado custa 200 minerais e 50 de essência.',
-                choices:[{label:'⚔️ Repelir com as tropas',action:()=>GempireDisasters.repelNatives(p.id)},{label:'🤝 Propor tratado (200 minerais, 50 essência)',action:()=>GempireDisasters.treatyNatives(p.id)},{label:'⏳ Observar por enquanto',action:()=>chron('Nativos observados em '+p.shortName,'A '+sup()+' preferiu esperar.','Hostilidade '+h+'%')}]};},
+                consequenceHint:'Repelir custa soldados; o tratado custa 200 minerais e 50 de tecnologia.',
+                choices:[{label:'⚔️ Repelir com as tropas',action:()=>GempireDisasters.repelNatives(p.id)},{label:'🤝 Propor tratado (200 minerais, 50 tecnologia)',action:()=>GempireDisasters.treatyNatives(p.id)},{label:'⏳ Observar por enquanto',action:()=>chron('Nativos observados em '+p.shortName,'A '+sup()+' preferiu esperar.','Hostilidade '+h+'%')}]};},
         // Reservas no fim.
         ()=>{const p=Object.values(PLANETS).find(p=>p.colonized&&Number(p.resourceTotal)>0&&(Number(p.resourcesRemaining)||0)/Number(p.resourceTotal)<.15&&(Number(p.resourcesRemaining)||0)>0);if(!p)return null;
             const left=Math.round((Number(p.resourcesRemaining)||0)/Number(p.resourceTotal)*100);

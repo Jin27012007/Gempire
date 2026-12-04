@@ -82,7 +82,7 @@
             chips.push((v>0?'+':'')+v+' '+LABEL[k]);
         });
         if(fx.relation&&fx.relation.id&&C()){const o=byId(fx.relation.id);if(o){C().changeRelation(m.id,o.id,fx.relation.d);chips.push('Relação com '+o.name+' '+(fx.relation.d>0?'+':'')+fx.relation.d);}}
-        if(fx.essence){state.essence=Math.max(0,(typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0)-fx.essence);chips.push('−'+fx.essence+' essência');}
+        if(fx.essence){state.essence=Math.max(0,(typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0)-fx.essence);m.essence=(Number(m.essence)||0)+fx.essence;chips.push('−'+fx.essence+' essência (para a reserva dela criar Gems)');}
         if(fx.minerals){state.minerals=Math.max(0,(Number(state.minerals)||0)-fx.minerals);chips.push('−'+fx.minerals+' minerais');}
         if(fx.planet&&fx.planet.p){const p=fx.planet.p;if(fx.planet.relief&&window.addDissentRelief){addDissentRelief(p,fx.planet.relief,15,fx.planet.label||'Conversa com a governante');chips.push('−'+fx.planet.relief+' dissidência em '+p.shortName);}
             if(fx.planet.rebels&&window.GempireResistance&&p.resistance){if(fx.planet.rebels<0){GempireResistance.reduce(p,-fx.planet.rebels);chips.push('Rebeldes −'+(-fx.planet.rebels));}else{const r=GempireResistance._res(p);r.strength=Math.min(p.id==='homeworld'?79:100,clamp(r.strength+fx.planet.rebels));chips.push('Rebeldes +'+fx.planet.rebels);}}}
