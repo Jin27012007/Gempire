@@ -42,9 +42,9 @@
     const byId=id=>matriarchs().find(m=>m.id===id)||null;
     const essence=()=>typeof essenceValue==='function'?essenceValue(state.essence):Number(state.essence)||0;
     const STANCES={
-        defend:{label:'Defensiva',desc:'Segura a linha: perdas menores, avanço lento.',move:.6,cas:.7,attr:.8,risk:.7},
-        offensive:{label:'Ofensiva',desc:'Decide a guerra depressa, com mais baixas dos dois lados.',move:1.35,cas:1.4,attr:1.4,risk:1.5},
-        siege:{label:'Cerco orbital',desc:'Naves de Guerra bombardeiam: o inimigo se desgasta e quase não há baixas.',move:.5,cas:.4,attr:1.7,risk:.5}
+        defend:{label:'Defensiva',desc:'Segura a linha: perdas menores, avanço lento.',move:.6,hold:.75,cas:.7,attr:.8,risk:.7},
+        offensive:{label:'Ofensiva',desc:'Decide a guerra depressa, com mais baixas dos dois lados.',move:1.35,hold:1,cas:1.4,attr:1.4,risk:1.5},
+        siege:{label:'Cerco orbital',desc:'Naves de Guerra bombardeiam: a linha quase não recua, o inimigo se desgasta e há poucas baixas.',move:.5,hold:.5,cas:.4,attr:1.7,risk:.5}
     };
     const KIND={bio:{label:'Guerra contra nativos',icon:'🧬'},rebel:{label:'Guerra civil',icon:'⚑'}};
     const SHIP_POWER={war:30,elite:10,excursion:4,diamond:45,ruby:2};
@@ -138,7 +138,10 @@
         const {F,E,ratio}=stats(war);war.ratio=ratio;war.battles++;
         // Guerra civil: cada batalha ensina os dois lados na arena em que as rebeldes lutam.
         if(war.kind!=='bio'&&window.GempireAttributes&&window.GempireResistance&&war.battles%6===0)war.planets.forEach(id=>{const p=PLANETS[id],r=p&&p.resistance;if(!r||!(r.members>0))return;const t=GempireAttributes.tactic(p,r,GempireResistance.fusions(p));war.tactic=t.tactic;const mc=Object.keys(r.memberCastes||{}).filter(k=>r.memberCastes[k]>0),attr=t.tactic==='choque'?'cmb':'cun';GempireAttributes.grow('empire',p.id,Object.keys(censusOf(p)),attr,.5);GempireAttributes.grow('rebels',p.id,mc,attr,.5);});
-        const move=(ratio-.5)*12*S.move+(Math.random()*3-1.5);
+        let move=(ratio-.5)*12*S.move+(Math.random()*3-1.5);
+        // Recuo: a postura segura a linha (o cerco orbital mais que todas) e, abaixo de 50%,
+        // os defensores lutam no próprio terreno: a frente cede cada vez mais devagar.
+        if(move<0){move*=S.hold??1;if(war.front<50)move*=.4+.6*war.front/50;}
         war.front=clamp(war.front+move);
         // Baixas imperiais: Gems poofadas; em campo inimigo podem ser estilhaçadas depois.
         const main=PLANETS[war.planets[Math.floor(Math.random()*war.planets.length)]];
@@ -170,7 +173,8 @@
         // Aristocratas sem escolta completa são alvos.
         war.planets.forEach(id=>{const p=PLANETS[id];if(!p)return;const e=escort(p);if(e.nobles&&e.coverage<1&&Math.random()<(1-e.coverage)*.08&&window.GempireDisasters){const hit=GempireDisasters.hitGems(p,1,.2,NOBLE_CASTES);if(hit.poofed||hit.shattered){war.losses.poofed+=hit.poofed;war.losses.shattered+=hit.shattered;wlog(war,'Uma aristocrata sem escolta foi atingida em '+p.shortName+(hit.shattered?' e estilhaçada':'')+'.');}}});
         commanderRisk(war);
-        if(war.front>=100)end(war,'victory');else if(war.front<=0)end(war,'defeat');
+        // Penalidades depois do choque (Warp caído, reforços em trânsito) não podem prender a guerra em 99,9%.
+        if(war.front>=99.5)end(war,'victory');else if(war.front<=.5)end(war,'defeat');
     }
     function commanderRisk(war){
         const S=STANCES[war.stance]||STANCES.defend,m=byId(war.commanderId);
@@ -336,7 +340,8 @@
         const sq=war.squad;if(!sq||sq.until>now())return;war.squad=null;const p=PLANETS[sq.planetId];
         if(sq.shipId){const sh=(state.shipFleet||[]).find(x=>x.id===sq.shipId);if(sh){sh.status='orbital';sh.planetId=sq.planetId;sh.warTarget=null;}}
         if(!p)return;
-        const chance=clamp(.3+war.ratio*.55+(war.front-50)/200,.1,.92),ok=Math.random()<chance;
+        // Resgate é furtivo: depende menos da frente que a infiltração (ainda assim, frente ruim pesa).
+        const chance=sq.kind==='rescue'?clamp(.45+war.ratio*.4+(war.front-50)/300,.2,.92):clamp(.3+war.ratio*.55+(war.front-50)/200,.1,.92),ok=Math.random()<chance;
         const lost=ok?(Math.random()<.3?1:0):1+Math.floor(Math.random()*3),dead=ok?0:Math.round(lost*(war.front<35?.6:.25));
         addGems(p,'ruby',SQUAD-dead);
         const poofed=window.GempireGemFate&&lost-dead>0?GempireGemFate.poof(p,'ruby',lost-dead,{reason:'Missão do esquadrão Rubi',enemyField:!ok}):0;
@@ -422,7 +427,7 @@
         const kin=typeof ensureDiamondKinesis==='function'&&state.firstDiamond?ensureDiamondKinesis(state.firstDiamond).name:'cinese';
         if(war.kind==='bio'){const N=natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility-10);}else war.planets.forEach(id=>window.GempireResistance&&GempireResistance.reduce(PLANETS[id],6/war.planets.length));
         wlog(war,(state.firstDiamond?.name||'A Suprema')+' interveio com '+kin+': frente +'+(15+bonus)+'.');notify('A Suprema varreu a frente com '+kin+'.');
-        if(war.front>=100)end(war,'victory');refresh();
+        if(war.front>=99.5)end(war,'victory');refresh();
     }
     function peace(id){
         const war=find(id);if(!war)return;
