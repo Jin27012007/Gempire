@@ -15,7 +15,7 @@
  * ========================================================================= */
 (function(){
     'use strict';
-    const uiGate=(()=>{let last=0;return ms=>{const t=performance.now();if(t-last<ms)return false;last=t;return true;};})();
+    const uiGate=(()=>{let last=0;return ms=>{if(window.gempireScrolling&&gempireScrolling())return false;const t=performance.now();if(t-last<ms)return false;last=t;return true;};})(); // espera o jogador parar de rolar
     const PHASES=[
         {label:'Calma',min:0,color:'#6ee7b7',desc:'Sem sinais de organização rebelde.'},
         {label:'Descontentamento',min:10,color:'#f2cf86',desc:'Rumores e queixas. A dissidência cresce mais rápido.'},

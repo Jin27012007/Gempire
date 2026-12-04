@@ -433,7 +433,7 @@
             .nav-group .diamond-icon{display:none}
             .res-group{display:none}
             .action-group{flex:0 0 auto;gap:4px}
-            .action-group .btn-pink,.action-group button[onclick*="codex-modal"],.action-group button[onclick*="tech-modal"]{display:none}
+            .action-group .btn-pink,.action-group button[onclick*="codex-modal"],.action-group button[onclick*="openTechSection"]{display:none}
             .action-group .btn{font-size:9px;padding:5px 7px;min-height:30px}
             #viewport{flex:1 1 0;min-height:0;height:auto;width:100%}
             #right-drawer{width:min(360px,88vw);max-width:88vw}
@@ -520,10 +520,14 @@
         #governance-content{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));align-content:start;align-items:start;gap:10px;padding:12px 2px 24px}
         #governance-content>.card{min-width:0;margin:0}
         #governance-content>.card:first-child{grid-column:1/-1}
+        #tech-gov-body,#gov-court-part,#gov-council-part{grid-column:1/-1;min-width:0}
+        #gov-court-part,#gov-council-part{display:grid;grid-template-columns:inherit;align-items:start;gap:10px}
+        #gov-court-part>.card,#gov-council-part>.card{min-width:0;margin:0}
+        #gov-court-part>.card:first-child,#gov-council-part>.card:first-child,#gov-court-part>.card.ar-wide{grid-column:1/-1}
         #governance-content .card{overflow-wrap:anywhere}
         #governance-content .governance-traits{grid-template-columns:repeat(2,minmax(0,1fr))}
 
-        @media(max-width:600px){.governance-screen{padding:8px}.governance-screen-title h2{font-size:17px}#governance-content{grid-template-columns:minmax(0,1fr);padding-top:8px}#governance-content>.card:first-child{grid-column:auto}.governance-screen-tabs{width:100%}.governance-screen-tabs .btn{flex:1;padding:8px 5px;font-size:10px}}
+        @media(max-width:600px){.governance-screen{padding:8px}.governance-screen-title h2{font-size:17px}#governance-content{grid-template-columns:minmax(0,1fr);padding-top:8px}#governance-content>.card:first-child,#gov-court-part>.card:first-child,#gov-council-part>.card:first-child{grid-column:auto}.governance-screen-tabs{width:100%}.governance-screen-tabs .btn{flex:1;padding:8px 5px;font-size:10px}}
         .governance-traits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
         .governance-trait{min-width:0;padding:7px 8px;border:1px solid rgba(148,163,184,.16);border-radius:8px;background:rgba(15,23,42,.48)}
         .governance-trait>div:first-child{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1}
@@ -611,7 +615,7 @@
         <div class="action-group">
             <button class="btn btn-pink" onclick="openDrawerDynasty()" title="Dinastia & Forja">👑<span class="lbl"> Dinastia & Forja</span></button>
             <button class="btn btn-amber" onclick="toggleModal('codex-modal')" title="Códice">📖<span class="lbl"> Códice</span></button>
-            <button class="btn btn-emerald" onclick="toggleModal('tech-modal')" title="Tecnologia & Logística">🔬<span class="lbl"> Tecnol. & Logística</span></button>
+            <button class="btn btn-emerald" onclick="openTechSection()" title="Tecnologia & Logística (Governo Imperial)">🔬<span class="lbl"> Tecnologia</span></button>
             <button id="btn-sound" class="btn active" onclick="GempireAudio.toggle()" title="Som ligado">🔊</button>
             <button class="btn btn-amber" onclick="openGameMenu()" title="Menu">☰<span class="lbl"> Menu</span></button>
             <button id="btn-top-drawer" class="btn active" onclick="toggleDrawer()" title="Painel">🗂️<span class="lbl"> Painel</span></button>
@@ -633,8 +637,8 @@
                     <p>Conselho, produção de Gems, comando militar e arquitetura imperial em uma única central administrativa.</p>
                 </div>
                 <nav class="governance-screen-tabs" aria-label="Seções do Governo Imperial">
-                    <button id="governance-section-council" class="btn active" onclick="switchGovernanceSection('council')">🏛 Conselho</button>
-                    <button id="governance-section-court" class="btn" onclick="switchGovernanceSection('court')">👑 Corte</button>
+                    <button id="governance-section-court" class="btn active" onclick="switchGovernanceSection('court')">👑 Corte</button>
+                    <button id="governance-section-tech" class="btn" onclick="switchGovernanceSection('tech')">🔬 Tecnologia</button>
                     <button id="governance-section-order" class="btn" onclick="switchGovernanceSection('order')">⚖️ Ordem Pública</button>
                     <button id="governance-section-aristocracy" class="btn" onclick="switchGovernanceSection('aristocracy')">🎭 Aristocracia</button>
                     <button id="governance-section-xeno" class="btn" onclick="switchGovernanceSection('xeno')">🧬 Xenobiologia</button>
@@ -725,21 +729,6 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL 2: TECNOLOGIAS DA ERA 1 & LOGÍSTICA INTERPLANETÁRIA             -->
-    <!-- ===================================================================== -->
-    <div id="tech-modal" class="modal-backdrop hidden">
-        <div class="modal-window">
-            <div class="card-header">
-                <div>
-                    <h3 class="title-font" style="font-size: 15px; color: #ffffff;">🔬 Tecnologias Imperiais & Logística de Castas</h3>
-                    <p style="font-size: 11px; color: var(--text-muted);">Desbloqueie melhorias permanentes ou transfira Gems entre planetas colonizados.</p>
-                </div>
-                <button class="btn" onclick="toggleModal('tech-modal')">✕ Fechar</button>
-            </div>
-            <div id="tech-modal-body" class="modal-body"></div>
-        </div>
-    </div>
 
     <script src="gempire-ui.js"></script>
     <script src="gempire-icons.js"></script>
@@ -2610,7 +2599,7 @@
             }
             if (allowMorganiteUI && state.currentScreen === 'governance' && state.governanceSection === 'morganite') {
                 architecture.uiAccumulator += dt;
-                if (architecture.uiAccumulator >= 0.8) {
+                if (architecture.uiAccumulator >= 0.8 && !(window.gempireScrolling&&gempireScrolling())) {
                     architecture.uiAccumulator = 0;
                     renderMorganiteArchitectureTab(document.getElementById('governance-content'));
                 }
@@ -2663,8 +2652,10 @@
         }
 
         function switchGovernanceSection(section) {
-            const allowed = ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'war', 'pearl', 'demantoid', 'hessonite', 'morganite', 'aquamarine'];
-            if (!allowed.includes(section)) section = 'council';
+            // O Conselho agora faz parte da aba Corte.
+            if (section === 'council' || !section) section = 'court';
+            const allowed = ['tech', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'war', 'pearl', 'demantoid', 'hessonite', 'morganite', 'aquamarine'];
+            if (!allowed.includes(section)) section = 'court';
             // Com a Pérola da Suprema, Demantoide, Hessonita e Morganita são contatadas por ela (dentro da aba da Pérola).
             const pearl = !!(window.GempirePearl && GempirePearl.has());
             const avail = {
@@ -2675,10 +2666,10 @@
                 aquamarine: Number(state.census.aquamarine||0) >= 1,
                 war: !!(window.GempireWar && GempireWar.visible())
             };
-            if (section in avail && !avail[section]) section = (pearl && ['demantoid','hessonite','morganite'].includes(section)) ? 'pearl' : 'council';
+            if (section in avail && !avail[section]) section = (pearl && ['demantoid','hessonite','morganite'].includes(section)) ? 'pearl' : 'court';
             state.governanceSection = section;
             const inPearl = pearl && ['pearl','demantoid','hessonite','morganite'].includes(section);
-            ['council', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'war', 'pearl', 'demantoid', 'hessonite', 'morganite', 'aquamarine'].forEach(key => {
+            ['tech', 'court', 'order', 'aristocracy', 'xeno', 'disasters', 'war', 'pearl', 'demantoid', 'hessonite', 'morganite', 'aquamarine'].forEach(key => {
                 const button = document.getElementById('governance-section-' + key);
                 if (!button) return;
                 let hidden = key in avail && !avail[key];
@@ -2698,6 +2689,7 @@
             else if (section === 'order') { if (window.renderOrderTab) window.renderOrderTab(content); else content.innerHTML = '<div class="card">O módulo de Ordem Pública ainda não foi carregado.</div>'; }
             else if (section === 'court') { if (window.renderDiamondCourtTab) window.renderDiamondCourtTab(content); else content.innerHTML = '<div class="card">O módulo da Corte ainda não foi carregado.</div>'; }
             else if (section === 'pearl') { if (window.GempirePearl) GempirePearl.render(content); }
+            else if (section === 'tech') { content.innerHTML = '<div id="tech-gov-body"></div>'; renderTechModal(); }
             else if (section === 'demantoid') renderDemantoidManagementTab(content);
             else if (section === 'morganite') renderMorganiteArchitectureTab(content);
             else if (section === 'aquamarine') renderAquamarineTerraformingTab(content);
@@ -2710,7 +2702,7 @@
         function renderGovernanceScreen() {
             const screen = document.getElementById('governance-screen');
             if (!screen || state.currentScreen !== 'governance') return;
-            switchGovernanceSection(state.governanceSection || 'council');
+            switchGovernanceSection(state.governanceSection || 'court');
         }
 
         function toggleDrawer(forceOpen) {
@@ -2756,12 +2748,12 @@
         }
 
         function toggleModal(modalId) {
+            if (modalId === 'tech-modal') { openTechSection(); return; }
             const el = document.getElementById(modalId);
             if (!el) return;
             const willOpen = el.classList.contains('hidden');
             el.classList.toggle('hidden');
             if (willOpen && modalId === 'codex-modal') renderCodexModal();
-            if (willOpen && modalId === 'tech-modal') renderTechModal();
         }
 
         // Centro geométrico dinâmico: desloca -180px quando o painel direito está aberto
@@ -2858,7 +2850,7 @@
             const done=IMPERIAL_TECHS.filter(t=>techOn(t.id)).length,next=IMPERIAL_TECHS.filter(t=>!techOn(t.id)).sort((a,b)=>a.cost-b.cost)[0];
             return '<div class="card"><div class="card-header"><span class="card-title title-font">🔬 Tecnologias & Logística</span><span class="badge">'+done+'/'+IMPERIAL_TECHS.length+'</span></div>'+
                 (next?'<small class="governance-muted" style="display:block;margin-bottom:6px">Próxima: <b>'+escapeHTML(next.name)+'</b> · '+next.cost+' tecnologia'+((Number(state.tech)||0)>=next.cost?' · <b style="color:#6ee7b7">disponível</b>':'')+'</small>':'<small class="governance-muted" style="display:block;margin-bottom:6px">Todas as tecnologias pesquisadas.</small>')+
-                '<button class="btn btn-emerald btn-block" onclick="toggleModal(\'tech-modal\')">Abrir tecnologias e transferências de Gems</button></div>';
+                '<button class="btn btn-emerald btn-block" onclick="openTechSection()">Abrir tecnologias e transferências de Gems</button></div>';
         }
         function buildCurrentPlanetCard(){
             const p=PLANETS[state.activeColonyPlanetId||'homeworld']||PLANETS.homeworld;
@@ -4650,6 +4642,16 @@
                 '<button class="btn btn-emerald btn-block" onclick="requestGemProductionReport()">Abrir Injetores</button></div>';
         }
 
+        // Estado único do botão de banho (o card e a atualização ao vivo usam o mesmo, sem piscar).
+        function essenceBathButton(){
+            const f=state.founding||{},cd=Number(f.bathCooldown)||0;
+            if(f.bathActive)return {disabled:true,text:'🛁 Banho de essência · '+Math.floor(f.bathProgress||0)+'%'};
+            if(!structureCount('essence_chamber'))return {disabled:true,text:'🏗️ Construa a Câmara para produzir essência'};
+            if(!structureIsOperational('essence_chamber'))return {disabled:true,text:'⏳ Aguardando Peridot na Câmara'};
+            if(cd>0)return {disabled:true,text:'⏳ Próximo banho em '+formatDuration(cd)};
+            if(f.creationActive)return {disabled:true,text:'⏳ A Diamante está ocupada'};
+            return {disabled:false,text:'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'};
+        }
         function buildEssenceBathCard() {
             const f=state.founding||{},cooldown=Number(f.bathCooldown)||0,chamberBuilt=structureIsOperational('essence_chamber')&&(cooldown<=0||f.bathActive),chamberReady=chamberBuilt;
             const essence=essenceValue(state.essence);
@@ -4657,7 +4659,7 @@
                 
                 '<div class="stat-box">Essência armazenada: <b>'+essence.toFixed(0)+'</b> · Reserva interna: <b>'+(Number(f.diamondEssence)||0).toFixed(0)+'</b> · Recebida pelo Injetor: <b>'+(Number(f.injectorEssence)||0).toFixed(0)+'</b></div>'+
                 (f.bathActive?'<div class="founding-progress"><div id="founder-bath-progress" style="width:'+Math.floor(f.bathProgress||0)+'%"></div></div><div id="founder-bath-label" style="font-size:10px;color:#cbd5e1">Banho de essência: '+Math.floor(f.bathProgress||0)+'% · '+Math.max(0,Math.ceil(30*(1-(Number(f.bathProgress)||0)/100)))+'s restantes</div>':(cooldown>0?'<div class="stat-box" style="color:#fbbf24">Próximo banho em: <b id="founder-bath-cooldown">'+formatDuration(cooldown)+'</b></div>':''))+
-                '<button id="founder-activity-button" class="btn btn-pink btn-block" onclick="performFounderActivity()" '+(f.bathActive||f.creationActive||(chamberBuilt&&cooldown>0)||(chamberBuilt&&!chamberReady)||(!chamberBuilt&&(Number(f.essenceCooldown)||0)>0)?'disabled':'')+'>'+(chamberBuilt?(f.bathActive?'🛁 Banho em andamento':chamberReady?(cooldown>0?'⏳ Próximo banho em '+formatDuration(cooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):(Number(f.essenceCooldown)||0)>0?'⏳ Recuperando fôlego':'💪 Exercício físico · produzir 2 essência')+'</button></div>';
+                '<button id="founder-activity-button" class="btn btn-pink btn-block" onclick="performFounderActivity()" '+(essenceBathButton().disabled?'disabled':'')+'>'+essenceBathButton().text+'</button></div>';
         }
 
         // Formação manual sempre ao alcance: evita ficar preso sem Gems operadoras (ex.: sem Peridoto livre).
@@ -4958,8 +4960,10 @@
             `).join('');
         }
 
+        // Tecnologia agora é uma seção do Governo Imperial (antes era uma janela).
+        function openTechSection(){toggleDrawer(false);switchScreen('governance');switchGovernanceSection('tech');}
         function renderTechModal() {
-            const box = document.getElementById('tech-modal-body');
+            const box = document.getElementById('tech-gov-body');
             if (!box) return;
             const colonized = Object.values(PLANETS).filter(p => p.colonized);
             if (!PLANETS[state.logisticsSourceId]?.colonized) state.logisticsSourceId = 'homeworld';
@@ -5778,7 +5782,7 @@
             });
             runAquamarineAutoDispatch(dt);
             if(state.currentScreen==='governance'&&state.governanceSection==='aquamarine'){
-                management.uiAccumulator+=dt;if(management.uiAccumulator>=0.8){management.uiAccumulator=0;renderAquamarineTerraformingTab(document.getElementById('governance-content'));}
+                management.uiAccumulator+=dt;if(management.uiAccumulator>=0.8&&!(window.gempireScrolling&&gempireScrolling())){management.uiAccumulator=0;renderAquamarineTerraformingTab(document.getElementById('governance-content'));}
             }else management.uiAccumulator=0;
         }
         function renderAquamarineTerraformingTab(container){
@@ -5830,8 +5834,7 @@
                 }
                 state.gemTransfers.splice(i,1);
             }
-            const modal=document.getElementById('tech-modal');
-            if(modal&&!modal.classList.contains('hidden')&&state.gemTransfers.length){
+            if(state.currentScreen==='governance'&&state.governanceSection==='tech'&&state.gemTransfers.length){
                 state.transferUiAccumulator=(Number(state.transferUiAccumulator)||0)+dt;
                 if(state.transferUiAccumulator>=1){state.transferUiAccumulator=0;renderTechModal();}
             }
@@ -7730,9 +7733,7 @@ function drawColony(time){
             const found = state.founding;
             const button = document.getElementById('founder-activity-button');
             if (button) {
-                const cooling=(found.essenceCooldown||0)>0,chamberBuilt=structureIsOperational('essence_chamber')&&(!(found.bathCooldown>0)||found.bathActive),chamberReady=chamberBuilt;
-                button.disabled=Boolean(found.creationActive||found.bathActive||(chamberBuilt&&found.bathCooldown>0)||(!chamberBuilt&&cooling)||(chamberBuilt&&!chamberReady));
-                button.textContent=chamberBuilt?(found.bathActive?'🛁 Banho de essência · '+Math.floor(found.bathProgress||0)+'%':chamberReady?(found.bathCooldown>0?'⏳ Próximo banho em '+formatDuration(found.bathCooldown):'🛁 Iniciar banho · '+getEssenceChamberStats('first').duration+'s'):'⏳ Aguardando Peridot na Câmara'):'🏗️ Construa a Câmara para produzir essência';
+                const st=essenceBathButton();if(button.disabled!==st.disabled)button.disabled=st.disabled;if(button.textContent!==st.text)button.textContent=st.text;
             }
             const bathProgress=document.getElementById('founder-bath-progress'),bathLabel=document.getElementById('founder-bath-label');
             if(bathProgress)bathProgress.style.width=Math.floor(found.bathProgress||0)+'%';
@@ -7992,7 +7993,7 @@ function drawColony(time){
                 state.constructionQueue=Array.isArray(state.constructionQueue)?state.constructionQueue:(state.construction&&state.construction.active?[state.construction]:[]);
                 state.construction=state.constructionQueue[0]||null;
                 state.currentScreen='throne';
-                state.governanceSection = ['council','court','order','aristocracy','xeno','disasters','war','demantoid','hessonite','morganite','aquamarine'].includes(state.governanceSection) ? state.governanceSection : 'council';
+                state.governanceSection = ['tech','court','order','aristocracy','xeno','disasters','war','demantoid','hessonite','morganite','aquamarine'].includes(state.governanceSection) ? state.governanceSection : 'court';
                 state.morganiteAutoBuild = state.morganiteAutoBuild !== false;
                 ensureMorganiteArchitectureState();
                 // Quarto de Diamante descontinuado: remove a estrutura, filas e dados do chat de saves antigos.
@@ -8211,6 +8212,7 @@ function drawColony(time){
     <script src="gempire-audio.js"></script>
     <script src="gempire-perfection.js"></script>
     <script src="gempire-guide.js"></script>
+    <script src="gempire-scroll.js"></script>
     <script src="gempire-rejuvenator.js"></script>
     <script src="gempire-treasury.js"></script>
     <script src="gempire-dialogue.js"></script>

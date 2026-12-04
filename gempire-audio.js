@@ -31,13 +31,13 @@
     function init(){
         if(ctx)return ctx;
         const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
-        try{ctx=new AC();}catch(e){return null;}
+        try{ctx=new AC({latencyHint:'playback'});}catch(e){try{ctx=new AC();}catch(e2){return null;}}
         const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.25;
         master=ctx.createGain();master.connect(comp);comp.connect(ctx.destination);
         musicBus=ctx.createGain();sfxBus=ctx.createGain();ambBus=ctx.createGain();
         [musicBus,sfxBus,ambBus].forEach(b=>b.connect(master));
         // Reverberação: resposta ao impulso gerada (ruído com decaimento), estéreo.
-        const conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*3.6),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+        const conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*2.4),ir=ctx.createBuffer(2,len,ctx.sampleRate);
         for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
         conv.buffer=ir;revIn=ctx.createGain();revIn.gain.value=.9;const revOut=ctx.createGain();revOut.gain.value=.55;revIn.connect(conv);conv.connect(revOut);revOut.connect(master);
         noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
@@ -68,7 +68,7 @@
     // Sino de vidro: parcial fundamental + parciais inarmônicas, queda longa.
     function bell(m,t,vol,bus,wet,len){
         const f0=mtof(m),g=ctx.createGain();env(g,t,.005,vol,len||2.6);
-        [[1,1],[2.76,.35],[5.4,.12],[8.9,.05]].forEach(([r,a])=>{const o=osc('sine',f0*r,t,t+(len||2.6)+.1);const pg=ctx.createGain();pg.gain.value=a;o.connect(pg);pg.connect(g);});
+        [[1,1],[2.76,.35],[5.4,.12],[8.9,.05]].forEach(([r,a])=>{if(f0*r>18000)return;const o=osc('sine',f0*r,t,t+(len||2.6)+.1);const pg=ctx.createGain();pg.gain.value=a;o.connect(pg);pg.connect(g);});
         const p=pan(rnd(-.5,.5));if(p){g.connect(p);out(p,bus||musicBus,wet??.8);}else out(g,bus||musicBus,wet??.8);
     }
     // Marimba de pedra / dedilhado.
@@ -107,16 +107,23 @@
                 pluck(ch[0]-12+(b%2?7:0),t,.09,null,'sawtooth',.25);pluck(ch[0]-12+(b%2?7:0),t+s.spb/2,.06,null,'sawtooth',.2);
                 if(b===0&&Math.random()<.6)brass([ch[0],ch[1]],t,s.spb*3,.08);if(b===4&&Math.random()<.35)bell(pick(s.scale)+12,t,.035);}}
     };
+    // Cutscenes (forja de Diamante, nascimento da Matriarca): só pads e sinos raros.
+    // Poucas vozes, para o áudio não engasgar enquanto a cena pesa no processador.
+    MOODS.cutscene={bpm:56,beats:8,cut:900,chords:[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]],scale:[74,78,81,83,86],
+        beat(t,b,ch,s){if(b===0)sub(ch[0]-12,t,s.dur,.08);if(b===4&&Math.random()<.5)bell(pick(s.scale),t,.035,null,.9,3);}};
+    const inCutscene=()=>!!(document.getElementById('forge-cutscene')||document.getElementById('intro-cutscene'));
     function sparkleM(t,ch){[0,4,7,12].forEach((iv,i)=>bell(ch[ch.length-1]+12+iv,t+i*.09,.025,null,.9,2));}
     let mood='throne',nextMood='throne',chordIx=0,beatIx=0,nextT=0,timer=null;
     function scheduler(){
         if(!ctx||ctx.state!=='running')return;
-        const ahead=ctx.currentTime+.7;
+        const cs=inCutscene();if(cs!==(nextMood==='cutscene'))refreshMood();
+        // Agenda ~2,5 s à frente: se a página travar um instante, a música já está na fila do áudio.
+        const ahead=ctx.currentTime+2.5;
         while(nextT<ahead){
             if(beatIx===0){mood=nextMood;}
             const M=MOODS[mood],spb=60/M.bpm,dur=spb*M.beats,ch=M.chords[chordIx%M.chords.length],s={spb,dur,scale:M.scale};
             if(nextT<ctx.currentTime)nextT=ctx.currentTime+.05;
-            if(beatIx===0&&cfg.music>0)pad(ch,nextT,dur,mood==='war'?.07:.09,M.cut);
+            if(beatIx===0&&cfg.music>0)pad(ch,nextT,dur,mood==='war'?.07:mood==='cutscene'?.075:.09,M.cut);
             if(cfg.music>0)try{M.beat(nextT,beatIx,ch,s);}catch(e){}
             nextT+=spb;beatIx++;
             if(beatIx>=M.beats){beatIx=0;chordIx++;}
@@ -138,6 +145,7 @@
 
     function currentMood(){
         try{
+            if(inCutscene())return 'cutscene';
             if(state.war&&Array.isArray(state.war.active)&&state.war.active.length)return 'war';
             const sc=state.currentScreen;if(sc==='starmap')return 'starmap';if(sc==='colony')return 'colony';
             if(window.GempirePerfection&&GempirePerfection.golden())return 'golden';
@@ -268,7 +276,7 @@
         if(started)return;started=true;
         hookGlobals();hookModules();
         nextT=ctx.currentTime+.2;mood=nextMood=currentMood();
-        timer=setInterval(scheduler,150);
+        timer=setInterval(scheduler,250);
         startAmbience();ambienceFor(mood);
         setInterval(()=>{hookModules();refreshMood();watchWars();},1500);
     }

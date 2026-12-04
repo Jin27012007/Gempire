@@ -36,7 +36,7 @@
         {sel:'#top-bar .nav-group',selAll:['#nav-throne','#nav-governance','#nav-starmap','#nav-colony'],title:'As quatro telas',text:'<b>1. Trono</b>: o seu planeta visto do espaço. <b>2. Governo</b>: Corte, Ordem Pública, aristocracia, xenobiologia, desastres e guerra. <b>3. Mapa Estelar</b>: a galáxia, para explorar e colonizar. <b>4. Crosta</b>: a superfície do planeta ativo, com veios e extração.'},
         {sel:'#right-drawer .drawer-tabs',open:'drawer',title:'O painel',text:'Aqui fica o dia a dia: <b>Visão geral</b> (objetivos e alertas), <b>Estruturas</b> (construir e operar), <b>Gems</b> (censo e fichas), <b>Dinastia</b> (Diamantes e essência), <b>Mapa</b> e <b>Crônicas</b>. O botão 🗂️ Painel no topo mostra ou esconde.'},
         {sel:'#tab-context',open:'drawer',tab:'context',title:'Seus primeiros objetivos',text:'Na Visão geral fica o <b>Despertar</b>: uma lista curta de objetivos para pôr o planeta natal de pé (Câmara de Essência, Injetor, primeiras Gems, Extrator). Cada um rende minerais e essência. Os botões levam direto à estrutura.'},
-        {sel:'#top-bar .action-group',title:'Atalhos',text:'👑 <b>Dinastia & Forja</b>: forjar novas Diamantes. 📖 <b>Códice</b>: o guia completo de Gems, estruturas e regras. 🔬 <b>Tecnologia & Logística</b>. 🔊 liga ou desliga o som. ☰ <b>Menu</b>: salvar, carregar e configurações.'},
+        {sel:'#top-bar .action-group',title:'Atalhos',text:'👑 <b>Dinastia & Forja</b>: forjar novas Diamantes. 📖 <b>Códice</b>: o guia completo de Gems, estruturas e regras. 🔬 <b>Tecnologia</b> (abre a seção no Governo Imperial). 🔊 liga ou desliga o som. ☰ <b>Menu</b>: salvar, carregar e configurações.'},
         {sel:'#gameCanvas',title:'O planeta natal',text:'Arraste para girar o planeta. Gems trabalham na superfície, desastres aparecem no globo e, com o tempo, você verá a marca do império se espalhar.'},
         {title:'Pronto para governar',text:'Comece pelos objetivos do Despertar na Visão geral. Na primeira vez que você abrir cada tela ou janela, uma dica curta explica para que ela serve.<br><br>Dicas e o tour podem ser religados em Menu · Configurações.',last:true}
     ];
@@ -105,8 +105,7 @@
         'screen:governance':['🏛 Governo Imperial','Cada aba é um ramo do governo: o <b>Conselho</b> com decisões do império, a <b>Corte</b> das Diamantes, a <b>Ordem Pública</b> e a resistência, a <b>Aristocracia</b>, a <b>Xenobiologia</b>, os <b>Desastres</b> e, quando houver, a <b>Guerra</b>. Abas novas surgem quando você tem as Gems certas (Pérola, Hessonita, Demantoide…).'],
         'screen:starmap':['🌌 Mapa Estelar','A galáxia inteira. Arraste para mover, use a roda ou a pinça para dar zoom e toque num sistema para ver os planetas. Para colonizar: reconhecimento do Olho Vermelho, preparação da Água-marinha e uma vaga de ADM.'],
         'screen:colony':['⛏ Crosta','A superfície do planeta ativo: veios minerais, extração e a saúde da crosta e do núcleo. Extrair demais esgota o planeta e pode trazer terremotos.'],
-        'gov:council':['⚖ Conselho','Propostas e decisões do império, que as Diamantes votam e discutem. As escolhas mudam ordem, produção e a relação com a Corte.'],
-        'gov:court':['👑 Corte','As Diamantes que você forjou: personalidade, lealdade e autonomia. Atenda pedidos, dê audiências, delegue missões e medie disputas. Diamantes insatisfeitas agem sozinhas e, no limite, se rebelam.'],
+        'gov:court':['👑 Corte','As Diamantes que você forjou: personalidade, lealdade e autonomia. Atenda pedidos, dê audiências, delegue missões e medie disputas. Diamantes insatisfeitas agem sozinhas e, no limite, se rebelam. Abaixo fica o Conselho: diretriz imperial e cargos das Matriarcas.'],
         'gov:order':['🛡 Ordem Pública','Dissidência, resistência rebelde e como contê-la: contenção, negociação, anistia ou força. Se a resistência cresce demais, vira guerra civil.'],
         'gov:aristocracy':['💃 Aristocracia','As Gems nobres, cada uma com nome, temperamento e uma Diamante patrona. Honre, repreenda, dê cargos, organize bailes ou leve a julgamento no Tribunal das Zircônias.'],
         'gov:xeno':['🧬 Xenobiologia','As espécies orgânicas dos planetas. A extração destrói habitats; reservas protegem espécies ao custo de parte da produção. Algumas espécies ajudam, outras atacam Gems.'],
@@ -123,7 +122,7 @@
         'tab:map':['🗺 Mapa','Os planetas do sistema, com recursos, vida e o que está colonizado. Toque num planeta para ver o relatório.'],
         'tab:chronicle':['📜 Crônicas','O calendário imperial e a história do seu império, contada evento por evento.'],
         'modal:codex-modal':['📖 Códice','O manual do Gempire: todas as Gems, estruturas e regras. Consulte sempre que algo não estiver claro.'],
-        'modal:tech-modal':['🔬 Tecnologia & Logística','Pesquisas que desbloqueiam estruturas e melhorias, e a logística entre colônias.'],
+        'gov:tech':['🔬 Tecnologia','Pesquisas que desbloqueiam estruturas e melhorias, e a transferência de Gems entre colônias.'],
         'perfection':['💎 Perfeição Imperial','Cada pilar mostra uma parte do império. A dica em destaque aponta o que mais afasta da perfeição. É só prestígio: não há linha de chegada.']
     };
     let tipQueue=[],tipShown=null;
@@ -146,8 +145,8 @@
 
     function wrap(name,fn){try{const orig=window[name];if(typeof orig!=='function'||orig.__guide)return;const w=function(){const r=orig.apply(this,arguments);try{fn.apply(this,arguments);}catch(e){}return r;};w.__guide=true;Object.keys(orig).forEach(k=>{try{w[k]=orig[k];}catch(e){}});window[name]=w;}catch(e){}}
     function hook(){
-        wrap('switchScreen',s=>{if(state.currentScreen&&state.currentScreen!=='throne')tip('screen:'+state.currentScreen);if(state.currentScreen==='governance')tip('gov:'+(state.governanceSection||'council'));});
-        wrap('switchGovernanceSection',()=>{if(state.currentScreen==='governance')tip('gov:'+(state.governanceSection||'council'));});
+        wrap('switchScreen',s=>{if(state.currentScreen&&state.currentScreen!=='throne')tip('screen:'+state.currentScreen);if(state.currentScreen==='governance')tip('gov:'+(state.governanceSection||'court'));});
+        wrap('switchGovernanceSection',()=>{if(state.currentScreen==='governance')tip('gov:'+(state.governanceSection||'court'));});
         wrap('switchDrawerTab',id=>{if(id&&id!=='context')tip('tab:'+id);});
         wrap('toggleModal',id=>{const el=document.getElementById(id);if(el&&!el.classList.contains('hidden'))tip('modal:'+id);});
         if(window.GempirePerfection&&!GempirePerfection.open.__guide){const o=GempirePerfection.open;GempirePerfection.open=function(){const r=o.apply(this,arguments);tip('perfection');return r;};GempirePerfection.open.__guide=true;}

@@ -17,7 +17,7 @@
  * ========================================================================= */
 (function(){
     'use strict';
-    const uiGate=(()=>{let last=0;return ms=>{const t=performance.now();if(t-last<ms)return false;last=t;return true;};})();
+    const uiGate=(()=>{let last=0;return ms=>{if(window.gempireScrolling&&gempireScrolling())return false;const t=performance.now();if(t-last<ms)return false;last=t;return true;};})(); // espera o jogador parar de rolar
     const DEFECTS={
         color:{label:'Cor errada',work:1,desc:'Trabalha normalmente, mas é estigmatizada pela corte.'},
         gem:{label:'Gema fora do lugar',work:.8,desc:'Forma instável; rende 80% do esperado.'},

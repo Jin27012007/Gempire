@@ -655,7 +655,7 @@
         }
         w.active.forEach(finishSquad);
         while(w.acc>=TICK){w.acc-=TICK;w.active.slice().forEach(battle);}
-        if(ui>=2){ui=0;renderIfVisible();}
+        if(ui>=2&&!(window.gempireScrolling&&gempireScrolling())){ui=0;renderIfVisible();}
     }
 
     // ------------------------------------------------------------ interface

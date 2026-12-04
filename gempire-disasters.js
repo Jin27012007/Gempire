@@ -22,7 +22,7 @@
  * ========================================================================= */
 (function(){
     'use strict';
-    const uiGate=(()=>{let last=0;return ms=>{const t=performance.now();if(t-last<ms)return false;last=t;return true;};})();
+    const uiGate=(()=>{let last=0;return ms=>{if(window.gempireScrolling&&gempireScrolling())return false;const t=performance.now();if(t-last<ms)return false;last=t;return true;};})(); // espera o jogador parar de rolar
     const DESTRUCTIBLE=['injector','mineral_extractor','workshop','refinery','research_center','reactor','defense_tower','shield_generator','shipyard'];
     const ARISTOCRATS=['sapphire','morganite','aquamarine','emerald','jade','demantoid','hessonite','pyrope'];
     const WORKERS=['quartz','peridot','bismuth','lapis','pearl','nephrite'];

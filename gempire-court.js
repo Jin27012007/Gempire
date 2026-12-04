@@ -17,7 +17,7 @@
  * ========================================================================= */
 (function(){
     'use strict';
-    const uiGate=(()=>{let last=0;return ms=>{const t=performance.now();if(t-last<ms)return false;last=t;return true;};})();
+    const uiGate=(()=>{let last=0;return ms=>{if(window.gempireScrolling&&gempireScrolling())return false;const t=performance.now();if(t-last<ms)return false;last=t;return true;};})(); // espera o jogador parar de rolar
     const TONE={militarist:'harsh',isolationist:'harsh',manipulator:'harsh',melancholic:'gentle',empathic:'gentle',naturalist:'gentle',technocrat:'cerebral',scholar:'cerebral',reformer:'cerebral',visionary:'grand',artist:'grand',hedonist:'grand'};
     Object.assign(TONE,window.DIAMOND_TONES||{});
     const TONE_LABEL={harsh:'Dura',gentle:'Gentil',cerebral:'Racional',grand:'Grandiosa'};
@@ -809,7 +809,16 @@
         }
         return html+'</section>';
     }
+    // A aba Corte reúne a Corte e o Conselho de Governança (diretriz central, cargos e propostas).
     function render(container){
+        if(!container)return;
+        let kp=container.querySelector(':scope > #gov-court-part'),cp=container.querySelector(':scope > #gov-council-part');
+        if(!kp||!cp){container.innerHTML='<div id="gov-court-part"></div><div id="gov-council-part"></div>';kp=container.firstChild;cp=container.lastChild;}
+        renderCourt(kp);
+        const a=document.activeElement;
+        if(window.renderGovernanceTab&&!(a&&cp.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))renderGovernanceTab(cp);
+    }
+    function renderCourt(container){
         if(!container)return;
         const ms=matriarchs();
         if(!ms.length){container.innerHTML='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Corte das Diamantes</span><span class="badge">Vazia</span></div><p class="governance-muted">A fundadora ainda governa sozinha. Forje uma nova Diamante na Dinastia & Forja: cada Matriarca chega com personalidade própria, faz pedidos, aceita missões, participa do conselho e se relaciona com as outras.</p></section>';return;}
