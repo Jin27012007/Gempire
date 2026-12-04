@@ -6690,7 +6690,7 @@
         function drawPlanetCombinedInfoPanel(planet,stats,x,y){
             const expanded=state.planetInfoExpanded===undefined?(canvasHeight>=520&&canvasWidth>=700):state.planetInfoExpanded!==false,w=Math.min(286,canvasWidth-24),header=30;
             const resources=[['quartz','Quartzo','#c084fc'],['silicate','Silicatos','#34d399'],['corundum','Coríndon','#38bdf8'],['metallic','Metálicos','#facc15'],['nacre','Nácar','#f8fafc'],['garnet','Granada','#fb7185'],['olivine','Olivina','#86efac'],['lapisrock','Lápis-lazúli','#818cf8'],['pyroxene','Piroxênio','#f59e0b'],['beryllium','Berílio','#67e8f9'],['obsidian','Obsidiana','#94a3b8'],['topaz','Topázio','#fbbf24']];
-            const h=expanded?header+84+resources.length*13:header;
+            const h=expanded?header+97+resources.length*13:header;
             planetInfoToggleTarget={x,y,w,h:header};
             const total=resources.reduce((sum,[key])=>sum+Math.max(0,Number(planet.resourcesByType?.[key])||0),0);
             const max=Math.max(1,...resources.map(([key])=>Math.max(0,Number(planet.resourcesByType?.[key])||0)));
@@ -6704,10 +6704,12 @@
                 ctx.fillText('Temperatura: '+Number(planet.temperatureC??8).toLocaleString('pt-BR')+' °C  ·  Pressão: '+Number(planet.atmosphericPressureAtm??1).toLocaleString('pt-BR')+' atm',x+14,y+61);
                 ctx.fillText('Luas naturais: '+(Array.isArray(planet.moons)?planet.moons.length:0),x+14,y+74);
                 ctx.fillStyle='#e9d5ff';ctx.fillText('Geografia: '+getPlanetSurfaceDescription(planet),x+14,y+87);
-                ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f2cf86';ctx.fillText('RESERVAS MINERAIS',x+14,y+104);
-                ctx.textAlign='right';ctx.fillStyle='#f6efff';ctx.fillText(Math.floor(total).toLocaleString('pt-BR'),x+w-9,y+104);
+                let look=null;try{look=window.GempirePlanetArt&&GempirePlanetArt.describe?GempirePlanetArt.describe(getPlanetArtSurface(planet)):null;}catch(e){look=null;}
+                if(look){ctx.fillStyle='#cdbcf0';ctx.fillText(('Paisagem: '+look.lookLabel+' · '+look.patternLabel+(look.reliefLabel?' · '+look.reliefLabel:'')).slice(0,58),x+14,y+100);}
+                ctx.font='bold 9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#f2cf86';ctx.fillText('RESERVAS MINERAIS',x+14,y+117);
+                ctx.textAlign='right';ctx.fillStyle='#f6efff';ctx.fillText(Math.floor(total).toLocaleString('pt-BR'),x+w-9,y+117);
                 resources.forEach(([key,label,color],i)=>{
-                    const amount=Math.max(0,Number(planet.resourcesByType?.[key])||0),yy=y+110+i*13;
+                    const amount=Math.max(0,Number(planet.resourcesByType?.[key])||0),yy=y+123+i*13;
                     ctx.textAlign='left';ctx.font='9px "Exo 2", "Segoe UI", sans-serif';ctx.fillStyle='#d9cdef';ctx.fillText(label,x+14,yy+8);
                     const bx=x+94,bw=w-145;ctx.fillStyle='rgba(18,10,36,.9)';ctx.fillRect(bx,yy+2,bw,6);
                     ctx.fillStyle=color;ctx.fillRect(bx,yy+2,bw*amount/max,6);

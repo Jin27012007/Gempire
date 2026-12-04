@@ -66,40 +66,82 @@
     const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 
     // ------------------------------------------------------------------
-    // Paletas de bioma (direção de arte: tons saturados, contorno escuro)
+    // Paletas de bioma (direção de arte: tons saturados, contorno escuro).
+    // Todas compartilham sombras violetas e contorno de tinta para que os
+    // mundos conversem entre si: rocha lilás com luz pêssego, oceanos
+    // turquesa em faixas, gelo azul-claro, vulcões ameixa com lava laranja,
+    // orgânicos verdes com flores rosa. land: rampa de 4 patamares (baixo → alto).
     // ------------------------------------------------------------------
     const BIOMES={
-        rocky:{deep:'#3e2a5c',shallow:'#5e4580',foam:null,land:['#8466a3','#a481bb','#c39dcb'],cliff:'#5a3d7a',cliffDark:'#3b2756',ink:'#24143a',plates:{scale:4.2,crack:'#5a3f7a',width:.04,emissive:false,soft:true},
-            beach:null,cap:null,detail:'crystal',crystal:['#fbe8ff','#d3a8ff','#9d6cf0'],shadow:'#24124a',cloud:'#f6ecff',cloudAmount:.18,fluid:false},
-        oceanic:{deep:'#1d4d9e',shallow:'#36a3dc',foam:'#dafcff',land:['#6cc06a','#8fd36f','#c1e38c'],cliff:'#8b6a8f',cliffDark:'#5d4569',ink:'#1b2d58',
-            beach:'#f2e1a8',cap:'#f4fbff',detail:'reef',crystal:['#ffe0f6','#bfe9ff','#f4a8e4'],shadow:'#1a1f5a',cloud:'#ffffff',cloudAmount:.42,fluid:true},
-        icy:{deep:'#2c5db0',shallow:'#5d9de2',foam:'#f2fbff',land:['#cfe5f8','#e6f3ff','#ffffff'],plates:{scale:4.4,crack:'#8fbbe8',width:.045,emissive:false},cliff:'#8bb3e2',cliffDark:'#5c83bf',ink:'#24396b',
-            beach:null,cap:'#ffffff',detail:'ice',crystal:['#ffffff','#a8dcff','#6fb7f0'],shadow:'#24306a',cloud:'#ffffff',cloudAmount:.34,fluid:true},
-        volcanic:{deep:'#b8341c',shallow:'#f2672a',foam:'#ffd24a',land:['#4b2e58','#603b68','#7a4b74'],plates:{scale:4.8,crack:'#ff7a2f',core:'#ffd86a',width:.065,emissive:true},cliff:'#2c1a3a',cliffDark:'#1c1028',ink:'#170c22',
-            beach:null,cap:null,detail:'lava',crystal:['#ffd38a','#ff8a3d','#ff5a3d'],shadow:'#1a0b2a',cloud:'#c9a2c4',cloudAmount:.2,fluid:true,emissive:true},
-        organic:{deep:'#1f63b4',shallow:'#43b2db',foam:'#e2fbff',land:['#64bb57','#88d062','#b3e07a'],cliff:'#9a7091',cliffDark:'#6b4b6d',ink:'#1d3548',
-            beach:'#f3e3a9',cap:'#f6fbff',detail:'trees',crystal:['#ffd2ef','#f4a8e4','#d9a6ff'],shadow:'#1d1f55',cloud:'#ffffff',cloudAmount:.4,fluid:true}
+        rocky:{deep:'#3e2a5c',shallow:'#5e4580',foam:null,land:['#7a5a9c','#9a78b6','#bf9dcc','#e9cfd8'],cliff:'#5a3d7a',cliffDark:'#3b2756',ink:'#24143a',
+            plates:{scale:5.2,crack:'#3a2556',width:.05,bevel:.16},detail:'crystal',crystal:['#fbeaff','#d6b0ff','#9d6cf0'],shadow:'#2a1650',light:'#ffe6dc',cloud:'#f6ecff',cloudAmount:.18,relief:['plateau','craters','canyons','mountains']},
+        oceanic:{deep:'#1a54a0',mid:'#2592cc',shallow:'#4fd3e4',foam:'#e8fdff',land:['#5db463','#7fca67','#a9dc78','#d8eea0'],cliff:'#8b6a8f',cliffDark:'#5d4569',ink:'#1b2d58',
+            beach:'#f4e4b0',cap:'#f4fbff',detail:'reef',crystal:['#ffe0f6','#bfe9ff','#f4a8e4'],shadow:'#1a1f5a',light:'#fffbe0',cloud:'#ffffff',cloudAmount:.42,fluid:true,relief:['plains','mountains','plateau','canyons']},
+        icy:{deep:'#2a5bb0',mid:'#4b86d8',shallow:'#8cc2f0',foam:'#f6fcff',land:['#8fb6e6','#b3d2f4','#dbebfd','#ffffff'],plates:{scale:5,crack:'#5b84c6',width:.055,bevel:.16},cliff:'#8bb3e2',cliffDark:'#5c83bf',ink:'#24396b',
+            cap:'#ffffff',detail:'ice',crystal:['#ffffff','#b6e2ff','#6fb7f0'],shadow:'#26326e',light:'#ffffff',cloud:'#ffffff',cloudAmount:.34,fluid:true,relief:['mountains','plateau','canyons']},
+        volcanic:{deep:'#5e1a2c',mid:'#a8321f',shallow:'#ff7a2a',foam:'#ffe066',land:['#3f2550','#55325f','#6c416f','#87597e'],plates:{scale:5.4,crack:'#ff6a2c',core:'#ffe27a',width:.06,bevel:.14,emissive:true},cliff:'#2c1a3a',cliffDark:'#1c1028',ink:'#170a24',
+            detail:'lava',crystal:['#ffd38a','#ff8a3d','#ff5a3d'],shadow:'#1a0b2a',light:'#ffc9a0',cloud:'#c9a2c4',cloudAmount:.2,fluid:true,emissive:true,relief:['volcanoes','mountains','craters']},
+        organic:{deep:'#1d5fae',mid:'#2b9ad0',shallow:'#56d0e0',foam:'#e6fcff',land:['#4c9a4b','#67bb56','#90d167','#c1e689'],cliff:'#9a7091',cliffDark:'#6b4b6d',ink:'#1d3548',
+            beach:'#f5e6b2',cap:'#f6fbff',detail:'trees',crystal:['#ffd2ef','#f4a8e4','#d9a6ff'],shadow:'#1d1f55',light:'#fffbe0',cloud:'#ffffff',cloudAmount:.4,fluid:true,relief:['plains','mountains','plateau','canyons']},
+        // Variações só visuais: o bioma do jogo (minérios, temperatura, vida) continua o mesmo.
+        desert:{deep:'#7a4a6e',shallow:'#a86f78',land:['#cf8f68','#e2a977','#f1c88f','#fde3b8'],cliff:'#a8606a',cliffDark:'#6e3f5c',ink:'#3a1838',
+            detail:'dunes',crystal:['#fff0d8','#ffb38a','#e98d7a'],shadow:'#43204e',light:'#fff1d6',cloud:'#fff1e6',cloudAmount:.12,relief:['canyons','plateau','craters']},
+        crystalline:{deep:'#3b2760',shallow:'#5d4485',land:['#6a4b96','#8d6cba','#b696d6','#e4cbf2'],plates:{scale:6,crack:'#341f58',width:.045,bevel:.16},cliff:'#53377a',cliffDark:'#33204f',ink:'#21113a',
+            detail:'crystalfield',crystal:['#fff2ff','#f6b6ec','#c58cf0'],shadow:'#2a1452',light:'#ffe4f6',cloud:'#fbeaff',cloudAmount:.16,relief:['plateau','mountains','craters']},
+        exotic:{deep:'#33379a',mid:'#3f86d0',shallow:'#5fd6d0',foam:'#f4fff9',land:['#7a4cae','#a968c6','#e08cc6','#ffc4dc'],cliff:'#5b3a8a',cliffDark:'#3a2462',ink:'#1e1240',
+            beach:'#ffe3f1',cap:'#f3ecff',detail:'crystalfield',crystal:['#ffffff','#8ff0e0','#ff9ad8'],shadow:'#24145a',light:'#fff0fb',cloud:'#ffe9fb',cloudAmount:.3,fluid:true,relief:['mountains','plateau','canyons']}
     };
+    const LOOK_LABEL={rocky:'Rochoso',oceanic:'Oceânico',icy:'Gélido',volcanic:'Vulcânico',organic:'Orgânico',desert:'Desértico',crystalline:'Cristalino',exotic:'Exótico'};
+    const PATTERN_LABEL={supercontinent:'Supercontinente',multiple:'Múltiplos continentes',fragmented:'Fragmentado',ring:'Continente em anel',polar:'Polar',cratered:'Craterado'};
+    const RELIEF_LABEL={plains:'Planícies',plateau:'Planaltos',mountains:'Montanhas',craters:'Crateras',canyons:'Cânions',volcanoes:'Vulcões'};
+
+    // Estilo visual derivado da semente: variação de bioma, padrão dos continentes e relevo.
+    // Determinístico (o mesmo mundo sempre tem a mesma cara) e não muda nada do jogo.
+    function styleOf(o){
+        const seed=(o.seed>>>0)||1,R=rng(seed^0x51ed270b),r1=R(),r2=R(),r3=R(),r4=R(),r5=R();
+        const id=String(o.id||''),moon=/_moon/.test(id)||o.topology==='cratered',special=id==='homeworld'||moon;
+        let look=BIOMES[o.biome]?o.biome:'rocky';
+        if(look==='rocky'&&!special)look=r1<.32?'desert':r1<.52?'crystalline':'rocky';
+        if(!special&&(look==='oceanic'||look==='organic')&&r2<.08)look='exotic';
+        let pattern={archipelago:'fragmented',oceanic:'fragmented',fragmented:'fragmented',polar:'polar',superterrestrial:'supercontinent',terrestrial:'supercontinent',continental:'multiple',cratered:'cratered'}[o.topology]||'multiple';
+        if(!special&&(o.topology==='continental'||o.topology==='terrestrial')&&r3<.2)pattern='ring';
+        const pool=BIOMES[look].relief,relief=new Set();
+        if(moon)relief.add('craters');
+        else{relief.add(pool[Math.floor(r4*pool.length)]);if(r5<.75)relief.add(pool[Math.floor(R()*pool.length)]);if(look==='volcanic')relief.add('volcanoes');if(id==='homeworld'){relief.add('plateau');relief.add('craters');}}
+        return {look,pattern,relief,moon};
+    }
+    function describe(o){const s=styleOf(o);return {look:s.look,lookLabel:LOOK_LABEL[s.look],pattern:s.pattern,patternLabel:PATTERN_LABEL[s.pattern],relief:[...s.relief],reliefLabel:[...s.relief].map(k=>RELIEF_LABEL[k]).join(', ')};}
 
     // ------------------------------------------------------------------
-    // Textura equirretangular do planeta
+    // Textura equirretangular do planeta, gerada em camadas:
+    //  1. forma (continentes e oceanos, com o padrão do mundo);
+    //  2. bioma base (rampa de cor em patamares, cel-shading);
+    //  3. relevo (planaltos, montanhas, crateras, cânions/rios, vulcões) que
+    //     ganha luz e sombra pelo gradiente, como nas referências;
+    //  4. detalhes (placas chanfradas, rachaduras, cáusticas, espuma);
+    //  5. elementos vivos (árvores, flores, cristais, lava, gelo, dunas).
     // ------------------------------------------------------------------
     const TEXTURE_CACHE=new Map();
     function buildTexture(key,opts){
-        const W=TEX_W,H=TEX_H,seed=(opts.seed>>>0)||1;
-        const biome=BIOMES[opts.biome]||BIOMES.rocky;
+        const W=TEX_W,H=TEX_H,N=W*H,seed=(opts.seed>>>0)||1,px1=W/512;
+        const st=styleOf(opts),biome=BIOMES[st.look]||BIOMES.rocky,relief=st.relief;
         const features=Array.isArray(opts.features)?opts.features:[];
         const coverage=Math.max(.03,Math.min(.985,Number(opts.landCoverage)||.45));
         const hasFluid=opts.waterKind&&opts.waterKind!=='none';
-        const heights=new Float32Array(W*H),rowArea=new Float32Array(H);
-        const plateCfg=biome.plates,plateEdge=plateCfg?new Float32Array(W*H):null,plateId=plateCfg?new Float32Array(W*H):null;
+        const fluidKind=opts.waterKind==='lava'||st.look==='volcanic'?'lava':opts.waterKind==='ice'?'ice':'water';
+        const heights=new Float32Array(N),rowArea=new Float32Array(H),P=new Float32Array(N*3);
+        const ridge=relief.has('mountains')?new Float32Array(N):null,canyon=relief.has('canyons')?new Float32Array(N):null;
+        const plateCfg=biome.plates,plateEdge=plateCfg?new Float32Array(N):null,plateId=plateCfg?new Float32Array(N):null;
+        const RA=rng(seed^0x2545f491);
+        let ax=[RA()-.5,.8+RA()*.4,RA()-.5];{const m=Math.hypot(...ax);ax=ax.map(v=>v/m);}
         let minH=Infinity,maxH=-Infinity;
         for(let y=0;y<H;y++){
             const lat=-Math.PI/2+(y+.5)/H*Math.PI,cl=Math.cos(lat),sl=Math.sin(lat);
             rowArea[y]=cl;
             for(let x=0;x<W;x++){
-                const lon=-Math.PI+(x+.5)/W*TAU;
+                const i=y*W+x,lon=-Math.PI+(x+.5)/W*TAU;
                 const px=cl*Math.sin(lon),py=sl,pz=cl*Math.cos(lon);
+                P[i*3]=px;P[i*3+1]=py;P[i*3+2]=pz;
                 let score=features.length?-3:0;
                 for(const f of features){
                     const dot=sl*Math.sin(f.lat)+cl*Math.cos(f.lat)*Math.cos(lon-f.lon);
@@ -107,10 +149,13 @@
                 }
                 // Distorção de domínio cria litorais orgânicos sem perder a topologia salva.
                 const wx=fbm(px*1.6+3.1,py*1.6,pz*1.6,seed+11,2)-.5,wy=fbm(px*1.6,py*1.6+7.7,pz*1.6,seed+23,2)-.5;
+                if(st.pattern==='ring'){const d=Math.abs(Math.asin(Math.max(-1,Math.min(1,px*ax[0]+py*ax[1]+pz*ax[2]))))+wx*.35;score=Math.max(.34-d,score-.7);}
                 const n=fbm(px*2.3+wx*1.4,py*2.3+wy*1.4,pz*2.3,seed,5)-.5;
-                const h=(features.length?Math.min(score,1.1)*.85:0)+n*1.05;
-                heights[y*W+x]=h;
-                if(plateCfg){const pl=plates(px+wx*.25,py+wy*.25,pz,plateCfg.scale,seed+404);plateEdge[y*W+x]=pl.edge;plateId[y*W+x]=pl.id;}
+                const h=(features.length||st.pattern==='ring'?Math.min(score,1.1)*.85:0)+n*1.05;
+                heights[i]=h;
+                if(ridge){const r=1-Math.abs(2*fbm(px*3.6+wx,py*3.6+wy,pz*3.6,seed+313,3)-1);ridge[i]=r*r*r;}
+                if(canyon)canyon[i]=Math.abs(fbm(px*2.6+wx*1.8,py*2.6+wy*1.8,pz*2.6,seed+515,3)-.5);
+                if(plateCfg){const pl=plates(px+wx*.25,py+wy*.25,pz,plateCfg.scale,seed+404);plateEdge[i]=pl.edge;plateId[i]=pl.id;}
                 if(h<minH)minH=h;if(h>maxH)maxH=h;
             }
         }
@@ -119,120 +164,208 @@
         let total=0;for(let y=0;y<H;y++)total+=rowArea[y]*W;
         let acc=0,thr=maxH;
         for(const i of order){acc+=rowArea[(i/W)|0];if(acc>=total*coverage){thr=heights[i];break;}}
-        const land=new Uint8Array(W*H);
-        for(let i=0;i<W*H;i++)land[i]=heights[i]>=thr?1:0;
+        const land=new Uint8Array(N);
+        for(let i=0;i<N;i++)land[i]=heights[i]>=thr?1:0;
         const landAt=(x,y)=>{if(y<0||y>=H)return 1;return land[y*W+((x%W)+W)%W];};
-        const band=(i)=>{const e=(heights[i]-thr)/Math.max(.001,maxH-thr);return e<.22?0:e<.55?1:2;};
+        const elev=i=>(heights[i]-thr)/Math.max(.001,maxH-thr);
 
-        const rgba=new Uint8ClampedArray(W*H*4),flags=new Uint8Array(W*H); // flag 1 = fluido, 2 = emissivo
-        const deep=hex(biome.deep),shallow=hex(biome.shallow),foam=biome.foam?hex(biome.foam):null;
+        // Crateras e vulcões: centros na esfera (só em terra firme).
+        const RC=rng(seed^0x6c8e9cf5),spots=[];
+        const addSpots=(kind,count,rMin,rMax)=>{for(let k=0,tries=0;k<count&&tries<count*30;tries++){const lon=(RC()*2-1)*Math.PI,lat=(RC()-.5)*Math.PI*.72,cl=Math.cos(lat);
+            const x=((lon+Math.PI)/TAU*W)|0,y=((lat+Math.PI/2)/Math.PI*H)|0;if(!land[y*W+x]&&!st.moon)continue;if(kind==='volcano'&&elev(y*W+x)<.15)continue;
+            spots.push({kind,x:cl*Math.sin(lon),y:Math.sin(lat),z:cl*Math.cos(lon),r:rMin+RC()*(rMax-rMin),tx:x,ty:y});k++;}};
+        if(relief.has('craters'))addSpots('crater',st.moon?24:9,.04,st.moon?.2:.14);
+        if(relief.has('volcanoes'))addSpots('volcano',4+((seed>>>3)%3),.07,.12);
+
+        // Campo de elevação para o sombreamento (só o que deve ganhar luz/sombra).
+        const E=new Float32Array(N),mark=new Uint8Array(N); // mark: 1 neve, 2 canyon, 3 rio, 4 boca de vulcão, 5 piso de cratera
+        const plateau=relief.has('plateau');
+        for(let i=0;i<N;i++){
+            const x=i%W;let e=0;
+            const isLand=land[i]||!hasFluid;
+            if(isLand){
+                const el=land[i]?elev(i):0;
+                if(plateau)e+=Math.floor(el*5)/5*1.6;
+                if(ridge){const m=smooth(.18,.6,el)*ridge[i];e+=m*3.2;if(m>.5&&st.look!=='desert'&&st.look!=='volcanic')mark[i]=1;}
+                if(canyon&&land[i]&&el>.06&&el<.85){const c=canyon[i];if(c<.02){e-=(1-c/.02)*1.4;mark[i]=hasFluid&&fluidKind==='water'&&c<.011?3:2;}}
+                if(plateCfg){const pe=plateEdge[i];e+=smooth(plateCfg.width,plateCfg.width+plateCfg.bevel,pe)*.9;}
+            }
+            if(spots.length){
+                const px=P[i*3],py=P[i*3+1],pz=P[i*3+2];
+                for(const s of spots){
+                    const d2=2*(1-(px*s.x+py*s.y+pz*s.z));if(d2>s.r*s.r*2.2)continue;
+                    const t=Math.sqrt(d2)/s.r;
+                    if(s.kind==='crater'){
+                        // Perfil de cratera: piso afundado, parede e borda levantada.
+                        if(t<.8){e-=1.6*(1-t/.8)*.6+.4;if(t<.55)mark[i]=5;}else if(t<1.15)e+=.9*(1-Math.abs(t-1)/.15);
+                    }else{
+                        // Cone vulcânico com boca no topo.
+                        if(t<1.4)e+=2.6*(1-t/1.4);
+                        if(t<.24){e-=1.2*(1-t/.24);mark[i]=4;}
+                    }
+                }
+            }
+            E[i]=e;
+        }
+
+        const rgba=new Uint8ClampedArray(N*4),flags=new Uint8Array(N); // flag 1 = fluido, 2 = emissivo
+        const deep=hex(biome.deep),mid=hex(biome.mid||biome.shallow),shallow=hex(biome.shallow),foam=biome.foam?hex(biome.foam):null;
         const lands=biome.land.map(hex),cliff=hex(biome.cliff),cliffDark=hex(biome.cliffDark),ink=hex(biome.ink);
-        const beach=biome.beach?hex(biome.beach):null,cap=biome.cap?hex(biome.cap):null;
+        const beach=biome.beach?hex(biome.beach):null,cap=biome.cap?hex(biome.cap):null,shadowC=hex(biome.shadow),lightC=hex(biome.light||'#ffffff');
+        const lavaHot=hex('#ffd86a'),lavaMid=hex('#ff6a2c'),water=hex('#3fb6e0'),white=[255,255,255];
+        const coastWide=st.look==='oceanic'?.06:.03;
         for(let y=0;y<H;y++){
-            const lat=-Math.PI/2+(y+.5)/H*Math.PI,absLat=Math.abs(lat);
+            const lat=-Math.PI/2+(y+.5)/H*Math.PI,absLat=Math.abs(lat),stretch=1/Math.max(.25,Math.cos(lat));
             for(let x=0;x<W;x++){
                 const i=y*W+x,h=heights[i];let c;
-                if(!land[i]){
+                const px=P[i*3],py=P[i*3+1],pz=P[i*3+2];
+                if(!land[i]&&hasFluid){
                     const depth=(thr-h)/Math.max(.001,thr-minH);
-                    if(hasFluid){
-                        c=mix(shallow,deep,smooth(.02,.38,depth));
-                        if(foam&&depth<.035)c=foam;
-                        flags[i]=biome.emissive?2:1;
-                        if(biome.emissive){const glow=fbm(x*.045,y*.06,seed*.001,seed+5,3);c=mix(c,hex('#ffb347'),smooth(.6,.72,glow)*.55);}
-                    }else{
-                        // Mundos sem oceano: bacias baixas e cânions.
-                        c=mix(hex(biome.shallow),hex(biome.deep),smooth(0,.5,depth));
+                    // Faixas de profundidade (cel-shading) com transições curtas.
+                    c=mix(mix(shallow,mid,smooth(.1,.14,depth)),deep,smooth(.4,.46,depth));
+                    flags[i]=biome.emissive||fluidKind==='lava'?2:1;
+                    if(fluidKind==='lava'){
+                        // Mar de lava com crostas escuras à deriva.
+                        const pl=plates(px*1.1,py*1.1,pz*1.1,6,seed+77);
+                        if(pl.id>.42&&pl.edge>.06){c=mix(lands[pl.id>.75?1:0],ink,.25);flags[i]=0;}
+                        else c=mix(c,lavaHot,(smooth(.55,.7,fbm(px*6,py*6,pz*6,seed+5,3))*.5+(1-smooth(.06,.12,pl.edge))*.4)*(1-depth*.5));
+                    }else if(fluidKind==='ice'){
+                        // Mar congelado: placas de gelo com fissuras claras.
+                        const pl=plates(px,py,pz,7,seed+78);
+                        c=mix(c,white,.35+pl.id*.12);if(pl.edge<.05)c=mix(c,hex(biome.deep),.35*(1-pl.edge/.05));
+                    }else if(depth<.4){
+                        // Cáusticas: rede de luz nas águas rasas.
+                        const pl=plates(px+fbm(px*3,py*3,pz*3,seed+9,2)*.15,py,pz,8,seed+66);
+                        c=mix(c,foam||white,(1-smooth(0,.08,pl.edge))*.5*(1-depth/.4));
                     }
+                    if(foam&&depth<.022)c=mix(c,foam,.9);
+                    else if(foam&&fluidKind==='water'&&depth>.04&&depth<.055&&fbm(px*9,py*9,pz*9,seed+31,2)>.42)c=mix(c,foam,.55);
                     // Contorno de tinta logo abaixo da costa.
                     if(landAt(x,y-1)&&!foam)c=mix(c,ink,.55);
                 }else{
-                    const b=band(i);c=lands[b].slice();
-                    // Variação suave de cor dentro do mesmo patamar.
-                    const tint=fbm(x*.06,y*.06,1.7,seed+77,2)-.5;c=mix(c,tint>0?[255,255,255]:hex(biome.shadow),Math.abs(tint)*.22);
-                    if(beach&&h-thr<.025&&fbm(x*.15,y*.15,.3,seed+31,2)>.45)c=beach;
+                    const el=land[i]?elev(i):0;
+                    // Rampa de cor em patamares.
+                    c=mix(mix(mix(lands[0],lands[1],smooth(.14,.2,el)),lands[2],smooth(.42,.48,el)),lands[3],smooth(.74,.8,el)*.85);
+                    const tint=fbm(px*9,py*9,pz*9,seed+77,2)-.5;c=mix(c,tint>0?lightC:shadowC,Math.abs(tint)*.2);
+                    if(!land[i])c=mix(hex(biome.shallow),hex(biome.deep),smooth(0,.5,(thr-h)/Math.max(.001,thr-minH))); // bacias de mundos secos
+                    if(st.look==='desert'){const du=Math.sin((px*34+py*12+fbm(px*3,py*3,pz*3,seed+41,2)*9)*1.0);c=mix(c,du>.55?lightC:shadowC,du>.55?.18:du<-.7?.12:0);}
+                    if(biome.detail==='trees'){const sp=hash3(x,y,7,seed);if(sp>.93)c=mix(c,lands[0],.5);else if(sp<.05)c=mix(c,lands[3],.4);}
+                    if(beach&&land[i]&&h-thr<(maxH-thr)*coastWide&&fbm(px*12,py*12,pz*12,seed+31,2)>.38)c=mix(beach,c,smooth(.6,1,(h-thr)/((maxH-thr)*coastWide)));
+                    // Relevo marcado.
+                    const mk=mark[i];
+                    if(mk===1&&!cap)c=mix(c,lands[3],.5);
+                    if(mk===1&&cap)c=mix(c,white,.85);
+                    if(mk===2)c=mix(c,cliffDark,.55);
+                    if(mk===3)c=mix(water,hex(biome.mid||'#2f95cf'),.3);
+                    if(mk===5)c=mix(c,shadowC,.25);
+                    if(mk===4){c=mix(lavaMid,lavaHot,.6);flags[i]=2;}
                     if(plateCfg){
-                        // Placas com leve variação de tom e rachaduras entre elas.
-                        const pid=plateId[i];c=mix(c,pid>.5?[255,255,255]:hex(biome.shadow),Math.abs(pid-.5)*.28);
-                        const e=plateEdge[i];
-                        if(e<plateCfg.width){
-                            const k=smooth(0,1,1-e/plateCfg.width);
-                            if(plateCfg.emissive){c=mix(hex(plateCfg.crack),hex(plateCfg.core),smooth(.55,1,k));flags[i]=2;}
-                            else c=mix(c,hex(plateCfg.crack),plateCfg.soft?.25+.3*k:.55+.4*k);
-                        }else if(e<plateCfg.width*1.8&&!plateCfg.emissive){c=mix(c,[255,255,255],.1);}
+                        // Placas com leve variação de tom e rachaduras suaves (sem serrilhado).
+                        const pid=plateId[i];c=mix(c,pid>.5?lightC:shadowC,Math.abs(pid-.5)*.22);
+                        const e=plateEdge[i],w=plateCfg.width,k=1-smooth(w*.45,w,e);
+                        if(k>0){
+                            if(plateCfg.emissive){c=mix(c,mix(hex(plateCfg.crack),hex(plateCfg.core),smooth(.6,1,k)),k);if(k>.4)flags[i]=2;}
+                            else c=mix(c,hex(plateCfg.crack),.85*k);
+                        }
                     }
-                    // Terraços: borda inferior de cada patamar vira uma pequena falésia.
-                    const below=y+1<H?y*W+W+x:i;
-                    if(y+1<H&&land[below]&&band(below)<b)c=mix(c,cliff,.75);
-                    // Falésia principal sobre a água (efeito de placas flutuantes).
-                    let dropRow=0;
-                    for(let k=1;k<=4;k++){if(!landAt(x,y+k)){dropRow=k;break;}}
-                    if(dropRow){c=dropRow===1?mix(cliffDark,ink,.25):dropRow<=2?cliffDark:cliff;}
-                    // Contorno: terra encostada na água ao norte ou nas laterais.
-                    if(!landAt(x,y-1)||!landAt(x-1,y)||!landAt(x+1,y))c=mix(c,ink,.7);
+                    // Luz e sombra do relevo pelo gradiente (luz vinda de cima à esquerda), em três patamares.
+                    const xl=(x-1+W)%W,xr=(x+1)%W,yu=Math.max(0,y-1),yd=Math.min(H-1,y+1);
+                    const gx=(E[y*W+xr]-E[y*W+xl])/stretch,gy=E[yd*W+x]-E[yu*W+x];
+                    const lit=(gx+gy)*.7;
+                    if(lit>0)c=mix(c,lightC,.42*smooth(.05,.13,lit)+.18*smooth(.35,.5,lit));
+                    else c=mix(c,shadowC,.4*smooth(.05,.13,-lit)+.22*smooth(.35,.5,-lit));
+                    if(land[i]&&hasFluid){
+                        // Falésia sobre a água (placas flutuantes) e contorno de tinta.
+                        let dropRow=0;for(let k=1;k<=4;k++){if(!landAt(x,y+k)){dropRow=k;break;}}
+                        if(dropRow){c=dropRow===1?mix(cliffDark,ink,.35):dropRow===2?cliffDark:mix(cliff,cliffDark,dropRow===3?.2:0);}
+                        if(!landAt(x,y-1)||!landAt(x-1,y)||!landAt(x+1,y))c=mix(c,ink,.7);
+                    }
                 }
-                if(cap&&absLat>1.18+fbm(x*.05,0,1,seed+3,2)*.22){c=cap;if(absLat<1.26)c=mix(cap,hex(biome.cliff),.25);}
+                if(cap&&absLat>1.16+fbm(px*4,py*4,pz*4,seed+3,2)*.24){c=mix(cap,hex(biome.shallow),.08);if(absLat<1.24)c=mix(cap,hex(biome.cliff),.3);flags[i]=0;}
                 const o=i*4;rgba[o]=c[0];rgba[o+1]=c[1];rgba[o+2]=c[2];rgba[o+3]=255;
             }
         }
 
-        // Camada de detalhes desenhada com Canvas 2D (cristais, árvores, lava, gelo).
+        // Camada de elementos vivos desenhada com Canvas 2D.
         const tex=document.createElement('canvas');tex.width=W;tex.height=H;
         const t=tex.getContext('2d',{willReadFrequently:true});
         t.putImageData(new ImageData(rgba,W,H),0,0);
         const R=rng(seed^0x9e3779b9);
-        const pickLand=(minE=0)=>{for(let n=0;n<40;n++){const x=(R()*W)|0,y=(H*.16+R()*H*.68)|0,i=y*W+x;if(land[i]&&landAt(x,y+3)&&landAt(x,y-2)&&(heights[i]-thr)/(maxH-thr)>=minE)return{x,y};}return null;};
-        const drawWrapped=(x,fn)=>{fn(x);if(x<12)fn(x+W);if(x>W-12)fn(x-W);};
-        const crystal=(x,y,s,cols)=>drawWrapped(x,xx=>{
-            const parts=[[0,0,1],[-.55*s,.25*s,.62],[.5*s,.3*s,.55]];
+        const pickLand=(minE=0,maxE=1)=>{for(let n=0;n<40;n++){const x=(R()*W)|0,y=(H*.18+R()*H*.64)|0,i=y*W+x;if((land[i]||!hasFluid)&&landAt(x,y+3*px1)&&landAt(x,y-2*px1)&&!mark[i]){const e=land[i]?elev(i):0;if(e>=minE&&e<=maxE)return{x,y};}}return null;};
+        const drawWrapped=(x,fn)=>{fn(x);if(x<16*px1)fn(x+W);if(x>W-16*px1)fn(x-W);};
+        const inkC=biome.ink;
+        const crystal=(x,y,s,cols,glow)=>drawWrapped(x,xx=>{
+            if(glow){const g=t.createRadialGradient(xx,y-s*.6,0,xx,y-s*.6,s*1.6);g.addColorStop(0,cols[1]+'88');g.addColorStop(1,cols[1]+'00');t.fillStyle=g;t.beginPath();t.arc(xx,y-s*.6,s*1.6,0,TAU);t.fill();}
+            const parts=[[0,0,1],[-.55*s,.22*s,.62],[.5*s,.28*s,.55],[.95*s,.4*s,.36]];
             parts.forEach(([dx,dy,k])=>{
-                const cx=xx+dx,cy=y+dy,w=s*.38*k,hgt=s*1.25*k;
-                t.beginPath();t.moveTo(cx,cy-hgt);t.lineTo(cx+w,cy-hgt*.35);t.lineTo(cx+w*.8,cy);t.lineTo(cx-w*.8,cy);t.lineTo(cx-w,cy-hgt*.35);t.closePath();
-                t.fillStyle=cols[1];t.fill();t.lineWidth=.7;t.strokeStyle=biome.ink;t.stroke();
-                t.beginPath();t.moveTo(cx,cy-hgt);t.lineTo(cx-w,cy-hgt*.35);t.lineTo(cx-w*.8,cy);t.lineTo(cx,cy);t.closePath();t.fillStyle=cols[0];t.fill();
+                const cx=xx+dx,cy=y+dy,w=s*.36*k,hgt=s*1.35*k;
+                t.beginPath();t.moveTo(cx,cy-hgt);t.lineTo(cx+w,cy-hgt*.4);t.lineTo(cx+w*.8,cy);t.lineTo(cx-w*.8,cy);t.lineTo(cx-w,cy-hgt*.4);t.closePath();
+                t.fillStyle=cols[2];t.fill();t.lineWidth=.6*px1;t.strokeStyle=inkC;t.stroke();
+                t.beginPath();t.moveTo(cx,cy-hgt);t.lineTo(cx-w,cy-hgt*.4);t.lineTo(cx-w*.8,cy);t.lineTo(cx,cy);t.closePath();t.fillStyle=cols[0];t.fill();
+                t.beginPath();t.moveTo(cx,cy-hgt);t.lineTo(cx+w,cy-hgt*.4);t.lineTo(cx+w*.2,cy-hgt*.3);t.closePath();t.fillStyle=cols[1];t.fill();
             });
         });
         const tree=(x,y,s)=>drawWrapped(x,xx=>{
-            t.fillStyle=biome.ink;t.beginPath();t.ellipse(xx,y+s*.35,s*.95,s*.55,0,0,TAU);t.fill();
-            t.fillStyle='#3f9a4e';t.beginPath();t.arc(xx,y,s*.8,0,TAU);t.fill();
-            t.fillStyle='#7fcf63';t.beginPath();t.arc(xx-s*.2,y-s*.25,s*.45,0,TAU);t.fill();
+            // Árvore de copa larga (guarda-chuva), como nas referências.
+            t.fillStyle='rgba(20,30,60,.35)';t.beginPath();t.ellipse(xx+s*.25,y+s*.45,s*1.05,s*.4,0,0,TAU);t.fill();
+            t.fillStyle='#6b4a5e';t.fillRect(xx-s*.12,y-s*.2,s*.24,s*.7);
+            t.fillStyle=inkC;t.beginPath();t.ellipse(xx,y-s*.25,s*1.08,s*.62,0,0,TAU);t.fill();
+            t.fillStyle='#3e8f4a';t.beginPath();t.ellipse(xx,y-s*.28,s*.98,s*.52,0,0,TAU);t.fill();
+            t.fillStyle='#6cc25a';t.beginPath();t.ellipse(xx-s*.22,y-s*.45,s*.6,s*.3,0,0,TAU);t.fill();
+            t.fillStyle='#a6e27a';t.beginPath();t.ellipse(xx-s*.38,y-s*.55,s*.26,s*.13,0,0,TAU);t.fill();
         });
+        const bush=(x,y,s)=>drawWrapped(x,xx=>{t.fillStyle=inkC;t.beginPath();t.arc(xx,y,s*.75,0,TAU);t.fill();t.fillStyle='#4f9e4c';t.beginPath();t.arc(xx,y,s*.62,0,TAU);t.fill();t.fillStyle='#86cf62';t.beginPath();t.arc(xx-s*.2,y-s*.2,s*.3,0,TAU);t.fill();});
+        const flower=(x,y,s)=>{const col=R()>.4?'#ff9fd8':R()>.5?'#fff1fb':'#c9a6ff';t.fillStyle=col;for(let k=0;k<5;k++){const a=k/5*TAU;t.beginPath();t.arc(x+Math.cos(a)*s*.5,y+Math.sin(a)*s*.5,s*.42,0,TAU);t.fill();}t.fillStyle='#ffe27a';t.beginPath();t.arc(x,y,s*.3,0,TAU);t.fill();};
+        const boulder=(x,y,s)=>drawWrapped(x,xx=>{t.fillStyle=inkC;t.beginPath();t.ellipse(xx,y,s*1.05,s*.72,0,0,TAU);t.fill();t.fillStyle=biome.land[1];t.beginPath();t.ellipse(xx,y-s*.05,s*.9,s*.58,0,0,TAU);t.fill();t.fillStyle=biome.land[3];t.beginPath();t.ellipse(xx-s*.3,y-s*.25,s*.35,s*.18,0,0,TAU);t.fill();});
         const crack=(x,y,s,outer,inner)=>drawWrapped(x,xx=>{
             t.lineCap='round';t.lineJoin='round';
             const pts=[[xx-s,y-s*.2],[xx-s*.35,y+s*.15],[xx+s*.1,y-s*.25],[xx+s*.55,y+s*.2],[xx+s,y]];
-            [[outer,2.2],[inner,.9]].forEach(([col,w])=>{t.strokeStyle=col;t.lineWidth=w;t.beginPath();t.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)t.lineTo(pts[k][0],pts[k][1]);t.stroke();});
+            [[outer,2.2*px1],[inner,.9*px1]].forEach(([col,w])=>{t.strokeStyle=col;t.lineWidth=w;t.beginPath();t.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)t.lineTo(pts[k][0],pts[k][1]);t.stroke();});
         });
-        const flower=(x,y)=>{t.fillStyle=R()>.5?'#ffb3e6':'#fff1fb';t.beginPath();t.arc(x,y,1.1,0,TAU);t.fill();};
-        const detailCount=biome.detail==='trees'?150:biome.detail==='crystal'?34:biome.detail==='lava'?44:biome.detail==='ice'?36:22;
-        for(let n=0;n<detailCount;n++){
-            const p=pickLand(biome.detail==='trees'?0:.08);if(!p)continue;
-            if(biome.detail==='trees'){if(R()>.12)tree(p.x,p.y,1.6+R()*1.6);else crystal(p.x,p.y,3+R()*2,biome.crystal);if(R()>.6)flower(p.x+3,p.y+2);}
-            else if(biome.detail==='crystal'){if(R()>.45)crystal(p.x,p.y,3+R()*3.5,biome.crystal);else crack(p.x,p.y,4+R()*4,biome.cliffDark,biome.cliff);}
-            else if(biome.detail==='lava'){if(R()>.25)crack(p.x,p.y,5+R()*6,'#ff6a2c','#ffd86a');else crystal(p.x,p.y,2.5+R()*2,biome.crystal);}
-            else if(biome.detail==='ice'){if(R()>.5)crystal(p.x,p.y,3+R()*3.5,biome.crystal);else crack(p.x,p.y,4+R()*4,'#7fa8dc','#ffffff');}
-            else{crystal(p.x,p.y,2.5+R()*2,biome.crystal);}
+        const lavaFlow=(x,y,len)=>{
+            // Rio de lava descendo a encosta do vulcão.
+            const pts=[[x,y]];let a=Math.PI/2+(R()-.5)*1.6,cx=x,cy=y;
+            for(let k=0;k<7;k++){a+=(R()-.5)*.8;cx+=Math.cos(a)*len/7;cy+=Math.sin(a)*len/7*.7;pts.push([cx,cy]);}
+            drawWrapped(x,()=>{t.lineCap='round';t.lineJoin='round';[['rgba(255,90,40,.35)',4.2*px1],['#ff6a2c',2.2*px1],['#ffd86a',.9*px1]].forEach(([col,w])=>{t.strokeStyle=col;t.lineWidth=w;t.beginPath();t.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>t.lineTo(p[0],p[1]));t.stroke();});});
+        };
+        const S=px1;
+        const det=biome.detail,count={trees:170,crystal:30,crystalfield:46,lava:40,ice:34,reef:26,dunes:14}[det]||22;
+        for(let n=0;n<count;n++){
+            const p=pickLand(det==='trees'?0:.06);if(!p)continue;
+            if(det==='trees'){const r=R();if(r>.45)tree(p.x,p.y,(1.8+R()*1.8)*S);else if(r>.12)bush(p.x,p.y,(1.2+R())*S);else crystal(p.x,p.y,(3+R()*2)*S,biome.crystal,true);
+                for(let f=0;f<3;f++)if(R()>.45)flower(p.x+(R()-.5)*10*S,p.y+(R()-.3)*6*S,(1+R()*.5)*S);}
+            else if(det==='crystal'){const r=R();if(r>.55)crystal(p.x,p.y,(3+R()*3.5)*S,biome.crystal,R()>.6);else if(r>.25)boulder(p.x,p.y,(1.6+R()*1.4)*S);else crack(p.x,p.y,(4+R()*4)*S,biome.cliffDark,biome.cliff);}
+            else if(det==='crystalfield'){if(R()>.3)crystal(p.x,p.y,(3.5+R()*4.5)*S,biome.crystal,true);else boulder(p.x,p.y,(1.6+R()*1.2)*S);}
+            else if(det==='lava'){if(R()>.3)crack(p.x,p.y,(5+R()*6)*S,'#ff6a2c','#ffd86a');else crystal(p.x,p.y,(2.5+R()*2)*S,biome.crystal,true);}
+            else if(det==='ice'){if(R()>.45)crystal(p.x,p.y,(3.5+R()*4)*S,biome.crystal,R()>.5);else crack(p.x,p.y,(4+R()*4)*S,'#7fa8dc','#ffffff');}
+            else if(det==='dunes'){if(R()>.5)boulder(p.x,p.y,(1.6+R()*1.6)*S);else crystal(p.x,p.y,(2.5+R()*2)*S,biome.crystal,false);}
+            else{if(R()>.4)crystal(p.x,p.y,(2.5+R()*2)*S,biome.crystal,true);else bush(p.x,p.y,(1.2+R())*S);}
         }
+        // Flores nos campos dos mundos orgânicos; lava escorrendo dos vulcões.
+        if(det==='trees')for(let n=0;n<220;n++){const p=pickLand(0,.5);if(p)flower(p.x,p.y,(.8+R()*.6)*S);}
+        spots.filter(s=>s.kind==='volcano').forEach(s=>{for(let k=0;k<3;k++)lavaFlow(s.tx,s.ty,(14+R()*16)*S);});
         const finalData=t.getImageData(0,0,W,H).data;
         // Lava desenhada sobre a terra também brilha no lado noturno.
-        if(biome.emissive){for(let i=0;i<W*H;i++){const o=i*4;if(finalData[o]>220&&finalData[o+1]>90&&finalData[o+2]<120)flags[i]=2;}}
+        if(biome.emissive||spots.some(s=>s.kind==='volcano')){for(let i=0;i<N;i++){const o=i*4;if(finalData[o]>220&&finalData[o+1]>90&&finalData[o+2]<120)flags[i]=2;}}
 
-        // Nuvens estilizadas: blobs com borda macia e sombra própria.
-        const clouds=new Uint8Array(W*H);
+        // Nuvens estilizadas: blocos fofos com borda macia.
+        const clouds=new Uint8Array(N);
         const amount=hasFluid?biome.cloudAmount:biome.cloudAmount*.6;
         for(let y=0;y<H;y++){
             const lat=-Math.PI/2+(y+.5)/H*Math.PI,cl=Math.cos(lat),sl=Math.sin(lat);
             for(let x=0;x<W;x++){
-                const lon=-Math.PI+(x+.5)/W*TAU;
-                const n=fbm(cl*Math.sin(lon)*2.6,sl*5.2,cl*Math.cos(lon)*2.6,seed+901,4);
+                const lon=-Math.PI+(x+.5)/W*TAU,cx=cl*Math.sin(lon),cz=cl*Math.cos(lon);
+                const n=fbm(cx*2.2,sl*3.4,cz*2.2,seed+901,4)*.75+fbm(cx*7,sl*7,cz*7,seed+907,2)*.25;
                 const cut=1-amount*.62;
-                clouds[y*W+x]=Math.round(smooth(cut,cut+.05,n)*255);
+                clouds[y*W+x]=Math.round(smooth(cut,cut+.035,n)*255);
             }
         }
-        const result={key,W,H,seed,rgba:finalData,flags,clouds,biome,land,cloudColor:hex(biome.cloud),shadow:hex(biome.shadow)};
+        const result={key,W,H,seed,rgba:finalData,flags,clouds,biome,style:st,land,cloudColor:hex(biome.cloud),shadow:hex(biome.shadow)};
         TEXTURE_CACHE.set(key,result);
         return result;
     }
     const PENDING=new Map();let pendingTimer=null;
-    function textureKey(p){return [p.id,p.seed,p.topology,p.biome,p.landCoverage,p.waterKind,TEX_W].join(':');}
+    function textureKey(p){return ['v2',p.id,p.seed,p.topology,p.biome,p.landCoverage,p.waterKind,TEX_W].join(':');}
     function getTexture(planetLike,deferred){
         const key=textureKey(planetLike);
         if(TEXTURE_CACHE.has(key))return TEXTURE_CACHE.get(key);
@@ -540,39 +673,70 @@
     }
 
     // ------------------------------------------------------------------
-    // Fundo espacial violeta (nebulosa pré-renderizada)
+    // Fundo espacial (direção das referências): céu índigo-violeta,
+    // nebulosas em camadas com bordas definidas (cel), um arco galáctico
+    // rosado atravessando a tela, poeira de estrelas e cintilações de 4 pontas.
+    // Pré-renderizado uma vez por tamanho de tela.
     // ------------------------------------------------------------------
     let nebula=null;
     function buildNebula(w,h){
-        const c=document.createElement('canvas'),scale=.25;
+        const c=document.createElement('canvas'),scale=Math.min(.5,700/Math.max(w,h));
         c.width=Math.max(64,Math.round(w*scale));c.height=Math.max(64,Math.round(h*scale));
-        const g=c.getContext('2d');
-        const base=g.createLinearGradient(0,0,0,c.height);
-        base.addColorStop(0,'#21123f');base.addColorStop(.55,'#160b2e');base.addColorStop(1,'#0d0620');
-        g.fillStyle=base;g.fillRect(0,0,c.width,c.height);
-        const img=g.getImageData(0,0,c.width,c.height),d=img.data;
-        for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-            const n=fbm(x/c.width*3.2,y/c.height*2.2,.5,4242,4),m=fbm(x/c.width*5+9,y/c.height*4,.2,777,3);
-            const a=smooth(.48,.8,n)*.55,b=smooth(.55,.85,m)*.35,o=(y*c.width+x)*4;
-            d[o]+=120*a+150*b;d[o+1]+=60*a+70*b;d[o+2]+=170*a+140*b;
+        const g=c.getContext('2d'),CW=c.width,CH=c.height,asp=CW/CH;
+        const base=g.createLinearGradient(0,0,CW*.35,CH);
+        base.addColorStop(0,'#1d1149');base.addColorStop(.45,'#21104c');base.addColorStop(1,'#0c0720');
+        g.fillStyle=base;g.fillRect(0,0,CW,CH);
+        // Nebulosas: ruído quantizado em faixas (violeta → lilás → rosa) e um véu azul.
+        const img=g.getImageData(0,0,CW,CH),d=img.data;
+        const L=[[.5,.06,[86,50,160],.34],[.6,.05,[132,72,184],.28],[.69,.04,[206,108,184],.22],[.77,.03,[255,176,220],.16]];
+        for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){
+            const u=x/CW*asp,v=y/CH;
+            const wx=fbm(u*1.4,v*1.4,.3,9191,2)-.5;
+            const n=fbm(u*2.1+wx*.9,v*2.1,.5,4242,4),m=fbm(u*3+7,v*3+wx,.2,777,3);
+            const o=(y*CW+x)*4;let r=d[o],gg=d[o+1],b=d[o+2];
+            for(const [t,s,col,a] of L){const k=smooth(t,t+s,n)*a;r+=(col[0]-r)*k;gg+=(col[1]-gg)*k;b+=(col[2]-b)*k;}
+            const blue=smooth(.6,.68,m)*.16*(1-v*.5);r+=(70-r)*blue;gg+=(120-gg)*blue;b+=(220-b)*blue;
+            d[o]=r;d[o+1]=gg;d[o+2]=b;
         }
         g.putImageData(img,0,0);
+        // Arco galáctico: faixas largas e suaves somadas à luz.
+        g.save();g.globalCompositeOperation='lighter';
+        const arc=(off,width,col,alpha)=>{g.strokeStyle=col;g.globalAlpha=alpha;g.lineWidth=width;g.lineCap='round';g.beginPath();g.moveTo(-CW*.1,CH*(.95+off));g.bezierCurveTo(CW*.3,CH*(.35+off),CW*.62,CH*(.12+off),CW*1.1,CH*(-.05+off));g.stroke();};
+        [[0,CH*.24,'#3a1f78',.18],[0,CH*.13,'#6b3aa8',.16],[0,CH*.06,'#c46ab8',.15],[0,CH*.022,'#ffc2e6',.16],[.035,CH*.01,'#ffe6f4',.12]].forEach(a=>arc(...a));
+        g.restore();
+        // Poeira de estrelas (mais densa ao longo do arco).
+        const R=rng(31337);
+        for(let k=0;k<Math.round(CW*CH/220);k++){
+            let x=R()*CW,y=R()*CH;
+            if(R()<.45){const t=R();x=CW*(-.1+1.2*t);y=CH*(.95-1.0*t+ (R()-.5)*.25)-CH*.25*Math.sin(t*Math.PI)*.6;}
+            const s=R()<.92?.5:1;g.globalAlpha=.25+R()*.6;g.fillStyle=R()<.15?'#ffd6f0':R()<.2?'#cfe4ff':'#f4eeff';g.fillRect(x,y,s,s);
+        }
+        g.globalAlpha=1;
         nebula={canvas:c,w,h};
+    }
+    function sparkle(ctx,x,y,s,col,alpha){
+        ctx.globalAlpha=alpha*.35;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,s*.9,0,TAU);ctx.fill();
+        ctx.globalAlpha=alpha;
+        ctx.beginPath();ctx.moveTo(x,y-s*2.4);ctx.quadraticCurveTo(x,y,x+s*2.4,y);ctx.quadraticCurveTo(x,y,x,y+s*2.4);ctx.quadraticCurveTo(x,y,x-s*2.4,y);ctx.quadraticCurveTo(x,y,x,y-s*2.4);ctx.fill();
+        ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,s*.35,0,TAU);ctx.fill();
     }
     function drawSpaceBackground(ctx,w,h,time,stars){
         if(!nebula||nebula.w!==Math.round(w)||nebula.h!==Math.round(h))buildNebula(Math.round(w),Math.round(h));
         ctx.imageSmoothingEnabled=true;
         ctx.drawImage(nebula.canvas,0,0,w,h);
+        const t=(time||0)*.001;
         (stars||[]).forEach((star,i)=>{
-            const pulse=.6+Math.sin(time*.001+i)*.3,x=star.x*w,y=star.y*h;
-            ctx.globalAlpha=star.a*pulse;
-            ctx.fillStyle=i%7===0?'#f4c6ff':i%11===0?'#ffe7b0':'#f3ecff';
-            if(star.r>1.25&&i%5===0){
-                const s=star.r*2.6;
-                ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s*.22,y);ctx.lineTo(x,y+s);ctx.lineTo(x-s*.22,y);ctx.closePath();ctx.fill();
-                ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x,y+s*.22);ctx.lineTo(x+s,y);ctx.lineTo(x,y-s*.22);ctx.closePath();ctx.fill();
-            }else{ctx.beginPath();ctx.arc(x,y,star.r,0,TAU);ctx.fill();}
+            const pulse=.55+Math.sin(t*(.8+(i%5)*.23)+i*1.7)*.35,x=star.x*w,y=star.y*h;
+            const col=i%7===0?'#ffc6ef':i%11===0?'#ffe7b0':i%5===0?'#cfe2ff':'#f6f0ff';
+            if(star.r>1.2&&i%4===0)sparkle(ctx,x,y,star.r*1.25,col,Math.min(1,star.a*pulse*1.2));
+            else{ctx.globalAlpha=star.a*pulse;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,star.r*.8,0,TAU);ctx.fill();}
         });
+        // Estrela cadente ocasional.
+        const cyc=t%14;
+        if(cyc<1.1){const k=cyc/1.1,seedN=Math.floor(t/14),sx=((seedN*73)%100)/100*w*.8+w*.1,sy=((seedN*37)%100)/100*h*.4;
+            const x=sx+k*w*.18,y=sy+k*h*.12,len=60*(1-Math.abs(k-.5)*2);
+            const gr=ctx.createLinearGradient(x,y,x-len,y-len*.66);gr.addColorStop(0,'rgba(255,240,250,.9)');gr.addColorStop(1,'rgba(255,200,240,0)');
+            ctx.globalAlpha=1;ctx.strokeStyle=gr;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-len,y-len*.66);ctx.stroke();}
         ctx.globalAlpha=1;
     }
 
@@ -1003,5 +1167,5 @@
         try{window.dispatchEvent(new CustomEvent('gempire-quality',{detail:q}));}catch(e){}
         return true;
     }
-    window.GempirePlanetArt={setQuality,getQuality:()=>QUALITY_KEY,drawPlanet,drawSpaceBackground,drawStar,drawShip,drawRedEye,drawStructure,paintStructurePreviews,drawCityBuilding,structPalette,surfaceQuery,paintShipPreviews,BIOMES,_cache:{TEXTURE_CACHE,SPHERE_CACHE}};
+    window.GempirePlanetArt={describe,styleOf,setQuality,getQuality:()=>QUALITY_KEY,drawPlanet,drawSpaceBackground,drawStar,drawShip,drawRedEye,drawStructure,paintStructurePreviews,drawCityBuilding,structPalette,surfaceQuery,paintShipPreviews,BIOMES,_cache:{TEXTURE_CACHE,SPHERE_CACHE}};
 })();
