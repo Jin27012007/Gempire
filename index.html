@@ -7537,6 +7537,7 @@ function drawColony(time){
             }
             const qres=window.GempireQuality?GempireQuality.onBatchComplete(planet,batch,quantity):{off:window.GempireOffColors?GempireOffColors.onBatch(planet,batch.type,quantity):0,rank:'B'};
             const offColorCount=qres.off;
+            if(window.GempireAttributes&&GempireAttributes.onBorn)try{GempireAttributes.onBorn(planet,batch.type,quantity,qres);}catch(e){}
             if(!Array.isArray(state.founding.productionReports))state.founding.productionReports=[];
             state.founding.productionReports.push({offColors:offColorCount,type:batch.type,injectorIndex:Number(batch.injectorIndex)||0,gemLabel:data.label,quantity:quantity,grade:qres.rank||'B',mineralName:data.mineralName,cycle:Number(state.cycleCount)||1,targetOwnerId:courtOwner,demandId:batch.demandId||null,description:'Lote do Injetor #'+(Number(batch.injectorIndex)+1)+(batch.demandId?' · exigência direcionada para '+getDemantoidOwnerName(courtOwner)+'.':state.founding.creationMode==='manual'?' programado manualmente.':' administrado automaticamente pela Demantoide.')});
             if(state.founding.creationMode==='automatic')state.founding.injectorAutomationStatus='Último lote concluído: '+quantity+' '+data.label+'. A Demantoide avaliará o próximo ciclo.';
@@ -7589,6 +7590,7 @@ function drawColony(time){
                 if(variant&&state.founding.quartzVariantCounts)state.founding.quartzVariantCounts[variant]=(Number(state.founding.quartzVariantCounts[variant])||0)+1;
                 planet.walkingGems.push({id:'gem_'+Date.now()+'_'+Math.floor(Math.random()*1000000),ownerId:'first',caste:type,variant:variant,color:data.color,grade:'A',isOrbiting:type==='lapis',bubbleText:'✨ Recém-emergida',angle:Math.random()*Math.PI*2,dir:1,speed:0.0005,bobPhase:0});
             }
+            if(window.GempireAttributes&&GempireAttributes.onBorn)try{GempireAttributes.onBorn(planet,type,1,{rank:'A'});}catch(e){}
             if(isFirst)addChronicle('A primeira Gem nasceu',state.firstDiamond.name+' formou '+data.label+' através de essência e substrato mineral. Função: '+data.role+'.',isFirst?'Primeira Gem criada':'População ampliada');
             setStatusTicker((isFirst?'A primeira Gem emergiu: ':'Nova Gem emergiu: ')+data.label+'. Ela já conhece sua função e pode ser designada a uma estrutura.');
             updateHUD();renderDrawerContent();

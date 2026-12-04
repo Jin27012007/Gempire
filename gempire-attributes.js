@@ -32,30 +32,82 @@
     const censusOf=p=>p.id===activeId()?(state.census||{}):(ensurePlanetEconomy(p,false).census||{});
     const economyOf=p=>p.id===activeId()?state:ensurePlanetEconomy(p,false);
 
-    // Força, Velocidade, Destreza, Resistência, Astúcia (base), Combate (base)
-    const BASE={
-        quartz:    {str:38,spd:22,dex:18,res:4,cun:6, cmb:20},
-        ruby:      {str:26,spd:26,dex:20,res:2,cun:6, cmb:16},
-        topaz:     {str:46,spd:10,dex:10,res:5,cun:4, cmb:24},
-        jade:      {str:36,spd:18,dex:16,res:4,cun:10,cmb:18},
-        nephrite:  {str:32,spd:28,dex:22,res:3,cun:12,cmb:16},
-        obsidian:  {str:34,spd:20,dex:18,res:4,cun:12,cmb:16},
-        snowflake_obsidian:{str:32,spd:22,dex:20,res:4,cun:14,cmb:16},
-        agate:     {str:34,spd:20,dex:26,res:4,cun:24,cmb:36},
-        hessonite: {str:32,spd:22,dex:28,res:4,cun:30,cmb:34},
-        pyrope:    {str:32,spd:26,dex:26,res:4,cun:26,cmb:32},
-        emerald:   {str:28,spd:16,dex:22,res:4,cun:32,cmb:22},
-        bismuth:   {str:34,spd:12,dex:28,res:4,cun:18,cmb:8},
-        lapis:     {str:20,spd:30,dex:22,res:3,cun:26,cmb:8},
-        peridot:   {str:8, spd:18,dex:30,res:1,cun:40,cmb:2},
-        pearl:     {str:10,spd:34,dex:40,res:2,cun:36,cmb:4},
-        sapphire:  {str:4, spd:10,dex:12,res:2,cun:46,cmb:2},
-        zircon:    {str:8, spd:14,dex:18,res:2,cun:42,cmb:2},
-        aquamarine:{str:8, spd:44,dex:32,res:1,cun:36,cmb:4},
-        morganite: {str:14,spd:16,dex:18,res:2,cun:32,cmb:6},
-        demantoid: {str:12,spd:20,dex:24,res:2,cun:34,cmb:6}
+    // Limites por casta: [mínimo, máximo] na melhor rolagem. Resistência (1–5) é da casta e não rola.
+    // Ex.: uma Ametista nunca tem menos de 30 de Força; uma Pérola nunca passa de 25.
+    const R_=(str,spd,dex,cun,cmb,res)=>({str,spd,dex,cun,cmb,res});
+    const RANGE={
+        quartz:    R_([28,46],[16,32],[12,26],[3,12], [14,30],4),
+        ruby:      R_([18,34],[20,34],[14,28],[3,12], [10,24],2),
+        topaz:     R_([38,50],[5,16], [5,16], [2,8],  [16,32],5),
+        jade:      R_([28,44],[12,26],[10,24],[5,16], [12,26],4),
+        nephrite:  R_([24,40],[20,36],[16,30],[12,30],[10,22],3),
+        obsidian:  R_([26,42],[14,28],[12,26],[6,18], [10,24],4),
+        snowflake_obsidian:R_([24,40],[16,30],[14,28],[8,20],[10,24],4),
+        agate:     R_([26,42],[14,28],[18,34],[16,32],[26,46],4),
+        hessonite: R_([24,40],[16,30],[20,36],[22,38],[24,44],4),
+        pyrope:    R_([24,40],[18,34],[18,34],[18,34],[22,42],4),
+        emerald:   R_([20,36],[10,24],[14,30],[24,42],[14,30],4),
+        bismuth:   R_([26,42],[6,18], [20,36],[10,26],[4,14], 4),
+        lapis:     R_([12,28],[22,38],[14,30],[18,36],[4,14], 3),
+        peridot:   R_([3,14], [12,26],[22,38],[30,50],[1,6],  1),
+        pearl:     R_([4,25], [26,42],[30,50],[26,46],[1,10], 2),
+        sapphire:  R_([1,8],  [5,16], [6,18], [36,50],[1,5],  2),
+        zircon:    R_([3,14], [8,20], [12,26],[32,50],[1,6],  2),
+        aquamarine:R_([3,14], [34,50],[22,40],[26,44],[1,8],  1),
+        morganite: R_([8,20], [10,22],[12,26],[22,40],[2,10], 2),
+        demantoid: R_([6,18], [14,28],[16,32],[24,44],[2,10], 2)
     };
-    const DEFAULT={str:15,spd:18,dex:18,res:2,cun:15,cmb:6};
+    // Variantes de Quartzo: mesma casta, limites próprios.
+    const QUARTZ_VARIANT={
+        amethyst:  R_([30,48],[18,34],[12,26],[3,12], [14,32],4),
+        jasper:    R_([34,50],[14,28],[10,22],[3,10], [18,36],4),
+        carnelian: R_([28,46],[20,36],[12,26],[3,10], [16,32],4),
+        rose:      R_([24,40],[16,30],[12,28],[8,18], [10,24],4),
+        onyx:      R_([30,48],[14,28],[12,24],[4,12], [16,32],4),
+        tigerEye:  R_([28,44],[22,38],[14,28],[4,14], [14,30],4),
+        citrine:   R_([26,44],[18,32],[12,26],[4,14], [12,28],4),
+        chalcedony:R_([26,42],[16,30],[14,28],[6,16], [12,26],4),
+        rutile:    R_([26,44],[16,30],[12,26],[4,14], [14,30],4)
+    };
+    const DEFAULT_RANGE=R_([10,24],[12,26],[12,26],[8,24],[2,12],2);
+    // Classe: o atributo principal recebe o maior buff de qualidade; os outros recebem menos.
+    const CLASS={soldier:{label:'Soldado',main:['str','spd','cmb']},command:{label:'Comando',main:['cmb','cun','dex']},craft:{label:'Artesã',main:['str','dex']},tech:{label:'Técnica',main:['cun','dex']}};
+    const CLASS_OF={quartz:'soldier',ruby:'soldier',topaz:'soldier',jade:'soldier',obsidian:'soldier',snowflake_obsidian:'soldier',agate:'command',hessonite:'command',pyrope:'command',emerald:'command',bismuth:'craft',nephrite:'tech',lapis:'tech',peridot:'tech',pearl:'tech',sapphire:'tech',zircon:'tech',aquamarine:'tech',morganite:'tech',demantoid:'tech'};
+    // Deslocamento da rolagem por rank de qualidade (principal / secundário).
+    const RANK_SHIFT={S:[.38,.15],A:[.22,.08],B:[0,0],C:[-.1,-.04],D:[-.22,-.08],E:[-.3,-.12]};
+    const ROLLED=['str','spd','dex','cun','cmb'];
+    const VARIANT_LABEL={carnelian:'Cornalina',amethyst:'Ametista',jasper:'Jasper',rose:'Rose',citrine:'Citrino',onyx:'Onyx',tigerEye:'Olho-de-Tigre',chalcedony:'Calcedônia',rutile:'Rutilo'};
+    const variantLabel=v=>VARIANT_LABEL[v]||v;
+    function rangeOf(caste,variant){return (caste==='quartz'&&variant&&QUARTZ_VARIANT[variant])||RANGE[caste]||DEFAULT_RANGE;}
+    const mid=r=>(r[0]+r[1])/2;
+    function midStats(caste){const r=rangeOf(caste);return {str:mid(r.str),spd:mid(r.spd),dex:mid(r.dex),cun:mid(r.cun),cmb:mid(r.cmb),res:r.res};}
+    // Compatibilidade: BASE = ponto médio dos limites.
+    const BASE=Object.fromEntries(Object.keys(RANGE).map(c=>[c,midStats(c)]));
+    // Rola uma Gem: sorteio em sino entre o mínimo e o máximo, deslocado pela qualidade.
+    function roll(caste,rank,variant){
+        const r=rangeOf(caste,variant),main=(CLASS[CLASS_OF[caste]]||CLASS.tech).main,sh=RANK_SHIFT[rank]||RANK_SHIFT.B,out={};
+        ROLLED.forEach(k=>{const u=(Math.random()+Math.random())/2,w=main.includes(k)?sh[0]:sh[1];const v=Math.max(0,Math.min(1,u+w));out[k]=Math.round(r[k][0]+(r[k][1]-r[k][0])*v);});
+        out.res=r.res;return out;
+    }
+    // Registro por planeta: soma, quantidade e melhor de cada casta.
+    function pstore(p){return p.gemStats=p.gemStats&&typeof p.gemStats==='object'?p.gemStats:{};}
+    function variantFor(p,i){if(typeof getQuartzVariantForPlanet!=='function')return null;try{return getQuartzVariantForPlanet(p,i);}catch(err){return null;}}
+    function onBorn(p,caste,quantity,info){
+        if(!p||!caste||['prime','offcolor'].includes(caste)||!(quantity>0))return null;
+        const st=pstore(p),e=st[caste]=st[caste]||{n:0,s:{str:0,spd:0,dex:0,cun:0,cmb:0},best:{str:0,spd:0,dex:0,cun:0,cmb:0}};
+        const off=Math.min(quantity,Number(info&&info.off)||0),sN=Math.min(quantity-off,Number(info&&info.s)||0),rank=(info&&info.rank)||'B';
+        let last=null;
+        for(let i=0;i<quantity;i++){const rk=i<off?'E':i<off+sN?'S':rank;const v=caste==='quartz'?((info&&info.variant)||variantFor(p,i)):null;
+            const g=roll(caste,rk,v);ROLLED.forEach(k=>{e.s[k]+=g[k];if(g[k]>e.best[k])e.best[k]=g[k];});e.n++;last=g;}
+        return last;
+    }
+    // Média da casta no planeta (Gems antigas, sem rolagem, contam como o ponto médio).
+    function avgOf(caste,pid){
+        const p=pid&&PLANETS[pid],e=p&&p.gemStats&&p.gemStats[caste];const m=midStats(caste);
+        if(!e||!e.n)return m;const o={res:m.res};ROLLED.forEach(k=>o[k]=e.s[k]/e.n);return o;
+    }
+    // Mantém o registro do tamanho do censo (mortes, deserções e viagens reduzem; a média se mantém).
+    function trim(p){const st=p.gemStats;if(!st)return;const c=censusOf(p);Object.keys(st).forEach(k=>{const have=Math.max(0,Number(c[k])||0),e=st[k];if(!have){delete st[k];return;}if(e.n>have){const f=have/e.n;ROLLED.forEach(a=>e.s[a]*=f);e.n=have;}});}
     const SOLDIERS=['quartz','ruby','topaz','agate','nephrite','jade','obsidian','snowflake_obsidian','hessonite','pyrope'];
     const ADVISERS=6; // conselheiras que acompanham a guarnição, por casta não-soldado
     const DEX_CAP=25;
@@ -69,7 +121,7 @@
     function peekGains(side,pid,caste){const t=T()[side==='rebels'?'r':'e'];return (t[pid]&&t[pid][caste])||null;}
     // Atributos efetivos de uma casta (off-colors viveram escondidas: mais rápidas e astutas).
     function stats(caste,side,pid,off){
-        const b=BASE[caste]||DEFAULT,g=pid?peekGains(side||'empire',pid,caste):null;
+        const b=avgOf(caste,pid),g=pid?peekGains(side||'empire',pid,caste):null;
         const s={str:b.str,spd:b.spd+(off?4:0),dex:b.dex+(off?2:0)+Math.min(DEX_CAP,g?g.dex:0),res:b.res,cun:b.cun+(off?6:0)+(g?g.cun:0),cmb:b.cmb+(g?g.cmb:0)};
         return s;
     }
@@ -146,7 +198,9 @@
         if(p.id===activeId()){state.minerals=eco.minerals;}
         T().jobs.push({pid,kind,until:now()+d.mins*60000});notify(d.label+' iniciado em '+p.shortName+'.');refresh();
     }
-    function update(){
+    let trimAcc=0;
+    function update(dt){
+        trimAcc+=Number(dt)||0;if(trimAcc>=10){trimAcc=0;Object.values(PLANETS).forEach(p=>{if(p&&p.colonized&&p.gemStats)trim(p);});}
         const t=T();if(!t.jobs.length)return;
         t.jobs=t.jobs.filter(j=>{if(j.until>now())return true;const p=PLANETS[j.pid];if(!p)return false;const {soldiers,advisers}=empireGroups(p);
             if(j.kind==='drill'){grow('empire',p.id,Object.keys(soldiers),'cmb',3);grow('empire',p.id,Object.keys(soldiers),'dex',1);}
@@ -156,8 +210,8 @@
     function refresh(){try{updateHUD();}catch(e){}try{renderDrawerContent();}catch(e){}if(state.currentScreen==='governance'&&state.governanceSection==='order'){const el=document.getElementById('governance-content');if(el&&window.renderOrderTab)window.renderOrderTab(el);}}
 
     // ------------------------------------------------------------ interface
-    function row(c,side,pid,off){const s=stats(c,side,pid,off),b=BASE[c]||DEFAULT;const up=(k)=>Math.round(s[k])>=b[k]+(off&&k==='cun'?6:0)+(off&&k==='dex'?2:0)+1?' class="up"':'';
-        return '<tr><td>'+esc(label(c))+(off?' <small>off</small>':'')+'</td><td>'+s.str+'</td><td>'+s.spd+'</td><td'+up('dex')+'>'+Math.round(s.dex)+'</td><td>'+'◆'.repeat(s.res)+'</td><td'+up('cun')+'>'+Math.round(s.cun)+'</td><td'+up('cmb')+'>'+Math.round(s.cmb)+'</td></tr>';}
+    function row(c,side,pid,off){const s=stats(c,side,pid,off),b=avgOf(c,pid);const up=(k)=>Math.round(s[k])>=b[k]+(off&&k==='cun'?6:0)+(off&&k==='dex'?2:0)+1?' class="up"':'';
+        return '<tr><td>'+esc(label(c))+(off?' <small>off</small>':'')+'</td><td>'+Math.round(s.str)+'</td><td>'+Math.round(s.spd)+'</td><td'+up('dex')+'>'+Math.round(s.dex)+'</td><td>'+'◆'.repeat(s.res)+'</td><td'+up('cun')+'>'+Math.round(s.cun)+'</td><td'+up('cmb')+'>'+Math.round(s.cmb)+'</td></tr>';}
     function table(rows){return '<div class="attr-table-wrap"><table class="attr-table"><thead><tr><th>Casta</th><th title="Força">For</th><th title="Velocidade">Vel</th><th title="Destreza">Des</th><th title="Resistência">Res</th><th title="Astúcia">Ast</th><th title="Combate">Com</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
     // Bloco para a Ordem Pública de uma colônia.
     function block(p,r,knowsRebels,fusions){
@@ -170,10 +224,12 @@
         if(job)h+='<div class="stat-box">'+TRAIN[job.kind].label+'<div class="founding-progress"><div style="width:'+Math.round(100-(job.until-now())/(TRAIN[job.kind].mins*600))+'%"></div></div><small>faltam '+dur(Math.max(0,(job.until-now())/1000))+'</small></div>';
         else h+='<div class="court-actions">'+Object.entries(TRAIN).map(([k,d])=>{const why=canTrain(p,k);return '<button class="btn" '+(why?'disabled title="'+esc(why)+'"':'')+' onclick="GempireAttributes.train(\''+p.id+'\',\''+k+'\')">'+d.label+' · '+Object.entries(d.cost).map(([x,v])=>fmt(v)+' '+({essence:'essência',minerals:'minerais',tech:'tecnologia'})[x]).join(' + ')+'</button>';}).join('')+'</div><small style="display:block;color:var(--text-muted)">'+TRAIN.drill.desc+' '+TRAIN.wargame.desc+' Batalhas também ensinam: quem luta no choque ganha Combate; quem luta nas emboscadas ganha Astúcia.</small>';
         const {soldiers,advisers}=empireGroups(p),castes=Object.keys(soldiers).concat(Object.keys(advisers));
-        if(castes.length)h+='<details class="ui-more"><summary>Atributos das Gems de '+esc(p.shortName)+'</summary>'+table(castes.map(c=>row(c,'empire',p.id,false)))+(tac&&knowsRebels?'<small class="governance-muted">Rebeldes</small>'+table(Object.keys(r.memberCastes).filter(k=>r.memberCastes[k]>0).map(k=>{const [c,off]=k.split('|');return row(c,'rebels',p.id,off==='off');})):'')+'<small class="governance-muted">Força, Velocidade e Resistência (◆ de 1 a 5, mais difícil de poofar) são da casta e não mudam. Destreza melhora com treino (até +'+DEX_CAP+'). Astúcia e Combate não têm limite: crescem com o esforço e o treino. Valores em destaque já foram melhorados.</small></details>';
+        if(castes.length)h+='<details class="ui-more"><summary>Atributos das Gems de '+esc(p.shortName)+'</summary>'+table(castes.map(c=>row(c,'empire',p.id,false)))+(tac&&knowsRebels?'<small class="governance-muted">Rebeldes</small>'+table(Object.keys(r.memberCastes).filter(k=>r.memberCastes[k]>0).map(k=>{const [c,off]=k.split('|');return row(c,'rebels',p.id,off==='off');})):'')+bestLine(p,castes)+'<details class="ui-more"><summary>Limites de cada casta (mínimo–máximo na rolagem)</summary>'+limitsTable(castes)+'<small class="governance-muted">Cada Gem rola seus atributos antes de emergir. O rank de qualidade desloca a rolagem: S e A puxam para o topo, C, D e off-colors para baixo. O atributo principal da classe (em destaque) recebe o maior efeito; os outros, um efeito menor.</small></details>'+'<small class="governance-muted">Valores acima: média das Gems do planeta. Força, Velocidade e Resistência (◆ de 1 a 5, mais difícil de poofar) não mudam depois que a Gem emerge. Destreza melhora com treino (até +'+DEX_CAP+'). Astúcia e Combate não têm limite: crescem com o esforço e o treino. Valores em destaque já foram melhorados.</small></details>';
         return h+'</div>';
     }
-    function codex(){return table(Object.keys(BASE).map(c=>row(c,null,null,false)));}
+    function limitsTable(castes){const f=r=>r[0]+'–'+r[1];return '<div class="attr-table-wrap"><table class="attr-table"><thead><tr><th>Casta</th><th>Classe</th><th>For</th><th>Vel</th><th>Des</th><th>Res</th><th>Ast</th><th>Com</th></tr></thead><tbody>'+castes.map(c=>{const r=rangeOf(c),cl=CLASS[CLASS_OF[c]]||CLASS.tech,m=k=>cl.main.includes(k)?' class="main"':'';return '<tr><td>'+esc(label(c))+'</td><td><small>'+cl.label+'</small></td><td'+m('str')+'>'+f(r.str)+'</td><td'+m('spd')+'>'+f(r.spd)+'</td><td'+m('dex')+'>'+f(r.dex)+'</td><td>'+'◆'.repeat(r.res)+'</td><td'+m('cun')+'>'+f(r.cun)+'</td><td'+m('cmb')+'>'+f(r.cmb)+'</td></tr>';}).join('')+(castes.includes('quartz')?Object.keys(QUARTZ_VARIANT).map(v=>{const r=QUARTZ_VARIANT[v],m=k=>CLASS.soldier.main.includes(k)?' class="main"':'';return '<tr class="attr-variant"><td>↳ '+esc(variantLabel(v))+'</td><td><small>Soldado</small></td><td'+m('str')+'>'+f(r.str)+'</td><td'+m('spd')+'>'+f(r.spd)+'</td><td>'+f(r.dex)+'</td><td>'+'◆'.repeat(r.res)+'</td><td>'+f(r.cun)+'</td><td'+m('cmb')+'>'+f(r.cmb)+'</td></tr>';}).join(''):'')+'</tbody></table></div>';}
+    function bestLine(p,castes){const st=p.gemStats||{};const parts=castes.filter(c=>st[c]&&st[c].n).map(c=>{const b=st[c].best,cl=(CLASS[CLASS_OF[c]]||CLASS.tech).main;return esc(label(c))+': '+cl.map(k=>ATTR_LABEL[k]+' '+b[k]).join(', ');});return parts.length?'<small class="governance-muted">Melhores já nascidas aqui · '+parts.join(' · ')+'</small>':'';}
+    function codex(){return limitsTable(Object.keys(RANGE));}
 
-    window.GempireAttributes={BASE,ATTR_LABEL,stats,profile,empireProfile,rebelProfile,tactic,TACTIC_LABEL,grow,afterBattle,train,canTrain,update,block,codex,shockUnit,cunUnit,_T:T};
+    window.GempireAttributes={RANGE,QUARTZ_VARIANT,CLASS_OF,roll,onBorn,avgOf,trim,limitsTable,BASE,ATTR_LABEL,stats,profile,empireProfile,rebelProfile,tactic,TACTIC_LABEL,grow,afterBattle,train,canTrain,update,block,codex,shockUnit,cunUnit,_T:T};
 })();
