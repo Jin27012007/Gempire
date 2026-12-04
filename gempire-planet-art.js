@@ -74,7 +74,7 @@
     // ------------------------------------------------------------------
     const BIOMES={
         rocky:{deep:'#3e2a5c',shallow:'#5e4580',foam:null,land:['#7a5a9c','#9a78b6','#bf9dcc','#e9cfd8'],cliff:'#5a3d7a',cliffDark:'#3b2756',ink:'#24143a',
-            plates:{scale:5.2,crack:'#3a2556',width:.05,bevel:.16},detail:'crystal',crystal:['#fbeaff','#d6b0ff','#9d6cf0'],shadow:'#2a1650',light:'#ffe6dc',cloud:'#f6ecff',cloudAmount:.18,relief:['plateau','craters','canyons','mountains']},
+            rocks:true,detail:'crystal',crystal:['#fbeaff','#d6b0ff','#9d6cf0'],shadow:'#2a1650',light:'#ffe6dc',cloud:'#f6ecff',cloudAmount:.18,relief:['plateau','craters','mountains','plains']},
         oceanic:{deep:'#1a54a0',mid:'#2592cc',shallow:'#4fd3e4',foam:'#e8fdff',land:['#5db463','#7fca67','#a9dc78','#d8eea0'],cliff:'#8b6a8f',cliffDark:'#5d4569',ink:'#1b2d58',
             beach:'#f4e4b0',cap:'#f4fbff',detail:'reef',crystal:['#ffe0f6','#bfe9ff','#f4a8e4'],shadow:'#1a1f5a',light:'#fffbe0',cloud:'#ffffff',cloudAmount:.42,fluid:true,relief:['plains','mountains','plateau','canyons']},
         icy:{deep:'#2a5bb0',mid:'#4b86d8',shallow:'#8cc2f0',foam:'#f6fcff',land:['#8fb6e6','#b3d2f4','#dbebfd','#ffffff'],plates:{scale:5,crack:'#5b84c6',width:.055,bevel:.16},cliff:'#8bb3e2',cliffDark:'#5c83bf',ink:'#24396b',
@@ -91,6 +91,29 @@
         exotic:{deep:'#33379a',mid:'#3f86d0',shallow:'#5fd6d0',foam:'#f4fff9',land:['#7a4cae','#a968c6','#e08cc6','#ffc4dc'],cliff:'#5b3a8a',cliffDark:'#3a2462',ink:'#1e1240',
             beach:'#ffe3f1',cap:'#f3ecff',detail:'crystalfield',crystal:['#ffffff','#8ff0e0','#ff9ad8'],shadow:'#24145a',light:'#fff0fb',cloud:'#ffe9fb',cloudAmount:.3,fluid:true,relief:['mountains','plateau','canyons']}
     };
+    // Rochas do mundo rochoso: cada planeta sorteia algumas e elas formam regiões
+    // geológicas de bordas suaves (sem rachaduras), cada uma com sua textura.
+    const ROCKS={
+        lilac:{base:'#9a78b6',alt:'#c2a2d6',pattern:'smooth'},
+        granite:{base:'#b98ba6',alt:'#ecd2de',dark:'#6e4a6e',pattern:'speckle'},
+        basalt:{base:'#5f5482',alt:'#7c71a2',pattern:'smooth'},
+        sandstone:{base:'#d6a07f',alt:'#f0c8a0',pattern:'strata'},
+        marble:{base:'#e6dbef',alt:'#b9a3d4',pattern:'veins'},
+        slate:{base:'#7283ab',alt:'#93a3c7',pattern:'strata'},
+        ochre:{base:'#c68b62',alt:'#e3b07e',dark:'#8a5848',pattern:'speckle'},
+        jasper:{base:'#a65b72',alt:'#cd8296',pattern:'veins'},
+        serpentine:{base:'#7e9c8c',alt:'#a8c2ae',pattern:'smooth'},
+        limestone:{base:'#d9cdb8',alt:'#f2e9d6',pattern:'strata'}
+    };
+    function rockSet(seed,id){
+        const R=rng((seed^0x2b7e1516)>>>0),keys=Object.keys(ROCKS).filter(k=>k!=='lilac');
+        for(let i=keys.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[keys[i],keys[j]]=[keys[j],keys[i]];}
+        // O mundo natal mantém o lilás como rocha principal.
+        const n=3+Math.floor(R()*2),pick=id==='homeworld'?['lilac','granite','lilac','marble']:(R()<.35?['lilac']:[]).concat(keys).slice(0,n);
+        // Todas puxam um pouco para o lilás para conversar com o resto do jogo.
+        const L=hex('#9a78b6'),H=(c,k)=>mix(hex(c),L,k);
+        return pick.map(k=>{const r=ROCKS[k];return {base:H(r.base,.18),alt:H(r.alt,.12),dark:H(r.dark||r.base,.2),pattern:r.pattern};});
+    }
     const LOOK_LABEL={rocky:'Rochoso',oceanic:'Oceânico',icy:'Gélido',volcanic:'Vulcânico',organic:'Orgânico',desert:'Desértico',crystalline:'Cristalino',exotic:'Exótico'};
     const PATTERN_LABEL={supercontinent:'Supercontinente',multiple:'Múltiplos continentes',fragmented:'Fragmentado',ring:'Continente em anel',polar:'Polar',cratered:'Craterado'};
     const RELIEF_LABEL={plains:'Planícies',plateau:'Planaltos',mountains:'Montanhas',craters:'Crateras',canyons:'Cânions',volcanoes:'Vulcões'};
@@ -131,6 +154,7 @@
         const fluidKind=opts.waterKind==='lava'||st.look==='volcanic'?'lava':opts.waterKind==='ice'?'ice':'water';
         const heights=new Float32Array(N),rowArea=new Float32Array(H),P=new Float32Array(N*3);
         const ridge=relief.has('mountains')?new Float32Array(N):null,canyon=relief.has('canyons')?new Float32Array(N):null;
+        const rockTypes=biome.rocks?rockSet(seed,String(opts.id||'')):null;
         const plateCfg=biome.plates,plateEdge=plateCfg?new Float32Array(N):null,plateId=plateCfg?new Float32Array(N):null;
         const RA=rng(seed^0x2545f491);
         let ax=[RA()-.5,.8+RA()*.4,RA()-.5];{const m=Math.hypot(...ax);ax=ax.map(v=>v/m);}
@@ -185,8 +209,8 @@
             const isLand=land[i]||!hasFluid;
             if(isLand){
                 const el=land[i]?elev(i):0;
-                if(plateau)e+=Math.floor(el*5)/5*1.6;
-                if(ridge){const m=smooth(.18,.6,el)*ridge[i];e+=m*3.2;if(m>.5&&st.look!=='desert'&&st.look!=='volcanic')mark[i]=1;}
+                if(plateau){const lv=rockTypes?3:5;e+=Math.floor(el*lv)/lv*(rockTypes?1.2:1.6);}
+                if(ridge){const m=smooth(.18,.6,el)*ridge[i];e+=m*(rockTypes?1.7:3.2);if(m>.5&&st.look!=='desert'&&st.look!=='volcanic')mark[i]=1;}
                 if(canyon&&land[i]&&el>.06&&el<.85){const c=canyon[i];if(c<.02){e-=(1-c/.02)*1.4;mark[i]=hasFluid&&fluidKind==='water'&&c<.011?3:2;}}
                 if(plateCfg){const pe=plateEdge[i];e+=smooth(plateCfg.width,plateCfg.width+plateCfg.bevel,pe)*.9;}
             }
@@ -246,14 +270,31 @@
                     const el=land[i]?elev(i):0;
                     // Rampa de cor em patamares.
                     c=mix(mix(mix(lands[0],lands[1],smooth(.14,.2,el)),lands[2],smooth(.42,.48,el)),lands[3],smooth(.74,.8,el)*.85);
-                    const tint=fbm(px*9,py*9,pz*9,seed+77,2)-.5;c=mix(c,tint>0?lightC:shadowC,Math.abs(tint)*.2);
+                    const tint=fbm(px*9,py*9,pz*9,seed+77,2)-.5;
+                    if(rockTypes){
+                        // Regiões geológicas: ruído deformado quantizado em faixas com transição suave.
+                        const wx=fbm(px*1.1+5,py*1.1,pz*1.1,seed+611,2)-.5,n=fbm(px*1.25+wx*1.1,py*1.25+wx*.8,pz*1.25,seed+613,3);
+                        const K=rockTypes.length,q=Math.max(0,Math.min(.9999,(n-.32)/.36))*K,bi=Math.floor(q),fr=q-bi;
+                        const tone=(r,j)=>{let col=r.base;
+                            if(r.pattern==='strata'){const b=Math.sin(py*46+fbm(px*3,py*3,pz*3,seed+620+j,2)*7);col=mix(col,r.alt,b>.45?.3:.08);}
+                            else if(r.pattern==='speckle'){const h1=hash3(x,y,j,seed+630);col=mix(col,h1>.93?r.alt:h1<.05?r.dark:col,.35);}
+                            else if(r.pattern==='veins'){const v=Math.abs(fbm(px*5,py*5,pz*5,seed+640+j,3)-.5);col=mix(col,r.alt,.45*(1-smooth(.006,.02,v)));}
+                            else col=mix(col,r.alt,smooth(.45,.7,fbm(px*4,py*4,pz*4,seed+650+j,2))*.3);
+                            return col;};
+                        let rc=tone(rockTypes[bi],bi);const bw=.14;
+                        if(fr>1-bw&&bi+1<K)rc=mix(rc,tone(rockTypes[bi+1],bi+1),smooth(1-bw,1,fr)*.5);
+                        else if(fr<bw&&bi>0)rc=mix(rc,tone(rockTypes[bi-1],bi-1),(1-smooth(0,bw,fr))*.5);
+                        // Altitude clareia as rochas; vales ficam mais escuros.
+                        c=mix(rc,el>.5?lightC:shadowC,el>.5?(el-.5)*.35:(.5-el)*.3);
+                    }
+                    c=mix(c,tint>0?lightC:shadowC,Math.abs(tint)*(rockTypes?.1:.2));
                     if(!land[i])c=mix(hex(biome.shallow),hex(biome.deep),smooth(0,.5,(thr-h)/Math.max(.001,thr-minH))); // bacias de mundos secos
                     if(st.look==='desert'){const du=Math.sin((px*34+py*12+fbm(px*3,py*3,pz*3,seed+41,2)*9)*1.0);c=mix(c,du>.55?lightC:shadowC,du>.55?.18:du<-.7?.12:0);}
                     if(biome.detail==='trees'){const sp=hash3(x,y,7,seed);if(sp>.93)c=mix(c,lands[0],.5);else if(sp<.05)c=mix(c,lands[3],.4);}
                     if(beach&&land[i]&&h-thr<(maxH-thr)*coastWide&&fbm(px*12,py*12,pz*12,seed+31,2)>.38)c=mix(beach,c,smooth(.6,1,(h-thr)/((maxH-thr)*coastWide)));
                     // Relevo marcado.
                     const mk=mark[i];
-                    if(mk===1&&!cap)c=mix(c,lands[3],.5);
+                    if(mk===1&&!cap)c=mix(c,lands[3],rockTypes?.22:.5);
                     if(mk===1&&cap)c=mix(c,white,.85);
                     if(mk===2)c=mix(c,cliffDark,.55);
                     if(mk===3)c=mix(water,hex(biome.mid||'#2f95cf'),.3);
@@ -334,7 +375,7 @@
             const p=pickLand(det==='trees'?0:.06);if(!p)continue;
             if(det==='trees'){const r=R();if(r>.45)tree(p.x,p.y,(1.8+R()*1.8)*S);else if(r>.12)bush(p.x,p.y,(1.2+R())*S);else crystal(p.x,p.y,(3+R()*2)*S,biome.crystal,true);
                 for(let f=0;f<3;f++)if(R()>.45)flower(p.x+(R()-.5)*10*S,p.y+(R()-.3)*6*S,(1+R()*.5)*S);}
-            else if(det==='crystal'){const r=R();if(r>.55)crystal(p.x,p.y,(3+R()*3.5)*S,biome.crystal,R()>.6);else if(r>.25)boulder(p.x,p.y,(1.6+R()*1.4)*S);else crack(p.x,p.y,(4+R()*4)*S,biome.cliffDark,biome.cliff);}
+            else if(det==='crystal'){const r=R();if(r>.5)crystal(p.x,p.y,(3+R()*3.5)*S,biome.crystal,R()>.6);else boulder(p.x,p.y,(1.6+R()*1.4)*S);}
             else if(det==='crystalfield'){if(R()>.3)crystal(p.x,p.y,(3.5+R()*4.5)*S,biome.crystal,true);else boulder(p.x,p.y,(1.6+R()*1.2)*S);}
             else if(det==='lava'){if(R()>.3)crack(p.x,p.y,(5+R()*6)*S,'#ff6a2c','#ffd86a');else crystal(p.x,p.y,(2.5+R()*2)*S,biome.crystal,true);}
             else if(det==='ice'){if(R()>.45)crystal(p.x,p.y,(3.5+R()*4)*S,biome.crystal,R()>.5);else crack(p.x,p.y,(4+R()*4)*S,'#7fa8dc','#ffffff');}
@@ -365,7 +406,7 @@
         return result;
     }
     const PENDING=new Map();let pendingTimer=null;
-    function textureKey(p){return ['v2',p.id,p.seed,p.topology,p.biome,p.landCoverage,p.waterKind,TEX_W].join(':');}
+    function textureKey(p){return ['v3',p.id,p.seed,p.topology,p.biome,p.landCoverage,p.waterKind,TEX_W].join(':');}
     function getTexture(planetLike,deferred){
         const key=textureKey(planetLike);
         if(TEXTURE_CACHE.has(key))return TEXTURE_CACHE.get(key);
