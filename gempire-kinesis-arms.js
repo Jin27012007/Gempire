@@ -60,7 +60,6 @@
         'Precognição':{name:'Lâmina Presciente',plural:'Lâminas Prescientes',icon:'🔮',poof:.5,dmg:.9,fx:{cas:.88},desc:'Quem a empunha desvia antes do golpe vir.'}
     };
     const FALLBACK=ARMS['Telecinese'];
-    const FX_LABEL={hold:'segura a linha',cas:'protege as tropas',enemy:'enfraquece o inimigo',empire:'inspira as tropas'};
 
     function S(){const k=state.kinArms=state.kinArms&&typeof state.kinArms==='object'?state.kinArms:{};k.stacks=Array.isArray(k.stacks)?k.stacks.filter(s=>s&&s.n>0):[];k.poofs=Number(k.poofs)||0;k.made=Number(k.made)||0;k.lost=Number(k.lost)||0;return k;}
     const diamonds=()=>[state.firstDiamond?Object.assign({},state.firstDiamond,{_key:'first',_obj:state.firstDiamond}):null].concat((state.matriarchs||[]).map(m=>Object.assign({},m,{_key:m.id,_obj:m}))).filter(Boolean);
@@ -170,36 +169,25 @@
     function lose(){} // compatibilidade: as armas só caem pela regra acima
 
     // ------------------------------------------------------------ painéis
-    function effText(st){
-        const a=armOf(st.kinesis),P=potOf(st)/.5;
-        return 'Poofa na hora '+pct(Math.min(.95,a.poof*P))+' dos golpes · desgaste '+(Math.round(a.dmg*P*10)/10).toLocaleString('pt-BR')+(a.fx?' · '+Object.keys(a.fx).map(k=>FX_LABEL[k]).join(', '):'');
-    }
-    function stackRow(st,extra){
-        const a=armOf(st.kinesis),d=dark(st);
-        return '<div class="ka-row'+(d?' ka-dark':'')+'"><i class="ka-dot" style="background:'+esc(st.color)+'"></i><span><b>'+a.icon+' '+fmt(st.n)+' '+esc(st.n===1?a.name:a.plural)+'</b>'+
-            '<small>'+esc(st.kinesis)+' de '+esc(st.ownerName)+' · '+(d?esc(st.ownerName)+' se rebelou e cortou o poder: as armas dela estão apagadas.':pct(st.frac)+' do poder dela · '+esc(effText(st)))+(extra||'')+'</small></span></div>';
-    }
     const byText=by=>Object.entries(by).map(([t,n])=>{const ship=!!SHIP_SLOTS[t],c=ship?Math.round(n/SHIP_SLOTS[t]):n;return c+' '+BEARER_LABEL[t][c===1?0:1]+(ship?' ('+n+' vagas)':'');}).join(', ');
     function warLine(war){
-        const s=S(),list=alloc(war),b=bearers(war);
-        if(!s.stacks.length)return '<div class="war-label">Armas de cinese</div><small class="war-sub">Nenhuma arma de cinese no arsenal. São raras e caras: forje no Centro de Pesquisa.</small>';
-        let h='<div class="war-label">Armas de cinese</div>';
-        if(list.length){h+='<div class="ka-list">';list.forEach(x=>{h+=stackRow(Object.assign({},x.st,{n:x.n}),'<br>Portadoras da corte dela: '+esc(byText(x.by)));});h+='</div>';}
-        const idle=s.stacks.filter(st=>!dark(st)&&!list.some(x=>x.st===st));
-        if(idle.length)h+='<small class="war-sub">Sem portadoras na frente: '+idle.map(st=>esc(armOf(st.kinesis).plural)+' de '+esc(st.ownerName)).join(', ')+'. Só Hessonitas, Ágatas de rank S/A e Naves da Elite ou de Excursão da corte dela podem usá-las.</small>';
-        h+='<small class="war-sub">'+(war.kind!=='bio'?fmt(war.kinPoofs||0)+' rebelde(s) poofadas na hora. ':'')+'O poder das armas é sempre menor que o da Diamante dona da cinese.</small>';
+        const s=S(),list=alloc(war);if(!list.length)return '';
+        const n=list.reduce((a,x)=>a+x.n,0);
+        let h='<details class="ui-more ka-war"><summary>Armas de cinese na frente · '+n+'</summary><div class="ka-list">';
+        list.forEach(x=>{const a=armOf(x.st.kinesis);h+='<div class="ka-row"><i class="ka-dot" style="background:'+esc(x.st.color)+'"></i><span><b>'+a.icon+' '+x.n+' '+esc(x.n===1?a.name:a.plural)+'</b><small>'+esc(byText(x.by))+'</small></span></div>';});
+        h+='</div>'+(war.kind!=='bio'&&war.kinPoofs?'<small class="war-sub">'+fmt(war.kinPoofs)+' rebelde(s) poofadas na hora.</small>':'')+'</details>';
         return h;
     }
+    // Só a Diamante que governa esta colônia forja aqui, e só as armas dela aparecem.
     function forgePanel(){
-        const s=S(),list=diamonds();
-        let h='<div class="founding-note ka-forge"><b>Armas de cinese</b><br><small>Armas perigosas: uma Diamante infunde parte do próprio poder em cada uma ('+COST.tech+' tecnologia + '+COST.minerals+' minerais por arma). Carregam de '+pct(MIN_FRAC)+' a '+pct(MAX_FRAC)+' da potência dela, nunca o poder inteiro. Só Hessonitas, Ágatas de rank S/A e as Naves da Elite (3 armas) e de Excursão (2) da corte dela podem usá-las. Cada Diamante mantém até 6 armas, mais 2 por arma exclusiva.</small></div>';
-        list.forEach(d=>{const m=d._obj,k=kinOf(m),a=armOf(k&&k.name),why=canForge(m),frac=fracFor(m);
-            if(m!==state.firstDiamond&&m.courtStatus!=='court')return;
-            h+='<div class="stat-box ka-opt"><b>'+a.icon+' '+esc(a.name)+'</b> <small style="color:var(--text-muted)">· '+esc(k?k.name:'Cinese')+' de '+esc(m.name)+' · '+pct(frac)+' do poder dela · arsenal '+held(d._key)+'/'+capFor(m)+'</small><small style="display:block;color:var(--text-muted)">'+esc(a.desc)+' '+esc(effText({kinesis:k&&k.name,frac,pot:Number(k&&k.potency)||1}))+'</small>'+
-                '<button class="btn btn-block" onclick="GempireKinArms.forge(\''+esc(d._key)+'\')" '+(why?'disabled title="'+esc(why)+'"':'')+'>⚒ Forjar 1 '+esc(a.name)+' · '+COST.tech+' TEC + '+COST.minerals+' MIN</button></div>';});
-        if(s.stacks.length){h+='<div class="ka-list">';s.stacks.forEach(st=>h+=stackRow(st));h+='</div>';}
-        h+='<small class="war-sub">Arsenal: '+fmt(s.stacks.reduce((a,x)=>a+x.n,0))+' arma(s) · forjadas '+fmt(s.made)+' · perdidas em combate '+fmt(s.lost)+' · rebeldes poofadas '+fmt(s.poofs)+'.</small>';
-        return h;
+        const p=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld,g=String(p&&p.governor||''),key=g.startsWith('matriarch_')?g.slice(10):'first',m=findOwner(key);
+        if(!m)return '';
+        const k=kinOf(m),a=armOf(k&&k.name),why=canForge(m),frac=fracFor(m),own=S().stacks.filter(st=>st.owner===key);
+        let h='<div class="stat-box ka-opt"><b>'+a.icon+' '+esc(a.name)+'</b> <small style="color:var(--text-muted)">· arma de cinese de '+esc(m.name)+' · arsenal '+held(key)+'/'+capFor(m)+'</small>'+
+            '<small style="display:block;color:var(--text-muted)">'+esc(a.desc)+' Carrega '+pct(frac)+' do poder dela. Só Hessonitas, Ágatas de rank S/A e naves da Elite ou de Excursão da corte dela podem usá-la.</small>'+
+            '<button class="btn btn-block" onclick="GempireKinArms.forge(\''+esc(key)+'\')" '+(why?'disabled title="'+esc(why)+'"':'')+'>⚒ Forjar · '+COST.tech+' TEC + '+COST.minerals+' MIN</button>';
+        if(own.some(dark))h+='<small style="display:block;color:var(--text-muted)">'+esc(m.name)+' cortou o poder: as armas dela estão apagadas.</small>';
+        return h+'</div>';
     }
     function codex(){return Object.entries(ARMS).map(([k,a])=>'<p><b>'+a.icon+' '+esc(a.name)+'</b> ('+esc(k)+'): '+esc(a.desc)+'</p>').join('');}
 
