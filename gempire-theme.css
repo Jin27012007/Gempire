@@ -1069,3 +1069,6 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .gr-pick.fav:not(.on){border-color:rgba(252,211,77,.35)}
 .gr-pick .gr-name small{font-size:.78em}
 .gr-star{color:#fcd34d}
+.war-hess summary{cursor:pointer;padding:6px 0;font-weight:600}
+.war-hess-btn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:4px 0;min-height:44px;white-space:normal}
+.war-hess-btn .gr-name{flex:1}

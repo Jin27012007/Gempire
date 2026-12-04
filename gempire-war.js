@@ -115,8 +115,9 @@
             f+=shipsAt(p).reduce((a,s)=>a+(SHIP_POWER[s.type]||0),0);
             const st=structuresOf(p),wpn=typeof planetDiamondWeapons==='function'?planetDiamondWeapons(p):0;f+=(Number(st.defense_tower)||0)*12*(1+.25*wpn)+(Number(st.shield_generator)||0)*8;
         });
-        const c=commanderPower(byId(war.commanderId));
+        const c=commanderPower(byId(war.commanderId)),hc=war.hcmd?hessPower(war.hcmd.rec):null;
         f+=fusionPower(war)+tfusionPower(war);
+        if(hc)return (f+hc.flat)*hc.mult*(Number(war.intelUntil)>now()?1.1:1);
         return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1);
     }
     function enemyPower(war){
@@ -145,7 +146,7 @@
         war.front=clamp(war.front+move);
         // Baixas imperiais: Gems poofadas; em campo inimigo podem ser estilhaçadas depois.
         const main=PLANETS[war.planets[Math.floor(Math.random()*war.planets.length)]];
-        const enemyField=war.front<40,cas=Math.round(Math.min(12,E/45)*(1-ratio)*S.cas*(.6+Math.random()*.8));
+        const enemyField=war.front<40,cas=Math.round(Math.min(12,E/45)*(1-ratio)*S.cas*(war.hcmd?.85:1)*(.6+Math.random()*.8));
         if(cas>0&&main&&window.GempireGemFate){const c=censusOf(main),caste=(Number(c.ruby)||0)>0&&Math.random()<.3?'ruby':'quartz';
             const n=GempireGemFate.poof(main,caste,Math.min(Number(c[caste])||0,cas),{reason:'Poofada na guerra',enemyField});war.losses.poofed+=n;}
         if(war.front<35&&main&&window.GempireGemFate&&Math.random()<.3){const s=GempireGemFate.enemyShatter(main,.15,'Campo de batalha');if(s){war.losses.shattered+=s;wlog(war,s+' Gem(s) caídas foram estilhaçadas pelo inimigo.');}}
@@ -178,6 +179,21 @@
     }
     function commanderRisk(war){
         const S=STANCES[war.stance]||STANCES.defend,m=byId(war.commanderId);
+        if(war.hcmd&&war.front<45){
+            const risk=(.012+Math.max(0,45-war.front)/45*.05)*S.risk*.9;
+            if(Math.random()<risk){const h=war.hcmd;war.hcmd=null;war.fallen={hess:true,rec:h.rec,from:h.from,since:h.since,name:hessName(h.rec),at:now()};
+                wlog(war,'A general '+hessName(h.rec)+' foi poofada em combate. A gema dela está no campo.');
+                chronicle('General caída: '+hessName(h.rec),'A Hessonita que comandava a frente contra '+war.enemyName+' foi poofada em combate.','General poofada');
+                notify('⚠ A general '+hessName(h.rec)+' foi poofada na frente! Recupere a frente ou resgate a gema.',true);}
+        }
+        if(war.fallen&&war.fallen.hess){
+            const f=war.fallen;
+            if(war.front>=45){wlog(war,'As tropas recuperaram o campo e a gema da general '+f.name+'.');returnHess(war,f,'resgatada');war.fallen=null;return;}
+            if(war.front<30&&Math.random()<.06){killHess(war,f);return;}
+            // Reformada, ela escapa sozinha, a não ser que o inimigo domine o campo.
+            if(now()-(f.at||0)>420000){if(war.front<30&&Math.random()<.5)killHess(war,f);else{wlog(war,'A general '+f.name+' se reformou e escapou do campo.');returnHess(war,f,'reformada');war.fallen=null;}}
+            return;
+        }
         if(m&&war.front<45){
             const fp=PLANETS[war.planets[0]],guarded=diamondGuarded(fp,m.id);
             const risk=(.012+Math.max(0,45-war.front)/45*.05)*S.risk*(toneOf(m)==='gentle'?.8:1)*(guarded?.6:1);
@@ -201,6 +217,41 @@
         if(war.front>=45){wlog(war,'As tropas recuperaram o campo e resgataram a gema de '+fm.name+'.');notify('A gema de '+fm.name+' foi resgatada.');war.fallen=null;return;}
         if(war.front<30&&Math.random()<.06)kill(war,fm);
     }
+    // ------------------------------------------------------------ Hessonitas no comando
+    // Uma general Hessonita escolhida pelo nome deixa a colônia dela e vai para a frente. A força vem
+    // da ficha (Combate, Astúcia, Destreza e rank); as formações dela reduzem as baixas em 15%.
+    // Caída, a gema fica no campo como a de uma Diamante, mas a morte dela não abre a Era do Luto.
+    const RANKF={S:1.15,A:1.05,B:1,C:.92,D:.85,E:.8};
+    function hessName(g){return g?(window.GempireRoster?GempireRoster.fullName(g):'Hessonita'):'Hessonita';}
+    function hessPower(g){if(!g)return {flat:0,mult:1};const a=g.a||[0,0,0,0,0];return {flat:(20+a[4]*1.1+a[3]*.7+a[2]*.2)*(RANKF[g.r]||1),mult:1.1};}
+    function hessCandidates(){
+        if(!window.GempireRoster)return [];
+        return GempireRoster._all().filter(e=>e.pid&&e.g.c==='hessonite'&&PLANETS[e.pid]?.colonized&&(Number(censusOf(PLANETS[e.pid]).hessonite)||0)>0)
+            .map(e=>({e,pw:hessPower(e.g).flat})).sort((a,b)=>(b.e.g.f?1:0)-(a.e.g.f?1:0)||b.pw-a.pw);
+    }
+    function assignHess(id,gemId){
+        const war=find(id);if(!war)return;
+        if(war.commanderId||war.hcmd){notify('A frente já tem comando. Chame-o de volta antes.',true);return;}
+        const c=hessCandidates().find(x=>x.e.g.id===Number(gemId));if(!c){notify('Essa Hessonita não está disponível.',true);return;}
+        const p=PLANETS[c.e.pid],rec=GempireRoster.take(p,c.e.g.id);if(!rec)return;
+        addGems(p,'hessonite',-1);war.hcmd={rec,from:p.id,since:war.battles};
+        wlog(war,'A general '+hessName(rec)+' (Combate '+rec.a[4]+', Astúcia '+rec.a[3]+') saiu de '+p.shortName+' e assumiu a frente.');
+        notify(hessName(rec)+' assumiu o comando da frente.');refresh();
+    }
+    // Volta à colônia de origem (ou à frente, se a origem não existir mais). Cada guerra ensina Combate.
+    function returnHess(war,h,how){
+        const p=PLANETS[h.from]&&PLANETS[h.from].colonized?PLANETS[h.from]:PLANETS[war.planets[0]];if(!p||!h.rec)return;
+        // Só aprende quem lutou: pelo menos 6 combates no comando (1 minuto).
+        const fought=war.battles-(Number(h.since)||0);if(fought>=6)h.rec.a[4]+=Math.min(6,1+Math.floor(fought/15));
+        addGems(p,'hessonite',1);GempireRoster.put(p,h.rec);
+    }
+    function recallHess(id){const war=find(id);if(!war||!war.hcmd)return;const h=war.hcmd;war.hcmd=null;returnHess(war,h);wlog(war,'A general '+hessName(h.rec)+' voltou a '+(PLANETS[h.from]?.shortName||'sua colônia')+'.');refresh();}
+    function killHess(war,f){
+        war.fallen=null;if(window.GempireGemFate)GempireGemFate.stats().shattered+=1;war.losses.shattered+=1;
+        wlog(war,'A general '+f.name+' foi estilhaçada '+(war.killerName||'pelo inimigo')+'.');
+        chronicle('General estilhaçada: '+f.name,'A gema da Hessonita foi estilhaçada '+(war.killerName||'pelo inimigo')+' no campo de batalha.','General perdida');
+        notify('A general '+f.name+' foi estilhaçada.',true);war.front=clamp(war.front-5);
+    }
     function kill(war,m){
         war.fallen=null;const killer=war.killerName||('pelo inimigo');
         if(window.GempireCourt&&GempireCourt.shatterDiamond)GempireCourt.shatterDiamond(m.id,{killer});
@@ -214,7 +265,9 @@
         const w=W(),t=now(),main=PLANETS[war.planets[0]],cmd=byId(war.commanderId);
         w.active=w.active.filter(x=>x!==war);
         if(war.squad){const sp=PLANETS[war.squad.planetId];if(sp)addGems(sp,'ruby',SQUAD);const sh=war.squad.shipId&&(state.shipFleet||[]).find(x=>x.id===war.squad.shipId);if(sh){sh.status='orbital';sh.warTarget=null;}war.squad=null;}war.fusion=null;war.tfusion=null;
+        if(war.fallen&&war.fallen.hess){const f=war.fallen;if(result==='defeat'&&Math.random()<.6)killHess(war,f);else{returnHess(war,f);wlog(war,'A gema da general '+f.name+' foi recolhida.');}war.fallen=null;}
         if(war.fallen){const fm=byId(war.fallen.id);if(fm&&result==='defeat'&&Math.random()<.6)kill(war,fm);else if(fm)wlog(war,'A gema de '+fm.name+' foi recolhida.');war.fallen=null;}
+        if(war.hcmd){const h=war.hcmd;war.hcmd=null;returnHess(war,h);if(result==='victory')chronicle('General vitoriosa: '+hessName(h.rec),'Comandou a vitória contra '+war.enemyName+' e voltou a '+(PLANETS[h.from]?.shortName||'sua colônia')+' com mais experiência de combate.','Combate '+h.rec.a[4]);}
         let summary='';
         if(result==='victory'){
             if(war.kind==='bio'){const N=natives(main);if(N){N.hostility=0;N.truceUntil=t+60*60000;}if(main)main.organicLifePopulation=Math.round((Number(main.organicLifePopulation)||0)*.75);summary='Os nativos foram subjugados: 60 min de paz forçada, população nativa −25%.';}
@@ -250,6 +303,7 @@
     function assign(id,mid){
         const war=find(id);if(!war)return;
         if(!mid){if(war.commanderId){const m=byId(war.commanderId);wlog(war,(m?m.name:'A comandante')+' voltou à Corte.');}war.commanderId=null;refresh();return;}
+        if(war.hcmd){notify('Uma general Hessonita comanda a frente. Chame-a de volta antes.',true);return;}
         const m=byId(mid);if(!m||!commanders().includes(m)){notify('Essa Diamante não pode ir à frente agora.',true);return;}
         war.commanderId=m.id;wlog(war,m.name+' assumiu o comando da frente.');
         const t=toneOf(m);if(t==='harsh')m.loyalty=clamp((Number(m.loyalty)||0)+3);else if(t==='gentle'&&!(window.diamondBallGrace&&diamondBallGrace(m)))m.loyalty=clamp((Number(m.loyalty)||0)-2);
@@ -347,7 +401,11 @@
         const poofed=window.GempireGemFate&&lost-dead>0?GempireGemFate.poof(p,'ruby',lost-dead,{reason:'Missão do esquadrão Rubi',enemyField:!ok}):0;
         war.losses.poofed+=poofed;war.losses.shattered+=dead;if(dead&&window.GempireGemFate)GempireGemFate.stats().shattered+=dead;
         const toll=(poofed?poofed+' Rubi(s) poofada(s)':'')+(dead?(poofed?', ':'')+dead+' estilhaçada(s)':'');
-        if(sq.kind==='rescue'){const fm=war.fallen&&byId(war.fallen.id);
+        if(sq.kind==='rescue'&&!war.fallen){wlog(war,'O esquadrão Rubi voltou: a gema já tinha sido recuperada'+(toll?' ('+toll+')':'')+'.');}
+        else if(sq.kind==='rescue'&&war.fallen&&war.fallen.hess){const f=war.fallen;
+            if(ok){war.fallen=null;returnHess(war,f,'resgatada');wlog(war,'As Rubis resgataram a gema da general '+f.name+(toll?' ('+toll+')':'')+'.');notify('A general '+f.name+' foi resgatada pelas Rubis!');}
+            else{wlog(war,'O resgate da general falhou'+(toll?' ('+toll+')':'')+'.');notify('O esquadrão Rubi não conseguiu resgatar a general.',true);if(war.front<30&&Math.random()<.25)killHess(war,f);}
+        }else if(sq.kind==='rescue'){const fm=war.fallen&&byId(war.fallen.id);
             if(ok&&fm){war.fallen=null;wlog(war,'As Rubis resgataram a gema de '+fm.name+(toll?' ('+toll+')':'')+'.');notify('A gema de '+fm.name+' foi resgatada pelas Rubis!');}
             else{wlog(war,'O resgate falhou'+(toll?' ('+toll+')':'')+'.');notify('O esquadrão Rubi não conseguiu resgatar a gema.',true);if(fm&&war.front<30&&Math.random()<.25)kill(war,fm);}
         }else{
@@ -359,7 +417,7 @@
     // fundem em combate (Ágatas e Hessonitas as coordenam); Topázios só se fundem por ordem de uma
     // Hessonita e em caso de necessidade. Ágatas não comandam Topázios.
     const empireHas=k=>Number((typeof getEmpireCensus==='function'?getEmpireCensus():state.census||{})[k])>0;
-    function command(){return {hess:empireHas('hessonite'),agate:empireHas('agate')};}
+    function command(){return {hess:empireHas('hessonite')||W().active.some(w=>!!w.hcmd),agate:empireHas('agate')};}
     function autoFusions(war){
         const t=now(),cmd=command();
         if(!war.fusion&&!((Number(war.fusionCd)||0)>t)){
@@ -414,7 +472,7 @@
     }
     // Fusão Topázio: permitida só em caso de necessidade (frente perdendo, Diamante em risco ou caída).
     const TFUSION_SECS=45,TFUSION_CD=240;
-    function topazNeed(war){const cmd=byId(war.commanderId);return war.front<40||!!war.fallen||(!!cmd&&war.front<45);}
+    function topazNeed(war){const cmd=byId(war.commanderId);return war.front<40||!!war.fallen||((!!cmd||!!war.hcmd)&&war.front<45);}
     function tfusionPower(war){const f=war.tfusion;if(!f||f.until<=now())return 0;const n=Math.min(f.n,topazAt(PLANETS[f.planetId]||{}));return n*2+Math.min(120,n*n*.6);}
     const KINESIS_COST=100,KINESIS_CD=300;
     function kinesis(id){
@@ -470,6 +528,12 @@
 
     // ------------------------------------------------------------ interface
     function bar(v,color){return '<div class="war-front"><i style="width:'+clamp(v)+'%;background:'+color+'"></i><span>'+Math.round(v)+'%</span></div>';}
+    function hessPick(war){
+        const list=hessCandidates();if(!list.length)return '<small class="war-sub">⚔ Generais Hessonitas também podem comandar a frente; nenhuma disponível agora.</small>';
+        return '<details class="ui-more war-hess"'+(list.length<=3?' open':'')+'><summary>⚔ Ou envie uma general Hessonita ('+list.length+')</summary>'+list.slice(0,8).map(({e,pw})=>{const g=e.g;
+            return '<button class="btn war-hess-btn" onclick="GempireWar.assignHess(\''+war.id+'\','+g.id+')"><span class="gr-rank" style="--rk:'+({S:'#fde047',A:'#7dd3fc',B:'#c4b5fd',C:'#6ee7b7',D:'#f2cf86',E:'#94a3b8'}[g.r]||'#c4b5fd')+'">'+esc(g.r)+'</span><span class="gr-name"><span>'+(g.f?'★ ':'')+'<span class="gr-code">'+esc(g.nm)+'</span></span><small>'+esc(PLANETS[e.pid]?.shortName||'')+' · Com '+g.a[4]+' · Ast '+g.a[3]+' · reforço +'+fmt(pw)+'</small></span></button>';}).join('')+
+            '<small class="war-sub">A general deixa a colônia dela enquanto comanda. Mais fraca que uma Diamante, mas suas formações poupam tropas e a perda dela não é a de uma Diamante. Volta com mais Combate.</small></details>';
+    }
     function warCard(war){
         const st=stats(war),S=STANCES[war.stance],cmd=byId(war.commanderId),K=KIND[war.kind];
         const col=war.front>=60?'#6ee7b7':war.front>=35?'#f2cf86':'#fb7185';
@@ -486,7 +550,8 @@
         const free=commanders();
         h+='<div class="war-label">Comando</div>';
         if(cmd)h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc(cmd.colorHex||'#fff')+'"></i><span><b>'+esc(cmd.name)+'</b> comanda a frente · autoridade '+Math.round(Number.isFinite(cmd.authority)?cmd.authority:50)+'<small>Reforço +'+fmt(commanderPower(cmd).flat)+' e ×1,2. Pode cair em combate se a frente ficar abaixo de 45%.</small></span><button class="btn" onclick="GempireWar.assign(\''+war.id+'\',null)">Chamar de volta</button></div>';
-        else h+=free.length?'<div class="war-stances">'+free.map(m=>'<button class="btn" onclick="GempireWar.assign(\''+war.id+'\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+esc(m.colorHex||'#fff')+'"></i> '+esc(m.name)+'</button>').join('')+'</div><small class="war-sub">Uma Diamante na frente reforça muito o ataque, mas arrisca a própria vida.</small>':'<small class="war-sub">Nenhuma Diamante da Corte está disponível para comandar.</small>';
+        else if(war.hcmd){const g=war.hcmd.rec,pw=hessPower(g);h+='<div class="war-cmd"><i class="diamond-icon" style="background:'+esc((FOUNDING_GEM_DATA.hessonite||{}).color||'#f97316')+'"></i><span><b>'+esc(hessName(g))+'</b> comanda a frente · rank '+esc(g.r)+' · Combate '+g.a[4]+' · Astúcia '+g.a[3]+'<small>Reforço +'+fmt(pw.flat)+' e ×1,1; formações: −15% de baixas. Pode cair em combate abaixo de 45%; a perda dela não abre a Era do Luto.</small></span><button class="btn" onclick="GempireRoster.open('+g.id+')">Ficha</button><button class="btn" onclick="GempireWar.recallHess(\''+war.id+'\')">Chamar de volta</button></div>';}
+        else h+=(free.length?'<div class="war-stances">'+free.map(m=>'<button class="btn" onclick="GempireWar.assign(\''+war.id+'\',\''+m.id+'\')"><i class="diamond-icon" style="background:'+esc(m.colorHex||'#fff')+'"></i> '+esc(m.name)+'</button>').join('')+'</div><small class="war-sub">Uma Diamante na frente reforça muito o ataque, mas arrisca a própria vida.</small>':'<small class="war-sub">Nenhuma Diamante da Corte está disponível para comandar.</small>')+hessPick(war);
         const w=W(),kcd=Math.max(0,(w.kinesisAt-now())/1000),rts=routes(war),btnR=via=>{const coming=w.reinforcements.find(r=>r.warId===war.id&&r.via===via),r=rts.find(x=>x.via===via);
             if(coming)return '<button class="btn" disabled>'+(via==='warp'?'Warp':'Nave')+': '+coming.n+' Quartzos chegam em '+dur((coming.eta-now())/1000)+'</button>';
             if(!r)return '<button class="btn" disabled>'+(via==='warp'?(warpDown.length?'Warp destruído':'Sem rota de Warp'):'Sem Nave de Guerra disponível')+'</button>';
@@ -526,6 +591,6 @@
     function summary(){return W().active.map(x=>({id:x.id,title:x.title,front:x.front,fallen:!!x.fallen}));}
     function visible(){const w=W();return w.active.length>0||w.history.length>0;}
 
-    window.GempireWar={atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,rubyPower,command,diamondGuarded,diamondsAt,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
+    window.GempireWar={assignHess,recallHess,hessCandidates,hessPower,atWar:id=>!!warOn(id),update,render,stance:setStance,assign,reinforce,squad,rubyPower,command,diamondGuarded,diamondsAt,escort,escortCard,routes,kinesis,peace,declare,yieldFactor,dissentPressure,summary,visible,stats,end,_w:W,STANCES};
     window.renderWarTab=render;
 })();

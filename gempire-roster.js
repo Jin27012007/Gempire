@@ -162,6 +162,7 @@
     function all(){
         const out=[];Object.values(PLANETS).forEach(p=>{if(p&&p.colonized&&Array.isArray(p.gemRoster))p.gemRoster.forEach(g=>out.push({g,pid:p.id}));});
         ensure().gemLimbo.forEach(e=>out.push({g:e.g,pid:null,from:e.from}));
+        ((state.war&&state.war.active)||[]).forEach(w=>{if(w.hcmd&&w.hcmd.rec)out.push({g:w.hcmd.rec,pid:null,war:'Comandando a frente: '+w.title});if(w.fallen&&w.fallen.hess&&w.fallen.rec)out.push({g:w.fallen.rec,pid:null,war:'Poofada no campo de batalha: '+w.title});});
         (state.shipFleet||[]).forEach(sh=>{const r=sh&&sh.passengers&&sh.passengers.roster;if(Array.isArray(r))r.forEach(g=>out.push({g,pid:null,ship:sh.name,from:sh.originPlanetId,to:sh.destinationPlanetId}));});
         return out;
     }
@@ -210,7 +211,7 @@
     function find(id){return all().find(e=>e.g.id===Number(id))||null;}
     function rankBadge(r){return '<span class="gr-rank" style="--rk:'+RANK_COLOR[r]+'">'+r+'</span>';}
     function sortValue(e){const k=F.sort;if(['str','spd','dex','cun','cmb'].includes(k))return ' · '+SORTS[k]+' '+Math.round(effAttrs(e)[k]);if(k==='obed'||k==='rebel')return ' · obediência '+obedOf(e.g)+'%';return '';}
-    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span></span><small>'+(e.pid?esc(planetName(e.pid)):e.ship?'a bordo da '+esc(e.ship):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
+    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span></span><small>'+(e.pid?esc(planetName(e.pid)):e.war?esc(e.war):e.ship?'a bordo da '+esc(e.ship):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
     function favBtn(g){return '<button type="button" class="gr-fav'+(g.f?' on':'')+'" onclick="GempireRoster.toggleFav('+g.id+')" aria-pressed="'+(g.f?'true':'false')+'" aria-label="'+(g.f?'Desfavoritar':'Favoritar')+' '+esc(g.nm)+'" title="'+(g.f?'Desfavoritar':'Favoritar: sempre no topo da busca')+'">'+(g.f?'★':'☆')+'</button>';}
     let query='';
     function results(){
@@ -275,7 +276,7 @@
         const trait=T&&T.TRAITS?T.TRAITS[g.m]:null,obed=Math.max(0,Math.min(100,(OBEDIENCE[g.m]??70)+g.ob));
         const age=Math.max(0,(now()-g.bt)/1000),cycles=Math.max(0,(Number(state.cycleCount)||1)-(g.bc||1));
         const pros=g.x?'Sim · membro aprimorado (opera como rank '+(g.r==='D'?'C':'B')+')':(g.r==='C'||g.r==='D'?'Não · aguardando prótese da Oficina':'Não precisa');
-        const where=e.pid?esc(planetName(e.pid)):e.ship?'A bordo da '+esc(e.ship)+(e.to?' · rumo a '+esc(planetName(e.to)):''):'Fora das colônias (em trânsito, em bolha ou desaparecida desde que deixou '+esc(planetName(e.from))+')';
+        const where=e.pid?esc(planetName(e.pid)):e.war?esc(e.war):e.ship?'A bordo da '+esc(e.ship)+(e.to?' · rumo a '+esc(planetName(e.to)):''):'Fora das colônias (em trânsito, em bolha ou desaparecida desde que deixou '+esc(planetName(e.from))+')';
         const info=[
             ['Rank',rankBadge(g.r)+' '+RANK_NAME[g.r]],
             ['Classe',clsInfo?clsInfo.label:'—'],
@@ -376,5 +377,8 @@
         dirty[p.id]=true;
     }
 
-    window.GempireRoster={born,reconcile,update,avg,best,search,find,sheet,open,close,searchCard,setQuery,setFilter,clearFilters,toggleFav,picker,pickQuery,togglePick,mergePicks,bindPicks,pickedCounts,embark,arrive,_po:(k,v)=>{if(picks[k])picks[k].open=!!v;},_fo:v=>{filtersOpen=!!v;},initials,fullName,_all:all};
+    // Tira uma Gem específica do planeta (ela sai do registro e das contagens) e a devolve depois.
+    function take(p,id){if(!p||!Array.isArray(p.gemRoster))return null;const i=p.gemRoster.findIndex(g=>g.id===Number(id));if(i<0)return null;const g=p.gemRoster.splice(i,1)[0];depart(p,[g]);dirty[p.id]=true;return g;}
+    function put(p,g){if(p&&g)arrive(p,[g]);}
+    window.GempireRoster={born,reconcile,update,avg,best,search,find,sheet,open,close,searchCard,setQuery,setFilter,clearFilters,toggleFav,picker,pickQuery,togglePick,mergePicks,bindPicks,pickedCounts,embark,arrive,take,put,rowOf:e=>rowHTML(e),_po:(k,v)=>{if(picks[k])picks[k].open=!!v;},_fo:v=>{filtersOpen=!!v;},initials,fullName,_all:all};
 })();
