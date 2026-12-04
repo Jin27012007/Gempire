@@ -118,17 +118,17 @@
         const c=commanderPower(byId(war.commanderId)),hc=war.hcmd?hessPower(war.hcmd.rec):null;
         f+=fusionPower(war)+tfusionPower(war);
         if(hc)return (f+hc.flat)*hc.mult*(Number(war.intelUntil)>now()?1.1:1);
-        return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1)*(window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).empire;
+        return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1)*(window.GempireMoveset?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).empire;
     }
     function enemyPower(war){
         if(war.kind==='bio'){
             const p=PLANETS[war.planets[0]],N=natives(p);if(!p||!N)return 0;
             const pop=Math.max(0,Number(p.organicLifePopulation)||0),hf=window.GempireXeno?GempireXeno.hostilityFactor(p):1;
-            return (N.hostility*1.2+Math.log10(pop+1)*8*hf)*(window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).enemy;
+            return (N.hostility*1.2+Math.log10(pop+1)*8*hf)*(window.GempireMoveset?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).enemy;
         }
         let e=war.planets.reduce((a,id)=>{const p=PLANETS[id],r=p&&resistanceOf(p);return a+(r?r.strength*2.2+(window.GempireAttributes&&r.members>0?GempireAttributes.tactic(p,r,window.GempireResistance&&GempireResistance.fusions?GempireResistance.fusions(p):[]).eff:r.members)*1.5+(Number(p.offColors?.hidden)||0)+(window.GempireResistance&&GempireResistance.fusionPower?GempireResistance.fusionPower(p)*1.2:0):0);},0);
         const rd=byId(war.rebelDiamondId);if(rd&&rd.courtStatus==='rebel')e+=80;
-        return e*(window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).enemy;
+        return e*(window.GempireMoveset?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).enemy;
     }
     function stats(war){const F=empirePower(war),E=enemyPower(war);return {F,E,ratio:F/(F+E+1)};}
 
@@ -138,7 +138,7 @@
         if(war.stance==='siege'&&!warShips(war))war.stance='defend';
         // A Diamante no comando luta com os golpes da cinese dela.
         if(window.GempireMoveset)GempireMoveset.onBattle(war,byId(war.commanderId));
-        const MV=window.GempireMoveset&&war.commanderId?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1};
+        const MV=window.GempireMoveset?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1};
         const {F,E,ratio}=stats(war);war.ratio=ratio;war.battles++;
         // Guerra civil: cada batalha ensina os dois lados na arena em que as rebeldes lutam.
         if(war.kind!=='bio'&&window.GempireAttributes&&window.GempireResistance&&war.battles%6===0)war.planets.forEach(id=>{const p=PLANETS[id],r=p&&p.resistance;if(!r||!(r.members>0))return;const t=GempireAttributes.tactic(p,r,GempireResistance.fusions(p));war.tactic=t.tactic;const mc=Object.keys(r.memberCastes||{}).filter(k=>r.memberCastes[k]>0),attr=t.tactic==='choque'?'cmb':'cun';GempireAttributes.grow('empire',p.id,Object.keys(censusOf(p)),attr,.5);GempireAttributes.grow('rebels',p.id,mc,attr,.5);});
@@ -693,8 +693,8 @@
         const topLine=tfz?'🟧 <b>'+war.tfusion.n+' Topázios fundidas</b> por ordem da Hessonita · '+dur((war.tfusion.until-now())/1000):!wc.hess?'Sem Hessonita: Ágatas não comandam Topázios, que não se fundirão':tfcd>0?'Topázios se recompondo · '+dur(tfcd):!topazNeed(war)?'A Hessonita só ordena a fusão das Topázios em necessidade':top<2?'Menos de 2 Topázios na frente':'A Hessonita ordenará a fusão no próximo combate';
         h+='<div class="war-label">Fusões · comando das Hessonitas</div><small class="war-sub">'+rubyLine+'</small><small class="war-sub">'+topLine+'</small>';
         h+='<div class="war-label">Esquadrão Rubi</div><div class="war-orders"><button class="btn" onclick="GempireWar.squad(\''+war.id+'\',\'recon\')" '+(war.squad||!(sqP||rubyShipSource(war))?'disabled':'')+'>'+(war.squad?'Esquadrão Rubi em missão · '+dur((war.squad.until-now())/1000):'🔻 Infiltração (5 Rubis)')+'</button></div>';
-        h+='<div class="war-label">Ordens</div><div class="war-orders">'+
-            '<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' tecnologia')+'</button>'+
+        h+='<div class="war-label">Ordens</div>'+(window.GempireMoveset&&state.firstDiamond?GempireMoveset.supremeCard(war):'')+'<div class="war-orders">'+
+            (window.GempireMoveset&&state.firstDiamond?'':'<button class="btn btn-pink" onclick="GempireWar.kinesis(\''+war.id+'\')" '+(kcd>0?'disabled':'')+'>'+(kcd>0?'Cinese em '+dur(kcd):'Intervenção da Suprema · '+KINESIS_COST+' tecnologia')+'</button>')+
             '<button class="btn" onclick="GempireWar.peace(\''+war.id+'\')" '+(war.front<30?'disabled':'')+'>'+(war.kind==='bio'?'Tratado de paz · 400 min / 80 tec':'Armistício · 250 min / 40 tec')+'</button></div>';
         if(war.log.length)h+='<details class="ui-more"><summary>Relatos da frente</summary>'+war.log.map(l=>'<div class="war-log">'+esc(l.text)+'</div>').join('')+'</details>';
         return h+'</section>';
@@ -709,7 +709,7 @@
             '<p><b>Guerra civil:</b> começa quando duas colônias estão em insurreição e uma delas já é um mundo rebelde, quando três estão em insurreição, ou quando uma Diamante rebelde governa uma colônia em insurreição.</p>'+
             '<p><b>Frente:</b> a cada 10 segundos a força imperial (guarnição, batalhões, naves em órbita, torres, escudos e a Diamante no comando) enfrenta a inimiga. Vence quem levar a frente a 100%; a 0% o Império perde.</p>'+
             '<p><b>Diamante no comando:</b> reforça muito a frente, mas com a frente abaixo de 45% pode ser poofada. Caída com a frente abaixo de 30%, o inimigo pode estilhaçá-la: é a morte por terceiros, que abre a Era do Luto.</p>'+
-            '<p><b>Golpes de cinese:</b> toda Diamante no comando luta com 4 golpes da cinese dela: golpes diretos, ataques em área, defesas (menos baixas e menos risco de cair), controle (o inimigo não recua a linha), enfraquecimento, inspiração e um golpe supremo. Cada um recarrega em alguns combates; a força vem da potência da cinese, das armas e da autoridade dela. No automático ela escolhe sozinha; você também pode ordenar.</p>'+(window.GempireMoveset?'<details class="ui-more"><summary>Golpes de cada cinese</summary>'+GempireMoveset.codex()+'</details>':'')+
+            '<p><b>Golpes de cinese:</b> toda Diamante no comando luta com 4 golpes da cinese dela: golpes diretos, ataques em área, defesas (menos baixas e menos risco de cair), controle (o inimigo não recua a linha), enfraquecimento, inspiração e um golpe supremo. Cada um recarrega em alguns combates; a força vem da potência da cinese, das armas e da autoridade dela. As Diamantes da Corte lutam de forma independente: cada uma escolhe um golpe por combate conforme o próprio temperamento (agressiva, protetora, tática ou equilibrada). A Suprema, sua Diamante, não vai à frente, mas você pode ordenar os 4 golpes da cinese dela à distância, com o triplo da potência, pagando tecnologia; cada golpe recarrega em tempo real.</p>'+(window.GempireMoveset?'<details class="ui-more"><summary>Golpes de cada cinese</summary>'+GempireMoveset.codex()+'</details>':'')+
             '<p><b>Frota de guerra:</b> Naves de Guerra, da Elite e de Excursão podem ir à frente levando Quartzos, Rubis, Topázios e Ágatas (escolha quantas e, se quiser, quais pelo nome). Em órbita, os canhões disparam a cada combate: desgastam o inimigo, empurram a linha e, na guerra civil, poofam rebeldes e destroem as forjas de armas. Nave de Guerra: 4 canhões pesados; Elite: 2 leves; Excursão: 1 fraco. O inimigo atira nos cascos (mais quando a frente está perdida; as rebeldes armadas acertam mais). Casco a 0% derruba a nave; retirada para uma colônia em paz, ela se repara (mais rápido com Estaleiro).</p>'+
             '<p><b>Armas rebeldes:</b> nas colônias com células, insurreição ou mundo rebelde, as rebeldes forjam espadas, arcos, machados, martelos de guerra e escudos com minerais roubados. Cada arma soma atributos à Gem que a empunha, deixando as rebeldes mais fortes na guerra, nas contenções e nas emboscadas. Veja o arsenal no painel de Resistência de cada colônia.</p>'+
             '<p><b>Galaxy Warp e reforços:</b> com a frente abaixo de 55% o inimigo pode destruir o Warp do planeta. Sem ele, os reforços vão de Nave de Guerra, e enquanto viajam o inimigo se recupera e prepara uma emboscada para o desembarque. Uma infiltração Rubi desfaz esses planos.</p>'+

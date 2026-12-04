@@ -85,6 +85,63 @@
             M('Contrarressonância','guard','Uma frequência oposta anula os ataques inimigos.'),
             M('Ressonância Total','ultimate','O campo inteiro vibra até ceder.',{push:8,attr:12})]}
     };
+    Object.assign(MOVESETS,{
+        'Hidrocinese':{icon:'🌊',moves:[
+            M('Jato d\'Água','strike','Um jato pressurizado derruba a linha inimiga.'),
+            M('Maré Protetora','guard','Uma muralha de água amortece os golpes.'),
+            M('Onda Avassaladora','area','Uma onda varre o campo inimigo.'),
+            M('Dilúvio','ultimate','Uma tromba d\'água inunda a frente e afoga o avanço inimigo.',{push:7,attr:11,fx:{hold:.6},dur:1})]},
+        'Aerocinese':{icon:'🌪',moves:[
+            M('Lâmina de Vento','strike','Uma lâmina de ar corta a linha.'),
+            M('Vendaval','stun','Ventos contrários impedem o inimigo de avançar.'),
+            M('Corrente Favorável','rally','O vento empurra as tropas para a frente.'),
+            M('Furacão','ultimate','Um furacão arrasta a vanguarda inimiga.',{push:9,attr:9})]},
+        'Geocinese':{icon:'⛰',moves:[
+            M('Lança de Pedra','strike','Uma estaca de rocha brota sob o inimigo.'),
+            M('Muralha de Rocha','guard','Paredões de pedra se erguem diante das tropas.'),
+            M('Terremoto Dirigido','area','O chão do campo inimigo se parte.'),
+            M('Cataclismo','ultimate','A crosta inteira se levanta contra o inimigo.',{push:8,attr:12})]},
+        'Cristalocinese':{icon:'💎',moves:[
+            M('Estilhaço Cristalino','strike','Cristais afiados disparados em leque.'),
+            M('Prisão de Cristal','stun','O inimigo é encerrado em cristal.'),
+            M('Armadura Facetada','guard','Placas de cristal cobrem as tropas.'),
+            M('Floresta de Cristal','ultimate','Agulhas de cristal brotam em todo o campo.',{push:8,attr:10,fx:{enemy:.85},dur:2})]},
+        'Magnetocinese':{icon:'🧲',moves:[
+            M('Pulso Magnético','strike','Armas de metal voam das mãos do inimigo.'),
+            M('Desarmar','weaken','O inimigo perde as armas de metal.'),
+            M('Chuva de Metal','area','Destroços metálicos caem sobre o campo.'),
+            M('Tempestade Magnética','ultimate','Tudo o que é metal se volta contra o inimigo.',{push:7,attr:11,fx:{enemy:.85},dur:2})]},
+        'Fotocinese':{icon:'☀️',moves:[
+            M('Raio de Luz','strike','Um feixe de luz concentrada.'),
+            M('Clarão Cegante','stun','Um clarão cega o inimigo.'),
+            M('Aura Radiante','rally','A luz da Diamante inspira as tropas.'),
+            M('Alvorada','ultimate','Uma explosão de luz como um sol nascendo no campo.',{push:9,attr:10})]},
+        'Umbracinese':{icon:'🌑',moves:[
+            M('Garra de Sombra','strike','Sombras afiadas atacam pelas costas.'),
+            M('Manto de Trevas','guard','As tropas somem nas sombras.'),
+            M('Medo da Escuridão','weaken','A escuridão espalha terror no inimigo.'),
+            M('Eclipse','ultimate','O campo mergulha em trevas totais.',{push:7,attr:10,fx:{enemy:.8},dur:2})]},
+        'Cronocinese':{icon:'⏳',moves:[
+            M('Instante Roubado','strike','A Diamante ataca num instante que o inimigo não vê.'),
+            M('Tempo Lento','stun','O tempo do inimigo se arrasta.'),
+            M('Rebobinar','guard','Ferimentos e quedas são desfeitos por um instante.'),
+            M('Parada Temporal','ultimate','O tempo para no campo inimigo, e só as tropas dela se movem.',{push:10,attr:8,fx:{hold:.5},dur:1})]},
+        'Fitocinese':{icon:'🌿',moves:[
+            M('Chicote de Vinhas','strike','Vinhas açoitam a linha inimiga.'),
+            M('Raízes Prendedoras','stun','Raízes prendem os pés do inimigo.'),
+            M('Selva Viva','area','A vegetação inteira ataca o inimigo.'),
+            M('Florescer Primordial','ultimate','Uma floresta nasce em segundos e engole a frente.',{push:7,attr:12})]},
+        'Empatia':{icon:'💗',moves:[
+            M('Choque Emocional','strike','Uma onda de emoção derruba a linha.'),
+            M('Laço de Coragem','rally','As tropas sentem a coragem da Diamante.'),
+            M('Compaixão Forçada','weaken','O inimigo hesita em ferir.'),
+            M('Coração Partido','ultimate','A dor de todo o campo cai sobre o inimigo.',{push:6,attr:9,fx:{enemy:.8},dur:2})]},
+        'Precognição':{icon:'🔮',moves:[
+            M('Golpe Previsto','strike','Um ataque exatamente onde o inimigo estará.'),
+            M('Esquiva Coletiva','guard','As tropas desviam de golpes que ainda nem vieram.'),
+            M('Emboscada Antevista','area','A Diamante prevê o avanço e prepara uma armadilha.'),
+            M('Destino Selado','ultimate','Ela vê o fim da batalha e o faz acontecer.',{push:10,attr:9})]}
+    });
     const FALLBACK=MOVESETS['Telecinese'];
 
     function kinesisOf(m){try{return typeof ensureDiamondKinesis==='function'&&m?ensureDiamondKinesis(m):null;}catch(e){return null;}}
@@ -97,15 +154,15 @@
     const K={push:.3,attr:.45,fx:.45};
     const tame=fx=>Object.fromEntries(Object.entries(fx).map(([k,v])=>[k,1+(v-1)*K.fx]));
     function moves(m){const {set}=setOf(m);return set.moves.map((mv,i)=>{const T=TYPES[mv.type];return Object.assign({},mv,{i,label:T.label,cd:T.cd,dur:mv.dur||T.dur||0,push:(mv.push??T.push??0)*K.push,attr:(mv.attr??T.attr??0)*K.attr,fx:tame(Object.assign({},T.fx||{},mv.fx||{}))});});}
-    function mv(war){const s=war.mv=war.mv&&typeof war.mv==='object'?war.mv:{};s.cd=s.cd&&typeof s.cd==='object'?s.cd:{};s.fx=Array.isArray(s.fx)?s.fx:[];if(s.auto===undefined)s.auto=true;s.owner=s.owner||null;return s;}
+    function mv(war){const s=war.mv=war.mv&&typeof war.mv==='object'?war.mv:{};s.cd=s.cd&&typeof s.cd==='object'?s.cd:{};s.fx=Array.isArray(s.fx)?s.fx:[];s.owner=s.owner||null;return s;}
     const api=()=>window.GempireWar&&GempireWar._api;
     function ready(war,i){return (Number(mv(war).cd[i])||0)<=war.battles;}
     function left(war,i){return Math.max(0,(Number(mv(war).cd[i])||0)-war.battles);}
 
     // Aplica um golpe. Retorna o texto do relato.
-    function apply(war,m,move){
-        const A=api();if(!A)return '';
-        const s=mv(war),P=potency(m);let parts=[];
+    function apply(war,m,move,opt){
+        const A=api();if(!A)return '';opt=opt||{};
+        const s=mv(war),P=potency(m)*(opt.scale||1);let parts=[];
         if(move.push){const d=move.push*P;war.front=clamp(war.front+d);parts.push('frente +'+(Math.round(d*10)/10).toLocaleString('pt-BR'));}
         if(move.attr){const d=move.attr*P;war.losses.enemy+=d;
             if(war.kind==='bio'){const N=A.natives(PLANETS[war.planets[0]]);if(N)N.hostility=clamp(N.hostility-d*.6);}
@@ -117,7 +174,7 @@
             s.fx=s.fx.filter(f=>f.until>war.battles);s.fx.push({name:move.name,until:war.battles+move.dur,fx});
             parts.push(fxText(fx)+' por '+move.dur+' combate(s)');
         }
-        s.cd[move.i]=war.battles+move.cd;
+        if(!opt.supreme)s.cd[move.i]=war.battles+move.cd;
         // Animação: se o planeta da frente estiver na tela, a cinese aparece no globo.
         try{if(window.GempireDisasterFX){const hx=String(m.colorHex||'#e9d5ff').replace('#',''),n=parseInt(hx.length===3?hx.split('').map(c=>c+c).join(''):hx,16)||0xe9d5ff;
             GempireDisasterFX.spawn(war.planets[0],'kinesis',{rgb:((n>>16)&255)+','+((n>>8)&255)+','+(n&255),label:move.name,big:move.type==='ultimate'||move.type==='area'});}}catch(e){}
@@ -130,54 +187,74 @@
         mv(war).fx.forEach(f=>{if(f.until<=war.battles)return;Object.entries(f.fx).forEach(([k,v])=>{if(k in out)out[k]*=v;});});
         return out;
     }
-    // Escolha automática: um golpe por combate.
-    function pick(war,list){
-        const r=i=>ready(war,list[i].i),by=t=>list.findIndex((x,i)=>x.type===t&&r(i));
+    // Cada Diamante luta do seu jeito (independente do jogador), conforme o temperamento:
+    //  dura: ataca primeiro (supremo, área, golpe) e só se defende quando a frente está muito mal;
+    //  gentil: protege as tropas antes de tudo; cerebral: controla e enfraquece; grandiosa: equilibrada.
+    const STYLE={
+        harsh:{label:'agressiva',guardAt:30,order:['ultimate','area','strike','rally','weaken','stun','guard']},
+        gentle:{label:'protetora',guardAt:60,order:['guard','rally','stun','weaken','ultimate','area','strike']},
+        cerebral:{label:'tática',guardAt:45,order:['stun','weaken','ultimate','rally','area','strike','guard']},
+        grand:{label:'equilibrada',guardAt:45,order:['ultimate','stun','weaken','rally','area','strike','guard']}
+    };
+    const toneOf=m=>(window.DIAMOND_TONES||{})[m&&m.personalityId]||'grand';
+    function styleOf(m){return STYLE[toneOf(m)]||STYLE.grand;}
+    function pick(war,list,m){
+        const st=styleOf(m),r=x=>ready(war,x.i);
         const active=t=>mv(war).fx.some(f=>f.until>war.battles&&list.some(x=>x.name===f.name&&x.type===t));
-        let k=-1;
-        if(war.front<45&&!active('guard'))k=by('guard');
-        if(k<0)k=by('ultimate');
-        if(k<0&&war.front<60&&!active('stun'))k=by('stun');
-        if(k<0&&!active('weaken'))k=by('weaken');
-        if(k<0&&!active('rally'))k=by('rally');
-        if(k<0)k=by('area');
-        if(k<0)k=by('strike');
-        if(k<0&&war.front>=45&&!active('guard'))k=by('guard');
-        return k<0?null:list[k];
+        const ok=x=>r(x)&&!(x.dur&&active(x.type));
+        if(war.front<st.guardAt){const g=list.find(x=>x.type==='guard'&&ok(x));if(g)return g;}
+        for(const t of st.order){if(t==='guard'&&war.front>=st.guardAt+15)continue;const x=list.find(y=>y.type===t&&ok(y));if(x)return x;}
+        return null;
     }
-    // Chamado no início de cada combate da frente com a Diamante no comando.
+    // Chamado no início de cada combate da frente com a Diamante no comando: ela age sozinha.
     function onBattle(war,m){
-        const s=mv(war);if(!m){s.fx=s.fx.filter(f=>f.until>war.battles);return;}
-        if(s.owner!==m.id){s.owner=m.id;s.cd={};s.fx=[];}
-        s.fx=s.fx.filter(f=>f.until>war.battles);
-        if(!s.auto)return;
-        const move=pick(war,moves(m));if(!move)return;
+        const s=mv(war);s.fx=s.fx.filter(f=>f.until>war.battles);if(!m)return;
+        if(s.owner!==m.id){s.owner=m.id;s.cd={};}
+        const move=pick(war,moves(m),m);if(!move)return;
         const A=api(),text=apply(war,m,move);if(A&&text)A.wlog(war,'⚔ '+text);
     }
-    function use(warId,i){
-        const A=api();if(!A)return;const war=A.find(warId);if(!war)return;const m=A.byId(war.commanderId);
-        if(!m){notify('Só uma Diamante no comando usa golpes de cinese.',true);return;}
-        const s=mv(war);if(s.owner!==m.id){s.owner=m.id;s.cd={};s.fx=[];}
-        const move=moves(m)[i];if(!move)return;
-        if(!ready(war,i)){notify(move.name+' recarrega em '+left(war,i)+' combate(s).',true);return;}
-        const text=apply(war,m,move);A.wlog(war,'⚔ '+text);notify(text);
+
+    // ---------------------------------------------------- a Suprema (jogadora)
+    // Ela não vai à frente, mas intervém à distância com os 4 golpes da própria cinese, quando o
+    // jogador mandar. Cada golpe custa tecnologia e recarrega em tempo real; a Suprema bate mais forte.
+    const SUP={strike:{cost:40,cd:60},area:{cost:70,cd:120},guard:{cost:60,cd:150},stun:{cost:60,cd:150},weaken:{cost:60,cd:150},rally:{cost:60,cd:150},ultimate:{cost:120,cd:300}};
+    const SUP_SCALE=3;
+    const gnow=()=>typeof gameNow==='function'?gameNow():Date.now();
+    function supCd(){const w=state.war=state.war||{};w.supCd=w.supCd&&typeof w.supCd==='object'?w.supCd:{};return w.supCd;}
+    function supLeft(i){return Math.max(0,((Number(supCd()[i])||0)-gnow())/1000);}
+    function supreme(warId,i){
+        const A=api();if(!A)return;const war=A.find(warId),me=state.firstDiamond;if(!war||!me)return;
+        const move=moves(me)[i];if(!move)return;const c=SUP[move.type];
+        if(supLeft(i)>0){notify(move.name+' recarrega em '+fmtDur(supLeft(i))+'.',true);return;}
+        if((Number(state.tech)||0)<c.cost){notify(move.name+' custa '+c.cost+' de tecnologia.',true);return;}
+        state.tech-=c.cost;supCd()[i]=gnow()+c.cd*1000;
+        const text=apply(war,me,move,{scale:SUP_SCALE,supreme:true});A.wlog(war,'👑 '+text);notify(text);
         if(war.front>=99.5)A.end(war,'victory');A.refresh();
     }
-    function toggleAuto(warId){const A=api();if(!A)return;const war=A.find(warId);if(!war)return;const s=mv(war);s.auto=!s.auto;A.refresh();}
-
-    // Painel na guerra.
+    const fmtDur=s=>typeof formatDuration==='function'?formatDuration(s):Math.ceil(s)+'s';
+    function moveCard(x,P,state2,onclick,extra){
+        const eff=[x.push?'frente +'+(Math.round(x.push*P*10)/10).toLocaleString('pt-BR'):'',x.attr?'desgaste '+Math.round(x.attr*P):'',x.dur?fxText(Object.fromEntries(Object.entries(x.fx).map(([k,v])=>[k,v<1?Math.max(.1,1-(1-v)*P):1+(v-1)*P])))+' · '+x.dur+' comb.':''].filter(Boolean).join(' · ');
+        const tag=onclick?'button':'div';
+        return '<'+tag+' class="mv-move mv-'+x.type+(state2.cd?' mv-cd':'')+(state2.on?' mv-on':'')+(onclick?'':' mv-ro')+'"'+(onclick?' onclick="'+onclick+'"'+(state2.cd?' disabled':''):'')+' title="'+esc(x.desc)+'"><span class="mv-type">'+esc(x.label)+'</span><b>'+esc(x.name)+'</b><small>'+esc(eff)+'</small><em>'+state2.text+'</em>'+(extra||'')+'</'+tag+'>';
+    }
+    function supremeCard(war){
+        const me=state.firstDiamond;if(!me)return '';
+        const {kin,set}=setOf(me),list=moves(me),P=potency(me)*SUP_SCALE;
+        let h='<div class="mv-panel mv-supreme"><div class="mv-head"><b>👑 '+esc(me.name||'A Suprema')+' · '+set.icon+' '+esc(kin?kin.name:'Cinese')+'</b><small>intervenção à distância · potência '+P.toFixed(2).replace('.',',')+' · você comanda</small></div><div class="mv-grid">';
+        list.forEach(x=>{const c=SUP[x.type],l=supLeft(x.i),poor=(Number(state.tech)||0)<c.cost;
+            h+=moveCard(x,P,{cd:l>0||poor,text:l>0?'recarga: '+fmtDur(l):poor?'falta tecnologia ('+c.cost+')':'pronto · '+c.cost+' tecnologia'},'GempireMoveset.supreme(\''+war.id+'\','+x.i+')');});
+        return h+'</div></div>';
+    }
+    // Painel na guerra: a Diamante da Corte decide sozinha; o jogador só acompanha.
     function card(war,m){
         if(!m)return '';
-        const {kin,set}=setOf(m),list=moves(m),s=mv(war),P=potency(m),own=s.owner===m.id;
-        let h='<div class="mv-panel"><div class="mv-head"><b>'+set.icon+' '+esc(kin?kin.name:'Cinese')+'</b><small>potência '+P.toFixed(2).replace('.',',')+' · '+(kin&&kin.kind==='mental'?'cinese mental':'cinese física')+'</small>'+
-            '<label class="mv-auto"><input type="checkbox" '+(s.auto?'checked':'')+' onchange="GempireMoveset.toggleAuto(\''+war.id+'\')"> automático</label></div><div class="mv-grid">';
+        const {kin,set}=setOf(m),list=moves(m),s=mv(war),P=potency(m),own=s.owner===m.id,st=styleOf(m);
+        let h='<div class="mv-panel"><div class="mv-head"><b>'+set.icon+' '+esc(kin?kin.name:'Cinese')+'</b><small>potência '+P.toFixed(2).replace('.',',')+' · '+(kin&&kin.kind==='mental'?'cinese mental':'cinese física')+' · estilo '+st.label+'</small></div><div class="mv-grid">';
         list.forEach(x=>{const cdLeft=own?left(war,x.i):0,act=own&&s.fx.find(f=>f.name===x.name&&f.until>war.battles);
-            const eff=[x.push?'frente +'+(Math.round(x.push*P*10)/10).toLocaleString('pt-BR'):'',x.attr?'desgaste '+Math.round(x.attr*P):'',x.dur?fxText(Object.fromEntries(Object.entries(x.fx).map(([k,v])=>[k,v<1?Math.max(.1,1-(1-v)*P):1+(v-1)*P])))+' · '+x.dur+' comb.':''].filter(Boolean).join(' · ');
-            h+='<button class="mv-move mv-'+x.type+(cdLeft?' mv-cd':'')+(act?' mv-on':'')+'" onclick="GempireMoveset.use(\''+war.id+'\','+x.i+')" '+(cdLeft?'disabled':'')+' title="'+esc(x.desc)+'">'+
-                '<span class="mv-type">'+esc(x.label)+'</span><b>'+esc(x.name)+'</b><small>'+esc(eff)+'</small><em>'+(act?'ativo · '+(act.until-war.battles)+' comb.':cdLeft?'recarga: '+cdLeft+' comb.':'pronto · recarga '+x.cd)+'</em></button>';});
-        return h+'</div><small class="war-sub">Em modo automático, '+esc(m.name)+' usa um golpe por combate. Você também pode ordenar qualquer golpe pronto.</small></div>';
+            h+=moveCard(x,P,{cd:!!cdLeft,on:!!act,text:act?'ativo · '+(act.until-war.battles)+' comb.':cdLeft?'recarga: '+cdLeft+' comb.':'pronto · recarga '+x.cd},null);});
+        return h+'</div><small class="war-sub">'+esc(m.name)+' luta de forma independente: escolhe um golpe por combate conforme o próprio estilo ('+st.label+').</small></div>';
     }
     function codex(){return Object.entries(MOVESETS).map(([k,v])=>'<p><b>'+v.icon+' '+esc(k)+':</b> '+v.moves.map(x=>esc(x.name)+' ('+TYPES[x.type].label.toLowerCase()+')').join(', ')+'.</p>').join('');}
 
-    window.GempireMoveset={MOVESETS,TYPES,moves,potency,mods,onBattle,use,toggleAuto,card,codex};
+    window.GempireMoveset={MOVESETS,TYPES,moves,potency,mods,onBattle,supreme,supremeCard,card,codex,styleOf};
 })();

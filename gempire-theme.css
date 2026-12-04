@@ -1100,3 +1100,6 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .mv-move.mv-guard .mv-type{color:#7dd3fc}.mv-move.mv-stun .mv-type,.mv-move.mv-weaken .mv-type{color:#f9a8d4}.mv-move.mv-rally .mv-type{color:#6ee7b7}.mv-move.mv-ultimate .mv-type{color:#fde68a}
 .mv-move.mv-cd{opacity:.55;cursor:default}.mv-move.mv-on{box-shadow:0 0 0 2px rgba(125,211,252,.6) inset}
 @media (max-width:420px){.mv-grid{grid-template-columns:1fr}}
+.mv-move.mv-ro{cursor:default}
+.mv-panel.mv-supreme{border-color:rgba(242,207,134,.55);background:linear-gradient(180deg,rgba(90,52,120,.55),rgba(40,20,70,.6));margin-bottom:8px}
+.mv-panel.mv-supreme .mv-head b{color:#fde68a}
