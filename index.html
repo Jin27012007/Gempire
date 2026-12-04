@@ -6731,7 +6731,9 @@
 
 
 function drawColony(time){
-            const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld,{cx,cy}=getVisibleCenter(canvasWidth,canvasHeight);
+            const planet=PLANETS[state.activeColonyPlanetId]||PLANETS.homeworld,center=getVisibleCenter(canvasWidth,canvasHeight);
+            // Terremotos e impactos fazem o globo tremer.
+            const quakeShake=window.GempireDisasterFX?GempireDisasterFX.shake(planet.id):{x:0,y:0},cx=center.cx+quakeShake.x,cy=center.cy+quakeShake.y;
             const isMobile=window.matchMedia('(max-width: 600px)').matches;
             const radius=Math.max(70,Math.min(canvasWidth*(isMobile?0.36:0.245),canvasHeight*(isMobile?0.3:0.29),225)*state.planetCamera.zoom);
             const cam=state.planetCamera,stats=getPlanetVisualStats(planet),stage=stats.stage,palette=planet.colors;
@@ -6751,6 +6753,8 @@ function drawColony(time){
                 if(hzd.blackoutUntil>now){ctx.save();ctx.fillStyle='rgba(8,4,20,.45)';ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.fill();ctx.fillStyle='#facc15';ctx.font='800 13px "Exo 2", sans-serif';ctx.textAlign='center';ctx.fillText('APAGÃO',cx,cy+radius+28);ctx.restore();}
             }
 
+            // Animações dos desastres presas à superfície (meteoros, terremotos, vulcões, tsunamis, tempestades...).
+            if(window.GempireDisasterFX)GempireDisasterFX.draw(ctx,planet,{cx,cy,radius,rot:cam.rotation,pitch:Number(cam.pitch)||0,use3d,time,surface:getPlanetArtSurface(planet)});
             // A Crosta mostra só o planeta: estruturas não aparecem mais aqui (as naves continuam em órbita).
             ctx.save();
             drawFleetShips(planet,cx,cy,radius,time);
@@ -8085,6 +8089,7 @@ function drawColony(time){
     <script src="gempire-pearl.js"></script>
     <script src="gempire-quality.js"></script>
     <script src="gempire-roster.js"></script>
+    <script src="gempire-disaster-fx.js"></script>
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-tribunal.js"></script>

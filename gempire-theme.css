@@ -1084,3 +1084,4 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .war-field{display:flex;flex-direction:column;gap:3px;font-size:12px}
 .war-field select,.war-field input{width:100%;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit}
 .war-troops{display:grid;grid-template-columns:1fr;gap:8px}
+.court-log.dz-tsunami{border-left-color:#4fd3e4}.court-log.dz-eruption{border-left-color:#f97316}

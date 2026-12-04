@@ -360,7 +360,7 @@
                 clouds[y*W+x]=Math.round(smooth(cut,cut+.035,n)*255);
             }
         }
-        const result={key,W,H,seed,rgba:finalData,flags,clouds,biome,style:st,land,cloudColor:hex(biome.cloud),shadow:hex(biome.shadow)};
+        const result={key,W,H,seed,rgba:finalData,flags,clouds,biome,style:st,land,spots:spots.map(q=>({kind:q.kind,u:(q.tx+.5)/W,v:(q.ty+.5)/H,r:q.r})),cloudColor:hex(biome.cloud),shadow:hex(biome.shadow)};
         TEXTURE_CACHE.set(key,result);
         return result;
     }
@@ -1167,5 +1167,6 @@
         try{window.dispatchEvent(new CustomEvent('gempire-quality',{detail:q}));}catch(e){}
         return true;
     }
-    window.GempirePlanetArt={describe,styleOf,setQuality,getQuality:()=>QUALITY_KEY,drawPlanet,drawSpaceBackground,drawStar,drawShip,drawRedEye,drawStructure,paintStructurePreviews,drawCityBuilding,structPalette,surfaceQuery,paintShipPreviews,BIOMES,_cache:{TEXTURE_CACHE,SPHERE_CACHE}};
+    function textureInfo(surface){try{return surface?TEXTURE_CACHE.get(textureKey(surface))||null:null;}catch(e){return null;}}
+    window.GempirePlanetArt={textureInfo,describe,styleOf,setQuality,getQuality:()=>QUALITY_KEY,drawPlanet,drawSpaceBackground,drawStar,drawShip,drawRedEye,drawStructure,paintStructurePreviews,drawCityBuilding,structPalette,surfaceQuery,paintShipPreviews,BIOMES,_cache:{TEXTURE_CACHE,SPHERE_CACHE}};
 })();

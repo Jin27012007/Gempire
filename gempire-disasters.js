@@ -14,6 +14,9 @@
  *    causando dano até ser contida por Obsidianas Floco de Neve.
  *  - Retaliação de nativos: em mundos com vida orgânica, a exploração gera hostilidade;
  *    os nativos atacam até serem repelidos ou até um tratado de convivência.
+ *  - Tsunami: em mundos com oceano (sozinho, após terremoto forte ou impacto grande),
+ *    varre a costa: estruturas costeiras destruídas e trabalhadoras arrastadas.
+ * Cada desastre tem animação no globo (gempire-disaster-fx.js).
  * A frequência acompanha a intensidade escolhida na criação da partida.
  * Estado por planeta em planet.hazards; registro em state.disasterLog.
  * ========================================================================= */
@@ -48,6 +51,9 @@
     function depletion(p){return Number(p.resourceTotal)>0?1-(Number(p.resourcesRemaining)||0)/Number(p.resourceTotal):0;}
     function starLum(p){const sys=typeof getStarSystem==='function'?getStarSystem(p.systemId||'home_system'):null;return Number(sys?.lum)||1;}
 
+    // Animação no globo (só visual).
+    function fx(p,kind,data){try{if(window.GempireDisasterFX)GempireDisasterFX.spawn(p.id,kind,data);}catch(e){}}
+    const hasWater=p=>{const w=p.surfaceProfile&&p.surfaceProfile.waterKind;return w?w==='water':!!p.hasOcean;};
     // ------------------------------------------------------------ efeitos comuns
     function destroyStructures(p,n,prefer){
         const st=structuresOf(p),out=[];
@@ -87,25 +93,31 @@
     // ------------------------------------------------------------ desastres
     function solarStorm(p){
         const h=hz(p),shielded=count(p,'shield_generator')>0&&count(p,'reactor')>0;
-        if(shielded&&Math.random()<.85){log(p,'storm','Tempestade solar desviada pelo Gerador de Escudo.','Sem dano');notify('O escudo de '+p.shortName+' conteve uma tempestade solar.');return;}
-        const min=rnd(2,5);h.blackoutUntil=now()+min*60000;economy(p).energy=0;ballInterrupt('disaster','tempestade solar em '+p.shortName);
+        if(shielded&&Math.random()<.85){fx(p,'shield');log(p,'storm','Tempestade solar desviada pelo Gerador de Escudo.','Sem dano');notify('O escudo de '+p.shortName+' conteve uma tempestade solar.');return;}
+        const min=rnd(2,5);h.blackoutUntil=now()+min*60000;fx(p,'storm');economy(p).energy=0;ballInterrupt('disaster','tempestade solar em '+p.shortName);
         log(p,'storm','Tempestade solar: apagão de energia por '+dur(min*60)+'.','Produção a 60% · energia zerada');
         chronicle('Tempestade solar em '+p.shortName,'Uma tempestade solar derrubou a rede de energia.','Apagão');notify('Tempestade solar: apagão em '+p.shortName+'!',true);
     }
     function earthquake(p){
         const strength=Math.random()<.2?'forte':'moderado',lost=destroyStructures(p,strength==='forte'?rint(1,2):rint(0,1));
+        fx(p,'quake',{strong:strength==='forte',label:'Terremoto '+strength});
         let kg='';if(hasKindergarten(p)&&Math.random()<(strength==='forte'?.6:.35)){kg=damageKindergarten(p,.12,10,'jardim de infância abalado');if(Math.random()<.4)lost.push(...destroyStructures(p,1,['injector']));}
         if(lost.length||kg)p.recentDamage={kind:'quake',label:'terremoto '+strength,at:now(),lost:lost.slice(),kg:!!kg,told:false};
         p.dissent=Math.min(100,(Number(p.dissent)||0)+(strength==='forte'?6:3));ballInterrupt('disaster','terremoto em '+p.shortName);if(strength==='forte'&&lost.length)ballOccasion(p,'Reconstrução após o terremoto em '+p.shortName);
         const parts=[lost.length?'destruiu '+lost.join(', '):'sem estruturas destruídas',kg?'o jardim de infância foi atingido (+12% de Gems defeituosas por 10 min)':''].filter(Boolean);
         log(p,'quake','Terremoto '+strength+': '+parts.join('; ')+'.',lost.length?lost.length+' estrutura(s)':'');
         chronicle('Terremoto em '+p.shortName,'Terremoto '+strength+': '+parts.join('; ')+'.','Desastre');notify('Terremoto '+strength+' em '+p.shortName+'.',lost.length>0||!!kg);
+        // Em mundos com oceano, um terremoto forte pode levantar um tsunami.
+        if(hasWater(p)&&Math.random()<(strength==='forte'?.5:.12))tsunami(p,'quake');
     }
     function asteroid(p){
         const roll=Math.random(),size=roll<.6?'small':roll<.9?'medium':'large',S=SIZES[size],towers=count(p,'defense_tower');
         const intercept=Math.min(.9,towers*S.towerChance);
-        if(towers&&Math.random()<intercept){log(p,'asteroid','Asteroide '+S.label+' interceptado pelas Torres de Defesa.','Sem dano');notify('As Torres de Defesa de '+p.shortName+' desviaram um asteroide '+S.label+'.');return;}
+        if(towers&&Math.random()<intercept){fx(p,'intercept',{size});log(p,'asteroid','Asteroide '+S.label+' interceptado pelas Torres de Defesa.','Sem dano');notify('As Torres de Defesa de '+p.shortName+' desviaram um asteroide '+S.label+'.');return;}
         const lost=destroyStructures(p,rint(S.structures[0],S.structures[1])),gems=hitGems(p,rint(S.gems[0],S.gems[1]),S.shatter);
+        fx(p,'meteor',{size,label:'Asteroide '+S.label});
+        // Um impacto grande no oceano levanta um tsunami.
+        if(hasWater(p)&&size!=='small'&&Math.random()<(size==='large'?.6:.25))tsunami(p,'impact',2600);
         let kg='';if(hasKindergarten(p)&&Math.random()<({small:.15,medium:.35,large:.6})[size])kg=damageKindergarten(p,({small:.06,medium:.12,large:.2})[size],12,'jardim de infância atingido');
         // Minerais trazidos pelo impacto.
         const add=rint(S.minerals[0],S.minerals[1]),pools=p.resourcesByType=p.resourcesByType||{},kinds=[];
@@ -117,6 +129,18 @@
         const parts=[lost.length?'destruiu '+lost.join(', '):'',gems.poofed?gems.poofed+' Gem(s) poofada(s)':'',gems.shattered?gems.shattered+' estilhaçada(s)':'',kg,'+'+fmt(add)+' minerais novos','+'+deg+' °C'].filter(Boolean);
         log(p,'asteroid','Asteroide '+S.label+' atingiu '+p.shortName+': '+parts.join(' · ')+'.',size==='large'?'Impacto grave':'Impacto');
         chronicle('Asteroide '+S.label+' em '+p.shortName,parts.join(' · ')+'.','Impacto');notify('Asteroide '+S.label+' atingiu '+p.shortName+'!',true);
+    }
+    // Tsunami: em mundos com oceano. Varre a costa: extratores, refinarias e estaleiros
+    // são os mais atingidos; trabalhadoras são arrastadas (poofadas).
+    function tsunami(p,cause,delay){
+        const big=Math.random()<.25,strength=big?'gigante':'forte';
+        const lost=destroyStructures(p,big?rint(1,3):rint(0,2),['mineral_extractor','refinery','shipyard','workshop']),gems=hitGems(p,big?rint(4,12):rint(1,5),.06,WORKERS);
+        fx(p,'tsunami',{strength,quake:cause==='quake',delay:delay||(cause?1800:0),label:'Tsunami '+strength});
+        if(lost.length||gems.poofed||gems.shattered)p.recentDamage={kind:'tsunami',label:'tsunami '+strength,at:now(),lost:lost.slice(),kg:false,told:false};
+        p.dissent=Math.min(100,(Number(p.dissent)||0)+(big?6:3));ballInterrupt('disaster','tsunami em '+p.shortName);if(big&&lost.length)ballOccasion(p,'Reconstrução da costa de '+p.shortName);
+        const parts=[lost.length?'destruiu '+lost.join(', '):'sem estruturas destruídas',gems.poofed?gems.poofed+' Gem(s) arrastada(s) e poofada(s)':'',gems.shattered?gems.shattered+' estilhaçada(s)':''].filter(Boolean);
+        log(p,'tsunami','Tsunami '+strength+(cause?' causado '+({quake:'pelo terremoto',impact:'pelo impacto do asteroide'})[cause]:'')+': '+parts.join(' · ')+'.',lost.length?lost.length+' estrutura(s)':'');
+        chronicle('Tsunami em '+p.shortName,'Tsunami '+strength+': '+parts.join(' · ')+'.','Desastre');notify('Tsunami '+strength+' em '+p.shortName+'!',lost.length>0||gems.poofed>0);
     }
     function rebelAttack(p){
         const r=p.resistance;if(!r)return;
@@ -132,7 +156,7 @@
             log(p,'ambush',(fusion?'Uma fusão rebelde tentou':'Rebeldes tentaram')+' emboscar '+m.name+', mas a dupla de Topázios se fundiu e '+(fusion?'a repeliu':'as repeliu')+(lost?' (1 Topázio poofada)':'')+'.','Diamante protegida');
             if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,1,true);return;}
         if(m&&m.courtStatus==='court'&&!(window.GempireWar&&GempireWar.diamondGuarded(p,m.id))&&Math.random()<Math.min(.6,power/(guard*3+10))){
-            m.prevStatus='court';m.courtStatus='poofed';m.reformAt=now()+rnd(240,420)*1000;m.loyalty=clamp((Number(m.loyalty)||0)-6);
+            fx(p,'ambush');m.prevStatus='court';m.courtStatus='poofed';m.reformAt=now()+rnd(240,420)*1000;m.loyalty=clamp((Number(m.loyalty)||0)-6);
             log(p,'ambush',(fusion?'Uma fusão rebelde emboscou ':'Rebeldes emboscaram ')+m.name+' com pouca escolta: ela foi poofada.','Diamante fora de ação');
             if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1.5);
             chronicle('Emboscada a '+m.name,'Rebeldes poofaram '+m.name+' em '+p.shortName+'. Ela culpa a falta de escolta.','Diamante poofada');notify(m.name+' foi emboscada e poofada em '+p.shortName+' sem a dupla de Topázios!',true);
@@ -144,14 +168,14 @@
             if(e.coverage>=1){const lost=window.GempireGemFate?GempireGemFate.poof(p,'ruby',Math.min(e.standby,1+Math.floor(Math.random()*2)),{reason:'Defendendo as aristocratas'}):0;
                 log(p,'ambush','A escolta de Rubis se fundiu e repeliu uma emboscada contra as aristocratas'+(lost?' ('+lost+' Rubi(s) poofada(s))':'')+'.','Escolta '+e.standby+'/'+e.need);return;}
             n=Math.max(1,Math.round(Math.min(n,4)*(1-e.coverage*.7)));}
-        if(!targets.length){const hit=hitGems(p,Math.min(n,6),r.leader&&r.leader.type==='radical'?.3:.1,WORKERS);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);log(p,'ambush',(fusion?'Uma fusão rebelde atacou':'Rebeldes atacaram')+' trabalhadoras: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'.','Ataque rebelde');notify('Ataque rebelde em '+p.shortName+'.',true);return;}
-        const hit=hitGems(p,Math.min(n,4),r.leader&&r.leader.type==='radical'?.3:.1,targets);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);
+        if(!targets.length){fx(p,'ambush');const hit=hitGems(p,Math.min(n,6),r.leader&&r.leader.type==='radical'?.3:.1,WORKERS);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);log(p,'ambush',(fusion?'Uma fusão rebelde atacou':'Rebeldes atacaram')+' trabalhadoras: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'.','Ataque rebelde');notify('Ataque rebelde em '+p.shortName+'.',true);return;}
+        fx(p,'ambush');const hit=hitGems(p,Math.min(n,4),r.leader&&r.leader.type==='radical'?.3:.1,targets);if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);
         log(p,'ambush',(fusion?'Uma fusão rebelde emboscou':'Rebeldes emboscaram')+' aristocratas com pouca companhia: '+hit.poofed+' poofada(s)'+(hit.shattered?', '+hit.shattered+' estilhaçada(s)':'')+'. Escolta atual: '+escort+'.','Emboscada');
         chronicle('Emboscada em '+p.shortName,'Rebeldes atacaram aristocratas desprotegidas.',hit.poofed+' poofadas');notify('Emboscada rebelde a aristocratas em '+p.shortName+'!',true);
     }
     function eruption(p){
         const h=hz(p),strength=Math.round(rnd(40,90));
-        h.lava={strength,startedAt:now(),endsAt:now()+15*60000};if(window.gempireEvent)gempireEvent('lava',p.id,{strength});
+        h.lava={strength,startedAt:now(),endsAt:now()+15*60000};fx(p,'eruption',{strength});if(window.gempireEvent)gempireEvent('lava',p.id,{strength});
         const lost=hasKindergarten(p)?destroyStructures(p,rint(1,2),['injector']):[];
         (p.veins||[]).forEach(v=>{if(v.injector&&Math.random()<.5)v.injector=null;});
         const f=p.id===activeId()?state.founding:ensurePlanetEconomy(p,false).founding;(f?.creationBatches||[]).forEach(b=>{if(b&&!b.completed&&Math.random()<.5)b.progress=0;});
@@ -161,7 +185,7 @@
     }
     function lavaTick(p,minutes){
         const h=hz(p),L=h.lava;if(!L)return;
-        if(now()>=L.endsAt||L.strength<=0){h.lava=null;log(p,'eruption','A lava esfriou e a erupção terminou.','');notify('A lava em '+p.shortName+' esfriou.');return;}
+        if(now()>=L.endsAt||L.strength<=0){h.lava=null;if(window.GempireDisasterFX)GempireDisasterFX.clearLava(p.id);log(p,'eruption','A lava esfriou e a erupção terminou.','');notify('A lava em '+p.shortName+' esfriou.');return;}
         L.strength=Math.max(0,L.strength-minutes*2);
         if(Math.random()<.2*minutes*(L.strength/60))destroyStructures(p,1,['injector','mineral_extractor','refinery']);
         if(Math.random()<.25*minutes)hitGems(p,rint(1,3),.05,WORKERS);
@@ -185,7 +209,7 @@
         if(window.GempireWar&&GempireWar.atWar(p.id))return;
         if(N.hostility>40&&Math.random()<(N.hostility-40)/60*.15*minutes){
             const wpn=typeof planetDiamondWeapons==='function'?planetDiamondWeapons(p):0,hit=hitGems(p,Math.max(1,Math.round((1+Math.floor(N.hostility/15))*(1-.12*wpn))),.05,WORKERS),lost=Math.random()<.25?destroyStructures(p,1):[];
-            p.dissent=Math.min(100,(Number(p.dissent)||0)+5);N.hostility=Math.max(0,N.hostility-10);N.lastAttack=now();ballInterrupt('disaster','ataque dos nativos em '+p.shortName);if(lost.length)ballOccasion(p,'Defesa contra os nativos de '+p.shortName);
+            fx(p,'natives');p.dissent=Math.min(100,(Number(p.dissent)||0)+5);N.hostility=Math.max(0,N.hostility-10);N.lastAttack=now();ballInterrupt('disaster','ataque dos nativos em '+p.shortName);if(lost.length)ballOccasion(p,'Defesa contra os nativos de '+p.shortName);
             log(p,'natives','Os nativos atacaram as operações: '+hit.poofed+' Gem(s) poofada(s)'+(lost.length?', '+lost.join(', ')+' destruída(s)':'')+'.','Retaliação');
             chronicle('Retaliação de nativos em '+p.shortName,'A espécie nativa reagiu à colonização com violência.','Ataque');notify('Os nativos de '+p.shortName+' atacaram!',true);
         }
@@ -213,6 +237,7 @@
             storm:.012*Math.min(2.5,.6+lum*.25),
             quake:.01+heat/100*.03+depletion(p)*.015,
             asteroid:.01,
+            tsunami:hasWater(p)?.005+heat/100*.008:0,
             eruption:volcanic&&!h.lava?.015*Math.max(.6,heat/50):0,
             ambush:res&&res.phase>=2?.015+res.strength/100*.05:0
         };
@@ -230,6 +255,7 @@
             if(Math.random()<r.storm*minutes*m)solarStorm(p);
             else if(Math.random()<r.quake*minutes*m)earthquake(p);
             else if(Math.random()<r.asteroid*minutes*m)asteroid(p);
+            else if(r.tsunami&&Math.random()<r.tsunami*minutes*m)tsunami(p);
             else if(r.eruption&&Math.random()<r.eruption*minutes*m)eruption(p);
             else if(r.ambush&&Math.random()<r.ambush*minutes*m)rebelAttack(p);
         });
@@ -242,17 +268,17 @@
     function renderIfVisible(){if(state.currentScreen==='governance'&&state.governanceSection==='disasters'){const el=document.getElementById('governance-content');if(el&&!el.contains(document.activeElement))render(el);}}
 
     // ------------------------------------------------------------ interface
-    const KIND={storm:'Tempestade solar',quake:'Terremoto',asteroid:'Asteroide',ambush:'Ataque rebelde',eruption:'Erupção vulcânica',natives:'Nativos'};
+    const KIND={storm:'Tempestade solar',quake:'Terremoto',asteroid:'Asteroide',tsunami:'Tsunami',ambush:'Ataque rebelde',eruption:'Erupção vulcânica',natives:'Nativos'};
     function meter(label,v,color){const perMin=v*mult(),pct=Math.round(Math.min(1,perMin/.06)*100);return '<div class="court-bar"><span>'+label+'</span><div><i style="width:'+pct+'%;background:'+color+'"></i></div><b>'+(perMin*100).toFixed(1)+'%</b></div>';}
     function render(container){
         const planets=Object.values(PLANETS).filter(p=>p&&p.colonized);
-        let html='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Desastres</span><span class="badge">Intensidade '+(({rare:'Rara',moderate:'Moderada',constant:'Constante'})[state.rebellionIntensity]||'Moderada')+'</span></div><p class="governance-muted">Tempestades solares, terremotos, asteroides, erupções, emboscadas rebeldes e retaliação de nativos podem atingir as colônias. Gerador de Escudo com Reator bloqueia tempestades; Torres de Defesa interceptam asteroides; Rubis e Topázios escoltam aristocratas e Diamantes; Obsidianas Floco de Neve contêm a lava. Os riscos abaixo são a chance aproximada por minuto de jogo.</p>'+((Number(state.gameClock)||0)<600?'<small style="color:#6ee7b7">Período de carência: os desastres começam após os primeiros 10 minutos de jogo.</small>':'')+'</section>';
+        let html='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Desastres</span><span class="badge">Intensidade '+(({rare:'Rara',moderate:'Moderada',constant:'Constante'})[state.rebellionIntensity]||'Moderada')+'</span></div><p class="governance-muted">Tempestades solares, terremotos, tsunamis, asteroides, erupções, emboscadas rebeldes e retaliação de nativos podem atingir as colônias. Gerador de Escudo com Reator bloqueia tempestades; Torres de Defesa interceptam asteroides; Rubis e Topázios escoltam aristocratas e Diamantes; Obsidianas Floco de Neve contêm a lava. Os riscos abaixo são a chance aproximada por minuto de jogo.</p>'+((Number(state.gameClock)||0)<600?'<small style="color:#6ee7b7">Período de carência: os desastres começam após os primeiros 10 minutos de jogo.</small>':'')+'</section>';
         html+='<section class="card order-colonies"><div class="card-header"><span class="card-title">Colônias</span><span class="badge">'+planets.length+'</span></div>'+planets.map(p=>{
             const h=hz(p),r=risks(p),N=h.natives,c=censusOf(p);
             let b='<div class="order-planet"><div class="court-row"><b>'+esc(p.shortName)+'</b><span class="badge">'+Math.round(Number(p.temperatureC)||0)+' °C · calor sísmico '+Math.round(Number(p.seismicHeat)||0)+'</span></div>';
             const active=[];if(h.blackoutUntil>now())active.push('<span class="badge dz-bad">Apagão · '+dur((h.blackoutUntil-now())/1000)+'</span>');if(h.kgUntil>now())active.push('<span class="badge dz-bad">Jardim de infância danificado · +'+Math.round(h.kgBonus*100)+'% off-colors · '+dur((h.kgUntil-now())/1000)+'</span>');if(h.lava)active.push('<span class="badge dz-bad">Lava ativa · intensidade '+Math.round(h.lava.strength)+'</span>');
             if(active.length)b+='<div class="order-groups">'+active.join(' ')+'</div>';
-            b+=meter('Tempestade',r.storm,'#facc15')+meter('Terremoto',r.quake,'#d97706')+meter('Asteroide',r.asteroid,'#94a3b8')+(r.eruption?meter('Erupção',r.eruption,'#f97316'):'')+(r.ambush?meter('Emboscada',r.ambush,'#fb7185'):'');
+            b+=meter('Tempestade',r.storm,'#facc15')+meter('Terremoto',r.quake,'#d97706')+meter('Asteroide',r.asteroid,'#94a3b8')+(r.tsunami?meter('Tsunami',r.tsunami,'#4fd3e4'):'')+(r.eruption?meter('Erupção',r.eruption,'#f97316'):'')+(r.ambush?meter('Emboscada',r.ambush,'#fb7185'):'');
             b+='<small style="display:block;color:var(--text-muted)">Defesas: '+count(p,'shield_generator')+' Escudo(s)'+(count(p,'reactor')?'':' sem Reator')+' · '+count(p,'defense_tower')+' Torre(s) · escolta '+((Number(c.ruby)||0)+(Number(c.topaz)||0)*2)+' (Rubis + Topázios×2) · '+(Number(c.snowflake_obsidian)||0)+' Obsidiana(s) Floco de Neve</small>';
             if(h.lava)b+='<div class="court-actions"><button class="btn btn-emerald" '+((Number(c.snowflake_obsidian)||0)&&!(h.containUntil>now())?'':'disabled')+' onclick="GempireDisasters.containLava(\''+p.id+'\')">Conter a lava com Obsidianas Floco de Neve'+(h.containUntil>now()?' · resfriando':'')+'</button></div>';
             if(p.organicLifePresent){b+='<div class="court-subtitle">Nativos</div>'+'<div class="court-bar"><span>Hostilidade</span><div><i style="width:'+N.hostility+'%;background:'+(N.hostility>40?'#fb7185':'#f2cf86')+'"></i></div><b>'+Math.round(N.hostility)+'%</b></div><small style="display:block;color:var(--text-muted)">População nativa: '+fmt(p.organicLifePopulation)+'. A hostilidade cresce com a extração e o esgotamento; acima de 40% eles atacam.'+(N.truceUntil>now()?' Tratado em vigor por '+dur((N.truceUntil-now())/1000)+'.':'')+'</small><div class="court-actions"><button class="btn btn-pink" onclick="GempireDisasters.repelNatives(\''+p.id+'\')">Repelir (força)</button><button class="btn btn-emerald" '+(N.truceUntil>now()?'disabled':'')+' onclick="GempireDisasters.treatyNatives(\''+p.id+'\')">Tratado · 200 minerais + 50 essência</button></div>';}
@@ -262,6 +288,6 @@
         html+='<section class="card"><div class="card-header"><span class="card-title">Registro de desastres</span></div>'+(L.length?L.slice(0,14).map(e=>'<div class="court-log dz-'+e.kind+'"><span><b>'+esc(KIND[e.kind]||e.kind)+' · '+esc(e.planet)+':</b> '+esc(e.text)+'</span>'+(e.impact?'<small>'+esc(e.impact)+' · ciclo '+e.cycle+'</small>':'')+'</div>').join(''):'<p class="governance-muted">Nenhum desastre registrado.</p>')+'</section>';
         container.innerHTML=html;
     }
-    window.GempireDisasters={update,yieldFactor,offColorBonus,containLava,repelNatives,treatyNatives,render,trigger:{storm:solarStorm,quake:earthquake,asteroid,ambush:rebelAttack,eruption,natives:p=>{hz(p).natives.hostility=90;nativesTick(p,10);}},_hz:hz,hitGems,destroyStructures};
+    window.GempireDisasters={update,yieldFactor,offColorBonus,containLava,repelNatives,treatyNatives,render,trigger:{storm:solarStorm,quake:earthquake,asteroid,tsunami:p=>tsunami(p),ambush:rebelAttack,eruption,natives:p=>{hz(p).natives.hostility=90;nativesTick(p,10);}},_hz:hz,hitGems,destroyStructures};
     window.renderDisastersTab=render;
 })();
