@@ -1053,3 +1053,9 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .gr-attr>strong{grid-area:v;text-align:right}
 .gr-attr>small{grid-area:s;color:var(--text-muted,#94a3b8);font-size:.8em}
 .gr-name>span{line-height:1.3}
+/* A lista tem altura máxima com rolagem: as linhas não podem encolher, senão o nome vaza da caixa. */
+.gr-results>*{flex-shrink:0}
+.gr-row{height:auto}
+.gr-open{min-height:44px;height:auto;white-space:normal}
+.gr-name,.gr-name>span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.gr-code{white-space:nowrap}

@@ -209,7 +209,7 @@
     function find(id){return all().find(e=>e.g.id===Number(id))||null;}
     function rankBadge(r){return '<span class="gr-rank" style="--rk:'+RANK_COLOR[r]+'">'+r+'</span>';}
     function sortValue(e){const k=F.sort;if(['str','spd','dex','cun','cmb'].includes(k))return ' · '+SORTS[k]+' '+Math.round(effAttrs(e)[k]);if(k==='obed'||k==='rebel')return ' · obediência '+obedOf(e.g)+'%';return '';}
-    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — '+esc(g.nm)+'</span><small>'+(e.pid?esc(planetName(e.pid)):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
+    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span></span><small>'+(e.pid?esc(planetName(e.pid)):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
     function favBtn(g){return '<button type="button" class="gr-fav'+(g.f?' on':'')+'" onclick="GempireRoster.toggleFav('+g.id+')" aria-pressed="'+(g.f?'true':'false')+'" aria-label="'+(g.f?'Desfavoritar':'Favoritar')+' '+esc(g.nm)+'" title="'+(g.f?'Desfavoritar':'Favoritar: sempre no topo da busca')+'">'+(g.f?'★':'☆')+'</button>';}
     let query='';
     function results(){
@@ -243,7 +243,7 @@
         const total=Object.values(PLANETS).reduce((a,p)=>a+(p&&p.colonized&&Array.isArray(p.gemRoster)?p.gemRoster.length:0),0);
         const favs=all().filter(e=>e.g.f).length;
         return '<div class="card gr-card"><div class="card-header"><span class="card-title">🔍 Buscar Gem</span><span class="badge">'+total.toLocaleString('pt-BR')+' fichas'+(favs?' · ★ '+favs:'')+'</span></div>'+
-            '<div class="gr-search"><span aria-hidden="true">🔍</span><input id="gem-search" type="search" autocomplete="off" placeholder="Nome da faceta (ex.: PD10HA) ou Gem" value="'+esc(query)+'" oninput="GempireRoster.setQuery(this.value)" aria-label="Buscar Gem pelo nome da faceta"></div>'+
+            '<div class="gr-search"><span aria-hidden="true">🔍</span><input id="gem-search" type="search" autocomplete="off" placeholder="Faceta (ex.: PD10HA) ou Gem" value="'+esc(query)+'" oninput="GempireRoster.setQuery(this.value)" aria-label="Buscar Gem pelo nome da faceta"></div>'+
             '<small class="governance-muted">Nome: Gem — Faceta [iniciais da Diamante][nº da Gem][inicial do planeta][rank]</small>'+
             '<div id="gem-search-filters">'+filtersHTML()+'</div>'+
             '<div id="gem-search-results" class="gr-results">'+results()+'</div></div>';
