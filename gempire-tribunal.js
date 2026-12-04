@@ -198,6 +198,7 @@
         if(/(confess|vai se arrepender|estilhac|mentirosa|culpada!|admita)/.test(t)&&ACTIONS.intimidate.ok(c)){sc.log.pop();ACTIONS.intimidate.run(c);render();return;}
         if(/(calma|nao tenha medo|pode falar|confie|ninguem sera)/.test(t)&&ACTIONS.comfort.ok(c)){sc.log.pop();ACTIONS.comfort.run(c);render();return;}
         if(/(detalh|explique|conte|certeza|descreva|exatamente|como assim|com base)/.test(t)){const st=matchSt(sc,t)||[...sc.order].reverse().find(id=>sc.st[id].visible&&!sc.st[id].pressed);if(st&&!sc.st[st].pressed){sc.log.pop();pressSt(c,st);render();return;}}
+        if(/(decidam voces|decidam entre|me retiro|me abstenho|abster|deixo com as diamantes|conselho decide)/.test(t)&&T().presentDiamonds().length>=2){abstain();return;}
         if(/(veredito|encerr|decid|sentenc)/.test(t)){sc.stage='verdict';render();return;}
         say(sc,'her',pick(['A Corte aguarda uma pergunta ou uma prova, Minha Diamante.','Com todo o respeito: isso não ajuda a esclarecer o caso.','Pode repetir de outro jeito? Pergunte, pressione um depoimento ou apresente uma prova.']),'Escrivã');
         render();
@@ -274,6 +275,7 @@
             h+='<div class="trib-facts">'+(sc.facts.length?sc.facts.map(f=>'<small class="'+f.side+'">⚖ '+esc(f.text)+'</small>').join(''):'<small>Nenhum fato foi estabelecido. Um veredito agora é um palpite, e erros acabam vindo à tona.</small>')+'</div>';
             if(!sc.council&&t.presentDiamonds().length)h+='<button class="dlg-choice" onclick="GempireTribunal.act(\'council\')">“Diamantes, o que a Corte pensa?”</button>';
             h+='<button class="dlg-choice" onclick="GempireTribunal.verdict(true)">“Culpada. As provas não deixam dúvida.”</button><button class="dlg-choice" onclick="GempireTribunal.verdict(false)">“Inocente. A acusação não se sustentou.”</button>';
+            if(t.presentDiamonds().length>=2)h+=abstainBtn();
             if(sc.patience>0)h+='<button class="dlg-choice trib-minor" onclick="GempireTribunal.act(\'back\')">Voltar à instrução</button>';
         }else{
             const sel=sc.sel&&sc.st[sc.sel];
@@ -284,6 +286,7 @@
                 h+='<details class="trib-record"><summary>Provas ('+sc.exOrder.filter(id=>sc.ex[id].visible).length+')</summary>'+sc.exOrder.filter(id=>sc.ex[id].visible).map(id=>'<div class="trib-st"><small><b>«'+esc(sc.ex[id].name)+'»</b> '+esc(sc.ex[id].desc)+'</small></div>').join('')+'</details>';
                 h+=Object.entries(ACTIONS).filter(([,a])=>a.ok(c)).map(([k,a])=>'<button class="dlg-choice" onclick="GempireTribunal.act(\''+k+'\')">'+esc(a.label(c))+(k==='vision'?' <small>(2 de paciência)</small>':k==='comfort'?' <small>(sem custo)</small>':'')+'</button>').join('');
                 h+='<button class="dlg-choice trib-verdict" onclick="GempireTribunal.act(\'verdictStage\')">Encerrar a instrução e dar o veredito</button>';
+                if(t.presentDiamonds().length>=2)h+=abstainBtn();
             }
         }
         h+='</div>';
@@ -291,5 +294,11 @@
         h+='</div>';
         el.innerHTML=h;const lg=el.querySelector('#trib-log');if(lg)lg.scrollTop=lg.scrollHeight;
     }
-    window.GempireTribunal={open,close,act,say:freeText,verdict,sentence,build,_cur:()=>C()};
+    function abstainBtn(){return '<button class="dlg-choice trib-minor" onclick="GempireTribunal.abstain()">“Eu me retiro. Que as Diamantes decidam entre si.” <small>(o Conselho debate e vota sem você; a justiça ganha ou perde só metade)</small></button>';}
+    function abstain(){
+        const c=C();if(!c)return;if(T().presentDiamonds().length<2){say(c.sc,'her','Não há Diamantes suficientes na Corte para formar um Conselho.','Escrivã');render();return;}
+        say(c.sc,'me','“Eu me retiro. Que as Diamantes decidam entre si.”');
+        T().abstain(c.id);close();
+    }
+    window.GempireTribunal={open,close,act,say:freeText,verdict,sentence,build,abstain,_cur:()=>C()};
 })();

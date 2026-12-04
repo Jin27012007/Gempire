@@ -495,6 +495,7 @@
     }
     function startTrial(id,judgeId){
         const a=A(),c=a.cases.find(x=>x.id===id);if(!c||c.status!=='pending')return;
+        if(judgeId==='council'&&presentDiamonds().length<2){notify('O Conselho precisa de pelo menos duas Diamantes na Corte.',true);return;}
         if(a.cases.some(x=>x.status==='trial'&&!x.delegated)&&!judgeId){notify('Já há um julgamento em andamento que você preside.',true);return;}
         const why=trialRequirements(c);if(why){notify(why,true);return;}
         const ex=c.defendant.kind==='noble'?[c.defendant.nobleId]:[];
@@ -506,7 +507,8 @@
         let P=40+(c.truth?6:-2)+Math.random()*10+(pros.grade==='S'?8:0)+(a.offices.prosecutor===pros.id?10:0)+(accN?accN.prestige/10:0)+sev*2;
         let D=40+(c.truth?-2:6)+Math.random()*10+(def?(def.grade==='S'?16:8):-6)+(dn?dn.prestige/8:0);
         Object.assign(c,{status:'trial',prosecutor:pros.id,defender:def?def.id:null,P:Math.round(P),D:Math.round(D),round:0,stage:'args',clues:[],args:[],delegated:judgeId||null,started:now(),twist:null,jp:0,jd:0,nP:0,nD:0,used:{},invest:0,council:null});
-        if(judgeId){const m=diamondById(judgeId);c.judgeName=m?.name||'Diamante';c.endsAt=now()+90000;log(c.judgeName+' preside o julgamento de '+caseName(c)+'.','Decisão em 1:30','#5eead4');}
+        if(judgeId==='council'){toCouncil(c);}
+        else if(judgeId){const m=diamondById(judgeId);c.judgeName=m?.name||'Diamante';c.endsAt=now()+90000;log(c.judgeName+' preside o julgamento de '+caseName(c)+'.','Decisão em 1:30','#5eead4');}
         else{nextArgs(c);a.view='trials';if(window.GempireTribunal){c.sc=GempireTribunal.build(c);setTimeout(()=>GempireTribunal.open(c.id),0);}}
         refresh();
     }
@@ -630,6 +632,7 @@
         const lean=Math.abs((c.jp||0)-(c.jd||0));if(lean>=2){j-=(lean-1)*3;notes.push('parcialidade');}
         if(c.council&&c.council.length){c.council.forEach(x=>{const m=diamondById(x.id);if(m)loyalty(m,x.guilty===!!c.verdict?2:-1);});}
         if(c.verdict&&sentence){const h=SENTENCES[sentence].harsh,ideal=sev===1?.5:sev===2?1.5:3;const diff=h-ideal;if(Math.abs(diff)<=1)j+=2;else if(diff>1)j-=Math.round((diff-1)*4);else j-=2;}
+        if(c.byCouncil){j=Math.round(j/2);}
         a.justice=clamp(a.justice+j);
         const result=applySentence(c,sentence);
         // Reações
@@ -731,7 +734,80 @@
             a.justice=clamp(a.justice+4);log('O caso de '+x.name+' foi reaberto com as novas provas.','+4 justiça','#5eead4');}
         a.amends=a.amends.filter(e=>e!==x);refresh();
     }
+    // ------------------------------------------------------------ Conselho das Diamantes
+    // A Imperatriz se abstém: as Diamantes presentes debatem entre si, tentam
+    // convencer umas às outras (pelo poder de cada uma e pelas relações) e votam.
+    function prefSentence(c,t){
+        const kind=c.defendant.kind,sev=CHARGES[c.charge].sev;
+        return t==='harsh'?(sev>=2?'shatter':'bubble30'):t==='gentle'?(kind==='leader'?'pardon':sev>=2?'labor':'warning'):t==='cerebral'?(sev>=3?'rejuvenate':sev===2?(kind==='noble'?'strip':'bubble30'):(kind==='leader'?'pardon':'warning')):(sev>=3?'bubble':kind==='noble'?'exile':'bubble60');
+    }
+    function validSentences(c){return Object.keys(SENTENCES).filter(k=>SENTENCES[k].kinds.includes(c.defendant.kind)&&!sentenceBlocked(c,k));}
+    function closestSentence(c,h){const v=validSentences(c);return v.sort((x,y)=>Math.abs(SENTENCES[x].harsh-h)-Math.abs(SENTENCES[y].harsh-h)||SENTENCES[x].harsh-SENTENCES[y].harsh)[0]||null;}
+    function caseEvidence(c){
+        const f=c.sc&&c.sc.facts||[];const g=f.filter(x=>x.side==='guilt').length,i=f.filter(x=>x.side==='innocence').length;
+        if(g&&!i)return {ev:.9,why:'o fato provado',de:'do fato provado'};if(i&&!g)return {ev:.1,why:'o fato provado',de:'do fato provado'};if(g&&i)return {ev:.5,why:'fatos que se contradizem',de:'de fatos que se contradizem'};
+        const ev=evidenceOf(c);return ev>.62?{ev,why:'as provas da acusação',de:'das provas da acusação'}:ev<.38?{ev,why:'a fragilidade da acusação',de:'da fragilidade da acusação'}:{ev,why:'provas inconclusivas',de:'de provas inconclusivas'};
+    }
+    function planCouncil(c){
+        const D=presentDiamonds();if(D.length<2)return null;
+        const name=x=>x.m.name,L=[],say=(x,text,at)=>L.push({who:x?name(x):'',text,at});
+        say(null,'A Imperatriz se retira. '+D.length+' Diamantes assumem o julgamento de '+caseName(c)+'.',0);
+        // Sem fatos, o próprio Conselho instrui o caso: a Racional confronta as provas; a Gentil ouve a ré.
+        const hasFacts=c.sc&&c.sc.facts&&c.sc.facts.length;
+        if(!hasFacts&&window.GempireTribunal){if(!c.sc)c.sc=GempireTribunal.build(c);const k=c.sc.key,ex=c.sc.ex[k.ex],st=c.sc.st[k.st];
+            const cer=D.find(m=>toneOf(m)==='cerebral'),gen=D.find(m=>toneOf(m)==='gentle');
+            if(cer){c.sc.facts.push({side:k.side,text:k.fact});L.push({who:cer.name,text:'Confrontei «'+(ex?ex.name:'a prova')+'» com o que '+(!st?'a testemunha':/^(Ré|Promotora)$/.test(st.who)?'a '+st.who.toLowerCase():st.who)+' disse. '+k.fact,at:.05});}
+            else if(gen&&k.side==='innocence'){c.sc.facts.push({side:k.side,text:k.fact});L.push({who:gen.name,text:'Ouvi a ré com calma, e ela me mostrou o que ninguém quis ver: '+k.fact.charAt(0).toLowerCase()+k.fact.slice(1),at:.05});}
+            else if(gen)L.push({who:gen.name,text:'Ouvi a ré. Ela não conseguiu me convencer de nada.',at:.05});
+            else L.push({who:'',text:'Nenhuma das Diamantes se dá ao trabalho de examinar as provas.',at:.05});}
+        const {ev,why,de}=caseEvidence(c),dn=c.defendant.kind==='noble'?nobleById(c.defendant.nobleId):null,acc=c.accuser.type==='noble'?nobleById(c.accuser.nobleId):null;
+        const patId=dn&&dn.patron!=='first'?dn.patron:null,accPat=acc&&acc.patron!=='first'?acc.patron:null;
+        const P=D.map(m=>{const t=toneOf(m);let s=t==='harsh'?ev-.38:t==='gentle'?ev-.62:t==='cerebral'?(ev-.5)*1.2:ev-.5+((acc?acc.prestige:50)-(dn?dn.prestige:40))/200;
+            if(m.id===patId)s-=.25;if(m.id===accPat)s+=.15;return {m,t,s,w:Number(m.diamondPower)||1.8,first:s>0};});
+        const clear=Math.abs(ev-.5)>.12;
+        const OPEN=clear?{harsh:[['Culpada. Diante '+de+', não há o que discutir.'],['Diante '+de+', nem eu condeno. Mas que fique avisada.']],gentle:[['Com tristeza... diante '+de+', culpada.'],['Diante '+de+', inocente. E que se repare o dano a ela.']],cerebral:[['Avaliei '+why+'. A conclusão é culpa.'],['Avaliei '+why+'. A acusação não se sustenta.']],grand:[['O Império precisa de exemplo. Culpada.'],['Condenar por tão pouco nos diminui. Inocente.']]}:{harsh:[['Na dúvida, a ordem exige firmeza. Culpada.'],['Nem eu condeno no escuro. Inocente, por ora.']],gentle:[['Não gosto de dizer isso sem prova, mas... culpada.'],['Sem prova clara, ninguém deve cair. Inocente.']],cerebral:[['Os dados são insuficientes, mas inclinam para a culpa.'],['Os dados são insuficientes. Na falta de prova, inocente.']],grand:[['A acusação tem peso na Corte. Culpada.'],['Ninguém provou nada. Inocente.']]};
+        P.forEach((x,i)=>{let line=OPEN[x.t][x.s>0?0:1][0];if(x.m.id===patId)line='Ela é da minha corte. '+(x.s>0?'Mesmo assim, não a defenderei: culpada.':'Responderei por ela: inocente.');say(x,line,.08+i*.06);});
+        // dois rounds de persuasão
+        for(let r=0;r<2;r++){
+            const next=P.map(x=>{let num=0,den=0;P.forEach(o=>{if(o===x)return;let k=.35+relation(x.m.id,o.m.id)/200;k=Math.max(.05,Math.min(.85,k))*(x.t==='cerebral'?(clear?.3:.7):x.t==='harsh'?.8:1);num+=o.w*k*(o.s-x.s);den+=o.w;});return x.s+(den?num/den:0)*.9;});
+            P.forEach((x,i)=>{const was=x.s>0;x.s=next[i];const now_=x.s>0;
+                const opp=P.filter(o=>o!==x&&(o.s>0)!==was).sort((a,b)=>b.w*(.35+relation(x.m.id,b.m.id)/200)-a.w*(.35+relation(x.m.id,a.m.id)/200))[0];
+                const at=.35+r*.25+i*.04;
+                if(was!==now_&&opp)say(x,pick({harsh:['Está bem, '+name(opp)+'. Mudo meu voto, mas não gosto disso.'],gentle:[name(opp)+' tem razão. Mudo meu voto.'],cerebral:['O argumento de '+name(opp)+' é melhor que o meu. Corrijo meu voto.'],grand:['Concedo a '+name(opp)+'. Que conste que fui generosa.']}[x.t]),at);
+                else if(opp&&r===0)say(x,pick({harsh:[name(opp)+', sua brandura é um convite à desordem.'],gentle:[name(opp)+', pense no que uma sentença errada faria.'],cerebral:[clear?name(opp)+', seu raciocínio ignora '+why+'.':name(opp)+', não há base para tanta certeza.'],grand:['A Corte inteira nos observa, '+name(opp)+'.']}[x.t]),at);});
+        }
+        let wg=0,wi=0;P.forEach(x=>{if(x.s>0)wg+=x.w;else wi+=x.w;});
+        let guilty=wg>wi;if(Math.abs(wg-wi)<1e-6){const top=P.slice().sort((a,b)=>b.w-a.w)[0];guilty=top.s>0;say(top,'Empate. Como a mais poderosa aqui, desempato: '+(guilty?'culpada.':'inocente.'),.88);}
+        say(null,'Votação: '+P.filter(x=>x.s>0).map(name).join(', ')+(P.some(x=>x.s>0)?' por culpada':'')+(P.some(x=>x.s>0)&&P.some(x=>x.s<=0)?'; ':'')+P.filter(x=>x.s<=0).map(name).join(', ')+(P.some(x=>x.s<=0)?' por inocente':'')+'. Veredito: '+(guilty?'Culpada':'Inocente')+'.',.9);
+        let sentence=null;
+        if(guilty){const props=P.map(x=>{const want=x.s>0?prefSentence(c,x.t):null;const k=want&&validSentences(c).includes(want)?want:x.s>0?closestSentence(c,SENTENCES[want]?SENTENCES[want].harsh:1):closestSentence(c,0);return {x,k,h:k?SENTENCES[k].harsh:0};}).filter(p=>p.k);
+            const tot=props.reduce((a,p)=>a+p.x.w,0),avg=tot?props.reduce((a,p)=>a+p.h*p.x.w,0)/tot:1;
+            sentence=closestSentence(c,avg);
+            say(null,'Propostas de pena: '+props.map(p=>name(p.x)+' → '+SENTENCES[p.k].label).join('; ')+'. Consenso: '+(sentence?SENTENCES[sentence].label:'nenhuma')+'.',.95);}
+        return {guilty,sentence,votes:P.map(x=>({id:x.m.id,name:name(x),guilty:x.s>0,first:x.first})),lines:L};
+    }
+    const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+    function toCouncil(c){
+        const plan=planCouncil(c);if(!plan)return false;
+        c.delegated='council';c.judgeName='Conselho das Diamantes';c.endsAt=now()+90000;c.plan=plan;c.started=now();c.stage=null;
+        log('Você se absteve: o Conselho das Diamantes julgará '+caseName(c)+'.','Decisão em 1:30','#5eead4');return true;
+    }
+    function abstain(id){
+        const a=A(),c=a.cases.find(x=>x.id===id);if(!c||c.status!=='trial'||c.delegated)return;
+        if(presentDiamonds().length<2){notify('O Conselho precisa de pelo menos duas Diamantes na Corte.',true);return;}
+        toCouncil(c);a.view='trials';refresh();
+    }
+    function councilVerdict(c){
+        const plan=c.plan||planCouncil(c);if(!plan){c.delegated=null;c.judgeName='';log('O Conselho se dispersou: o julgamento de '+caseName(c)+' volta para você.','', '#fb7185');return;}
+        c.verdict=plan.guilty;c.council=null;c.byCouncil=true;
+        const s=plan.guilty?(plan.sentence&&!sentenceBlocked(c,plan.sentence)?plan.sentence:closestSentence(c,1)):null;
+        plan.votes.forEach(v=>{const m=diamondById(v.id);if(!m)return;loyalty(m,v.guilty===plan.guilty?2:-1);m.autonomy=clamp((Number(m.autonomy)||0)+1);});
+        plan.votes.forEach((v,i)=>plan.votes.slice(i+1).forEach(o=>relation(v.id,o.id,v.guilty===o.guilty?1:-2)));
+        closeTrial(c,s,'Conselho das Diamantes');
+        const h=A().history[0];if(h){h.minutes=plan.lines.map(l=>(l.who?l.who+': ':'')+l.text);h.notes=(h.notes?h.notes+', ':'')+'você se absteve';}
+    }
     function delegatedVerdict(c){
+        if(c.delegated==='council'){councilVerdict(c);return;}
         const m=diamondById(c.delegated),t=toneOf(m),bal=balanceOf(c),sev=CHARGES[c.charge].sev;
         let guilty;
         if(t==='harsh')guilty=bal>.35;else if(t==='gentle')guilty=bal>.65;else if(t==='cerebral')guilty=Math.random()<.8?c.truth:!c.truth;
@@ -872,17 +948,20 @@
             else if(c.stage==='twist'){h+='<div class="ar-event ar-moment"><b>Reviravolta!</b><span>'+esc(def?.name||'A defensora')+' se levanta: '+esc(c.twist.text)+'</span><div class="court-actions"><button class="btn btn-emerald" onclick="GempireAristocracy.act(\''+c.id+'\',\'listen\')">Deixá-la concluir</button><button class="btn btn-pink" onclick="GempireAristocracy.act(\''+c.id+'\',\'silence\')">Silenciá-la (poofar a Zircônia)</button></div></div>';}
             else if(c.stage==='verdict'){const ev=evidenceOf(c);h+='<div class="court-subtitle">Veredito</div><small class="governance-muted" style="display:block">Pelas provas apresentadas (sem os seus acolhimentos), a Corte vê <b>'+Math.round(ev*100)+'%</b> pela acusação. '+leanText(c)+'</small>'+
                 (c.council?'<div class="ar-notes">'+c.council.map(x=>'<small><b>'+esc(x.name)+'</b> ('+(x.guilty?'culpada':'inocente')+'): “'+esc(x.line)+'”</small>').join('')+'</div>':'')+
-                '<div class="court-actions">'+(c.council||!presentDiamonds().length?'':'<button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'council\')">👑 Ouvir as Diamantes</button>')+'<button class="btn btn-pink" onclick="GempireAristocracy.act(\''+c.id+'\',\'guilty\')">Culpada</button><button class="btn btn-emerald" onclick="GempireAristocracy.act(\''+c.id+'\',\'innocent\')">Inocente</button></div><small class="governance-muted">Um veredito contra as provas custa justiça; vereditos errados podem ser revelados mais tarde.'+(c.council?' Quem você ouviu gosta de ser seguida (+2) e se ressente de ser ignorada (−1).':'')+'</small>';}
+                '<div class="court-actions">'+(presentDiamonds().length>=2?'<button class="btn" onclick="GempireAristocracy.abstain(\''+c.id+'\')">👑 Abster-me: o Conselho decide</button>':'')+(c.council||!presentDiamonds().length?'':'<button class="btn" onclick="GempireAristocracy.act(\''+c.id+'\',\'council\')">👑 Ouvir as Diamantes</button>')+'<button class="btn btn-pink" onclick="GempireAristocracy.act(\''+c.id+'\',\'guilty\')">Culpada</button><button class="btn btn-emerald" onclick="GempireAristocracy.act(\''+c.id+'\',\'innocent\')">Inocente</button></div><small class="governance-muted">Um veredito contra as provas custa justiça; vereditos errados podem ser revelados mais tarde.'+(c.council?' Quem você ouviu gosta de ser seguida (+2) e se ressente de ser ignorada (−1).':'')+'</small>';}
             else if(c.stage==='sentence'){const p=c.defendant.planetId?PLANETS[c.defendant.planetId]:PLANETS[nobleById(c.defendant.nobleId)?.planetId];const bubbleOk=c.defendant.kind==='leader'||(p&&GF()&&GF().freeSpace(p)>0);
                 h+='<div class="court-subtitle">Sentença</div><div class="court-actions">'+Object.entries(SENTENCES).filter(([,s])=>s.kinds.includes(c.defendant.kind)).map(([k,s])=>{const lbl=c.defendant.kind==='leader'&&k==='bubble'?'Manter embolhada':s.label;const dis=!!sentenceBlocked(c,k);return '<button class="btn'+(s.harsh>=3?' btn-pink':'')+'" '+(dis?'disabled':'')+' onclick="GempireAristocracy.act(\''+c.id+'\',\''+k+'\')">'+lbl+'</button>';}).join('')+'</div><small class="governance-muted">Sentenças proporcionais à gravidade aumentam a justiça; exageros ou brandura demais a reduzem.</small>';}
             if(c.clues.length)h+='<div class="ar-notes">'+c.clues.map(x=>'<small>'+esc(x)+'</small>').join('')+'</div>';
             h+='</section>';}
-        a.cases.filter(c=>c.status==='trial'&&c.delegated).forEach(c=>{h+='<section class="card">'+caseHeader(c)+'<small class="governance-muted">'+esc(c.judgeName)+' preside. Veredito em '+dur((c.endsAt-now())/1000)+'.</small>'+scaleHTML(c)+'</section>';});
+        a.cases.filter(c=>c.status==='trial'&&c.delegated).forEach(c=>{
+            if(c.delegated==='council'&&c.plan){const f=Math.max(0,Math.min(1,(now()-c.started)/Math.max(1,c.endsAt-c.started)));const shown=c.plan.lines.filter(l=>l.at<=f&&l.at<.9);
+                h+='<section class="card card-cyan">'+caseHeader(c)+'<small class="governance-muted">👑 O Conselho das Diamantes delibera sem você. Veredito em '+dur((c.endsAt-now())/1000)+'.</small><div class="ar-notes ar-minutes">'+shown.map(l=>'<small>'+(l.who?'<b>'+esc(l.who)+':</b> ':'<i>')+esc(l.text)+(l.who?'':'</i>')+'</small>').join('')+(shown.length<c.plan.lines.length?'<small class="governance-muted">…</small>':'')+'</div></section>';return;}
+            h+='<section class="card">'+caseHeader(c)+'<small class="governance-muted">'+esc(c.judgeName)+' preside. Veredito em '+dur((c.endsAt-now())/1000)+'.</small>'+scaleHTML(c)+'</section>';});
         if(a.amends.length)h+='<section class="card card-amber"><div class="card-header"><span class="card-title">Erros do Tribunal</span><span class="badge">'+a.amends.length+'</span></div>'+a.amends.map(x=>'<div class="ar-event"><span>'+esc(x.text)+'</span><small class="governance-muted">A Corte espera uma resposta · '+dur((x.until-now())/1000)+'</small><div class="court-actions">'+(x.kind==='rehab'?'<button class="btn btn-emerald" onclick="GempireAristocracy.amends(\''+x.id+'\')">Reabilitar publicamente · 150 essência (+8 justiça)</button>':'<button class="btn btn-emerald" onclick="GempireAristocracy.amends(\''+x.id+'\')">Reabrir o caso com as novas provas (+4 justiça)</button>')+'</div></div>').join('')+'</section>';
         const pend=a.cases.filter(c=>c.status==='pending');
         h+='<section class="card"><div class="card-header"><span class="card-title">Casos aguardando</span><span class="badge">'+pend.length+'</span></div>'+(pend.length?pend.map(c=>{const why=trialRequirements(c);const judges=presentDiamonds();
-            return '<div class="ar-event">'+caseHeader(c)+'<small class="governance-muted">Prescreve em '+dur((c.expires-now())/1000)+'.'+(why?' '+esc(why):'')+'</small><div class="court-actions"><button class="btn btn-emerald" '+(why||mine?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\')">Presidir o julgamento</button>'+judges.map(m=>'<button class="btn" '+(why?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\',\''+m.id+'\')">Delegar a '+esc(m.name)+'</button>').join('')+'<button class="btn" onclick="GempireAristocracy.dismissCase(\''+c.id+'\')">Arquivar</button></div></div>';}).join(''):'<p class="governance-muted">Nenhum caso. Escândalos nos bailes, intrigas da nobreza e líderes rebeldes embolhadas chegam aqui.</p>')+'</section>';
-        if(a.history.length)h+='<section class="card"><div class="card-header"><span class="card-title">Vereditos</span></div>'+a.history.map(x=>'<div class="court-log"><span><b>'+esc(x.name)+'</b> · '+esc(x.charge)+' · <b>'+esc(x.verdict)+'</b>'+(x.sentence?' · '+esc(x.sentence):'')+'</span><small>Juíza: '+esc(x.judge)+(x.justice!=null?' · '+(x.justice>=0?'+':'')+x.justice+' justiça':'')+(x.notes?' · '+esc(x.notes):'')+'</small></div>').join('')+'</section>';
+            return '<div class="ar-event">'+caseHeader(c)+'<small class="governance-muted">Prescreve em '+dur((c.expires-now())/1000)+'.'+(why?' '+esc(why):'')+'</small><div class="court-actions"><button class="btn btn-emerald" '+(why||mine?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\')">Presidir o julgamento</button>'+(judges.length>=2?'<button class="btn" '+(why?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\',\'council\')">👑 Abster-me: o Conselho decide</button>':'')+judges.map(m=>'<button class="btn" '+(why?'disabled':'')+' onclick="GempireAristocracy.startTrial(\''+c.id+'\',\''+m.id+'\')">Delegar a '+esc(m.name)+'</button>').join('')+'<button class="btn" onclick="GempireAristocracy.dismissCase(\''+c.id+'\')">Arquivar</button></div></div>';}).join(''):'<p class="governance-muted">Nenhum caso. Escândalos nos bailes, intrigas da nobreza e líderes rebeldes embolhadas chegam aqui.</p>')+'</section>';
+        if(a.history.length)h+='<section class="card"><div class="card-header"><span class="card-title">Vereditos</span></div>'+a.history.map(x=>'<div class="court-log"><span><b>'+esc(x.name)+'</b> · '+esc(x.charge)+' · <b>'+esc(x.verdict)+'</b>'+(x.sentence?' · '+esc(x.sentence):'')+'</span><small>Juíza: '+esc(x.judge)+(x.justice!=null?' · '+(x.justice>=0?'+':'')+x.justice+' justiça':'')+(x.notes?' · '+esc(x.notes):'')+'</small>'+(x.minutes?'<details class="ui-more"><summary>Ata da deliberação</summary><div class="ar-notes">'+x.minutes.map(l=>'<small>'+esc(l)+'</small>').join('')+'</div></details>':'')+'</div>').join('')+'</section>';
         return h;
     }
     function renderLog(){const L=A().log;return L.length?'<section class="card"><div class="card-header"><span class="card-title">Crônica da nobreza</span></div>'+L.slice(0,12).map(e=>'<div class="court-log"'+(e.color?' style="border-left-color:'+e.color+'"':'')+'><span>'+esc(e.text)+'</span>'+(e.impact?'<small>'+esc(e.impact)+'</small>':'')+'</div>').join('')+'</section>':'';}
@@ -902,9 +981,9 @@
     window.GempireAristocracy={update,render,throneCard,view:setView,honor,reprimand,appoint,dismiss,exile:exileAction,accuse:accuseAction,petition:resolvePetition,plan:setPlan,startBall,choose,startTrial,act,dismissCase,amends:makeAmends,
         summary:()=>({nobles:activeNobles().length,cases:A().cases.length,ball:!!A().ball,justice:A().justice,prestige:A().prestige}),
         occasion,interrupt,graced,gracedPlanet,authorityOf,
-        _trial:{A,caseName,CHARGES,SENTENCES,nobleById,activeNobles,label,patronOf,presentDiamonds,loyalty,openCase,refresh,act:(id,k)=>{const c=A().cases.find(x=>x.id===id);if(!c)return;if(k==='innocent'||k==='guilty')c.stage='verdict';else if(SENTENCES[k])c.stage='sentence';act(id,k);},
+        _trial:{abstain,A,caseName,CHARGES,SENTENCES,nobleById,activeNobles,label,patronOf,presentDiamonds,loyalty,openCase,refresh,act:(id,k)=>{const c=A().cases.find(x=>x.id===id);if(!c)return;if(k==='innocent'||k==='guilty')c.stage='verdict';else if(SENTENCES[k])c.stage='sentence';act(id,k);},
             sentenceBlocked},
-        _debug:{A,sync,openCase,intrigue,finishBall,defect,nobleById,EVENTS,updateTrials,sentenceBlocked}};
+        abstain,_debug:{planCouncil,councilVerdict,A,sync,openCase,intrigue,finishBall,defect,nobleById,EVENTS,updateTrials,sentenceBlocked}};
     window.diamondBallGrace=m=>graced(m);window.planetBallGrace=id=>gracedPlanet(id);
     window.renderAristocracyTab=render;
 })();
