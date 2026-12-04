@@ -3306,7 +3306,7 @@
         }
         function showInjectorProductionWindow(){
             let modal=document.getElementById('injector-production-window');
-            if(!modal){modal=document.createElement('div');modal.id='injector-production-window';modal.className='modal-backdrop';modal.innerHTML='<div class="modal-window" style="max-width:460px;width:94%;max-height:82vh;overflow:auto"><div class="card-header"><b class="title-font">⚙️ Injetores</b><button class="btn" onclick="closeInjectorProductionWindow()">✕</button></div><div id="injector-production-window-body"></div></div>';document.body.appendChild(modal);}
+            if(!modal){modal=document.createElement('div');modal.id='injector-production-window';modal.className='modal-backdrop';modal.innerHTML='<div class="modal-window" style="max-width:460px;width:94%;max-height:82vh;overflow:hidden"><div class="card-header"><b class="title-font">⚙️ Injetores</b><button class="btn" onclick="closeInjectorProductionWindow()">✕</button></div><div id="injector-production-window-body"></div></div>';document.body.appendChild(modal);}
             modal.classList.remove('hidden');updateInjectorProductionWindow();
             setStatusTicker('Relatório detalhado dos Injetores aberto.');
         }

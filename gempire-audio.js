@@ -36,10 +36,16 @@
         master=ctx.createGain();master.connect(comp);comp.connect(ctx.destination);
         musicBus=ctx.createGain();sfxBus=ctx.createGain();ambBus=ctx.createGain();
         [musicBus,sfxBus,ambBus].forEach(b=>b.connect(master));
-        // Reverberação: resposta ao impulso gerada (ruído com decaimento), estéreo.
-        const conv=ctx.createConvolver(),len=Math.floor(ctx.sampleRate*2.4),ir=ctx.createBuffer(2,len,ctx.sampleRate);
-        for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
-        conv.buffer=ir;revIn=ctx.createGain();revIn.gain.value=.9;const revOut=ctx.createGain();revOut.gain.value=.55;revIn.connect(conv);conv.connect(revOut);revOut.connect(master);
+        // Reverberação leve: quatro linhas de atraso com realimentação e filtro (bem mais barata
+        // que a convolução, que engasgava o áudio em aparelhos modestos).
+        revIn=ctx.createGain();revIn.gain.value=.9;const revOut=ctx.createGain();revOut.gain.value=.42;
+        const pre=ctx.createBiquadFilter();pre.type='lowpass';pre.frequency.value=4200;revIn.connect(pre);
+        [[.0437,.78,-.6],[.0571,.76,.6],[.0683,.74,-.25],[.0797,.72,.25]].forEach(([dt,fb,pn])=>{
+            const d=ctx.createDelay(.2);d.delayTime.value=dt;const g=ctx.createGain();g.gain.value=fb;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;
+            pre.connect(d);d.connect(lp);lp.connect(g);g.connect(d);
+            const p=ctx.createStereoPanner?ctx.createStereoPanner():null;if(p){p.pan.value=pn;lp.connect(p);p.connect(revOut);}else lp.connect(revOut);
+        });
+        revOut.connect(master);
         noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
         applyVolumes();
         return ctx;
@@ -54,22 +60,27 @@
     // Envelope simples: ataque linear, queda exponencial até quase zero.
     function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);}
     let cineBus=null,cineOn=false; // trilha da abertura: um barramento próprio que some ao pular
-    function out(node,bus,wet){if(cineOn&&cineBus&&bus===sfxBus)bus=cineBus;node.connect(bus);if(wet>0){const s=ctx.createGain();s.gain.value=wet;node.connect(s);s.connect(revIn);}}
-    function osc(type,f,t,stop){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(stop);return o;}
-    function noise(t,dur){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+dur);return s;}
+    // Cada voz é desligada do grafo quando termina (sem isso os nós se acumulam e o áudio pesa com o tempo).
+    let live=0,vStop=0;const dead=[];
+    function out(node,bus,wet){if(cineOn&&cineBus&&bus===sfxBus)bus=cineBus;node.connect(bus);let s=null;if(wet>0){s=ctx.createGain();s.gain.value=wet;node.connect(s);s.connect(revIn);}
+        dead.push([Math.max(vStop,ctx.currentTime)+.6,node,s]);vStop=0;}
+    function sweep(){if(!ctx)return;const t=ctx.currentTime;for(let i=dead.length-1;i>=0;i--){const d=dead[i];if(d[0]<t){try{d[1].disconnect();}catch(e){}if(d[2])try{d[2].disconnect();}catch(e){}dead.splice(i,1);}}}
+    const busy=lim=>live>lim; // muitas vozes soando: a música espera
+    function osc(type,f,t,stop){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(stop);live++;o.onended=()=>{live--;try{o.disconnect();}catch(e){}};if(stop>vStop)vStop=stop;return o;}
+    function noise(t,dur){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+dur);live++;s.onended=()=>{live--;try{s.disconnect();}catch(e){}};if(t+dur>vStop)vStop=t+dur;return s;}
     function pan(v){if(!ctx.createStereoPanner)return null;const p=ctx.createStereoPanner();p.pan.value=v;return p;}
 
     // Pad: duas serras desafinadas por nota, filtro passa-baixa, ataque e soltura lentos.
     function pad(notes,t,dur,vol,cut,bus){
         const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=cut||900;f.Q.value=.4;
         g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(2.5,dur*.35));g.gain.setValueAtTime(vol,t+dur*.7);g.gain.exponentialRampToValueAtTime(0.0001,t+dur+2.5);
-        notes.forEach((m,i)=>{[-7,7].forEach(c=>{const o=osc('sawtooth',mtof(m),t,t+dur+2.6);o.detune.value=c+rnd(-2,2);const pg=ctx.createGain();pg.gain.value=1/notes.length/2;o.connect(pg);pg.connect(f);});});
+        notes.forEach((m,i)=>{(i===0?[-7,7]:[rnd(-6,6)]).forEach(c=>{const o=osc('sawtooth',mtof(m),t,t+dur+2.6);o.detune.value=c;const pg=ctx.createGain();pg.gain.value=(i===0?.5:.8)/notes.length;o.connect(pg);pg.connect(f);});});
         f.connect(g);out(g,bus||musicBus,.5);
     }
     // Sino de vidro: parcial fundamental + parciais inarmônicas, queda longa.
     function bell(m,t,vol,bus,wet,len){
         const f0=mtof(m),g=ctx.createGain();env(g,t,.005,vol,len||2.6);
-        [[1,1],[2.76,.35],[5.4,.12],[8.9,.05]].forEach(([r,a])=>{if(f0*r>18000)return;const o=osc('sine',f0*r,t,t+(len||2.6)+.1);const pg=ctx.createGain();pg.gain.value=a;o.connect(pg);pg.connect(g);});
+        [[1,1],[2.76,.35],[5.4,.13]].forEach(([r,a])=>{if(f0*r>16000)return;const o=osc('sine',f0*r,t,t+(len||2.6)+.1);const pg=ctx.createGain();pg.gain.value=a;o.connect(pg);pg.connect(g);});
         const p=pan(rnd(-.5,.5));if(p){g.connect(p);out(p,bus||musicBus,wet??.8);}else out(g,bus||musicBus,wet??.8);
     }
     // Marimba de pedra / dedilhado.
@@ -124,8 +135,8 @@
             if(beatIx===0){mood=nextMood;}
             const M=MOODS[mood],spb=60/M.bpm,dur=spb*M.beats,ch=M.chords[chordIx%M.chords.length],s={spb,dur,scale:M.scale};
             if(nextT<ctx.currentTime)nextT=ctx.currentTime+.05;
-            if(beatIx===0&&cfg.music>0)pad(ch,nextT,dur,mood==='war'?.07:mood==='cutscene'?.075:.09,M.cut);
-            if(cfg.music>0)try{M.beat(nextT,beatIx,ch,s);}catch(e){}
+            if(beatIx===0&&cfg.music>0&&!busy(70))pad(ch,nextT,dur,mood==='war'?.07:mood==='cutscene'?.075:.09,M.cut);
+            if(cfg.music>0&&!busy(45))try{M.beat(nextT,beatIx,ch,s);}catch(e){}
             nextT+=spb;beatIx++;
             if(beatIx>=M.beats){beatIx=0;chordIx++;}
         }
@@ -233,7 +244,7 @@
     // Pulou a cena: a trilha some em meio segundo.
     function cueStop(){if(!ctx||!cineBus)return;const t=ctx.currentTime;cineBus.gain.cancelScheduledValues(t);cineBus.gain.setValueAtTime(cineBus.gain.value,t);cineBus.gain.linearRampToValueAtTime(0,t+.5);}
     function play(name,arg,ms){
-        if(!ready()||!SFX[name])return;if(!gate(name,ms??(name==='click'?45:150)))return;
+        if(!ready()||!SFX[name]||busy(130))return;if(!gate(name,ms??(name==='click'?45:150)))return;
         try{SFX[name](arg);}catch(e){}
     }
 
@@ -298,7 +309,7 @@
         if(started)return;started=true;
         hookGlobals();hookModules();
         nextT=ctx.currentTime+.2;mood=nextMood=currentMood();
-        timer=setInterval(scheduler,250);
+        timer=setInterval(()=>{scheduler();sweep();},250);
         startAmbience();ambienceFor(mood);
         setInterval(()=>{hookModules();refreshMood();watchWars();},1500);
     }
@@ -322,5 +333,5 @@
     }
     document.addEventListener('DOMContentLoaded',syncButton);
 
-    window.GempireAudio={start,play,cue,cueStop,set,toggle,settingsHTML,cfg,_mood:()=>nextMood,_ctx:()=>ctx,_master:()=>master};
+    window.GempireAudio={_live:()=>live,_dead:()=>dead.length,start,play,cue,cueStop,set,toggle,settingsHTML,cfg,_mood:()=>nextMood,_ctx:()=>ctx,_master:()=>master};
 })();
