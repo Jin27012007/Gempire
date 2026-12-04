@@ -739,7 +739,7 @@
     // convencer umas às outras (pelo poder de cada uma e pelas relações) e votam.
     function prefSentence(c,t){
         const kind=c.defendant.kind,sev=CHARGES[c.charge].sev;
-        return t==='harsh'?(sev>=2?'shatter':'bubble30'):t==='gentle'?(kind==='leader'?'pardon':sev>=2?'labor':'warning'):t==='cerebral'?(sev>=3?'rejuvenate':sev===2?(kind==='noble'?'strip':'bubble30'):(kind==='leader'?'pardon':'warning')):(sev>=3?'bubble':kind==='noble'?'exile':'bubble60');
+        return t==='harsh'?(sev>=3?'shatter':sev===2?'bubble':'bubble30'):t==='gentle'?(kind==='leader'?'pardon':sev>=2?'labor':'warning'):t==='cerebral'?(sev>=3?'rejuvenate':sev===2?(kind==='noble'?'strip':'bubble30'):(kind==='leader'?'pardon':'warning')):(sev>=3?'bubble':kind==='noble'?'exile':'bubble60');
     }
     function validSentences(c){return Object.keys(SENTENCES).filter(k=>SENTENCES[k].kinds.includes(c.defendant.kind)&&!sentenceBlocked(c,k));}
     function closestSentence(c,h){const v=validSentences(c);return v.sort((x,y)=>Math.abs(SENTENCES[x].harsh-h)-Math.abs(SENTENCES[y].harsh-h)||SENTENCES[x].harsh-SENTENCES[y].harsh)[0]||null;}
@@ -756,7 +756,7 @@
         const hasFacts=c.sc&&c.sc.facts&&c.sc.facts.length;
         if(!hasFacts&&window.GempireTribunal){if(!c.sc)c.sc=GempireTribunal.build(c);const k=c.sc.key,ex=c.sc.ex[k.ex],st=c.sc.st[k.st];
             const cer=D.find(m=>toneOf(m)==='cerebral'),gen=D.find(m=>toneOf(m)==='gentle');
-            if(cer){c.sc.facts.push({side:k.side,text:k.fact});L.push({who:cer.name,text:'Confrontei «'+(ex?ex.name:'a prova')+'» com o que '+(!st?'a testemunha':/^(Ré|Promotora)$/.test(st.who)?'a '+st.who.toLowerCase():st.who)+' disse. '+k.fact,at:.05});}
+            if(cer){c.sc.facts.push({side:k.side,text:k.fact});L.push({who:cer.name,text:'Confrontei «'+(ex?ex.name:'a prova')+'» com o que '+(!st?'a testemunha':/^(Ré|Promotora|Testemunha)$/.test(st.who)?'a '+st.who.toLowerCase():st.who)+' disse. '+k.fact,at:.05});}
             else if(gen&&k.side==='innocence'){c.sc.facts.push({side:k.side,text:k.fact});L.push({who:gen.name,text:'Ouvi a ré com calma, e ela me mostrou o que ninguém quis ver: '+k.fact.charAt(0).toLowerCase()+k.fact.slice(1),at:.05});}
             else if(gen)L.push({who:gen.name,text:'Ouvi a ré. Ela não conseguiu me convencer de nada.',at:.05});
             else L.push({who:'',text:'Nenhuma das Diamantes se dá ao trabalho de examinar as provas.',at:.05});}

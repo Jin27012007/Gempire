@@ -149,7 +149,8 @@
         evs.forEach(ev=>{const p=ev.planetId?PLANETS[ev.planetId]:null;if(ev.planetId&&(!p||!p.colonized))return;try{const c=BY_EVENT[ev.kind](ev,p);if(c){c.onPick=()=>{ev.told=true;evs.forEach(o=>{if(o.kind===ev.kind&&o.planetId===ev.planetId)o.told=true;});};c.real=true;c.key=c.arcTag+'|'+ev.at;out.push(c);}}catch(e){console.warn('Conferência',ev.kind,e);}});
         // Prefere um assunto diferente do último.
         const base=c=>String(c.arcTag||'').replace(/•.*$/,'').trim();
-        const fresh=out.filter(c=>base(c)!==state.lastPetitionBase);
+        const recent=Array.isArray(state.recentPetitionBases)?state.recentPetitionBases.slice(0,3):[state.lastPetitionBase];
+        const fresh=out.filter(c=>!recent.includes(base(c)));
         if(fresh.length)return fresh[Math.floor(Math.random()*fresh.length)];
         if(out.length&&Math.random()<.5)return out[Math.floor(Math.random()*out.length)];
         const st=BY_STATE.map(f=>{try{return f();}catch(e){return null;}}).filter(Boolean);
