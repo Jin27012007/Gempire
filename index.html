@@ -2791,6 +2791,7 @@
             const items=[];
             const c=window.GempireCourt&&GempireCourt.summary?GempireCourt.summary():null;
             if(c){const n=(c.requests||0)+(c.dispute?1:0)+(c.vote?1:0);if(n)items.push(['👑',n+' assunto(s) na Corte','court']);}
+            if(c&&c.ultimatums)c.ultimatums.forEach(u=>items.push(['⚠️','Ultimato de '+u.name+' · '+formatDuration(u.left),'court']));
             const a=state.aristocracy;if(a){const n=(a.petitions||[]).length+(a.cases||[]).filter(x=>x.status==='pending').length;if(a.ball&&a.ball.event)items.push(['♪','Um momento do baile espera sua decisão','aristocracy']);else if(n)items.push(['🎭',n+' pedido(s) ou caso(s) da nobreza','aristocracy']);}
             const occ=(state.aristocracy?.occasions||[]).filter(o=>o.expires>gameNow());if(occ.length&&!(state.aristocracy?.ball))items.push(['🎉','Motivo para um baile: '+occ[0].title,'aristocracy']);
             const x=state.xeno;if(x&&(x.requests||[]).length)items.push(['🧬',x.requests.length+' pedido(s) sobre espécies','xeno']);

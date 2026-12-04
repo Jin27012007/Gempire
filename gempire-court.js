@@ -365,11 +365,34 @@
             m.requestTimer-=dt;if(m.requestTimer<=0)makeRequest(m);
         });
     }
+    // Ultimato: antes de romper, a Diamante avisa e dá um prazo.
+    const ULT_MIN=10,ULT_OK=25;
+    const ULT_LINES={harsh:{issued:'Chega. Você tem pouco tempo para provar que ainda merece minha lealdade.',lifted:'Muito bem. Por ora, minhas tropas continuam suas.'},
+        gentle:{issued:'Eu não queria chegar a isso... mas não aguento mais ser ignorada. Me dê um motivo para ficar.',lifted:'Obrigada por me ouvir. Eu fico.'},
+        cerebral:{issued:'Calculei os custos de permanecer. Estão altos demais. Você tem um prazo para mudar a equação.',lifted:'A equação mudou. Permaneço.'},
+        grand:{issued:'Uma Diamante como eu não espera para sempre. Reconquiste-me, ou verá meu brilho do outro lado.',lifted:'Ah, assim está melhor. Fico, e a Corte agradece.'}};
     // Insatisfação: ações independentes e rebelião.
     function updateIndependence(dt){
         const c=ensureCourt();c.timers.independent-=dt;if(c.timers.independent>0)return;c.timers.independent=60;
         matriarchs().forEach(m=>{
-            if(m.courtStatus!=='court'||m.loyalty>=35)return;
+            if(m.courtStatus!=='court'){m.ultimatum=null;return;}
+            // Queixas antigas se apagam devagar quando a relação está estável.
+            m.grievanceClock=(Number(m.grievanceClock)||0)+60;
+            if(m.grievanceClock>=1500){m.grievanceClock=0;if(m.grievances>0&&m.loyalty>=35){m.grievances--;log(m.name+' deixou uma queixa antiga para trás.','−1 queixa',m.colorHex);}}
+            // Aviso 1: insatisfeita (uma vez, até se recuperar).
+            if(m.loyalty<35&&!m.warned){m.warned=true;log(m.name+' está insatisfeita com você (lealdade '+Math.round(m.loyalty)+'%).','Atenção: abaixo de 15% com 3 queixas, ela dá um ultimato','#fb923c');notify('⚠ '+m.name+' está insatisfeita. Uma audiência ou um pedido atendido pode ajudar.',true);}
+            else if(m.loyalty>=45&&m.warned)m.warned=false;
+            // Ultimato em andamento: reconquistá-la ou perdê-la.
+            if(m.ultimatum){
+                if(m.loyalty>=ULT_OK){m.ultimatum=null;m.grievances=Math.max(0,m.grievances-1);say(m,ULT_LINES[toneOf(m)].lifted);log(m.name+' retirou o ultimato.','Crise evitada · −1 queixa','#6ee7b7');notify(m.name+' retirou o ultimato.');return;}
+                if(gameNow()<m.ultimatum.until)return;
+                m.ultimatum=null;
+                if(m.loyalty>=15||m.grievances<3){log('O prazo de '+m.name+' acabou. Ela não rompeu, mas continua magoada.','Lealdade '+Math.round(m.loyalty)+'%','#fb923c');return;}
+            }else if(m.loyalty<15&&m.grievances>=3){
+                m.ultimatum={at:gameNow(),until:gameNow()+ULT_MIN*60000};say(m,ULT_LINES[toneOf(m)].issued);
+                log(m.name+' deu um ultimato: ou você a reconquista em '+ULT_MIN+' min, ou ela rompe com a Corte.','Leve a lealdade dela a '+ULT_OK+'%','#fb7185');notify('⚠ Ultimato de '+m.name+': '+ULT_MIN+' min para reconquistá-la.',true);return;
+            }
+            if(m.loyalty>=35)return;
             if(m.loyalty<15&&m.grievances>=3){
                 m.courtStatus='rebel';const p=governedPlanet(m);if(p){p.rebellionActive=true;p.dissent=100;}
                 say(m,lines(m).rebel);log(m.name+' rompeu com a fundadora'+(p?' e levou '+p.shortName+' à rebelião':'')+'.','Rebelião','#fb7185');notify(m.name+' se rebelou!',true);return;
@@ -757,6 +780,8 @@
         if(window.GempireDialogue)html+=GempireDialogue.courtBanner(m);
         {const pj=window.GempireTreasury&&GempireTreasury.projectOf(m.id);if(pj)html+='<small class="court-project">🔬 Projeto: <b>'+esc(pj.label)+'</b> · '+formatDuration(pj.left)+' · '+pj.cost+' de tecnologia do tesouro</small>';}
         if(rels)html+='<div class="court-rels">'+rels+'</div>';
+        if(m.ultimatum&&m.courtStatus==='court')html+='<div class="court-ultimatum"><b>⚠ Ultimato · '+formatDuration(Math.max(0,(m.ultimatum.until-gameNow())/1000))+'</b><span>Se a lealdade não chegar a '+ULT_OK+'% (agora '+Math.round(m.loyalty)+'%), ela rompe com a Corte'+(g?' e leva '+esc(g.shortName)+' à rebelião':'')+'. Atender um pedido dela, uma Comunhão (+16), uma boa audiência ou conceder autonomia ajudam.</span></div>';
+        else if(m.loyalty<35&&m.courtStatus==='court')html+='<div class="court-warn">Insatisfeita: '+m.grievances+' de 3 queixas'+(m.loyalty<15?'':' · lealdade abaixo de 15% com 3 queixas leva a um ultimato')+'.</div>';
         if(m.courtStatus==='poofed'){html+='<div class="court-bubbled">'+esc(m.poofCause||'Poofada pelo ataque de cinese')+': a gema está caída e vulnerável. Reforma em '+formatDuration(Math.max(0,(Number(m.reformAt)||0)-gameNow())/1000)+'.</div><div class="court-actions"><button class="btn btn-pink" onclick="GempireCourt.punish(\''+m.id+'\')">Embolhar enquanto está caída · 100%</button><button class="btn btn-pink" onclick="GempireUI.confirm(\'A morte de '+esc(m.name)+' é irreversível e abala toda a Corte.\',{title:\'Estilhaçar Diamante\',ok:\'Estilhaçar\',danger:true}).then(function(y){if(y)GempireCourt.shatterDiamond(\''+m.id+'\');})">Estilhaçar · irreversível</button></div></section>';return html;}
         if(m.courtStatus==='bubbled'){const cycles=Math.max(0,(Number(state.cycleCount)||1)-(Number(m.bubbledCycle)||1));html+='<div class="court-bubbled">Embolhada em '+esc(PLANETS[m.bubbledPlanetId]?.shortName||'?')+' há '+(cycles<10?'menos de um éon':Math.floor(cycles/10)+' éon(s)')+'. Não governa, não vota, não faz pedidos nem missões. Quanto mais tempo, mais ressentida ao voltar.</div><div class="court-actions"><button class="btn btn-emerald" onclick="GempireCourt.unbubble(\''+m.id+'\')">Libertar da bolha</button><button class="btn btn-pink" onclick="GempireUI.confirm(\'A morte de '+esc(m.name)+' é irreversível e abala toda a Corte.\',{title:\'Estilhaçar Diamante\',ok:\'Estilhaçar\',danger:true}).then(function(y){if(y)GempireCourt.shatterDiamond(\''+m.id+'\');})">Estilhaçar · irreversível</button></div></section>';return html;}
         const pc=punishCooldown(m),pb=(dis,txt,fn)=>'<button class="btn'+(fn==='punish'||fn==='kinesis'?' btn-pink':'')+'" '+(dis||pc>0?'disabled':'')+' onclick="GempireCourt.'+fn+'(\''+m.id+'\')">'+txt+'</button>';
@@ -790,7 +815,8 @@
         if(!ms.length){container.innerHTML='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Corte das Diamantes</span><span class="badge">Vazia</span></div><p class="governance-muted">A fundadora ainda governa sozinha. Forje uma nova Diamante na Dinastia & Forja: cada Matriarca chega com personalidade própria, faz pedidos, aceita missões, participa do conselho e se relaciona com as outras.</p></section>';return;}
         const c=ensureCourt();let html='';
         const avg=ms.reduce((a,m)=>a+m.loyalty,0)/ms.length;
-        html+='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Corte das Diamantes</span><span class="badge">'+ms.length+' Matriarca(s) · lealdade média '+Math.round(avg)+'%</span></div><details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">Atenda pedidos, conduza audiências, delegue missões e decida as disputas e votações. Lealdade abaixo de 35% leva a ações independentes; abaixo de 15% com 3 queixas, a Diamante se rebela.</p></details></section>';
+        html+='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Corte das Diamantes</span><span class="badge">'+ms.length+' Matriarca(s) · lealdade média '+Math.round(avg)+'%</span></div><details class="ui-more"><summary>Como funciona</summary><p class="governance-muted">Atenda pedidos, conduza audiências, delegue missões e decida as disputas e votações. Lealdade abaixo de 35% leva a ações independentes; abaixo de 15% com 3 queixas, a Diamante dá um ultimato: você tem 10 minutos para levar a lealdade dela a 25%, ou ela se rebela. Queixas antigas se apagam aos poucos quando a lealdade está acima de 35%.</p></details></section>';
+        {const ult=ms.filter(m=>m.ultimatum&&m.courtStatus==='court');if(ult.length)html+='<section class="card card-amber"><div class="card-header"><span class="card-title">⚠ Ultimatos</span><span class="badge">'+ult.length+'</span></div>'+ult.map(m=>'<div class="court-row"><span><b>'+esc(m.name)+'</b> · lealdade '+Math.round(m.loyalty)+'% de '+ULT_OK+'% · '+formatDuration(Math.max(0,(m.ultimatum.until-gameNow())/1000))+'</span><button class="btn" onclick="GempireCourt.focus(\''+m.id+'\')">Ver</button></div>').join('')+'</section>';}
         if(window.GempireAudiences)html+=GempireAudiences.courtCard();
         if(window.GempireTreasury)html+=GempireTreasury.card();
         if(window.GempireSecond)html+=GempireSecond.card();
@@ -822,7 +848,7 @@
     function pickMission(id,type){const c=ensureCourt();c.ui=c.ui||{};c.ui[id]=type;renderIfVisible(true);}
     function summary(){
         if(!matriarchs().length)return null;const c=ensureCourt();
-        return {requests:c.requests.length+c.appeals.length,appeals:c.appeals.length,dispute:!!c.dispute,vote:!!c.vote,missions:c.missions.length,rebels:matriarchs().filter(m=>m.courtStatus==='rebel').length};
+        return {ultimatums:matriarchs().filter(m=>m.ultimatum&&m.courtStatus==='court').map(m=>({id:m.id,name:m.name,left:Math.max(0,(m.ultimatum.until-gameNow())/1000)})),requests:c.requests.length+c.appeals.length,appeals:c.appeals.length,dispute:!!c.dispute,vote:!!c.vote,missions:c.missions.length,rebels:matriarchs().filter(m=>m.courtStatus==='rebel').length};
     }
 
     window.GempireCourt={api:{changeLoyalty,relation,changeRelation,say,log,toneOf,governedPlanet,moveTo,refresh,DELEGABLE,superiorOf},shatterDiamond,update,render,audience,reconcile,fulfill:fulfillRequest,negotiate:negotiateRequest,refuse:refuseRequest,startMission,pickMission,openSocial,punish:punishBubble,unbubble,pearl:punishPearl,returnPearl,isolate:punishIsolate,demote:punishDemote,takeColony:punishColony,kinesis:punishKinesis,focus,appeal:resolveAppeal,setSuperior,toggleDelegation,takeBack,dispute:resolveDispute,vote:resolveVote,summary,ensure:ensureCourt,_debug:{makeRequest,startDispute,startVote}};
