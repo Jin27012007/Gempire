@@ -4548,6 +4548,7 @@
                             const ruler=(PLANETS[state.activeColonyPlanetId]?.governor||'none').startsWith('matriarch_')?state.matriarchs.find(m=>'matriarch_'+m.id===PLANETS[state.activeColonyPlanetId].governor):state.firstDiamond;
                             html+='<div class="founding-note">Cinese da Diamante: <b>'+ensureDiamondKinesis(ruler).name+'</b><br>Custo por arma: <b>'+WEAPON_COST.tech+' tecnologia + '+WEAPON_COST.minerals+' minerais</b><br>Armas de '+escapeHTML(ruler.name)+': '+diamondWeaponsOf(ruler.name)+' (efeito até 4)<br><small>Cada arma: Torres de Defesa +25% nos planetas dela, −12% de estragos de nativos e emboscadas, +15 de força quando ela comanda uma frente; as da Suprema somam +3 à intervenção por cinese (até 5).</small></div><button class="btn btn-block" onclick="developDiamondWeapon()" '+(!structureIsOperational('research_center')||(Number(state.tech)||0)<WEAPON_COST.tech||(Number(state.minerals)||0)<WEAPON_COST.minerals?'disabled':'')+'>⚔️ Desenvolver arma exclusiva · '+WEAPON_COST.tech+' TEC + '+WEAPON_COST.minerals+' MIN</button>';
                             weapons.slice(-5).reverse().forEach(w=>{html+='<div class="stat-box"><b>'+escapeHTML(w.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(w.owner)+' · '+escapeHTML(w.kinesis)+' · Potência '+Number(w.potency||1).toFixed(3)+'×</small>'+escapeHTML(w.effect)+'</div>';});
+                            if(window.GempireKinArms)html+=GempireKinArms.forgePanel();
                         } else if(def.id==='galaxy_warp'){
                             const nodes=Object.values(PLANETS).filter(p=>p.galaxyWarpBuilt);
                             const names=nodes.map(p=>escapeHTML(p.shortName)).join(' ↔ ');
@@ -8203,6 +8204,7 @@ function drawColony(time){
     <script src="gempire-xenobio.js"></script>
     <script src="gempire-war.js"></script>
     <script src="gempire-moveset.js"></script>
+    <script src="gempire-kinesis-arms.js"></script>
     <script src="gempire-rejuvenator.js"></script>
     <script src="gempire-treasury.js"></script>
     <script src="gempire-dialogue.js"></script>

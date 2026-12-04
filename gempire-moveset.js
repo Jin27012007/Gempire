@@ -183,8 +183,10 @@
     function fxText(fx){const t=[];if(fx.cas)t.push('baixas −'+Math.round((1-fx.cas)*100)+'%');if(fx.risk)t.push('risco dela −'+Math.round((1-fx.risk)*100)+'%');if(fx.hold)t.push('recuo da frente −'+Math.round((1-fx.hold)*100)+'%');if(fx.enemy)t.push('inimigo −'+Math.round((1-fx.enemy)*100)+'%');if(fx.empire)t.push('Império +'+Math.round((fx.empire-1)*100)+'%');return t.join(', ');}
     // Multiplicadores ativos nesta guerra.
     function mods(war){
-        const out={enemy:1,empire:1,cas:1,risk:1,hold:1};if(!war||!war.mv)return out;
-        mv(war).fx.forEach(f=>{if(f.until<=war.battles)return;Object.entries(f.fx).forEach(([k,v])=>{if(k in out)out[k]*=v;});});
+        const out={enemy:1,empire:1,cas:1,risk:1,hold:1};if(!war)return out;
+        if(war.mv)mv(war).fx.forEach(f=>{if(f.until<=war.battles)return;Object.entries(f.fx).forEach(([k,v])=>{if(k in out)out[k]*=v;});});
+        // Armas de cinese das tropas somam os efeitos de apoio delas.
+        if(window.GempireKinArms){const k=GempireKinArms.mods(war);Object.keys(out).forEach(x=>out[x]*=k[x]);}
         return out;
     }
     // Cada Diamante luta do seu jeito (independente do jogador), conforme o temperamento:

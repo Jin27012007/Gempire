@@ -117,6 +117,7 @@
         });
         const c=commanderPower(byId(war.commanderId)),hc=war.hcmd?hessPower(war.hcmd.rec):null;
         f+=fusionPower(war)+tfusionPower(war);
+        if(window.GempireKinArms)f+=GempireKinArms.power(war);
         if(hc)return (f+hc.flat)*hc.mult*(Number(war.intelUntil)>now()?1.1:1);
         return (f+c.flat)*c.mult*(Number(war.intelUntil)>now()?1.1:1)*(window.GempireMoveset?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1}).empire;
     }
@@ -138,6 +139,8 @@
         if(war.stance==='siege'&&!warShips(war))war.stance='defend';
         // A Diamante no comando luta com os golpes da cinese dela.
         if(window.GempireMoveset)GempireMoveset.onBattle(war,byId(war.commanderId));
+        // Soldadas com armas de cinese golpeiam: algumas poofam o inimigo na hora.
+        if(window.GempireKinArms)GempireKinArms.onBattle(war,wlog);
         const MV=window.GempireMoveset?GempireMoveset.mods(war):{enemy:1,empire:1,cas:1,risk:1,hold:1};
         const {F,E,ratio}=stats(war);war.ratio=ratio;war.battles++;
         // Guerra civil: cada batalha ensina os dois lados na arena em que as rebeldes lutam.
@@ -151,7 +154,7 @@
         const main=PLANETS[war.planets[Math.floor(Math.random()*war.planets.length)]];
         const enemyField=war.front<40,cas=Math.round(Math.min(12,E/45)*(1-ratio)*S.cas*(war.hcmd?.85:1)*MV.cas*(.6+Math.random()*.8));
         if(cas>0&&main&&window.GempireGemFate){const c=censusOf(main),caste=(Number(c.ruby)||0)>0&&Math.random()<.3?'ruby':'quartz';
-            const n=GempireGemFate.poof(main,caste,Math.min(Number(c[caste])||0,cas),{reason:'Poofada na guerra',enemyField});war.losses.poofed+=n;}
+            const n=GempireGemFate.poof(main,caste,Math.min(Number(c[caste])||0,cas),{reason:'Poofada na guerra',enemyField});war.losses.poofed+=n;if(window.GempireKinArms)GempireKinArms.lose(war,n);}
         if(war.front<35&&main&&window.GempireGemFate&&Math.random()<.3){const s=GempireGemFate.enemyShatter(main,.15,'Campo de batalha');if(s){war.losses.shattered+=s;wlog(war,s+' Gem(s) caídas foram estilhaçadas pelo inimigo.');}}
         // Desgaste do inimigo.
         const attr=Math.min(8,F/60)*ratio*S.attr*(.6+Math.random()*.8);
@@ -686,6 +689,7 @@
             if(!r)return '<button class="btn" disabled>'+(via==='warp'?(warpDown.length?'Warp destruído':'Sem rota de Warp'):'Sem Nave de Guerra disponível')+'</button>';
             return '<button class="btn" onclick="GempireWar.reinforce(\''+war.id+'\',\''+via+'\')">'+(via==='warp'?'🌀 Warp':'🛸 Nave de Guerra')+': '+r.n+' Quartzos de '+esc(PLANETS[r.from].shortName)+' · '+dur(r.secs)+'</button>';};
         const tfz=war.tfusion&&war.tfusion.until>now(),tfcd=Math.max(0,((Number(war.tfusionCd)||0)-now())/1000),top=Math.max(...war.planets.map(id=>PLANETS[id]?topazAt(PLANETS[id]):0)),fcd=Math.max(0,((Number(war.fusionCd)||0)-now())/1000),rub=Math.max(...war.planets.map(id=>PLANETS[id]?rubiesAt(PLANETS[id]):0));
+        if(window.GempireKinArms)h+=GempireKinArms.warLine(war);
         h+='<div class="war-label">Reforços</div><div class="war-orders">'+btnR('warp')+btnR('ship')+'</div><small class="war-sub">Os reforços custam as próprias Gems: chegando sob fogo ou numa emboscada, algumas morrem.</small>';
         h+=fleetSection(war);
         const wc=command(),rf=war.fusion,rubFront=Math.max(...war.planets.map(id=>PLANETS[id]?rubiesAt(PLANETS[id]):0));
@@ -709,7 +713,7 @@
             '<p><b>Guerra civil:</b> começa quando duas colônias estão em insurreição e uma delas já é um mundo rebelde, quando três estão em insurreição, ou quando uma Diamante rebelde governa uma colônia em insurreição.</p>'+
             '<p><b>Frente:</b> a cada 10 segundos a força imperial (guarnição, batalhões, naves em órbita, torres, escudos e a Diamante no comando) enfrenta a inimiga. Vence quem levar a frente a 100%; a 0% o Império perde.</p>'+
             '<p><b>Diamante no comando:</b> reforça muito a frente, mas com a frente abaixo de 45% pode ser poofada. Caída com a frente abaixo de 30%, o inimigo pode estilhaçá-la: é a morte por terceiros, que abre a Era do Luto.</p>'+
-            '<p><b>Golpes de cinese:</b> toda Diamante no comando luta com 4 golpes da cinese dela: golpes diretos, ataques em área, defesas (menos baixas e menos risco de cair), controle (o inimigo não recua a linha), enfraquecimento, inspiração e um golpe supremo. Cada um recarrega em alguns combates; a força vem da potência da cinese, das armas e da autoridade dela. As Diamantes da Corte lutam de forma independente: cada uma escolhe um golpe por combate conforme o próprio temperamento (agressiva, protetora, tática ou equilibrada). A Suprema, sua Diamante, não vai à frente, mas você pode ordenar os 4 golpes da cinese dela à distância, com o triplo da potência, pagando tecnologia; cada golpe recarrega em tempo real.</p>'+(window.GempireMoveset?'<details class="ui-more"><summary>Golpes de cada cinese</summary>'+GempireMoveset.codex()+'</details>':'')+
+            '<p><b>Golpes de cinese:</b> toda Diamante no comando luta com 4 golpes da cinese dela: golpes diretos, ataques em área, defesas (menos baixas e menos risco de cair), controle (o inimigo não recua a linha), enfraquecimento, inspiração e um golpe supremo. Cada um recarrega em alguns combates; a força vem da potência da cinese, das armas e da autoridade dela. As Diamantes da Corte lutam de forma independente: cada uma escolhe um golpe por combate conforme o próprio temperamento (agressiva, protetora, tática ou equilibrada). A Suprema, sua Diamante, não vai à frente, mas você pode ordenar os 4 golpes da cinese dela à distância, com o triplo da potência, pagando tecnologia; cada golpe recarrega em tempo real.</p>'+(window.GempireMoveset?'<details class="ui-more"><summary>Golpes de cada cinese</summary>'+GempireMoveset.codex()+'</details>':'')+'<p><b>Armas de cinese:</b> no Centro de Pesquisa, uma Diamante infunde parte da cinese dela em armas para as tropas (de 35% a 60% do poder dela, nunca o poder inteiro). Na frente, cada soldada armada golpeia: algumas armas, como o Bastão de Choque da Eletrocinese, poofam a Gem inimiga na hora. Soldadas poofadas perdem parte das armas, e uma Diamante que se rebela apaga as armas dela.</p>'+(window.GempireKinArms?'<details class="ui-more"><summary>Arma de cada cinese</summary>'+GempireKinArms.codex()+'</details>':'')+
             '<p><b>Frota de guerra:</b> Naves de Guerra, da Elite e de Excursão podem ir à frente levando Quartzos, Rubis, Topázios e Ágatas (escolha quantas e, se quiser, quais pelo nome). Em órbita, os canhões disparam a cada combate: desgastam o inimigo, empurram a linha e, na guerra civil, poofam rebeldes e destroem as forjas de armas. Nave de Guerra: 4 canhões pesados; Elite: 2 leves; Excursão: 1 fraco. O inimigo atira nos cascos (mais quando a frente está perdida; as rebeldes armadas acertam mais). Casco a 0% derruba a nave; retirada para uma colônia em paz, ela se repara (mais rápido com Estaleiro).</p>'+
             '<p><b>Armas rebeldes:</b> nas colônias com células, insurreição ou mundo rebelde, as rebeldes forjam espadas, arcos, machados, martelos de guerra e escudos com minerais roubados. Cada arma soma atributos à Gem que a empunha, deixando as rebeldes mais fortes na guerra, nas contenções e nas emboscadas. Veja o arsenal no painel de Resistência de cada colônia.</p>'+
             '<p><b>Galaxy Warp e reforços:</b> com a frente abaixo de 55% o inimigo pode destruir o Warp do planeta. Sem ele, os reforços vão de Nave de Guerra, e enquanto viajam o inimigo se recupera e prepara uma emboscada para o desembarque. Uma infiltração Rubi desfaz esses planos.</p>'+
