@@ -4301,7 +4301,7 @@
         function updateStructureSimulation(dt,mode='all',allowUI=true) {
             reconcileStructureAssignments();
             if(mode!=='local'){
-                updateRedEyeMission(dt);updateCargoMissions(dt);updateMineralSupply(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireAttributes)GempireAttributes.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireAudiences)GempireAudiences.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);if(window.GempirePearl)GempirePearl.update(dt);
+                updateRedEyeMission(dt);updateCargoMissions(dt);updateMineralSupply(dt);updateFleetTravel(dt);updateGalaxyWarpExpeditions(dt);updateMatriarchChambers(dt);if(window.GempireCourt)GempireCourt.update(dt);if(window.GempireAristocracy)GempireAristocracy.update(dt);if(window.GempireXeno)GempireXeno.update(dt);if(window.GempireOffColors)GempireOffColors.update(dt);if(window.GempireResistance)GempireResistance.update(dt);if(window.GempireAttributes)GempireAttributes.update(dt);if(window.GempireTemperament)GempireTemperament.update(dt);if(window.GempireQuality)GempireQuality.update(dt);if(window.GempireRoster)GempireRoster.update(dt);if(window.GempireGemFate)GempireGemFate.update(dt);if(window.GempireDisasters)GempireDisasters.update(dt);if(window.GempireWar)GempireWar.update(dt);if(window.GempireDialogue)GempireDialogue.update(dt);if(window.GempireAudiences)GempireAudiences.update(dt);if(window.GempireRejuvenator)GempireRejuvenator.update(dt);if(window.GempireTreasury)GempireTreasury.update(dt);if(window.GempireDiscipline)GempireDiscipline.update(dt);if(window.GempireSecond)GempireSecond.update(dt);if(window.GempirePearl)GempirePearl.update(dt);
                 if(window.updateHessonitePatrols)window.updateHessonitePatrols(dt);
             }
             if(mode==='global')return;
@@ -6171,7 +6171,7 @@
             if(body&&state.drawerTab==='population')renderPopulationReport(body);
         }
         function renderPopulationReport(container){
-            if(!container)return;if(!state.populationSubtab)state.populationSubtab='empire';
+            if(!container)return;const searchEl=document.activeElement&&document.activeElement.id==='gem-search'?document.activeElement:null,searchFocus=searchEl?{pos:Number(searchEl.selectionStart)||searchEl.value.length}:null;if(!state.populationSubtab)state.populationSubtab='empire';
             const activeId=state.activeColonyPlanetId||'homeworld',planet=PLANETS[activeId]||PLANETS.homeworld;
             const tabs='<div class="grid-2"><button class="btn '+(state.populationSubtab==='empire'?'active':'')+'" onclick="setPopulationSubtab(\'empire\')">Império inteiro</button><button class="btn '+(state.populationSubtab==='colony'?'active':'')+'" onclick="setPopulationSubtab(\'colony\')">Colônia atual</button><button class="btn '+(state.populationSubtab==='courts'?'active':'')+'" onclick="setPopulationSubtab(\'courts\')">Cortes das Diamantes</button></div>';
             if(state.populationSubtab==='courts'){
@@ -6212,6 +6212,7 @@
             container.innerHTML=tabs+'<div class="card card-cyan"><div class="card-header"><span class="card-title title-font">👥 Relatório populacional · '+title+'</span><span class="badge">'+(state.populationSubtab==='empire'?'Visão imperial':'Visão local')+'</span></div><div class="stat-box">População total: <b>'+total.toLocaleString('pt-BR')+' Gems</b><small style="display:block;color:#94a3b8">Diamantes: '+diamondTotal+'</small></div><div class="grid-2"><div class="stat-box">Cortes Rank S: <b>'+rankS+'</b></div><div class="stat-box">Off-Colors: <b>'+offcolors+'</b></div></div></div>'+tiers+((inventories.length||assignments.length||structureCount('reef')>0)?pearlCard:'')+(counts.sapphire>0?forecastCard:'')+commandCard+(localMorganites>0?morganiteCard:'')+((Number(objects.total||0)>0||Number(state.refinedResources&&state.refinedResources.beryllium||0)>0)?objectCard:'');
             if(window.GempireTemperament){const first=container.querySelector('.card.card-cyan');if(first)first.insertAdjacentHTML('afterend',GempireTemperament.card(reportPlanets));}
             if(window.GempireQuality){const first=container.querySelector('.card.card-cyan');if(first)first.insertAdjacentHTML('afterend',GempireQuality.card(reportPlanets));}
+            if(window.GempireRoster){const first=container.querySelector('.grid-2');if(first)first.insertAdjacentHTML('afterend',GempireRoster.searchCard());if(searchFocus){const inp=document.getElementById('gem-search');if(inp){inp.focus();try{inp.setSelectionRange(searchFocus.pos,searchFocus.pos);}catch(e){}}}}
         }
 
         function renderGemGuide(container){
@@ -7537,7 +7538,7 @@ function drawColony(time){
             }
             const qres=window.GempireQuality?GempireQuality.onBatchComplete(planet,batch,quantity):{off:window.GempireOffColors?GempireOffColors.onBatch(planet,batch.type,quantity):0,rank:'B'};
             const offColorCount=qres.off;
-            if(window.GempireAttributes&&GempireAttributes.onBorn)try{GempireAttributes.onBorn(planet,batch.type,quantity,qres);}catch(e){}
+            if(window.GempireAttributes&&GempireAttributes.onBorn)try{GempireAttributes.onBorn(planet,batch.type,quantity,qres,courtOwner);}catch(e){}
             if(!Array.isArray(state.founding.productionReports))state.founding.productionReports=[];
             state.founding.productionReports.push({offColors:offColorCount,type:batch.type,injectorIndex:Number(batch.injectorIndex)||0,gemLabel:data.label,quantity:quantity,grade:qres.rank||'B',mineralName:data.mineralName,cycle:Number(state.cycleCount)||1,targetOwnerId:courtOwner,demandId:batch.demandId||null,description:'Lote do Injetor #'+(Number(batch.injectorIndex)+1)+(batch.demandId?' · exigência direcionada para '+getDemantoidOwnerName(courtOwner)+'.':state.founding.creationMode==='manual'?' programado manualmente.':' administrado automaticamente pela Demantoide.')});
             if(state.founding.creationMode==='automatic')state.founding.injectorAutomationStatus='Último lote concluído: '+quantity+' '+data.label+'. A Demantoide avaliará o próximo ciclo.';
@@ -7590,7 +7591,7 @@ function drawColony(time){
                 if(variant&&state.founding.quartzVariantCounts)state.founding.quartzVariantCounts[variant]=(Number(state.founding.quartzVariantCounts[variant])||0)+1;
                 planet.walkingGems.push({id:'gem_'+Date.now()+'_'+Math.floor(Math.random()*1000000),ownerId:'first',caste:type,variant:variant,color:data.color,grade:'A',isOrbiting:type==='lapis',bubbleText:'✨ Recém-emergida',angle:Math.random()*Math.PI*2,dir:1,speed:0.0005,bobPhase:0});
             }
-            if(window.GempireAttributes&&GempireAttributes.onBorn)try{GempireAttributes.onBorn(planet,type,1,{rank:'A'});}catch(e){}
+            if(window.GempireAttributes&&GempireAttributes.onBorn)try{GempireAttributes.onBorn(planet,type,1,{rank:'A'},'first');}catch(e){}
             if(isFirst)addChronicle('A primeira Gem nasceu',state.firstDiamond.name+' formou '+data.label+' através de essência e substrato mineral. Função: '+data.role+'.',isFirst?'Primeira Gem criada':'População ampliada');
             setStatusTicker((isFirst?'A primeira Gem emergiu: ':'Nova Gem emergiu: ')+data.label+'. Ela já conhece sua função e pode ser designada a uma estrutura.');
             updateHUD();renderDrawerContent();
@@ -8079,6 +8080,7 @@ function drawColony(time){
     <script src="gempire-second.js"></script>
     <script src="gempire-pearl.js"></script>
     <script src="gempire-quality.js"></script>
+    <script src="gempire-roster.js"></script>
     <script src="gempire-disasters.js"></script>
     <script src="gempire-aristocracy.js"></script>
     <script src="gempire-tribunal.js"></script>

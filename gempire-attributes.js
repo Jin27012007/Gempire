@@ -89,25 +89,13 @@
         ROLLED.forEach(k=>{const u=(Math.random()+Math.random())/2,w=main.includes(k)?sh[0]:sh[1];const v=Math.max(0,Math.min(1,u+w));out[k]=Math.round(r[k][0]+(r[k][1]-r[k][0])*v);});
         out.res=r.res;return out;
     }
-    // Registro por planeta: soma, quantidade e melhor de cada casta.
-    function pstore(p){return p.gemStats=p.gemStats&&typeof p.gemStats==='object'?p.gemStats:{};}
-    function variantFor(p,i){if(typeof getQuartzVariantForPlanet!=='function')return null;try{return getQuartzVariantForPlanet(p,i);}catch(err){return null;}}
-    function onBorn(p,caste,quantity,info){
-        if(!p||!caste||['prime','offcolor'].includes(caste)||!(quantity>0))return null;
-        const st=pstore(p),e=st[caste]=st[caste]||{n:0,s:{str:0,spd:0,dex:0,cun:0,cmb:0},best:{str:0,spd:0,dex:0,cun:0,cmb:0}};
-        const off=Math.min(quantity,Number(info&&info.off)||0),sN=Math.min(quantity-off,Number(info&&info.s)||0),rank=(info&&info.rank)||'B';
-        let last=null;
-        for(let i=0;i<quantity;i++){const rk=i<off?'E':i<off+sN?'S':rank;const v=caste==='quartz'?((info&&info.variant)||variantFor(p,i)):null;
-            const g=roll(caste,rk,v);ROLLED.forEach(k=>{e.s[k]+=g[k];if(g[k]>e.best[k])e.best[k]=g[k];});e.n++;last=g;}
-        return last;
-    }
+    // Cada Gem nascida ganha uma ficha individual (gempire-roster.js) com os atributos rolados.
+    function onBorn(p,caste,quantity,info,owner){return window.GempireRoster?GempireRoster.born(p,caste,quantity,info,owner):[];}
     // Média da casta no planeta (Gems antigas, sem rolagem, contam como o ponto médio).
     function avgOf(caste,pid){
-        const p=pid&&PLANETS[pid],e=p&&p.gemStats&&p.gemStats[caste];const m=midStats(caste);
-        if(!e||!e.n)return m;const o={res:m.res};ROLLED.forEach(k=>o[k]=e.s[k]/e.n);return o;
+        const m=midStats(caste);const a=pid&&window.GempireRoster?GempireRoster.avg(pid,caste):null;
+        return a?Object.assign(a,{res:m.res}):m;
     }
-    // Mantém o registro do tamanho do censo (mortes, deserções e viagens reduzem; a média se mantém).
-    function trim(p){const st=p.gemStats;if(!st)return;const c=censusOf(p);Object.keys(st).forEach(k=>{const have=Math.max(0,Number(c[k])||0),e=st[k];if(!have){delete st[k];return;}if(e.n>have){const f=have/e.n;ROLLED.forEach(a=>e.s[a]*=f);e.n=have;}});}
     const SOLDIERS=['quartz','ruby','topaz','agate','nephrite','jade','obsidian','snowflake_obsidian','hessonite','pyrope'];
     const ADVISERS=6; // conselheiras que acompanham a guarnição, por casta não-soldado
     const DEX_CAP=25;
@@ -198,9 +186,7 @@
         if(p.id===activeId()){state.minerals=eco.minerals;}
         T().jobs.push({pid,kind,until:now()+d.mins*60000});notify(d.label+' iniciado em '+p.shortName+'.');refresh();
     }
-    let trimAcc=0;
     function update(dt){
-        trimAcc+=Number(dt)||0;if(trimAcc>=10){trimAcc=0;Object.values(PLANETS).forEach(p=>{if(p&&p.colonized&&p.gemStats)trim(p);});}
         const t=T();if(!t.jobs.length)return;
         t.jobs=t.jobs.filter(j=>{if(j.until>now())return true;const p=PLANETS[j.pid];if(!p)return false;const {soldiers,advisers}=empireGroups(p);
             if(j.kind==='drill'){grow('empire',p.id,Object.keys(soldiers),'cmb',3);grow('empire',p.id,Object.keys(soldiers),'dex',1);}
@@ -228,8 +214,8 @@
         return h+'</div>';
     }
     function limitsTable(castes){const f=r=>r[0]+'–'+r[1];return '<div class="attr-table-wrap"><table class="attr-table"><thead><tr><th>Casta</th><th>Classe</th><th>For</th><th>Vel</th><th>Des</th><th>Res</th><th>Ast</th><th>Com</th></tr></thead><tbody>'+castes.map(c=>{const r=rangeOf(c),cl=CLASS[CLASS_OF[c]]||CLASS.tech,m=k=>cl.main.includes(k)?' class="main"':'';return '<tr><td>'+esc(label(c))+'</td><td><small>'+cl.label+'</small></td><td'+m('str')+'>'+f(r.str)+'</td><td'+m('spd')+'>'+f(r.spd)+'</td><td'+m('dex')+'>'+f(r.dex)+'</td><td>'+'◆'.repeat(r.res)+'</td><td'+m('cun')+'>'+f(r.cun)+'</td><td'+m('cmb')+'>'+f(r.cmb)+'</td></tr>';}).join('')+(castes.includes('quartz')?Object.keys(QUARTZ_VARIANT).map(v=>{const r=QUARTZ_VARIANT[v],m=k=>CLASS.soldier.main.includes(k)?' class="main"':'';return '<tr class="attr-variant"><td>↳ '+esc(variantLabel(v))+'</td><td><small>Soldado</small></td><td'+m('str')+'>'+f(r.str)+'</td><td'+m('spd')+'>'+f(r.spd)+'</td><td>'+f(r.dex)+'</td><td>'+'◆'.repeat(r.res)+'</td><td>'+f(r.cun)+'</td><td'+m('cmb')+'>'+f(r.cmb)+'</td></tr>';}).join(''):'')+'</tbody></table></div>';}
-    function bestLine(p,castes){const st=p.gemStats||{};const parts=castes.filter(c=>st[c]&&st[c].n).map(c=>{const b=st[c].best,cl=(CLASS[CLASS_OF[c]]||CLASS.tech).main;return esc(label(c))+': '+cl.map(k=>ATTR_LABEL[k]+' '+b[k]).join(', ');});return parts.length?'<small class="governance-muted">Melhores já nascidas aqui · '+parts.join(' · ')+'</small>':'';}
+    function bestLine(p,castes){const parts=castes.map(c=>{const b=window.GempireRoster?GempireRoster.best(p.id,c):null;if(!b)return '';const cl=(CLASS[CLASS_OF[c]]||CLASS.tech).main;return esc(label(c))+': '+cl.map(k=>ATTR_LABEL[k]+' '+b[k]).join(', ');}).filter(Boolean);return parts.length?'<small class="governance-muted">Melhores já nascidas aqui · '+parts.join(' · ')+' · busque a ficha na aba Gems.</small>':'';}
     function codex(){return limitsTable(Object.keys(RANGE));}
 
-    window.GempireAttributes={RANGE,QUARTZ_VARIANT,CLASS_OF,roll,onBorn,avgOf,trim,limitsTable,BASE,ATTR_LABEL,stats,profile,empireProfile,rebelProfile,tactic,TACTIC_LABEL,grow,afterBattle,train,canTrain,update,block,codex,shockUnit,cunUnit,_T:T};
+    window.GempireAttributes={RANGE,QUARTZ_VARIANT,CLASS,CLASS_OF,roll,onBorn,avgOf,limitsTable,BASE,ATTR_LABEL,stats,profile,empireProfile,rebelProfile,tactic,TACTIC_LABEL,grow,afterBattle,train,canTrain,update,block,codex,shockUnit,cunUnit,_T:T};
 })();
