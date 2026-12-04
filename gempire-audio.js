@@ -53,7 +53,8 @@
     // ------------------------------------------------------------ vozes
     // Envelope simples: ataque linear, queda exponencial até quase zero.
     function env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);}
-    function out(node,bus,wet){node.connect(bus);if(wet>0){const s=ctx.createGain();s.gain.value=wet;node.connect(s);s.connect(revIn);}}
+    let cineBus=null,cineOn=false; // trilha da abertura: um barramento próprio que some ao pular
+    function out(node,bus,wet){if(cineOn&&cineBus&&bus===sfxBus)bus=cineBus;node.connect(bus);if(wet>0){const s=ctx.createGain();s.gain.value=wet;node.connect(s);s.connect(revIn);}}
     function osc(type,f,t,stop){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.start(t);o.stop(stop);return o;}
     function noise(t,dur){const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.start(t,Math.random()*1.5);s.stop(t+dur);return s;}
     function pan(v){if(!ctx.createStereoPanner)return null;const p=ctx.createStereoPanner();p.pan.value=v;return p;}
@@ -210,6 +211,27 @@
             const g=ctx.createGain();env(g,t,.01,.09,big?1.4:.7);[0,7,12].forEach(iv=>{const o=osc('sine',mtof(m+iv),t,t+(big?1.5:.8));o.frequency.exponentialRampToValueAtTime(mtof(m+iv+(big?-12:5)),t+(big?1.2:.6));o.connect(g);});out(g,sfxBus,.7);
             sweepNoise(t,big?1:.5,1200,6000,.05,'bandpass',2);if(big)boom(t+.1,.22,1.6);else sparkle(t+.1,3,m+12,.025,.05);}
     };
+    // ------------------------------------------------------------ trilha da abertura
+    // A cutscene chama cue(nome) no momento certo de cada cena (sincronizado com o quadro).
+    const CUES={
+        // vazio e planetoide tenso
+        void(){const t=T();rumble(t,3.4,.09);pad([38,45,50,53],t,4.2,.11,500,sfxBus);bell(74,t+.6,.03,sfxBus,1,4);},
+        crack(k){const t=T(),v=.05+.025*(k||0);boom(t,v,.35);const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=1800;env(g,t,.002,v*.9,.18);const n=noise(t,.25);n.connect(f);f.connect(g);out(g,sfxBus,.5);},
+        explode(){const t=T();boom(t,.34,2.8);rumble(t,2.4,.12);sweepNoise(t,1.6,6000,300,.12,'lowpass',.7);sparkle(t+.25,7,79,.04,.06);},
+        escape(){const t=T();sweepNoise(t,1.8,300,3200,.06,'bandpass',1.4);[74,78,81,86].forEach((m,i)=>bell(m,t+.2+i*.16,.035,sfxBus,.9,2.5));},
+        comet(){const t=T();sweepNoise(t,3.4,250,2600,.08,'bandpass',.9);pad([50,57,62,66,69],t,3.2,.09,1300,sfxBus);sparkle(t+1.2,6,81,.025,.18);brass([50,57],t+2.2,1.3,.05,sfxBus);},
+        impact(){const t=T();boom(t,.42,3.2);rumble(t,2.8,.15);sweepNoise(t,2.2,5000,200,.14,'lowpass',.6);},
+        condense(){const t=T();sweepNoise(t,2.2,600,7000,.04,'highpass',.8);[62,66,69,74,78,81,86].forEach((m,i)=>bell(m,t+i*.22,.03,sfxBus,1,3));},
+        awaken(){const t=T();pad([50,57,62,66,69,74],t,3.4,.15,2000,sfxBus);sparkle(t+.2,10,74,.05,.09);sub(38,t,3,.1,sfxBus);}
+    };
+    function cue(name,arg){
+        if(!ready()||!CUES[name])return;
+        if(!cineBus){cineBus=ctx.createGain();cineBus.connect(sfxBus);}
+        cineBus.gain.cancelScheduledValues(ctx.currentTime);cineBus.gain.setValueAtTime(1,ctx.currentTime);
+        cineOn=true;try{CUES[name](arg);}catch(e){}cineOn=false;
+    }
+    // Pulou a cena: a trilha some em meio segundo.
+    function cueStop(){if(!ctx||!cineBus)return;const t=ctx.currentTime;cineBus.gain.cancelScheduledValues(t);cineBus.gain.setValueAtTime(cineBus.gain.value,t);cineBus.gain.linearRampToValueAtTime(0,t+.5);}
     function play(name,arg,ms){
         if(!ready()||!SFX[name])return;if(!gate(name,ms??(name==='click'?45:150)))return;
         try{SFX[name](arg);}catch(e){}
@@ -300,5 +322,5 @@
     }
     document.addEventListener('DOMContentLoaded',syncButton);
 
-    window.GempireAudio={start,play,set,toggle,settingsHTML,cfg,_mood:()=>nextMood,_ctx:()=>ctx,_master:()=>master};
+    window.GempireAudio={start,play,cue,cueStop,set,toggle,settingsHTML,cfg,_mood:()=>nextMood,_ctx:()=>ctx,_master:()=>master};
 })();

@@ -120,6 +120,9 @@
 
         let start=0,last=0,raf=0;const flags={};
         const name=o.name||'A Primeira Diamante',world=o.homeworld||'Homeworld';
+        // Trilha sonora sincronizada com a cena (cada som dispara uma vez, no seu momento).
+        const CUE_AT=[[.15,'void'],[1.5,'crack',0],[1.95,'crack',1],[2.4,'crack',2],[2.85,'crack',3],[3.5,'explode'],[4.2,'escape'],[6.2,'comet'],[9.7,'impact'],[11.1,'condense'],[12.6,'awaken']];
+        let cueIx=0;const runCues=t=>{const A=window.GempireAudio;while(cueIx<CUE_AT.length&&t>=CUE_AT[cueIx][0]){const c=CUE_AT[cueIx++];if(A&&A.cue&&t-c[0]<1.2)try{A.cue(c[1],c[2]);}catch(e){}}};
         function frame(ts){
             if(!start){start=ts;last=ts;}
             const t=(ts-start)/1000,dt=Math.min(.05,(ts-last)/1000);last=ts;
@@ -205,12 +208,14 @@
             // Entrada curta (sem tela preta longa) e saída.
             const fadeIn=1-seg(t,0,.35),fadeOut=seg(t,14.6,END);
             if(fadeIn>0||fadeOut>0){ctx.fillStyle='rgba(5,2,13,'+Math.max(fadeIn,fadeOut)+')';ctx.fillRect(0,0,W,H);}
+            runCues(t);
             if(t>=END){finish();return;}
             raf=requestAnimationFrame(frame);
         }
         let done=false;
         function finish(){
             if(done)return;done=true;cancelAnimationFrame(raf);
+            if(cueIx<CUE_AT.length)try{window.GempireAudio&&GempireAudio.cueStop();}catch(e){}
             window.removeEventListener('resize',resize);window.removeEventListener('keydown',onKey,true);
             root.classList.add('intro-out');window.GEMPIRE_CUTSCENE=false;
             setTimeout(()=>root.remove(),600);
