@@ -146,8 +146,12 @@
     function choose(){
         const evs=(Array.isArray(state.recentEvents)?state.recentEvents:[]).filter(e=>!e.told&&now()-(Number(e.at)||0)<WINDOW&&BY_EVENT[e.kind]);
         const out=[];
-        evs.forEach(ev=>{const p=ev.planetId?PLANETS[ev.planetId]:null;if(ev.planetId&&(!p||!p.colonized))return;try{const c=BY_EVENT[ev.kind](ev,p);if(c){c.onPick=()=>{ev.told=true;};c.real=true;c.key=c.arcTag+'|'+ev.at;out.push(c);}}catch(e){console.warn('Conferência',ev.kind,e);}});
-        if(out.length)return out[Math.floor(Math.random()*out.length)];
+        evs.forEach(ev=>{const p=ev.planetId?PLANETS[ev.planetId]:null;if(ev.planetId&&(!p||!p.colonized))return;try{const c=BY_EVENT[ev.kind](ev,p);if(c){c.onPick=()=>{ev.told=true;evs.forEach(o=>{if(o.kind===ev.kind&&o.planetId===ev.planetId)o.told=true;});};c.real=true;c.key=c.arcTag+'|'+ev.at;out.push(c);}}catch(e){console.warn('Conferência',ev.kind,e);}});
+        // Prefere um assunto diferente do último.
+        const base=c=>String(c.arcTag||'').replace(/•.*$/,'').trim();
+        const fresh=out.filter(c=>base(c)!==state.lastPetitionBase);
+        if(fresh.length)return fresh[Math.floor(Math.random()*fresh.length)];
+        if(out.length&&Math.random()<.5)return out[Math.floor(Math.random()*out.length)];
         const st=BY_STATE.map(f=>{try{return f();}catch(e){return null;}}).filter(Boolean);
         if(!st.length)return null;const c=st[Math.floor(Math.random()*st.length)];return c;
     }

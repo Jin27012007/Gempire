@@ -48,6 +48,8 @@
         r.intelUntil=Number(r.intelUntil)||0;r.truceUntil=Number(r.truceUntil)||0;r.galleryIntelUntil=Number(r.galleryIntelUntil)||0;
         return r;
     }
+    // O planeta natal pode chegar à insurreição, mas nunca a mundo rebelde.
+    function phaseOf(p,r){if(p&&p.id==='homeworld'){r.strength=Math.min(r.strength,79);return Math.min(3,phaseFor(r));}return phaseFor(r);}
     function phaseFor(r){
         // Histerese: para descer de fase a força precisa cair 5 pontos abaixo do limite.
         let ph=0;for(let i=PHASES.length-1;i>=0;i--){if(r.strength>=PHASES[i].min){ph=i;break;}}
@@ -298,10 +300,10 @@
             const lost=window.GempireGemFate?GempireGemFate.poof(p,'quartz',want,{reason:'Poofada na contenção',enemyField:true}):want;
             if(window.GempireGemFate)GempireGemFate.enemyShatter(p,.15,'Contenção fracassada');else{const c=Object.assign({},census);c.quartz=Math.max(0,(Number(c.quartz)||0)-lost);setCensus(p,c);}p.dissent=Math.min(100,(Number(p.dissent)||0)+5);
             rlog(p,'Contenção fracassou: '+lost+' Quartzo(s) poofado(s); os rebeldes estilhaçaram parte das gemas caídas.');notify('A contenção em '+p.shortName+' fracassou.',true);chronicle('Contenção fracassada em '+p.shortName,'A guarnição foi repelida: '+lost+' Quartzo(s) poofado(s).','+5 dissidência');}
-        r.phase=phaseFor(r);applyInsurrection(p,r);refresh();
+        r.phase=phaseOf(p,r);applyInsurrection(p,r);refresh();
     }
     // Usado por outros sistemas (missão de pacificação da Corte etc.).
-    function reduce(planetOrId,amount,reason){const p=typeof planetOrId==='string'?PLANETS[planetOrId]:planetOrId;if(!p)return;const r=res(p);r.strength=clamp(r.strength-amount);if(reason)rlog(p,reason+': −'+Math.round(amount)+' de força rebelde.');const to=phaseFor(r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);}
+    function reduce(planetOrId,amount,reason){const p=typeof planetOrId==='string'?PLANETS[planetOrId]:planetOrId;if(!p)return;const r=res(p);r.strength=clamp(r.strength-amount);if(reason)rlog(p,reason+': −'+Math.round(amount)+' de força rebelde.');const to=phaseOf(p,r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);}
 
     // ------------------------------------------------------------ produção
     function yieldFactor(p){
@@ -403,7 +405,7 @@
             rlog(p,'Ataque repelido: '+lostQ+' Quartzo(s) poofado(s), '+shattered+' estilhaçado(s) pelos rebeldes, +5 de força rebelde.');chronicle('Ataque fracassado em '+p.shortName,'Os rebeldes repeliram as tropas e ficaram com o campo.',lostQ+' poofadas');notify('O ataque em '+p.shortName+' foi repelido.');
         }
         courtReact('assault');
-        const to=phaseFor(r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);refresh();
+        const to=phaseOf(p,r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);refresh();
     }
     // Negociação com a líder identificada.
     function buildDemands(p,r){
@@ -442,7 +444,7 @@
         else if(share>=1){returnHostages(p,r);r.lastDealAt=gameNow();r.strength=clamp(r.strength-50);r.truceUntil=gameNow()+1200000;p.dissent=Math.max(0,(Number(p.dissent)||0)-30);L.deal=true;rlog(p,'Acordo fechado com '+L.name+': trégua de 20 minutos e −50 de força rebelde.');chronicle('Acordo em '+p.shortName,'O Império aceitou as exigências de '+L.name+'.','Trégua de 20 minutos');notify('Acordo fechado em '+p.shortName+'.');}
         else if(share>=.5){returnHostages(p,r);r.lastDealAt=gameNow();r.strength=clamp(r.strength-25);r.truceUntil=gameNow()+600000;rlog(p,'Acordo parcial com '+L.name+': trégua de 10 minutos e −25 de força rebelde.');notify('Acordo parcial em '+p.shortName+'.');}
         else{r.strength=clamp(r.strength-8);rlog(p,'Concessões insuficientes: '+L.name+' saiu sem acordo (−8 de força rebelde).');}
-        courtReact('negotiate');const to=phaseFor(r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);refresh();
+        courtReact('negotiate');const to=phaseOf(p,r);if(to!==r.phase)enterPhase(p,r,r.phase,to);applyInsurrection(p,r);refresh();
     }
     // Anistia avulsa: desertoras podem voltar ao censo.
     function amnestyStats(p){const r=res(p),pol=policyKey();const chance=clamp(.35+({tolerate:.15,sanctuary:.25,citizen:.35,bubble:-.05,recycle:-.1,purge:-.3}[pol]||0)+(r.truceUntil>gameNow()?.2:0)-r.phase*.05,.05,.95);return {cost:Math.max(10,r.members*8),chance};}
@@ -476,7 +478,7 @@
                 if(rebelGovernor(p))r.strength=Math.max(r.strength,60);
                 // O planeta natal da Diamante pode chegar à insurreição, mas nunca a mundo rebelde.
                 if(p.id==='homeworld')r.strength=Math.min(r.strength,79);
-                const to=phaseFor(r);if(to!==r.phase)enterPhase(p,r,r.phase,to);
+                const to=phaseOf(p,r);if(to!==r.phase)enterPhase(p,r,r.phase,to);
                 if(r.phase>=1)p.dissent=Math.min(100,(Number(p.dissent)||0)+.5*step/60*mult());
                 if(r.phase>=2){r.sabotageTimer-=step*mult();if(r.sabotageTimer<=0){r.sabotageTimer=Math.max(60,240-r.strength*1.5)+Math.random()*60;sabotage(p);}}
                 if(r.phase>=3)state.order=Math.max(0,(Number(state.order)||0)-.5*step/60);

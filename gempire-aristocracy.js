@@ -808,16 +808,27 @@
     }
     function delegatedVerdict(c){
         if(c.delegated==='council'){councilVerdict(c);return;}
-        const m=diamondById(c.delegated),t=toneOf(m),bal=balanceOf(c),sev=CHARGES[c.charge].sev;
+        const m=diamondById(c.delegated),t=toneOf(m),sev=CHARGES[c.charge].sev,L=[];
+        if(!m){c.delegated=null;c.judgeName='';log('A juíza deixou a Corte: o julgamento de '+caseName(c)+' volta para você.','','#fb7185');return;}
+        // Mesma instrução determinística do Conselho, feita por uma só Diamante.
+        if(!(c.sc&&c.sc.facts&&c.sc.facts.length)&&window.GempireTribunal){if(!c.sc)c.sc=GempireTribunal.build(c);const k=c.sc.key,ex=c.sc.ex[k.ex];
+            if(t==='cerebral'){c.sc.facts.push({side:k.side,text:k.fact});L.push(m.name+': Confrontei «'+(ex?ex.name:'a prova')+'» com os depoimentos. '+k.fact);}
+            else if(t==='gentle'&&k.side==='innocence'){c.sc.facts.push({side:k.side,text:k.fact});L.push(m.name+': Ouvi a ré com calma. '+k.fact);}
+            else if(t==='gentle')L.push(m.name+': Ouvi a ré. Não encontrei nada que a inocente.');
+            else L.push(m.name+' não examinou as provas.');}
+        const f=c.sc?c.sc.facts:[],g=f.some(x=>x.side==='guilt'),i=f.some(x=>x.side==='innocence');
+        const dn=c.defendant.kind==='noble'?nobleById(c.defendant.nobleId):null,acc=c.accuser.type==='noble'?nobleById(c.accuser.nobleId):null,isPatron=dn&&dn.patron===m.id;
         let guilty;
-        if(t==='harsh')guilty=bal>.35;else if(t==='gentle')guilty=bal>.65;else if(t==='cerebral')guilty=Math.random()<.8?c.truth:!c.truth;
-        else{const acc=c.accuser.type==='noble'?nobleById(c.accuser.nobleId):null,dn=c.defendant.kind==='noble'?nobleById(c.defendant.nobleId):null;guilty=(acc?acc.prestige:50)>(dn?dn.prestige:30)||bal>.5;}
+        if(g!==i)guilty=g;
+        else if(isPatron)guilty=false;
+        else guilty=t==='harsh'?true:t==='gentle'?false:t==='cerebral'?evidenceOf(c)>.5:(acc?acc.prestige:50)>(dn?dn.prestige:30);
+        L.push(m.name+': '+(g!==i?(guilty?'O fato provado a condena.':'O fato provado a inocenta.'):isPatron?'É da minha corte. Sem prova, eu a absolvo.':guilty?{harsh:'Na dúvida, culpada.',cerebral:'Os indícios pesam contra ela.',grand:'A acusação tem mais peso na Corte.'}[t]||'Culpada.':{gentle:'Sem prova, inocente.',cerebral:'Os indícios não bastam.',grand:'A ré tem mais prestígio que quem acusa.'}[t]||'Inocente.'));
         c.verdict=guilty;
         let s=null;
-        if(guilty){const kind=c.defendant.kind;const want=t==='harsh'?(sev>=2?'shatter':'bubble'):t==='gentle'?(kind==='leader'?'pardon':sev>=2?'labor':'warning'):t==='cerebral'?(sev>=3?'rejuvenate':sev===2?(kind==='noble'?'strip':'bubble'):(kind==='leader'?'pardon':'warning')):(kind==='noble'?'exile':'bubble');
-            s=SENTENCES[want].kinds.includes(kind)&&!sentenceBlocked(c,want)?want:(kind==='leader'?'bubble':'warning');}
+        if(guilty){const want=prefSentence(c,t);s=validSentences(c).includes(want)?want:closestSentence(c,SENTENCES[want]?SENTENCES[want].harsh:1);if(isPatron)s=closestSentence(c,Math.max(0,(SENTENCES[s]?SENTENCES[s].harsh:1)-1.5));}
         loyalty(m,3);
-        closeTrial(c,s,m?.name||'Diamante');
+        closeTrial(c,s,m.name);
+        const h=A().history[0];if(h)h.minutes=L.concat(s?[m.name+' sentenciou: '+SENTENCES[s].label+'.']:[]);
     }
     function updateTrials(){
         const a=A();updateTimed();

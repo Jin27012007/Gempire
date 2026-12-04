@@ -1995,9 +1995,12 @@
                 const pt=real||generateProceduralPetition();if(!pt)continue;
                 const key=pt.key||petitionTopic(pt);
                 const arc=/Cisma|Arco Histórico/.test(key);
+                // Assunto-base (sem o planeta): nunca o mesmo duas vezes seguidas, nem para acontecimentos reais.
+                const base=petitionTopic(pt).replace(/•.*$/,'').trim();
+                if(!arc&&i<7&&base===state.lastPetitionBase)continue;
                 if(!arc&&key===state.lastPetitionTopic)continue;
                 if(!arc&&hist[key]&&now-hist[key]<25*60000)continue;
-                hist[key]=now;state.lastPetitionTopic=key;if(typeof pt.onPick==='function')pt.onPick();
+                hist[key]=now;state.lastPetitionTopic=key;state.lastPetitionBase=base;if(typeof pt.onPick==='function')pt.onPick();
                 Object.keys(hist).forEach(k=>{if(now-hist[k]>3*3600000)delete hist[k];});
                 return pt;
             }
