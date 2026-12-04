@@ -138,7 +138,7 @@
         if(changed||keep.length!==list.length){p.gemRoster=keep;}
         dirty[p.id]=true;
     }
-    function expireLimbo(){const s=ensure(),t=now();s.gemLimbo=s.gemLimbo.filter(e=>e&&e.g&&t-e.at<LIMBO_MS);if(s.gemLimbo.length>2000)s.gemLimbo.splice(0,s.gemLimbo.length-2000);}
+    function expireLimbo(){const s=ensure(),t=now();s.gemLimbo=s.gemLimbo.filter(e=>e&&e.g&&t-e.at<LIMBO_MS*(e.g.f?6:1));if(s.gemLimbo.length>2000)s.gemLimbo.splice(0,s.gemLimbo.length-2000);}
 
     // ------------------------------------------------------------ médias para o combate
     const cache={};
@@ -165,25 +165,100 @@
         return out;
     }
     const fullName=g=>gemLabel(g.c,g.v)+' — '+g.nm;
+    // Atributos efetivos: rolados + o que a colônia já treinou.
+    function effAttrs(e){
+        const g=e.g,A=window.GempireAttributes,t=(e.pid&&A&&A._T)?((A._T().e[e.pid]||{})[g.c]||null):null;
+        return {str:g.a[0],spd:g.a[1],dex:g.a[2]+(t?Math.min(25,t.dex||0):0),cun:g.a[3]+(t?t.cun||0:0),cmb:g.a[4]+(t?t.cmb||0:0)};
+    }
+    // Filtros da busca (ficam na memória enquanto o jogo está aberto).
+    const F={caste:'',rank:'',planet:'',trait:'',pros:'',cls:'',fav:'',sort:'recent'};
+    const SORTS={recent:'Mais recentes',old:'Mais antigas',num:'Nº de registro',rank:'Melhor rank',obed:'Mais obedientes',rebel:'Menos obedientes',str:'Força',spd:'Velocidade',dex:'Destreza',cun:'Astúcia',cmb:'Combate'};
+    const RANK_ORDER={S:0,A:1,B:2,C:3,D:4,E:5};
+    const obedOf=g=>Math.max(0,Math.min(100,(OBEDIENCE[g.m]??70)+g.ob));
+    const keyOf=g=>g.c==='quartz'&&g.v?'quartz:'+g.v:g.c;
+    function filtersOn(){return Object.entries(F).some(([k,v])=>k!=='sort'&&v);}
+    function matches(e){
+        const g=e.g,A=window.GempireAttributes;
+        if(F.caste&&!(F.caste===g.c||F.caste===keyOf(g)))return false;
+        if(F.rank&&g.r!==F.rank)return false;
+        if(F.planet&&(F.planet==='__out'?e.pid:e.pid!==F.planet))return false;
+        if(F.trait&&g.m!==F.trait)return false;
+        if(F.pros==='yes'&&!g.x)return false;
+        if(F.pros==='wait'&&(g.x||!(g.r==='C'||g.r==='D')))return false;
+        if(F.pros==='no'&&g.x)return false;
+        if(F.cls&&!(A&&A.CLASS_OF&&A.CLASS_OF[g.c]===F.cls))return false;
+        if(F.fav&&!g.f)return false;
+        return true;
+    }
+    function sorter(n){
+        const byName=e=>n&&strip(e.g.nm).toLowerCase().endsWith(n)?0:1;
+        const k=F.sort;
+        const cmp={recent:(a,b)=>b.g.bt-a.g.bt,old:(a,b)=>a.g.bt-b.g.bt,num:(a,b)=>a.g.k-b.g.k,rank:(a,b)=>RANK_ORDER[a.g.r]-RANK_ORDER[b.g.r]||b.g.bt-a.g.bt,
+            obed:(a,b)=>obedOf(b.g)-obedOf(a.g),rebel:(a,b)=>obedOf(a.g)-obedOf(b.g)}[k]||((a,b)=>effAttrs(b)[k]-effAttrs(a)[k]);
+        // Favoritas sempre no topo.
+        return (a,b)=>(b.g.f?1:0)-(a.g.f?1:0)||byName(a)-byName(b)||cmp(a,b);
+    }
     function search(q,limit){
-        const n=strip(q).toLowerCase().replace(/\s+/g,' ').trim();const list=all();
-        if(!n)return list.sort((a,b)=>b.g.bt-a.g.bt).slice(0,limit||8);
-        const nc=n.replace(/^faceta\s*/,'').replace(/\s/g,'');
-        return list.filter(({g})=>{const nm=strip(fullName(g)).toLowerCase();return nm.includes(n)||strip(g.nm).toLowerCase().replace(/^faceta\s*/,'').includes(nc)||strip(label(g.c)).toLowerCase().includes(n);}).sort((a,b)=>{const ea=strip(a.g.nm).toLowerCase().endsWith(nc)?0:1,eb=strip(b.g.nm).toLowerCase().endsWith(nc)?0:1;return ea-eb||b.g.bt-a.g.bt;}).slice(0,limit||40);
+        const n=strip(q).toLowerCase().replace(/\s+/g,' ').trim(),nc=n.replace(/^faceta\s*/,'').replace(/\s/g,'');
+        let list=all().filter(matches);
+        if(n)list=list.filter(({g})=>strip(fullName(g)).toLowerCase().includes(n)||strip(g.nm).toLowerCase().replace(/^faceta\s*/,'').includes(nc)||strip(label(g.c)).toLowerCase().includes(n));
+        else if(!filtersOn()){const favs=list.filter(e=>e.g.f),rest=list.filter(e=>!e.g.f).sort(sorter('')).slice(0,limit||8);list=favs.concat(rest);}
+        const total=list.length;list.sort(sorter(nc));
+        const out=list.slice(0,limit||60);out.total=total;return out;
     }
     function find(id){return all().find(e=>e.g.id===Number(id))||null;}
     function rankBadge(r){return '<span class="gr-rank" style="--rk:'+RANK_COLOR[r]+'">'+r+'</span>';}
-    function rowHTML(e){const g=e.g;return '<button type="button" class="gr-row" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — '+esc(g.nm)+'</span><small>'+(e.pid?esc(planetName(e.pid)):'fora das colônias')+(g.x?' · prótese':'')+'</small></span></button>';}
+    function sortValue(e){const k=F.sort;if(['str','spd','dex','cun','cmb'].includes(k))return ' · '+SORTS[k]+' '+Math.round(effAttrs(e)[k]);if(k==='obed'||k==='rebel')return ' · obediência '+obedOf(e.g)+'%';return '';}
+    function rowHTML(e){const g=e.g;return '<div class="gr-row'+(g.f?' fav':'')+'"><button type="button" class="gr-open" onclick="GempireRoster.open('+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — '+esc(g.nm)+'</span><small>'+(e.pid?esc(planetName(e.pid)):'fora das colônias')+(g.x?' · prótese':'')+sortValue(e)+'</small></span></button>'+favBtn(g)+'</div>';}
+    function favBtn(g){return '<button type="button" class="gr-fav'+(g.f?' on':'')+'" onclick="GempireRoster.toggleFav('+g.id+')" aria-pressed="'+(g.f?'true':'false')+'" aria-label="'+(g.f?'Desfavoritar':'Favoritar')+' '+esc(g.nm)+'" title="'+(g.f?'Desfavoritar':'Favoritar: sempre no topo da busca')+'">'+(g.f?'★':'☆')+'</button>';}
     let query='';
-    function results(){const r=search(query);return (query?'':'<small class="governance-muted">Recém-emergidas</small>')+(r.length?r.map(rowHTML).join(''):'<small class="governance-muted">Nenhuma Gem com esse nome de faceta.</small>');}
+    function results(){
+        const r=search(query),plain=!query&&!filtersOn(),favs=r.filter(e=>e.g.f).length;
+        const head=plain?(favs?'':'<small class="governance-muted">Recém-emergidas · toque em ☆ para favoritar</small>'):'<small class="governance-muted">'+r.total.toLocaleString('pt-BR')+' encontrada'+(r.total===1?'':'s')+(r.total>r.length?' · mostrando '+r.length:'')+'</small>';
+        let body='';
+        if(plain&&favs){body='<small class="governance-muted">★ Favoritas</small>'+r.filter(e=>e.g.f).map(rowHTML).join('')+'<small class="governance-muted">Recém-emergidas</small>'+r.filter(e=>!e.g.f).map(rowHTML).join('');}
+        else body=r.map(rowHTML).join('');
+        return head+(r.length?body:'<small class="governance-muted">Nenhuma Gem com esses critérios.</small>');
+    }
+    function opt(v,l,cur){return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(l)+'</option>';}
+    function filtersHTML(){
+        const list=all(),castes={},planets={},A=window.GempireAttributes,T=window.GempireTemperament;
+        list.forEach(e=>{const g=e.g;castes[g.c]=label(g.c);if(g.c==='quartz'&&g.v)castes['quartz:'+g.v]='↳ '+(VARIANT_LABEL[g.v]||g.v);if(e.pid)planets[e.pid]=planetName(e.pid);});
+        const ck=Object.keys(castes).sort((a,b)=>strip(castes[a].replace('↳ ',(a.startsWith('quartz:')?'Quartzo ':''))).localeCompare(strip(castes[b].replace('↳ ',(b.startsWith('quartz:')?'Quartzo ':'')))));
+        const sel=(k,l,opts)=>'<label class="gr-f"><span>'+l+'</span><select onchange="GempireRoster.setFilter(\''+k+'\',this.value)">'+opts+'</select></label>';
+        const n=Object.entries(F).filter(([k,v])=>k!=='sort'&&v).length;
+        return '<details class="gr-filters"'+(filtersOpen?' open':'')+' ontoggle="GempireRoster._fo(this.open)"><summary>⚙ Filtros e ordem'+(n?' <span class="badge">'+n+' ativo'+(n>1?'s':'')+'</span>':'')+'</summary><div class="gr-fgrid">'+
+            sel('caste','Gem',opt('','Todas',F.caste)+ck.map(k=>opt(k,castes[k],F.caste)).join(''))+
+            sel('rank','Rank',opt('','Todos',F.rank)+RANKS.map(r=>opt(r,r+' · '+RANK_NAME[r],F.rank)).join(''))+
+            sel('cls','Classe',opt('','Todas',F.cls)+(A&&A.CLASS?Object.entries(A.CLASS).map(([k,c])=>opt(k,c.label,F.cls)).join(''):''))+
+            sel('planet','Local',opt('','Todos',F.planet)+Object.entries(planets).map(([k,l])=>opt(k,l,F.planet)).join('')+opt('__out','Fora das colônias',F.planet))+
+            sel('trait','Temperamento',opt('','Todos',F.trait)+TRAITS.map(k=>opt(k,T&&T.TRAITS?T.TRAITS[k].label:k,F.trait)).join(''))+
+            sel('pros','Prótese',opt('','Tanto faz',F.pros)+opt('yes','Com prótese',F.pros)+opt('wait','Aguardando prótese',F.pros)+opt('no','Sem prótese',F.pros))+
+            sel('fav','Favoritas',opt('','Todas as Gems',F.fav)+opt('1','Só favoritas',F.fav))+
+            sel('sort','Ordenar por',Object.entries(SORTS).map(([k,l])=>opt(k,l,F.sort)).join(''))+
+            '</div>'+(n?'<button type="button" class="btn btn-block" onclick="GempireRoster.clearFilters()">Limpar filtros</button>':'')+'</details>';
+    }
+    let filtersOpen=false;
     function searchCard(){
         const total=Object.values(PLANETS).reduce((a,p)=>a+(p&&p.colonized&&Array.isArray(p.gemRoster)?p.gemRoster.length:0),0);
-        return '<div class="card gr-card"><div class="card-header"><span class="card-title">🔍 Buscar Gem</span><span class="badge">'+total.toLocaleString('pt-BR')+' fichas</span></div>'+
-            '<div class="gr-search"><span aria-hidden="true">🔍</span><input id="gem-search" type="search" autocomplete="off" placeholder="Nome da faceta (ex.: PD10HA) ou Gem" value="'+esc(query)+'" oninput="GempireRoster.setQuery(this.value)"></div>'+
+        const favs=all().filter(e=>e.g.f).length;
+        return '<div class="card gr-card"><div class="card-header"><span class="card-title">🔍 Buscar Gem</span><span class="badge">'+total.toLocaleString('pt-BR')+' fichas'+(favs?' · ★ '+favs:'')+'</span></div>'+
+            '<div class="gr-search"><span aria-hidden="true">🔍</span><input id="gem-search" type="search" autocomplete="off" placeholder="Nome da faceta (ex.: PD10HA) ou Gem" value="'+esc(query)+'" oninput="GempireRoster.setQuery(this.value)" aria-label="Buscar Gem pelo nome da faceta"></div>'+
             '<small class="governance-muted">Nome: Gem — Faceta [iniciais da Diamante][nº da Gem][inicial do planeta][rank]</small>'+
+            '<div id="gem-search-filters">'+filtersHTML()+'</div>'+
             '<div id="gem-search-results" class="gr-results">'+results()+'</div></div>';
     }
-    function setQuery(v){query=String(v||'').slice(0,40);const el=document.getElementById('gem-search-results');if(el)el.innerHTML=results();}
+    function refreshResults(){const el=document.getElementById('gem-search-results');if(el)el.innerHTML=results();}
+    function refreshFilters(){const el=document.getElementById('gem-search-filters');if(el)el.innerHTML=filtersHTML();}
+    function setQuery(v){query=String(v||'').slice(0,40);refreshResults();}
+    function setFilter(k,v){if(!(k in F))return;F[k]=String(v||'');if(k==='sort'&&!SORTS[F.sort])F.sort='recent';filtersOpen=true;refreshFilters();refreshResults();}
+    function clearFilters(){Object.keys(F).forEach(k=>F[k]=k==='sort'?'recent':'');refreshFilters();refreshResults();}
+    function toggleFav(id){
+        const e=find(id);if(!e)return;e.g.f=e.g.f?0:1;if(!e.g.f)delete e.g.f;
+        if(typeof setStatusTicker==='function')setStatusTicker(e.g.f?fullName(e.g)+' favoritada: aparece sempre no topo da busca.':fullName(e.g)+' saiu das favoritas.');
+        refreshResults();const m=document.getElementById('gem-sheet-modal');if(m&&Number(m.dataset.id)===Number(id))document.getElementById('gem-sheet-body').innerHTML=sheet(id);
+        const badge=document.querySelector('.gr-card .card-header .badge');if(badge){const total=Object.values(PLANETS).reduce((a,p)=>a+(p&&p.colonized&&Array.isArray(p.gemRoster)?p.gemRoster.length:0),0),favs=all().filter(x=>x.g.f).length;badge.textContent=total.toLocaleString('pt-BR')+' fichas'+(favs?' · ★ '+favs:'');}
+    }
     function attrRow(k,lab,v,base,rng,main,extra){
         const max=Math.max(50,rng?rng[1]:50),pct=Math.min(100,v/max*100),bp=Math.min(100,base/max*100);
         return '<div class="gr-attr'+(main?' main':'')+'"><span>'+lab+(main?' ★':'')+'</span><i><b style="width:'+bp+'%"></b>'+(v>base?'<em style="left:'+bp+'%;width:'+(pct-bp)+'%"></em>':'')+'</i><strong>'+Math.round(v)+'</strong><small>'+(rng?rng[0]+'–'+rng[1]:'')+(extra?' · '+extra:'')+'</small></div>';
@@ -212,7 +287,7 @@
             ['Registro',g.k+'ª '+esc(gemLabel(g.c,g.v))+' do Império'+(g.L?' · ficha reconstruída (emergiu antes do registro ou fora do Injetor)':'')]
         ];
         return '<div class="gr-sheet">'+
-            '<div class="gr-head" style="--rk:'+RANK_COLOR[g.r]+'"><div class="gr-gem" style="background:'+esc((FOUNDING_GEM_DATA[g.c]||{}).color||'#ccc')+'"></div><div><b>'+esc(gemLabel(g.c,g.v))+'</b><span>'+esc(g.nm)+'</span>'+(g.v&&g.c==='quartz'?'<small>Quartzo · variante '+esc(VARIANT_LABEL[g.v]||g.v)+'</small>':'')+'</div></div>'+
+            '<div class="gr-head" style="--rk:'+RANK_COLOR[g.r]+'"><div class="gr-gem" style="background:'+esc((FOUNDING_GEM_DATA[g.c]||{}).color||'#ccc')+'"></div><div><b>'+esc(gemLabel(g.c,g.v))+'</b><span>'+esc(g.nm)+'</span>'+(g.v&&g.c==='quartz'?'<small>Quartzo · variante '+esc(VARIANT_LABEL[g.v]||g.v)+'</small>':'')+'</div>'+favBtn(g)+'</div>'+
             '<dl class="gr-info">'+info.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+
             '<div class="gr-attrs"><div class="gr-attrs-title">Atributos <small>(★ principal da classe · faixa da casta)</small></div>'+
             attrRow('str','Força',str,str,rng&&rng.str,main.includes('str'),'inalterável')+
@@ -231,5 +306,5 @@
     }
     function close(){const m=document.getElementById('gem-sheet-modal');if(m)m.remove();}
 
-    window.GempireRoster={born,reconcile,update,avg,best,search,find,sheet,open,close,searchCard,setQuery,initials,fullName,_all:all};
+    window.GempireRoster={born,reconcile,update,avg,best,search,find,sheet,open,close,searchCard,setQuery,setFilter,clearFilters,toggleFav,_fo:v=>{filtersOpen=!!v;},initials,fullName,_all:all};
 })();
