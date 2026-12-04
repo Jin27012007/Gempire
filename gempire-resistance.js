@@ -302,7 +302,7 @@
     }
     function finishOperation(p,r){
         const op=r.operation;r.operation=null;const ok=Math.random()<op.chance;
-        if(ok){if(window.GempireAristocracy&&GempireAristocracy.occasion){const g=String(p.governor||'');GempireAristocracy.occasion('combat',p.id,[g.startsWith('matriarch_')?g.slice(10):null],'Contenção dos rebeldes em '+p.shortName);}const cut=Math.min(45,25+op.garrison/40);const caught=Math.ceil(r.members*.4);r.strength=clamp(r.strength-cut);r.members=Math.max(0,r.members-caught);if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,caught+Math.round(cut/5),true);p.dissent=Math.max(0,(Number(p.dissent)||0)-20);if(window.addDissentRelief)addDissentRelief(p,10,10,'Contenção');state.order=Math.min(100,(Number(state.order)||0)+2);
+        if(ok){if(window.GempireAristocracy&&GempireAristocracy.occasion){const g=String(p.governor||'');GempireAristocracy.occasion('combat',p.id,[g.startsWith('matriarch_')?g.slice(10):null],'Contenção dos rebeldes em '+p.shortName);}const cut=Math.min(45,25+op.garrison/40);const caught=Math.ceil(r.members*.4);r.strength=clamp(r.strength-cut);r.members=Math.max(0,r.members-caught);const wl=window.GempireArmory?GempireArmory.destroy(p,.4):0;if(wl)rlog(p,'A guarnição apreendeu '+wl+' arma(s) rebelde(s).');if(window.GempireTemperament)GempireTemperament.onRebelsLost(p,caught+Math.round(cut/5),true);p.dissent=Math.max(0,(Number(p.dissent)||0)-20);if(window.addDissentRelief)addDissentRelief(p,10,10,'Contenção');state.order=Math.min(100,(Number(state.order)||0)+2);
             rlog(p,'Contenção bem-sucedida: −'+Math.round(cut)+' de força rebelde.');notify('Contenção bem-sucedida em '+p.shortName+'.');chronicle('Contenção em '+p.shortName,'A guarnição desmantelou células rebeldes.','−'+Math.round(cut)+' força rebelde');}
         else{if(window.GempireTemperament)GempireTemperament.onRebelVictory(p,1);r.strength=clamp(r.strength-5);const census=censusOf(p),resQ=window.GempireAttributes?GempireAttributes.stats('quartz','empire',p.id).res:4,want=Math.min(Number(census.quartz)||0,Math.max(1,Math.round((Number(census.quartz)||0)*.03*(op.tactic==='astucia'?1.4:1)*4/resQ)));
             // Ferimentos poofam os soldados; os rebeldes, donos do campo, estilhaçam parte das gemas caídas.
@@ -408,6 +408,7 @@
             if(r.leader&&Math.random()<.5){const lc=r.leader.caste&&r.leader.caste!=='diamond'?r.leader.caste:'quartz';fallen[lc+(r.leader.offcolor?'|off':'')+'|leader']=1;rlog(p,'A líder '+r.leader.name+' foi poofada e sua gema caiu.');r.leader=null;}
             if(window.GempireGemFate&&Object.keys(fallen).length)GempireGemFate.poofRebels(p,fallen,'Caídas no ataque');
             breakFusions(p,.5,'foram poofadas no ataque e se desfizeram');
+            {const wl=window.GempireArmory?GempireArmory.destroy(p,.6):0;if(wl)rlog(p,'As tropas destruíram '+wl+' arma(s) das forjas rebeldes.');}
             returnHostages(p,r);
             rlog(p,'Ataque vitorioso: −'+cut+' de força rebelde, '+downed+' rebelde(s) poofada(s) (decida embolhar ou estilhaçar), '+lostQ+' Quartzo(s) imperiais poofado(s).');
             chronicle('Ataque em '+p.shortName,'As tropas imperiais esmagaram a resistência. As gemas rebeldes caídas aguardam decisão.','−'+cut+' força rebelde · '+lostQ+' poofadas');notify('Ataque vitorioso em '+p.shortName+'.');
@@ -497,6 +498,7 @@
                 if(r.phase>=3)state.order=Math.max(0,(Number(state.order)||0)-.5*step/60);
                 if(r.phase>=3){r.spreadTimer-=step*(r.phase>=4?1:.5);if(r.spreadTimer<=0){r.spreadTimer=240+Math.random()*120;spread(p);}}
                 fusionTick(p,r,step);
+                if(window.GempireArmory)GempireArmory.tick(p,r,step);
                 matriarchLeader(p,r);
                 applyInsurrection(p,r);
             });
@@ -526,6 +528,7 @@
         else if(r.strength>=10||p.rebellionActive)html+='<button class="btn btn-pink btn-block" onclick="GempireResistance.contain(\''+p.id+'\')">Operação de contenção · '+st.cost+' essência · '+dur(st.duration)+' · '+Math.round(st.chance*100)+'%</button><small style="display:block;color:var(--text-muted)">Guarnição: '+fmt(st.garrison)+' (Quartzos, Rubis, Topázios e Ágatas; generais reforçam). A missão "Pacificar" da Corte também enfraquece a resistência.</small>';
         {validateFusions(r);const fz=fusionsOf(r);if(fz.length&&(k.exact||r.phase>=2))html+='<div class="resist-fusions"><b>🔀 Fusões ilegais ('+fz.length+')</b>'+fz.slice(0,4).map(f=>'<small>'+esc(f.name)+' · '+f.parts.map(partLabel).map(esc).join(' + ')+' · '+FUSION_REASON[f.reason]+' · força '+fusionStrength(f).toFixed(1)+'</small>').join('')+(fz.length>4?'<small>+'+(fz.length-4)+' outras</small>':'')+'</div>';}
         if(window.GempireTemperament)html+=GempireTemperament.line(p);
+        if(window.GempireArmory)html+=GempireArmory.line(p,k.exact||r.intelUntil>gameNow());
         if(window.GempireAttributes){const ab=GempireAttributes.block(p,r,k.exact||r.intelUntil>gameNow(),fusionsOf(r));html+=(r.strength>=10||r.members>0||p.rebellionActive)?ab:'<details class="ui-more attr-calm"><summary>⚔ Tropas, atributos e treino</summary>'+ab+'</details>';}
         html+=renderResponses(p,r);
         if(r.log.length)html+='<div class="resist-log">'+r.log.slice(0,4).map(e=>'<small>'+esc(e.text)+'</small>').join('')+'</div>';

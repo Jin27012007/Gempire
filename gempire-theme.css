@@ -745,6 +745,8 @@ details.court-fold[open]>summary .card-title::before{content:'▾ '}
 .war-escort-p .war-escort{border-bottom:0;padding:2px 0 0 8px}
 .resist-fusions{margin:6px 0;padding:6px 8px;border-left:3px solid #f0abfc;background:rgba(240,171,252,.07);font-size:12px}
 .resist-fusions small{display:block;color:var(--text-muted)}
+.resist-arsenal{margin:6px 0;padding:6px 8px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.08);font-size:12px}
+.resist-arsenal small{display:block;color:var(--text-muted)}
 
 /* ---------- Diálogos com as Diamantes ---------- */
 .dlg-overlay{position:fixed;inset:0;z-index:120;background:rgba(5,3,15,.84);display:flex;align-items:flex-end;justify-content:center;padding:12px}
@@ -1072,3 +1074,13 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
 .war-hess summary{cursor:pointer;padding:6px 0;font-weight:600}
 .war-hess-btn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:4px 0;min-height:44px;white-space:normal}
 .war-hess-btn .gr-name{flex:1}
+.war-ship{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap}
+.war-ship>span:first-child{flex:1 1 160px;min-width:0}
+.war-ship small{display:block;color:var(--text-muted)}
+.war-hull{flex:0 0 90px;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;display:inline-block}
+.war-hull i{display:block;height:100%}
+.war-hull-n{flex:0 0 auto;min-width:34px;font-variant-numeric:tabular-nums}
+.war-send .gr-pick-scope{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.war-field{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.war-field select,.war-field input{width:100%;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit}
+.war-troops{display:grid;grid-template-columns:1fr;gap:8px}

@@ -318,7 +318,7 @@
     function pickRow(key,g){const on=picks[key].ids.has(g.id),T=window.GempireTemperament,tr=T&&T.TRAITS?T.TRAITS[g.m]:null;
         return '<label class="gr-pick'+(on?' on':'')+(g.f?' fav':'')+'"><input type="checkbox"'+(on?' checked':'')+' onchange="GempireRoster.togglePick(\''+esc(key)+'\','+g.id+')">'+rankBadge(g.r)+'<span class="gr-name"><span><b>'+esc(gemLabel(g.c,g.v))+'</b> — <span class="gr-code">'+esc(g.nm)+'</span>'+(g.f?' <span class="gr-star">★</span>':'')+'</span><small>'+(tr?tr.label:'')+' · obediência '+obedOf(g)+'%'+(g.x?' · prótese':'')+' · '+['For','Vel','Des','Ast','Com'].map((l,i)=>l+' '+g.a[i]).join(' ')+'</small></span></label>';}
     function pickList(key){
-        const s=picks[key];if(!s)return '';const p=PLANETS[s.pid];const list=(p&&Array.isArray(p.gemRoster)?p.gemRoster:[]).filter(g=>!s.exclude.includes(g.c));
+        const s=picks[key];if(!s)return '';const p=PLANETS[s.pid];const list=(p&&Array.isArray(p.gemRoster)?p.gemRoster:[]).filter(g=>!s.exclude.includes(g.c)&&(!s.only||s.only.includes(g.c)));
         const n=strip(s.q).toLowerCase().trim(),nc=n.replace(/^faceta\s*/,'').replace(/\s/g,'');
         let r=n?list.filter(g=>strip(fullName(g)).toLowerCase().includes(n)||strip(g.nm).toLowerCase().replace(/^faceta\s*/,'').includes(nc)):list.slice();
         r.sort((a,b)=>(s.ids.has(b.id)?1:0)-(s.ids.has(a.id)?1:0)||(b.f?1:0)-(a.f?1:0)||b.bt-a.bt);
@@ -329,7 +329,7 @@
     function pickBadge(key){const n=picks[key]?picks[key].ids.size:0;return n?n+' escolhida'+(n>1?'s':''):'nenhuma escolhida';}
     function pickSummary(key){const c=pickedCounts(key);const t=Object.entries(c).map(([k,n])=>n+' '+label(k)).join(', ');return t?'Embarcam com certeza: '+t+'. O restante de cada quantidade é completado pela tripulação.':'Sem escolha, a tripulação embarca as Gems livres de cada casta (as favoritas ficam por último).';}
     function picker(key,pid,opts){
-        const s=pickState(key,pid);s.exclude=(opts&&opts.exclude)||[];const k=safe(key);
+        const s=pickState(key,pid);s.exclude=(opts&&opts.exclude)||[];s.only=(opts&&opts.only)||null;const k=safe(key);
         return '<details class="gr-picker" data-pick-key="'+esc(key)+'"'+(s.open?' open':'')+' ontoggle="GempireRoster._po(\''+esc(key)+'\',this.open)"><summary>👤 Escolher Gems pelo nome <span class="badge" id="gr-pick-badge-'+k+'">'+pickBadge(key)+'</span></summary>'+
             '<div class="gr-search"><span aria-hidden="true">🔍</span><input type="search" autocomplete="off" placeholder="Faceta (ex.: PD10HA) ou Gem" value="'+esc(s.q)+'" oninput="GempireRoster.pickQuery(\''+esc(key)+'\',this.value)" aria-label="Buscar Gem para embarcar"></div>'+
             '<small class="governance-muted" id="gr-pick-sum-'+k+'">'+esc(pickSummary(key))+'</small>'+

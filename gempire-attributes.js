@@ -111,6 +111,8 @@
     function stats(caste,side,pid,off){
         const b=avgOf(caste,pid),g=pid?peekGains(side||'empire',pid,caste):null;
         const s={str:b.str,spd:b.spd+(off?4:0),dex:b.dex+(off?2:0)+Math.min(DEX_CAP,g?g.dex:0),res:b.res,cun:b.cun+(off?6:0)+(g?g.cun:0),cmb:b.cmb+(g?g.cmb:0)};
+        // Rebeldes empunham as armas das forjas (média por rebelde).
+        if(side==='rebels'&&pid&&window.GempireArmory&&typeof PLANETS!=='undefined'&&PLANETS[pid]){const w=GempireArmory.avgBuff(PLANETS[pid]);Object.keys(s).forEach(k=>s[k]+=w[k]||0);s.res=Math.min(5,s.res);s.spd=Math.max(1,s.spd);}
         return s;
     }
     const K=(()=>{const q=BASE.quartz;return (q.str*.45+q.cmb*.4+q.dex*.15)*(.85+q.res*.05);})();
