@@ -1,0 +1,430 @@
+/* =========================================================================
+ * GEMPIRE · Salas 3D — Fase 1/2: Salão do Trono
+ *
+ * Camada de APRESENTAÇÃO. Nada de regra de jogo aqui: a cena lê o estado
+ * (Diamantes na Corte, nobres, guardas, Pérola, petição ativa, frota) e as
+ * interações chamam as funções que já existem:
+ *   Diamante ........ GempireCourt.focus + openDiamondCourt()
+ *   Nobre ........... Governo › Aristocracia
+ *   Visitante ....... resolvePetition(i) (a mesma da carta de Conferência)
+ *   Pérola .......... painel, Governo › Pérola
+ *   Console ......... toggleDrawer() (o painel vira um holograma)
+ *   Janela .......... tela do planeta (switchScreen('colony'))
+ *   Hangar .......... Mapa Estelar (switchScreen('starmap'))
+ * Só o salão do Homeworld e só depois da primeira Gem (antes disso a tela
+ * do trono mostra o planeta primitivo). Sem WebGL, ou na "Vista clássica",
+ * o jogo usa a cena 2D da Autoridade Diamante, com as mesmas funções.
+ * Os modelos de Gems e de cristais vêm de GempireModels (provisórios).
+ * Preferências salvas: state.roomPrefs = {mode, sens, calm} (opcional).
+ * ========================================================================= */
+(function(){
+    'use strict';
+    const M=()=>window.GempireModels;
+    let canvas=null,gl=null,ui=null,ok=null,prog=null,tprog=null,raf=0,last=0,built=false;
+    const S={yaw:0,pitch:-.2,fov:62,tyaw:0,tpitch:-.2,drag:null,hover:null,sel:null,ents:[],stamp:0,visitor:null,petKey:null,dlg:null,tex:{},vp:null,eye:[0,5.1,2.4],w:1,h:1,keys:{}};
+    const prefs=()=>{state.roomPrefs=state.roomPrefs||{};const p=state.roomPrefs;if(!p.mode)p.mode='3d';if(!(p.sens>0))p.sens=1;return p;};
+    const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const isMobile=()=>window.matchMedia&&window.matchMedia('(max-width: 760px)').matches;
+
+    // ------------------------------------------------------------ matemática
+    const persp=(fy,a,n,f)=>{const t=1/Math.tan(fy/2),nf=1/(n-f);return [t/a,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0];};
+    const mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
+    function view(eye,yaw,pitch){
+        const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+        const f=[-sy*cp,sp,-cy*cp];const r=[cy,0,-sy];const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+        const d=v=>-(v[0]*eye[0]+v[1]*eye[1]+v[2]*eye[2]);
+        return [r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0, d(r),d(u),-d(f),1];
+    }
+    const model=(x,y,z,yaw,s)=>{const c=Math.cos(yaw)*s,n=Math.sin(yaw)*s;return [c,0,-n,0, 0,s,0,0, n,0,c,0, x,y,z,1];};
+    const I4=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],MIR=[1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1];
+    function project(p){const m=S.vp;if(!m)return null;const x=p[0],y=p[1],z=p[2];
+        const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];
+        if(cw<=.1)return null;return {x:(cx/cw*.5+.5)*S.w,y:(1-(cy/cw*.5+.5))*S.h,d:cw};}
+
+    // ------------------------------------------------------------ shaders
+    const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;uniform mat4 uR;'+
+        'varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
+        'void main(){vec4 w=uR*(uM*vec4(aP,1.0));vW=w.xyz;vN=mat3(uR)*mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
+    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
+        'uniform vec3 uEye;uniform vec3 uFog;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
+        'void main(){if(uMirror>0.5&&vW.y>0.02)discard;vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
+        'float hemi=0.5+0.5*n.y;vec3 amb=mix(vec3(0.20,0.11,0.30),vec3(0.46,0.38,0.66),hemi);'+
+        'vec3 L1=normalize(vec3(-0.7,0.5,0.15));vec3 L2=normalize(vec3(0.15,0.35,-1.0));'+
+        'vec3 col=vC*(amb+max(dot(n,L1),0.0)*vec3(0.55,0.62,0.98)*0.85+max(dot(n,L2),0.0)*vec3(0.98,0.72,0.95)*0.45);'+
+        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.0),36.0)*0.32*vec3(0.85,0.85,1.0);'+
+        'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*vec3(1.0,0.62,0.95)*16.0/(pd*pd+16.0);'+
+        'col=mix(col,vC*1.25+0.12,vE);'+
+        'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.6);'+
+        'gl_FragColor=vec4(col*uDim+uTint,uAlpha);}';
+    const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uR;varying vec2 vT;varying float vY;void main(){vec4 w=uR*vec4(aP,1.0);vY=w.y;vT=aT;gl_Position=uVP*w;}';
+    const TFS='precision mediump float;varying vec2 vT;varying float vY;uniform sampler2D uS;uniform float uDim;uniform float uMirror;void main(){if(uMirror>0.5&&vY>0.02)discard;vec4 c=texture2D(uS,vT);gl_FragColor=vec4(c.rgb*uDim,1.0);}';
+    function compile(vs,fs){
+        const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+        const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
+        if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+        const u={},a={};const nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS),na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);
+        for(let i=0;i<nu;i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}
+        for(let i=0;i<na;i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}
+        return {p,u,a};
+    }
+    function upload(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {b,n:data.length/10};}
+    function bindMesh(m){const a=prog.a;gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
+        gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,40,0);
+        gl.enableVertexAttribArray(a.aN);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,40,12);
+        gl.enableVertexAttribArray(a.aC);gl.vertexAttribPointer(a.aC,3,gl.FLOAT,false,40,24);
+        gl.enableVertexAttribArray(a.aE);gl.vertexAttribPointer(a.aE,1,gl.FLOAT,false,40,36);}
+
+    // ------------------------------------------------------------ o salão (estático)
+    // Unidades: uma Gem comum mede ~1,7. Chão em y=0; o trono fica em z≈+2 olhando para -z (portão).
+    const HALL={x:16,zf:-62,zb:8,wall:22,ridge:31,window:{z0:-40,z1:-14,y0:3,y1:19},hangar:{z0:-36,z1:-20,y1:13},gate:{w:5,h:15},aud:-13};
+    const C={wall:[.27,.16,.44],wall2:[.33,.2,.52],pillar:[.74,.62,.96],pillar2:[.86,.78,1],gold:[.98,.8,.45],ceil:[.17,.1,.3],rib:[.62,.42,.9],banner:[.72,.2,.55],dais:[.5,.38,.78],dais2:[.66,.52,.92],carpet:[.5,.16,.48],glass:[.6,.85,1],crystal:'#d8b4fe'};
+    function buildHall(){
+        const mb=M().mesh(),H=HALL,W=H.window,G=H.gate,HG=H.hangar;
+        // Paredes laterais em painéis (com a janela à esquerda e o arco do hangar à direita)
+        const wallPanel=(side,z0,z1,y0,y1,col)=>{const x=side*H.x;mb.quad([x,y0,z0],[x,y1,z0],[x,y1,z1],[x,y0,z1],col,0);};
+        const zs=[];for(let z=H.zb;z>H.zf;z-=2.5)zs.push(z);zs.push(H.zf);
+        for(let i=0;i<zs.length-1;i++){const z0=zs[i],z1=zs[i+1],c=i%2?C.wall:C.wall2;
+            // esquerda
+            if(z1<W.z1&&z0>W.z0){wallPanel(-1,z0,z1,0,W.y0,c);wallPanel(-1,z0,z1,W.y1,H.wall,c);}else wallPanel(-1,z0,z1,0,H.wall,c);
+            // direita
+            if(z1<HG.z1&&z0>HG.z0)wallPanel(1,z0,z1,HG.y1,H.wall,c);else wallPanel(1,z0,z1,0,H.wall,c);}
+        // Moldura da janela (cristal dourado) e caixilhos
+        const wx=-H.x+.05;
+        mb.box(wx-.3,W.y0-.4,W.z0,wx+.35,W.y0,W.z1,C.gold,.25);mb.box(wx-.3,W.y1,W.z0,wx+.35,W.y1+.4,W.z1,C.gold,.25);
+        for(let k=0;k<=4;k++){const z=W.z0+(W.z1-W.z0)*k/4;mb.box(wx-.2,W.y0,z-.18,wx+.25,W.y1,z+.18,C.pillar2,.12);}
+        mb.box(wx-.2,(W.y0+W.y1)/2-.12,W.z0,wx+.22,(W.y0+W.y1)/2+.12,W.z1,C.pillar2,.12);
+        // Arco do hangar: plataforma que sai do salão
+        mb.box(H.x-.4,-.01,HG.z0,H.x+16,.05,HG.z1,[.36,.26,.56],0,{col2:[.42,.32,.64]});
+        for(let k=0;k<6;k++){const x=H.x+1+k*2.6;mb.box(x,.06,(HG.z0+HG.z1)/2-.1,x+1.2,.08,(HG.z0+HG.z1)/2+.1,[.9,.7,1],.85);}
+        mb.box(H.x-.3,HG.y1-.5,HG.z0,H.x+.4,HG.y1,HG.z1,C.gold,.25);
+        [HG.z0,HG.z1].forEach(z=>mb.prism(H.x,0,z,.9,.8,HG.y1,6,C.pillar,.05,{col2:C.pillar2}));
+        // Parede do fundo (portão) com arco ogival
+        const zf=H.zf,gw=G.w,gh=G.h;
+        mb.quad([-H.x,0,zf],[-gw,0,zf],[-gw,gh,zf],[-H.x,H.wall,zf],C.wall,0);
+        mb.quad([gw,0,zf],[H.x,0,zf],[H.x,H.wall,zf],[gw,gh,zf],C.wall,0);
+        mb.tri([-H.x,H.wall,zf],[-gw,gh,zf],[0,gh+5,zf],C.wall,0);mb.tri([H.x,H.wall,zf],[0,gh+5,zf],[gw,gh,zf],C.wall,0);
+        mb.tri([-H.x,H.wall,zf],[0,gh+5,zf],[0,H.ridge,zf],C.wall2,0);mb.tri([H.x,H.wall,zf],[0,H.ridge,zf],[0,gh+5,zf],C.wall2,0);
+        // Luz do lado de fora do portão
+        mb.quad([-gw,0,zf-.4],[gw,0,zf-.4],[gw,gh,zf-.4],[-gw,gh,zf-.4],[1,.86,1],1);mb.tri([-gw,gh,zf-.4],[gw,gh,zf-.4],[0,gh+5,zf-.4],[1,.9,1],1);
+        // Moldura do portão
+        [[-gw,0,-gw,gh],[gw,0,gw,gh]].forEach(([x])=>mb.prism(x,0,zf+.3,.75,.6,gh,6,C.pillar2,.2,{col2:C.gold}));
+        mb.crystal(0,gh+5.6,zf+.4,1.1,2.2,1.4,4,C.gold,.6,{col2:[1,.9,.6]});
+        // Parede atrás do trono com o grande cristal
+        mb.quad([-H.x,0,H.zb],[-H.x,H.wall,H.zb],[H.x,H.wall,H.zb],[H.x,0,H.zb],C.wall,0);
+        mb.tri([-H.x,H.wall,H.zb],[0,H.ridge,H.zb],[H.x,H.wall,H.zb],C.wall2,0);
+        // Teto em ogiva com nervuras
+        mb.quad([-H.x,H.wall,H.zb],[-H.x,H.wall,H.zf],[0,H.ridge,H.zf],[0,H.ridge,H.zb],C.ceil,0);
+        mb.quad([H.x,H.wall,H.zb],[0,H.ridge,H.zb],[0,H.ridge,H.zf],[H.x,H.wall,H.zf],C.ceil,0);
+        // Pilares, capitéis de cristal, nervuras e estandartes
+        for(let z=-6;z>H.zf+2;z-=10){
+            [-1,1].forEach(s=>{const x=s*(H.x-3.2);
+                mb.prism(x,0,z,1.5,1.3,1.2,6,C.dais,0,{col2:C.dais2});
+                mb.prism(x,1.2,z,1.05,.95,H.wall-3.6,6,C.pillar,.04,{col2:C.pillar2});
+                mb.crystal(x,H.wall-2.4,z,1.25,1.2,1.2,6,[.88,.72,1],.35);
+                // nervura do pilar até o topo
+                mb.quad([x-.25,H.wall-1.4,z],[x+.25,H.wall-1.4,z],[s*.25,H.ridge-.3,z],[-s*.25,H.ridge-.3,z],C.rib,.2);
+                // estandarte na parede
+                const bx=s*(H.x-.08),bz=z-5,inWin=s<0&&bz<W.z1&&bz>W.z0,inHg=s>0&&bz<HG.z1&&bz>HG.z0;
+                if(!inWin&&!inHg){mb.quad([bx,7,bz-1.3],[bx,H.wall-2,bz-1.3],[bx,H.wall-2,bz+1.3],[bx,7,bz+1.3],C.banner,.08);
+                    mb.tri([bx,7,bz-1.3],[bx,7,bz+1.3],[bx,5.6,bz],C.banner,.08);
+                    mb.quad([bx-s*.04,12.5,bz],[bx-s*.04,14.4,bz-.8],[bx-s*.04,16.3,bz],[bx-s*.04,14.4,bz+.8],C.gold,.7);}
+            });
+        }
+        // Tapete central e motivos no chão (pouco acima do espelho)
+        mb.quad([-2.2,.012,-1],[2.2,.012,-1],[2.2,.012,H.zf+1],[-2.2,.012,H.zf+1],C.carpet,.06);
+        [-2.35,2.35].forEach(x=>mb.quad([x-.08,.016,-1],[x+.08,.016,-1],[x+.08,.016,H.zf+1],[x-.08,.016,H.zf+1],C.gold,.55));
+        // Marca da audiência: losango dourado
+        const az=H.aud,lz=(x0,z0,x1,z1)=>{const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),nx=-dz/l*.09,nz=dx/l*.09;mb.quad([x0-nx,.02,z0-nz],[x1-nx,.02,z1-nz],[x1+nx,.02,z1+nz],[x0+nx,.02,z0+nz],C.gold,.85);};
+        [[0,az-3.2,3.2,az],[3.2,az,0,az+3.2],[0,az+3.2,-3.2,az],[-3.2,az,0,az-3.2]].forEach(a=>lz(...a));
+        [[0,az-1.8,1.8,az],[1.8,az,0,az+1.8],[0,az+1.8,-1.8,az],[-1.8,az,0,az-1.8]].forEach(a=>lz(...a));
+        // Estrado do trono com degraus
+        for(let k=0;k<4;k++){const r=7.2-k*1.05,y=k*.26;mb.prism(0,y,3.4,r,r-.15,.26,8,k%2?C.dais:C.dais2,.03,{rot:Math.PI/8,sz:.62,col2:C.dais2});}
+        // Trono: braços de cristal (vistos ao olhar para baixo) e o encosto atrás
+        const ty=1.04;
+        [-1,1].forEach(s=>{mb.box(s*1.25-.42,ty,0.6,s*1.25+.42,ty+2.55,3.9,[.58,.44,.86],.06,{col2:[.74,.6,.98]});
+            mb.crystal(s*1.25,ty+2.55,1.1,.5,.65,.35,6,[.86,.7,1],.3,{tz:-.1});});
+        mb.box(-1.9,ty,1.6,1.9,ty+1.6,4.6,[.48,.36,.76],.04);
+        mb.crystal(0,ty+2,5.3,2.2,9,1.6,6,[.82,.62,1],.28,{mid:3,col2:[.95,.85,1]});
+        // Grande cristal atrás do trono e aglomerados na base das paredes
+        const cl=(x,z,seed,sz,col)=>{const sub=M().build('crystal',{seed,size:sz,count:6,color:col||C.crystal});const d=sub.data;for(let i=0;i<d.length;i+=10){d[i]+=x;d[i+2]+=z;}for(const v of d)mb.data.push(v);};
+        [[-12.8,4,1,2.2],[12.8,4,2,2.2],[-14,-58,3,1.8],[14,-58,4,1.8],[-6.5,-60,5,1.3],[6.5,-60,6,1.3],[-14,-11,7,1.2],[14,-42,8,1.4],[-14,-44,9,1.2]].forEach(a=>cl(a[0],a[1],a[2],a[3]));
+        // Estrados das Diamantes da Corte
+        DIAMOND_SLOTS.forEach(([x,z])=>mb.prism(x,0,z,1.7,1.5,.55,8,C.dais,.05,{rot:Math.PI/8,col2:C.dais2}));
+        return mb.data;
+    }
+    const GEM_SCALE=1.3;
+    const topOf=e=>(e.top||0)*(e.mesh&&e.kind!=='diamond'?GEM_SCALE:1);
+    const DIAMOND_SLOTS=[[-5,-6.5],[5,-6.5],[-6.8,-12.5],[6.8,-12.5],[-7.6,-19],[7.6,-19]];
+    // Chão espelhado (desenhado translúcido sobre o reflexo)
+    function buildFloor(){const mb=M().mesh(),H=HALL;mb.quad([-H.x,0,H.zb],[H.x,0,H.zb],[H.x,0,H.zf],[-H.x,0,H.zf],[.44,.32,.62],0);return mb.data;}
+
+    // ------------------------------------------------------------ texturas (janela e hangar)
+    function texQuad(pts){const d=[];const uv=[[0,1],[1,1],[1,0],[0,0]];[0,1,2,0,2,3].forEach(i=>d.push(pts[i][0],pts[i][1],pts[i][2],uv[i][0],uv[i][1]));const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b;}
+    function stars(c,w,h,seed){let s=seed||7;const r=()=>((s=(s*9301+49297)%233280)/233280);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0b0620');g.addColorStop(1,'#24104a');c.fillStyle=g;c.fillRect(0,0,w,h);
+        for(let i=0;i<260;i++){c.fillStyle='rgba(255,255,255,'+(.25+r()*.7)+')';const z=r()<.08?2:1;c.fillRect(r()*w,r()*h,z,z);}
+        const n=c.createRadialGradient(w*.7,h*.3,10,w*.7,h*.3,w*.5);n.addColorStop(0,'rgba(190,90,255,.28)');n.addColorStop(1,'rgba(190,90,255,0)');c.fillStyle=n;c.fillRect(0,0,w,h);}
+    function makeTex(id,w,h,paint){
+        let t=S.tex[id];const cv=t&&t.cv||document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');paint(c,w,h);
+        if(!t){t=S.tex[id]={cv,t:gl.createTexture()};}
+        gl.bindTexture(gl.TEXTURE_2D,t.t);
+        try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);}
+        catch(e){// canvas contaminado (file://): só o céu
+            stars(c,w,h,3);c.fillStyle='#7c4dbe';c.beginPath();c.arc(w*.45,h*.55,h*.28,0,Math.PI*2);c.fill();try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);}catch(e2){}}
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        return t;
+    }
+    function paintWindow(c,w,h){
+        stars(c,w,h,11);
+        const P=(typeof PLANETS!=='undefined'&&PLANETS.homeworld)||null;
+        try{if(P&&window.GempirePlanetArt){GempirePlanetArt.drawPlanet(c,{cx:w*.42,cy:h*.56,radius:h*.3,surface:getPlanetArtSurface(P),rotation:(performance.now()/1000)*.01,time:performance.now(),atmosphere:P.colors&&P.colors.atmosphere,gemCover:typeof getPlanetGemCover==='function'?getPlanetGemCover(P):null,maxResolution:256});}}catch(e){}
+        // lua(s), se o planeta tiver
+        const moons=P&&Array.isArray(P.moons)?P.moons.length:0;for(let i=0;i<Math.min(2,moons);i++){c.fillStyle=i?'#b9b2cc':'#d9d2ea';c.beginPath();c.arc(w*(.8+i*.08),h*(.22+i*.12),h*(.05-i*.015),0,Math.PI*2);c.fill();}
+    }
+    function paintHangar(c,w,h){stars(c,w,h,29);const g=c.createLinearGradient(0,h*.7,0,h);g.addColorStop(0,'rgba(120,70,200,0)');g.addColorStop(1,'rgba(160,100,240,.45)');c.fillStyle=g;c.fillRect(0,0,w,h);}
+
+    // ------------------------------------------------------------ malhas das Gems (cache)
+    const meshCache=new Map();
+    function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
+    function shipMesh(){let m=meshCache.get('ship');if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,[.8,.7,.98],.12,{col2:[.95,.9,1]});mb.box(-2.4,-.15,-.6,2.4,.15,.6,[.6,.5,.85],.05);mb.crystal(0,.1,-2,.3,.4,.4,4,[.6,.95,1],.9);
+        // girar para ficar deitada (eixo z)
+        const d=mb.data;for(let i=0;i<d.length;i+=10){const y=d[i+1],z=d[i+2];d[i+1]=-z*.3;d[i+2]=y;const ny=d[i+4],nz=d[i+5];d[i+4]=-nz;d[i+5]=ny;}
+        m=upload(d);meshCache.set('ship',m);}return m;}
+    function holoMesh(){let m=meshCache.get('holo');if(!m){const mb=M().mesh();mb.quad([-.9,0,0],[.9,0,0],[.9,1.15,0],[-.9,1.15,0],[.3,.6,.95],.6);
+        for(let k=1;k<5;k++)mb.quad([-.72,k*.21,.01],[.72-k*.14,k*.21,.01],[.72-k*.14,k*.21+.05,.01],[-.72,k*.21+.05,.01],[.85,.97,1],1);
+        mb.prism(0,-1.3,0,.08,.08,1.3,5,[.6,.85,1],.6);m=upload(mb.data);meshCache.set('holo',m);}return m;}
+    window.addEventListener('gempire-models',()=>{meshCache.forEach(m=>{try{gl&&gl.deleteBuffer(m.b);}catch(e){}});meshCache.clear();if(gl)built=false;});
+
+    // ------------------------------------------------------------ entidades a partir do estado
+    const CASTE_WORDS=[['peridot','Peridot'],['ruby','Rubi'],['sapphire','Safira'],['pearl','Pérola'],['lapis','Lápis'],['bismuth','Bismuto'],['jade','Jade'],['emerald','Esmeralda'],['zircon','Zircônia'],['quartz','Quartzo'],['agate','Ágata'],['jasper','Jaspe'],['topaz','Topázio'],['nephrite','Nefrita'],['amethyst','Ametista']];
+    const casteFromText=t=>{t=String(t||'');const f=CASTE_WORDS.find(([,w])=>t.includes(w));return f?f[0]:'peridot';};
+    const casteLabel=id=>{const f=CASTE_WORDS.find(([k])=>k===id);return f?f[1]:id;};
+    function homeCensus(){try{return typeof getPlanetCensus==='function'?getPlanetCensus('homeworld'):state.census||{};}catch(e){return state.census||{};}}
+    function petition(){if(state.prologue&&state.prologue.active)return null;return state.activePetition||null;}
+    function rebuild(){
+        const E=[],T=window.GempireAristocracy&&GempireAristocracy._trial;
+        // Diamantes presentes na Corte (as que governam longe ou estão isoladas não aparecem)
+        let ds=[];try{ds=T&&T.presentDiamonds?T.presentDiamonds():(state.matriarchs||[]);}catch(e){ds=state.matriarchs||[];}
+        ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:{caste:'diamond',color:m.colorHex||'#e2e8f0'},name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:6.3,
+            act:()=>{try{if(window.GempireCourt)GempireCourt.focus(m.id);}catch(e){}openDiamondCourt();}});});
+        // Pérola do trono (se existir no sistema)
+        try{if(window.GempirePearl&&GempirePearl.has())E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:{caste:'pearl',color:GempirePearl.color()},name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:1.9,bob:1,act:()=>pearlTalk()});}catch(e){}
+        // Nobres na Corte
+        let nobles=[];try{nobles=T&&T.activeNobles?T.activeNobles().filter(n=>n.status==='court'):[];}catch(e){}
+        nobles.slice(0,12).forEach((n,i)=>{const s=i%2?1:-1,row=Math.floor(i/2),x=s*(9.6-(row%2)*1.1),z=-23-row*3.2;
+            E.push({id:'n:'+n.id,kind:'noble',x,y:0,z,yaw:s>0?-Math.PI/2:Math.PI/2,mesh:{caste:n.caste},name:n.name,sub:casteLabel(n.caste)+' · nobre da Corte',r:.7,top:2,act:()=>{switchScreen('governance');switchGovernanceSection('aristocracy');}});});
+        // Guardas: Quartzos do Homeworld (até 6)
+        const cz=homeCensus(),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
+        const GS=[[-4.2,-58],[4.2,-58],[-3.4,-1.2],[3.4,-1.2],[-7.4,-40],[7.4,-40]];
+        for(let i=0;i<q;i++){const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:z>-2?1.04:0,z,yaw:z>-2?Math.PI:Math.PI*(x<0?.15:-.15),mesh:{caste:'quartz'},name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:2.1});}
+        // Console holográfico (abre o painel)
+        E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
+        // Pontos do cenário
+        E.push({id:'win',kind:'spot',x:-HALL.x+.3,y:11,z:(HALL.window.z0+HALL.window.z1)/2,name:'Janela do Homeworld',sub:'Ver o planeta',r:5,top:0,act:()=>switchScreen('colony')});
+        E.push({id:'hangar',kind:'spot',x:HALL.x+1,y:6,z:(HALL.hangar.z0+HALL.hangar.z1)/2,name:'Hangar',sub:'Naves e Mapa Estelar',r:4.5,top:0,act:()=>switchScreen('starmap')});
+        E.push({id:'gate',kind:'spot',x:0,y:7,z:HALL.zf+.5,name:'Portão do Palácio',sub:petition()?'Há uma visita no salão':'Nenhuma visita esperando',r:4,top:0,act:()=>gateTalk()});
+        // Naves na plataforma do hangar (frota real no Homeworld)
+        const fleet=(state.shipFleet||[]).filter(s=>s.planetId==='homeworld'&&s.status==='orbital');
+        fleet.slice(0,3).forEach((s,i)=>E.push({id:'s:'+i,kind:'ship',x:HALL.x+6+i*4.5,y:2.2+i*.6,z:-28+(i%2?3.5:-3.5),yaw:Math.PI/2,name:s.name,sub:'Nave · '+(s.type||''),r:2.2,top:1,ship:1,act:()=>switchScreen('starmap')}));
+        // Visitante da petição
+        syncVisitor(E);
+        S.ents=E;S.stamp=performance.now();
+    }
+    function syncVisitor(E){
+        const p=petition(),key=p?(p.speaker||'')+'|'+(p.text||'').slice(0,40):null;
+        if(key&&key!==S.petKey){S.petKey=key;S.visitor={state:'arriving',z:HALL.zf+1,caste:casteFromText(p.speaker),name:p.speaker||'Visitante',announced:false};}
+        if(!key&&S.visitor&&S.visitor.state!=='leaving'){S.visitor.state='leaving';S.petKey=null;}
+        const v=S.visitor;if(!v)return;
+        E.push({id:'visitor',kind:'visitor',x:0,y:0,z:v.z,yaw:v.state==='leaving'?Math.PI:0,mesh:{caste:v.caste},name:v.name,sub:v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando',r:.8,top:2.1,walk:v.state!=='waiting',act:()=>audience()});
+    }
+    function stepVisitor(dt){
+        const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
+        if(v.state==='arriving'){v.z=Math.min(HALL.aud,v.z+sp*dt);if(v.z>=HALL.aud){v.state='waiting';if(!v.announced){v.announced=true;announce();}}}
+        else if(v.state==='leaving'){v.z-=sp*dt;if(v.z<HALL.zf+.5){S.visitor=null;}}
+        const e=S.ents.find(x=>x.id==='visitor');if(e&&S.visitor){e.z=v.z;e.yaw=v.state==='leaving'?Math.PI:0;e.walk=v.state!=='waiting';e.sub=v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando';}
+        else if(e&&!S.visitor)S.ents=S.ents.filter(x=>x!==e);
+    }
+
+    // ------------------------------------------------------------ diálogo no salão
+    function pearlName(){try{return window.GempirePearl&&GempirePearl.has()?GempirePearl.name():null;}catch(e){return null;}}
+    function say(o){S.dlg=o;renderDlg();}
+    function closeDlg(){S.dlg=null;renderDlg();}
+    function announce(){const p=petition();if(!p)return;const pn=pearlName();
+        say({who:pn||'Arauto do Palácio',text:(pn?'Outra delegação se aproxima, Diamante. ':'')+esc(p.speaker||'Uma Gem')+' pede audiência'+(p.arcTag?' · <b>'+esc(p.arcTag)+'</b>':'')+'. Deseja conceder?',
+            btns:[['Conceder audiência',()=>audience()],['Ver no painel',()=>{switchDrawerTab('context');closeDlg();}],['Depois',closeDlg]]});}
+    function audience(){
+        const p=petition();if(!p){const r=state.lastPetitionResult;if(r&&S.visitor&&S.visitor.state==='leaving')say({who:'Desfecho',text:esc(r.text),btns:[['Fechar',closeDlg]]});else gateTalk();return;}
+        say({who:esc(p.speaker||'Visitante'),text:esc(p.text||'')+(p.consequenceHint?'<small>'+esc(p.consequenceHint)+'</small>':''),
+            btns:(p.choices||[]).map((c,i)=>[c.label,()=>{const before=state.lastPetitionResult;try{resolvePetition(i);}catch(e){console.error(e);}
+                const r=state.lastPetitionResult;rebuild();say(r&&r!==before?{who:'Desfecho',text:esc(r.text),btns:[['Fechar',closeDlg]]}:{who:pearlName()||'Corte',text:'Decisão registrada.',btns:[['Fechar',closeDlg]]});}]).concat([['Depois',closeDlg]]),wide:1});
+    }
+    function gateTalk(){const p=petition(),pn=pearlName();say({who:pn||'Portão do Palácio',text:p?esc(p.speaker||'Uma Gem')+' aguarda no ponto de audiência.':'Ninguém aguarda no portão agora. Pedidos, petições e delegações entram por aqui quando chegam.',btns:p?[['Conceder audiência',()=>audience()],['Fechar',closeDlg]]:[['Fechar',closeDlg]]});}
+    function pearlTalk(){
+        const pn=pearlName()||'Pérola',p=petition(),cz=homeCensus(),P=(typeof PLANETS!=='undefined'&&PLANETS.homeworld)||{};
+        let pend=0;try{pend=GempireAristocracy._trial.A().cases.filter(c=>c.status==='pending').length;}catch(e){}
+        const lines=[];if(p)lines.push('Há uma visita aguardando: '+esc(p.speaker||'uma Gem')+'.');if(pend)lines.push(pend+' processo'+(pend>1?'s aguardam':' aguarda')+' o Tribunal.');
+        const d=Math.round(Number(P.dissent)||0);if(d>=20)lines.push('A dissidência no Homeworld está em '+d+'%.');
+        const tot=Object.entries(cz).filter(([k])=>k!=='prime'&&k!=='offcolor').reduce((a,[,v])=>a+(Number(v)||0),0);lines.push('O Homeworld tem '+tot.toLocaleString('pt-BR')+' Gems.');
+        say({who:esc(pn),text:'Minha Diamante. '+lines.join(' '),btns:[p?['Receber a visita',()=>audience()]:null,['Abrir o painel',()=>{toggleDrawer(true);closeDlg();}],['Governo da Pérola',()=>{switchScreen('governance');switchGovernanceSection('pearl');closeDlg();}],['Fechar',closeDlg]].filter(Boolean)});
+    }
+    function renderDlg(){
+        if(!ui)return;const el=ui.querySelector('.r3-dlg');const d=S.dlg;
+        if(!d){el.classList.add('hidden');el.innerHTML='';return;}
+        el.classList.remove('hidden');el.classList.toggle('wide',!!d.wide);
+        el.innerHTML='<div class="r3-who">◆ '+d.who+'</div><div class="r3-text">'+d.text+'</div><div class="r3-btns">'+d.btns.map((b,i)=>'<button class="btn" data-i="'+i+'">'+esc(b[0])+'</button>').join('')+'</div>';
+        el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=d.btns[+b.dataset.i][1];f&&f();});
+    }
+
+    // ------------------------------------------------------------ interface
+    function ensureDom(){
+        if(canvas)return true;const vp=document.getElementById('viewport');if(!vp)return false;
+        canvas=document.createElement('canvas');canvas.id='room3d';canvas.className='hidden';canvas.setAttribute('aria-label','Salão do Trono em 3D. Arraste para olhar em volta.');vp.insertBefore(canvas,vp.children[1]||null);
+        ui=document.createElement('div');ui.id='room3d-ui';ui.className='hidden';
+        ui.innerHTML='<div class="r3-tag hidden"></div><div class="r3-dlg hidden"></div>'+
+            '<div class="r3-bar"><button class="btn r3-panel" title="Painel holográfico">◈ <span>Painel</span></button><button class="btn r3-pearl" title="Falar com a Pérola">🦪</button><button class="btn r3-center" title="Olhar para o salão">⟲</button><button class="btn r3-gear" title="Opções do salão">⚙</button></div>'+
+            '<div class="r3-opts hidden"><b>Salão do Trono</b><label>Sensibilidade <input type="range" min="0.3" max="2.5" step="0.1" class="r3-sens"></label><label><input type="checkbox" class="r3-calm"> Reduzir movimento</label><button class="btn r3-2d">Usar a vista clássica (2D)</button><small>Arraste para olhar. Toque numa Gem, na janela, no hangar ou no portão para interagir. Setas/A-D também giram.</small></div>'+
+            '<button class="btn r3-back3d hidden">◆ Voltar ao Salão 3D</button>';
+        vp.appendChild(ui);
+        const q=s=>ui.querySelector(s);
+        q('.r3-panel').onclick=()=>toggleDrawer();
+        q('.r3-pearl').onclick=()=>{const e=S.ents.find(x=>x.id==='pearl');if(e)pearlTalk();else{say({who:'Console do trono',text:'Não há uma Pérola designada para a Primeira Diamante. O painel continua acessível pelo console.',btns:[['Abrir o painel',()=>{toggleDrawer(true);closeDlg();}],['Fechar',closeDlg]]});}};
+        q('.r3-center').onclick=()=>{S.tyaw=0;S.tpitch=-.2;S.fov=62;};
+        q('.r3-gear').onclick=()=>{const o=q('.r3-opts');o.classList.toggle('hidden');q('.r3-sens').value=prefs().sens;q('.r3-calm').checked=!!prefs().calm;};
+        q('.r3-sens').oninput=e=>{prefs().sens=+e.target.value;};
+        q('.r3-calm').onchange=e=>{prefs().calm=!!e.target.checked;};
+        q('.r3-2d').onclick=()=>{prefs().mode='2d';q('.r3-opts').classList.add('hidden');sync();};
+        q('.r3-back3d').onclick=()=>{prefs().mode='3d';sync();};
+        // Olhar em volta: arrastar (mouse ou toque); toque curto seleciona
+        canvas.addEventListener('pointerdown',e=>{S.drag={x:e.clientX,y:e.clientY,yaw:S.tyaw,pitch:S.tpitch,moved:false,id:e.pointerId};try{canvas.setPointerCapture(e.pointerId);}catch(_){}});
+        canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();
+            if(S.drag&&S.drag.id===e.pointerId&&(e.buttons||e.pointerType==='touch')){const dx=e.clientX-S.drag.x,dy=e.clientY-S.drag.y;if(Math.hypot(dx,dy)>6)S.drag.moved=true;
+                if(S.drag.moved){const k=.0042*prefs().sens*(S.fov/62);S.tyaw=clampYaw(S.drag.yaw+dx*k);S.tpitch=Math.max(-.95,Math.min(.55,S.drag.pitch+dy*k));}}
+            else{const h=pick(e.clientX-r.left,e.clientY-r.top);S.hover=h?h.id:null;canvas.style.cursor=h&&h.act?'pointer':'grab';}});
+        const up=e=>{const d=S.drag;S.drag=null;if(!d||d.moved)return;const r=canvas.getBoundingClientRect();const h=pick(e.clientX-r.left,e.clientY-r.top);
+            if(h){S.sel=h.id;if(h.act)h.act();}else if(S.dlg&&!S.dlg.wide)closeDlg();};
+        canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',()=>{S.drag=null;});
+        canvas.addEventListener('pointerleave',()=>{S.hover=null;});
+        canvas.addEventListener('wheel',e=>{e.preventDefault();S.fov=Math.max(38,Math.min(80,S.fov+(e.deltaY>0?3:-3)));},{passive:false});
+        window.addEventListener('keydown',e=>{if(!active())return;const t=e.target;if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))return;
+            const k=e.key;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s','A','D','W','S'].includes(k)){S.keys[k.toLowerCase()]=1;}
+            if(k==='Escape'&&S.dlg)closeDlg();});
+        window.addEventListener('keyup',e=>{delete S.keys[e.key.toLowerCase()];});
+        window.addEventListener('resize',()=>{S.resize=true;});
+        return true;
+    }
+    const clampYaw=y=>Math.max(-2.3,Math.min(2.3,y));
+    function pick(px,py){
+        let best=null,bd=1e9;
+        for(const e of S.ents){if(!e.act)continue;const top=topOf(e);const a=project([e.x,e.y+top*.55,e.z]);if(!a)continue;
+            const b=project([e.x,e.y+top+.6,e.z]);const rpx=Math.max(26,Math.abs((b?b.y:a.y)-a.y)*1.1,(e.r||1)*S.h/a.d*1.1);
+            const d=Math.hypot(px-a.x,py-a.y);if(d<rpx&&a.d<bd){bd=a.d;best=e;}}
+        return best;
+    }
+
+    // ------------------------------------------------------------ estado da sala
+    function wanted(){return !!(state&&state.currentScreen==='throne'&&state.firstGameStarted&&state.founding&&state.founding.firstGemCreated&&!state.activeDiamondColonyOwnerId&&!window.GEMPIRE_CUTSCENE&&!window.GEMPIRE_LOADING);}
+    function active(){return ok!==false&&wanted()&&prefs().mode!=='2d'&&!!gl;}
+    function init(){
+        if(ok!==null)return ok;if(!ensureDom()||!M())return false;
+        try{gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false})||canvas.getContext('experimental-webgl');}catch(e){gl=null;}
+        if(!gl){ok=false;return false;}
+        try{prog=compile(VS,FS);tprog=compile(TVS,TFS);}catch(e){console.warn('Salão 3D indisponível:',e);ok=false;gl=null;return false;}
+        canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();built=false;});
+        canvas.addEventListener('webglcontextrestored',()=>{try{prog=compile(VS,FS);tprog=compile(TVS,TFS);meshCache.clear();S.tex={};built=false;}catch(e){ok=false;}});
+        ok=true;return true;
+    }
+    function build(){
+        S.hall=upload(buildHall());S.floor=upload(buildFloor());
+        const W=HALL.window,x=-HALL.x-.3;S.winQ=texQuad([[x,W.y0,W.z1],[x,W.y0,W.z0],[x,W.y1,W.z0],[x,W.y1,W.z1]]);
+        const HG=HALL.hangar,hx=HALL.x+17;S.hgQ=texQuad([[hx,-6,HG.z0-14],[hx,-6,HG.z1+14],[hx,HG.y1+14,HG.z1+14],[hx,HG.y1+14,HG.z0-14]]);
+        makeTex('win',512,512,paintWindow);makeTex('hg',256,256,paintHangar);S.winAt=performance.now();built=true;
+    }
+    // Mostra/esconde a sala conforme a tela; liga o laço de desenho só quando visível.
+    function sync(){
+        const want=wanted(),mode=prefs().mode;
+        if(want&&mode!=='2d')init();
+        const on=active();
+        if(canvas){canvas.classList.toggle('hidden',!on);}
+        if(ui){ui.classList.toggle('hidden',!want);ui.classList.toggle('r3-off',!on);const b=ui.querySelector('.r3-back3d');if(b)b.classList.toggle('hidden',!(want&&mode==='2d'&&ok!==false));}
+        document.body.classList.toggle('room3d-on',on);
+        if(on&&!S.entered){S.entered=true;rebuild();if(isMobile()&&state.drawerOpen)toggleDrawer(false);}
+        if(!on){S.entered=false;if(S.dlg)closeDlg();}
+        if(on&&!raf){last=performance.now();raf=requestAnimationFrame(frame);}
+    }
+
+    // ------------------------------------------------------------ desenho
+    function resize(){const r=canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,isMobile()?1.5:1.75);
+        const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}S.w=r.width;S.h=r.height;}
+    function drawMesh(m,M4,dim,tint,alpha){const u=prog.u;if(S.cur!==prog.p){gl.useProgram(prog.p);S.cur=prog.p;}bindMesh(m);gl.uniformMatrix4fv(u.uM,false,M4);gl.uniform1f(u.uDim,dim);gl.uniform3fv(u.uTint,tint||[0,0,0]);gl.uniform1f(u.uAlpha,alpha==null?1:alpha);gl.drawArrays(gl.TRIANGLES,0,m.n);}
+    function drawTex(buf,tex,R,dim,mir){gl.useProgram(tprog.p);S.cur=tprog.p;const u=tprog.u,a=tprog.a;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniformMatrix4fv(u.uR,false,R);gl.uniform1f(u.uDim,dim);gl.uniform1f(u.uMirror,mir);
+        gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(a.aT);gl.vertexAttribPointer(a.aT,2,gl.FLOAT,false,20,12);
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.t);gl.uniform1i(u.uS,0);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(a.aT);}
+    function entMatrix(e,t){
+        let y=e.y,yaw=e.yaw||0,s=1;const calm=prefs().calm;
+        if(e.bob&&!calm)y+=Math.sin(t*1.6)*.03;
+        if(e.walk&&!calm)y+=Math.abs(Math.sin(t*7))*.06;
+        if(e.holo)y+=calm?0:Math.sin(t*1.3)*.08;
+        if(e.ship&&!calm)y+=Math.sin(t*.8+e.x)*.25;
+        if(e.mesh&&e.kind!=='diamond')s=GEM_SCALE;
+        return model(e.x,y,e.z,yaw,s);
+    }
+    function scene(t,mir){
+        const u=prog.u,dim=mir?.42:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
+        drawMesh(S.hall,I4,dim);
+        for(const e of S.ents){let m=null;
+            if(e.mesh)m=gemMesh(e.mesh);else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
+            const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;
+            drawMesh(m,entMatrix(e,t),dim,tint,e.holo?.82:1);}
+        drawTex(S.winQ,S.tex.win,mir?MIR:I4,mir?.4:1.08,mir?1:0);drawTex(S.hgQ,S.tex.hg,mir?MIR:I4,mir?.4:1,mir?1:0);
+    }
+    function frame(now){
+        raf=0;if(!active()){sync();return;}
+        const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+        if(!built)build();
+        resize();
+        // Teclado e suavização do olhar
+        const ks=S.keys,kv=1.6*dt*prefs().sens;if(ks.arrowleft||ks.a)S.tyaw=clampYaw(S.tyaw+kv);if(ks.arrowright||ks.d)S.tyaw=clampYaw(S.tyaw-kv);
+        if(ks.arrowup||ks.w)S.tpitch=Math.min(.55,S.tpitch+kv*.7);if(ks.arrowdown||ks.s)S.tpitch=Math.max(-.95,S.tpitch-kv*.7);
+        const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
+        // Respiração sutil da câmera (desligável)
+        const br=prefs().calm?0:Math.sin(t*.7)*.012;
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);
+        if(now-S.winAt>20000){makeTex('win',512,512,paintWindow);S.winAt=now;}
+        const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
+        S.vp=mul(persp(fy,aspect,.1,240),view(S.eye,S.yaw,S.pitch+br));
+        gl.viewport(0,0,canvas.width,canvas.height);
+        const fog=[.17,.1,.29];gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+        gl.useProgram(prog.p);S.cur=prog.p;const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uEye,S.eye);gl.uniform3fv(u.uFog,fog);gl.uniform1f(u.uTime,t);
+        // 1) reflexo no piso; 2) piso translúcido; 3) salão
+        scene(t,true);
+        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+        gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,0);gl.uniformMatrix4fv(u.uR,false,I4);drawMesh(S.floor,I4,1,null,.74);
+        gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
+        // o piso volta a escrever profundidade para o resto da cena
+        gl.colorMask(false,false,false,false);drawMesh(S.floor,I4,1,null,1);gl.colorMask(true,true,true,true);
+        scene(t,false);
+        gl.enable(gl.BLEND);gl.depthMask(false);const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
+        tagUpdate();
+        raf=requestAnimationFrame(frame);
+    }
+    // Etiqueta com nome sobre a entidade apontada (ou a visita, sempre)
+    function tagUpdate(){
+        const el=ui&&ui.querySelector('.r3-tag');if(!el)return;
+        const id=S.hover||(S.visitor&&S.visitor.state==='waiting'&&!S.dlg?'visitor':null);const e=id&&S.ents.find(x=>x.id===id);
+        if(!e){el.classList.add('hidden');return;}
+        const p=project([e.x,e.y+topOf(e)+.45,e.z]);if(!p||p.x<0||p.x>S.w||p.y<0||p.y>S.h){el.classList.add('hidden');return;}
+        el.classList.remove('hidden');const html='<b>'+esc(e.name)+'</b><small>'+esc(e.sub||'')+'</small>';if(el._h!==html){el.innerHTML=html;el._h=html;}
+        el.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)';
+    }
+
+    // ------------------------------------------------------------ ganchos
+    // A cena 2D da Autoridade não precisa ser desenhada enquanto o salão cobre a tela.
+    function hook(){
+        const orig=window.drawDiamondAuthorityScene;if(typeof orig==='function'&&!orig._r3){const f=function(){if(active())return;return orig.apply(this,arguments);};f._r3=1;window.drawDiamondAuthorityScene=f;}
+        const sw=window.switchScreen;if(typeof sw==='function'&&!sw._r3){const f=function(){const r=sw.apply(this,arguments);try{sync();}catch(e){}return r;};f._r3=1;window.switchScreen=f;}
+    }
+    hook();
+    setInterval(()=>{try{hook();sync();}catch(e){}},700);
+    window.GempireRooms3D={sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL};
+})();

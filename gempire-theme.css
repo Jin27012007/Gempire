@@ -1198,3 +1198,32 @@ body.golden-age #top-bar{box-shadow:0 2px 18px rgba(242,207,134,.25)}
 .trib-wit>div{display:flex;flex-wrap:wrap;gap:4px}.trib-wit .btn{height:auto;min-height:28px;white-space:normal;font-size:11px;padding:4px 8px}
 .trib-tag{font-size:10px;color:#a593c7;text-transform:uppercase;letter-spacing:.05em}
 .btn[onclick^="resolvePetition"]{white-space:normal;height:auto;min-height:38px;text-align:left;justify-content:flex-start;line-height:1.3;padding:7px 14px;overflow-wrap:anywhere}
+
+/* ===================== Salão do Trono 3D ===================== */
+#room3d{position:absolute;inset:0;width:100%;height:100%;z-index:3;display:block;touch-action:none;cursor:grab;background:#1b1030}
+#room3d.hidden,#room3d-ui.hidden{display:none!important}
+#room3d-ui{position:absolute;inset:0;pointer-events:none;z-index:26}
+#room3d-ui>*{pointer-events:auto}
+#room3d-ui.r3-off>*:not(.r3-back3d){display:none!important}
+.r3-tag{position:absolute;left:0;top:0;pointer-events:none!important;padding:5px 10px 6px;border-radius:9px;background:rgba(22,12,44,.82);border:1px solid rgba(190,160,255,.45);box-shadow:0 0 14px rgba(160,110,255,.35);text-align:center;white-space:nowrap;margin-top:-6px}
+.r3-tag b{display:block;font-size:12px;color:#f5f0ff}.r3-tag small{display:block;font-size:10.5px;color:#c9b8ef}
+.r3-bar{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}
+.r3-bar .btn{min-width:42px;min-height:40px;padding:6px 12px;background:rgba(36,20,70,.78);backdrop-filter:blur(6px);border-color:rgba(160,220,255,.45)}
+.r3-bar .r3-panel{color:#bfe9ff;text-shadow:0 0 8px rgba(120,200,255,.7)}
+.r3-opts{position:absolute;left:12px;bottom:62px;width:min(280px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:rgba(24,13,48,.94);border:1px solid rgba(190,160,255,.4);font-size:12px;color:#e9e1ff}
+.r3-opts label{display:flex;align-items:center;gap:8px;justify-content:space-between}.r3-opts small{color:#b9a8dc;line-height:1.4}
+.r3-back3d{position:absolute;left:12px;bottom:12px}
+.r3-dlg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:12px 14px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(40,22,80,.92),rgba(24,13,50,.94));border:1px solid rgba(200,170,255,.5);box-shadow:0 0 26px rgba(150,100,255,.35),inset 0 0 18px rgba(150,220,255,.08);color:#efe8ff}
+.r3-dlg.wide{width:min(640px,calc(100% - 24px))}
+.r3-who{font-size:12px;font-weight:700;color:#f2cf86;letter-spacing:.3px;margin-bottom:4px}
+.r3-text{font-size:13px;line-height:1.45;max-height:34vh;overflow:auto}.r3-text small{display:block;margin-top:6px;color:#c5b4ea;font-size:11.5px}
+.r3-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.r3-btns .btn{flex:1 1 auto;white-space:normal;min-height:36px}
+.r3-dlg:not(.hidden)~.r3-bar{display:none}
+@media (max-width:760px){.r3-bar span{display:none}.r3-dlg{bottom:10px}.r3-text{font-size:12.5px}}
+/* Painel holográfico: o mesmo painel lateral, flutuando no salão */
+body.room3d-on #right-drawer{top:10px;bottom:10px;right:10px;border-radius:16px;border:1px solid rgba(150,220,255,.55)!important;border-image:none!important;
+    background:linear-gradient(180deg,rgba(40,24,86,.80),rgba(20,12,46,.84))!important;backdrop-filter:blur(10px) saturate(1.25);-webkit-backdrop-filter:blur(10px) saturate(1.25);
+    box-shadow:0 0 0 1px rgba(120,200,255,.15),0 0 32px rgba(110,190,255,.28),inset 0 0 40px rgba(120,200,255,.08)!important}
+body.room3d-on #right-drawer.closed{transform:translateX(calc(100% + 24px))}
+body.room3d-on #right-drawer::before{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(150,220,255,.05) 0 1px,transparent 1px 4px)}
