@@ -254,7 +254,7 @@
         // Topázios (guarda palaciana): ao lado do trono, paradas em guarda; a terceira patrulha o corredor.
         const used=new Set();[[2,'tz0'],[3,'tz1']].slice(0,Math.min(2,tz)).forEach(([gi,sd])=>{used.add(gi);const [x,z]=GS[gi];E.push({id:'t:'+gi,kind:'guard',x,y:0,z,yaw:Math.PI,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:'Guarda Palaciana · tocar: demonstrar golpe',r:.8,top:gemTop('topaz',sd)+.3,act:()=>{S.atk=S.atk||{};S.atk['t:'+gi]=performance.now()/1000;}});});
         if(tz>=3){if(!S.patrol)S.patrol={z:-30,dir:-1};const pz=S.patrol;E.push({id:'patrol',kind:'guard',x:2.1,y:0,z:pz.z,yaw:pz.dir<0?Math.PI:0,walk:true,speed:1.15,phase:.4,mesh:gemOpt('topaz','tz2'),name:'Topázio',sub:'Guarda Palaciana · patrulha',r:.8,top:gemTop('topaz','tz2')+.3});}
-        for(let i=0,k=0;i<6&&k<q;i++){if(used.has(i))continue;k++;const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld · tocar: soco / spin dash',r:.7,top:gemTop('quartz','guard'+i),act:()=>{S.atk=S.atk||{};S.atkC=S.atkC||{};const id='g:'+i;S.atkC[id]=S.atkC[id]==='attack'?'spindash':'attack';S.atk[id]=performance.now()/1000;}});}
+        for(let i=0,k=0;i<6&&k<q;i++){if(used.has(i))continue;k++;const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld · tocar: socos / spin dash',r:.7,top:gemTop('quartz','guard'+i),act:()=>{S.atk=S.atk||{};S.atkC=S.atkC||{};const id='g:'+i;const CY=['attack','runpunch','leappunch','spindash'];S.atkC[id]=CY[(CY.indexOf(S.atkC[id])+1)%CY.length];S.atk[id]=performance.now()/1000;}});}
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -421,7 +421,7 @@
             m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     // Ataque de demonstração em andamento: {c:clipe, dt:tempo desde o toque} ou null
-    function atkClip(e,t){const at=S.atk&&S.atk[e.id];if(at==null)return null;const c=(S.atkC&&S.atkC[e.id])||'attack',dur=c==='spindash'?2.5:1.5;return t-at<dur?{c,dt:t-at}:null;}
+    function atkClip(e,t){const at=S.atk&&S.atk[e.id];if(at==null)return null;const c=(S.atkC&&S.atkC[e.id])||'attack',dur={spindash:2.5,runpunch:2.4,leappunch:2.5,attack:1.4}[c]||1.5;return t-at<dur?{c,dt:t-at}:null;}
     function scene(t,mir){
         const u=prog.u,dim=mir?.55:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
         drawMesh(S.hall,I4,dim);
@@ -447,7 +447,7 @@
     // Fumaça: sprites virados para a câmera, borda suave e textura de ruído (shader próprio).
     let sprog=null,squad=null;
     function drawSmoke(t){const L=poofList(t).map(P=>({EM:entMatrix(P.ent,t),puffs:P.st.puffs}));if(!M().SMOKE_VS)return;
-        if(S.atkC&&M().fxOf)for(const e of S.ents){const ck=atkClip(e,t);if(!ck||ck.c!=='spindash')continue;const rg=gemRig(e.mesh);if(!rg)continue;const F=M().fxOf(rg.rig,'spindash',ck.dt,{dash:rg.rig.H*1.3});if(F.puffs.length)L.push({EM:entMatrix(e,t),puffs:F.puffs});}
+        if(S.atkC&&M().fxOf)for(const e of S.ents){const ck=atkClip(e,t);if(!ck)continue;const rg=gemRig(e.mesh);if(!rg)continue;const F=M().fxOf(rg.rig,ck.c,ck.dt,{dash:rg.rig.H*1.3});if(F.puffs.length)L.push({EM:entMatrix(e,t),puffs:F.puffs});}
         if(!L.length)return;
         if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
         const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);

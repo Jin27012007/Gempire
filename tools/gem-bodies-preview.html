@@ -72,7 +72,7 @@ function frame(){
         let fxP=null;const pt=q.get('poof')?+q.get('poof'):poofT0!=null?performance.now()/1000-poofT0:null,PS=pt!=null?M.poofAt(m.info,pt):null;
         if(!PS||PS.body.show){let MB=Mx;if(PS){const h2=m.info.H*.5,k=PS.body.scale;MB=mul(Mx,[k,0,0,0,0,k,0,0,0,0,k,0,0,h2*(1-k),0,1]);gl.uniform3fv(U('uT'),[PS.body.flash,PS.body.flash,PS.body.flash]);}
             if(m.rig){const TL=q.get('tl')?q.get('tl').split(',').map(Number):null,tt=TL?TL[i%TL.length]:T0>=0?T0:performance.now()/1000+i*.37,PO={center:q.get('sdc')!=='0'},PM=M.poseMatrices(m.rig,anim,tt,PO);Object.keys(m.pb).forEach(n=>draw(m.pb[n],mul(MB,PM[n])));
-                if(anim==='spindash'&&M.fxOf){const FX=M.fxOf(m.rig,anim,tt,PO);if(!m.dm)m.dm=buf(M.dummyMesh(m.rig.H).data);const w=FX.hit*.18*Math.sin(tt*60);draw(m.dm,mul(MB,[1,0,0,0,0,Math.cos(w),Math.sin(w),0,0,-Math.sin(w),Math.cos(w),0,0,0,FX.contact,1]));fxP=FX.puffs;}}else draw(m,MB);gl.uniform3fv(U('uT'),[0,0,0]);}
+                if(M.fxOf)fxP=M.fxOf(m.rig,anim,tt,PO).puffs;}else draw(m,MB);gl.uniform3fv(U('uT'),[0,0,0]);}
         if(fxP&&fxP.length)drawPuffs(fxP,VP,VW,Mx);
         if(PS){PS.stones.forEach((SM,j)=>SM&&m.sb[j]&&draw(m.sb[j],mul(Mx,SM)));
             (PS.shards||[]).forEach(sh=>{m.shb=m.shb||{};if(!m.shb[sh.i])m.shb[sh.i]=buf(M.stoneMesh(m.info.stones[sh.i],'shattered').data);draw(m.shb[sh.i],mul(Mx,sh.M));});
@@ -83,8 +83,8 @@ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelecto
 document.getElementById('seed').onclick=()=>{seed++;build();};
 document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
 document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
-const AN={idle:'parada',walk:'caminhada',attack:'ataque',spindash:'spin dash'};document.getElementById('anim').textContent='Animação: '+AN[anim];
-document.getElementById('anim').onclick=e=>{anim=anim==='idle'?'walk':anim==='walk'?'attack':anim==='attack'?'spindash':'idle';e.target.textContent='Animação: '+AN[anim];};
+const AN={idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',spindash:'spin dash'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
+document.getElementById('anim').onclick=e=>{anim=AO[(AO.indexOf(anim)+1)%AO.length];e.target.textContent='Animação: '+AN[anim];};
 document.getElementById('poof').onclick=()=>{poofT0=performance.now()/1000;};
 document.getElementById('fuse').onclick=e=>{fuse=!fuse;e.target.classList.toggle('on',fuse);build();};
 build();frame();
