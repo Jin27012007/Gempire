@@ -190,6 +190,14 @@
         topaz:{name:'Topázio',out:()=>OUT.rect(.9,.9,.14),prof:'step',color:'#e9b52f',color2:'#fbe08a',note:'quadrado em degraus'},
         zircon:{name:'Zircônia',out:()=>OUT.rect(.55,1.05,.12),prof:'step',color:'#3f74d6',color2:'#8fb3f2',note:'retângulo longo em degraus'}
     };
+    // Material de joia (para quem desenhar as pedras): opacidade, intensidade do brilho especular,
+    // borda luminosa (fresnel) e "fogo" (cintilação das facetas). Facetadas são as mais transparentes;
+    // cabochões são leitosos; pérola e obsidianas quase opacas, com lustro.
+    const MAT={
+        brilliant:{alpha:.66,spec:1.2,rim:.5,fire:.9},faceted:{alpha:.7,spec:1.1,rim:.45,fire:.75},step:{alpha:.68,spec:1.05,rim:.45,fire:.6},
+        cabochon:{alpha:.84,spec:.75,rim:.35,fire:.15},pearl:{alpha:1,spec:.55,rim:.55,fire:0},hopper:{alpha:.9,spec:1.1,rim:.35,fire:.4}};
+    const MAT_OVR={obsidian:{alpha:.86,spec:1.3},snowflake_obsidian:{alpha:.95},lapis:{alpha:.93},jade:{alpha:.8},nephrite:{alpha:.84},diamond:{alpha:.6,fire:1.1,spec:1.35}};
+    function materialOf(caste){const d=STONES[caste]||STONES.quartz;return Object.assign({},MAT[d.prof]||MAT.faceted,MAT_OVR[caste]||{});}
     // A lapidação de uma Diamante depende da cor dela (como na referência): amarela/azul = losango, rosa = pentágono, branca = escudo.
     function diamondCut(hexColor){
         const c=hex(hexColor||'#ffffff'),mx=Math.max(...c),mn=Math.min(...c),s=mx-mn;if(s<.12)return OUT.shield();
@@ -262,6 +270,19 @@
         return mb;
     }
 
+    // Shader de fragmento de joia (WebGL 1), para quem desenhar as pedras. Varyings: vN, vC, vW, vE.
+    // Uniforms: uEye, uA (opacidade), uSpec, uRim, uFire (do material), uInner (1 = passe das facetas internas).
+    // Uso: 1) passe interno com uInner=1, opacidade ~.55, sem escrever profundidade; 2) superfície com uA=mat.alpha.
+    const JEWEL_FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;uniform vec3 uEye;uniform float uA;uniform float uSpec;uniform float uRim;uniform float uFire;uniform float uInner;'+
+ 'void main(){vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);float fd=dot(n,V);if(fd<0.0){n=-n;fd=-fd;}'+
+ 'vec3 L1=normalize(vec3(-.5,.85,.55)),L2=normalize(vec3(.7,.4,-.3));float d=max(dot(n,L1),0.0)*.75+max(dot(n,L2),0.0)*.35;'+
+ 'vec3 H1=normalize(L1+V),H2=normalize(L2+V);float sp=pow(max(dot(n,H1),0.0),70.0)*1.3+pow(max(dot(n,H2),0.0),45.0)*.6+pow(max(dot(n,H1),0.0),12.0)*.12;'+
+ 'float rim=pow(1.0-fd,2.5);'+
+ 'float h=fract(sin(dot(floor(n*7.0),vec3(12.9898,78.233,37.719)))*43758.5453);vec3 fire=0.5+0.5*cos(6.2831*(h+vec3(0.0,0.33,0.67)));'+
+ 'vec3 c=vC*(0.42+0.7*d);c+=vC*rim*uRim*0.9+vec3(rim*uRim*0.25);'+
+ 'float k=clamp(sp*uSpec,0.0,0.72);c=mix(c,mix(vec3(1.0),fire*0.4+vC*0.6+0.35,0.3*uFire+0.15),k);c+=fire*vC*pow(max(dot(n,H2),0.0),8.0)*0.18*uFire;'+
+ 'c=mix(c,vC*1.15+0.08,vE);if(uInner>0.5)c=vC*(0.55+0.5*d)+sp*0.25;'+
+ 'float a=uInner>0.5?uA:clamp(uA+rim*0.25+sp*0.4,0.0,1.0);gl_FragColor=vec4(min(c,vec3(1.0)),a);}';
     const REG={gem,crystal,stone,bubble};
     window.GempireModels={
         version:'provisorio-1',
@@ -270,7 +291,7 @@
         register(kind,fn){if(typeof fn==='function'){REG[kind]=fn;try{window.dispatchEvent(new CustomEvent('gempire-models',{detail:kind}));}catch(e){}}},
         has:k=>!!REG[k],
         // Pedras: catálogo de lapidação por casta e atalho que devolve a parte sólida e a bolha (se embolhada).
-        STONES,BUBBLE_R,
-        gemstone(o){o=o||{};const solid=this.build('stone',o);const glass=o.state==='bubbled'?this.build('bubble',{color:o.bubbleColor}):null;return {solid,glass,cut:STONES[o.caste]||STONES.quartz};}
+        STONES,BUBBLE_R,JEWEL_FS,materialOf:c=>materialOf(c),
+        gemstone(o){o=o||{};const solid=this.build('stone',o);const glass=o.state==='bubbled'?this.build('bubble',{color:o.bubbleColor}):null;return {solid,glass,cut:STONES[o.caste]||STONES.quartz,mat:materialOf(o.caste)};}
     };
 })();
