@@ -415,7 +415,8 @@
         const capKf=d=>{let e=Math.max(0,Math.min(1,(d[1]+.15)/.75));if(d[2]>0)e*=1-d[2]*.5;if(d[2]>.05)e*=Math.max(0,Math.min(1,(d[1]-hl(d))/.35))**1.5;return 1.004+(capK-1.004)*e;};
         headBlob(capKf,capC,faceSkip,0,0,22,36);
         const scalp=(th,el,k)=>hp([Math.sin(th)*Math.cos(el),Math.sin(el),Math.cos(th)*Math.cos(el)],k||1.06,s(.006),-s(.005));
-        const lock=(pts,r0,col,op)=>{const m=pts.length,bl=op&&op.blunt;tube(Hm,pts.map((p,i)=>[p[0],p[1],p[2],bl?r0*(1-.6*Math.pow(i/(m-1),1.3)):r0*Math.pow(1-i/(m-1),.75)]),op&&op.n||5,()=>col,Object.assign({tip:s(.0022),round0:false,round1:!!bl,sub:2},op||{}));};
+        // a mecha nasce de dentro da cabeça (a raiz fica escondida; nada de ponta de tubo cortada na testa)
+        const lock=(pts0,r0,col,op)=>{const pts=[V3.add(hc0,V3.mul(V3.sub(pts0[0],hc0),.8))].concat(pts0),m=pts.length,bl=op&&op.blunt;tube(Hm,pts.map((p,i)=>[p[0],p[1],p[2],bl?r0*(1-.6*Math.pow(i/(m-1),1.3)):r0*Math.pow(1-i/(m-1),.75)]),op&&op.n||5,()=>col,Object.assign({tip:s(.0022),round0:false,round1:!!bl,sub:2},op||{}));};
         const hull=(rg,col,n)=>{n=n||20;const Pt=(k,i)=>{const [y,rx,rz,zc]=rg[k],t=i/n*TAU;return [Math.sin(t)*rx,y,zc+Math.cos(t)*rz];};
             for(let k=0;k<rg.length-1;k++)for(let i=0;i<n;i++)Hm.quad(Pt(k,i),Pt(k+1,i),Pt(k+1,i+1),Pt(k,i+1),col,0);
             const L=rg.length-1;for(let i=0;i<n;i++){Hm.tri([0,rg[L][0],rg[L][3]],Pt(L,i+1),Pt(L,i),col,0);Hm.tri([0,rg[0][0],rg[0][3]],Pt(0,i),Pt(0,i+1),col,0);}};
@@ -426,13 +427,13 @@
         if(hsK==='juba'){// juba longa e armada: volume que se abre nas costas + mechas grossas de pontas irregulares
             const rg=mkHull([1.03,1.015,.985,.95,.9,.84,.76,.66,.58,.52],[[.02,.02,-.02],[.08,.07,-.02],[.13,.1,-.025],[.16,.105,-.035],[.195,.105,-.06],[.23,.1,-.1],[.26,.09,-.14],[.27,.085,-.155],[.235,.075,-.155],[.15,.05,-.15]],long);rg.push([long-s(.07),X(.045),s(.02),s(-.14)]);
             hull(rg,hc(0),24);
-            for(let i=0;i<34;i++){const th=Math.PI*.3+i/33*Math.PI*1.4+(R()-.5)*.12,r=scalp(th,.15+R()*.75),ym=s(.82)-R()*s(.1),cB=(1+Math.cos(th-Math.PI))/2,ye=long+s(.05)+(1-cB)*s(.1)-cB*s(.07)-R()*s(.04);
+            for(let i=0;i<34;i++){const th=Math.PI*.44+i/33*Math.PI*1.12+(R()-.5)*.08,r=scalp(th,.25+R()*.65),ym=s(.82)-R()*s(.1),cB=(1+Math.cos(th-Math.PI))/2,ye=long+s(.05)+(1-cB)*s(.1)-cB*s(.07)-R()*s(.04);
                 const m=onHull(rg,th,ym,1.08),e=onHull(rg,th+(R()-.5)*.25,ye,1.04+R()*.1);e[0]*=1-.35*cB;lock([r,onHull(rg,th,(r[1]+ym)/2,1.12),m,e],s(.05+.022*R()),hc(i),{sub:3,n:8,flat:.7,blunt:1});}
             }
         else if(hsK==='lisa'||hsK==='ondulada'||hsK==='cachosLongos'){// longas: lisa (reta), ondulada (ondas) ou cachos longos (espirais)
             const wav=hsK==='ondulada',cl=hsK==='cachosLongos',ys=[1.02,1.0,.95,.9,.84,.78,.72,.66,.6,.54,.5],base=[[.03,.03,-.01],[.09,.08,-.015],[.118,.092,-.03],[.125,.09,-.05],[.13,.07,-.1],[.135,.06,-.125],[.14,.055,-.13],[.14,.05,-.13],[.13,.048,-.13],[.11,.042,-.125],[.08,.032,-.12]];
             const rg=mkHull(ys,base.map((b,i)=>wav&&ys[i]<.9?[b[0]+Math.sin(i*1.9)*.02,b[1]+.008,b[2]]:cl?[b[0]*.9,b[1]*.85,b[2]]:b),long);rg.push([long-s(.07),X(.028),s(.014),s(-.115)]);hull(rg,hc(0),20);
-            const nl=cl?20:16;for(let i=0;i<nl;i++){const th=Math.PI*.33+i/(nl-1)*Math.PI*1.34,pts=[scalp(th,.5)],cB=(1+Math.cos(th-Math.PI))/2,yEnd=long+(1-cB)*s(.13)-cB*s(.06);
+            const nl=cl?20:16;for(let i=0;i<nl;i++){const th=Math.PI*.46+i/(nl-1)*Math.PI*1.08,pts=[scalp(th,.55)],cB=(1+Math.cos(th-Math.PI))/2,yEnd=long+(1-cB)*s(.13)-cB*s(.06);
                 // cauda: as mechas das costas descem mais e todas convergem para o meio (ponta em V)
                 for(let k=1;k<=10;k++){const f=k/10,y=s(.92)-(s(.92)-yEnd)*f,p=onHull(rg,th,y,1.04);p[0]*=1-.4*f*f;const tg=[Math.cos(th),0,-Math.sin(th)],nm=[Math.sin(th),0,Math.cos(th)];
                     if(wav){const wv=Math.sin(f*Math.PI*3.2+i*.7)*s(.02);p[0]+=tg[0]*wv;p[2]+=tg[2]*wv;}
@@ -464,7 +465,7 @@
         else if(hsK==='repicada'||hsK==='chanel'){// repicada (camadas na altura do ombro) ou chanel (bob reto com franja)
             const ch=hsK==='chanel',ye=ch?s(.845):s(.79),rg=mkHull(ch?[1.02,1.0,.96,.92,.88,.855,.84]:[1.02,1.0,.95,.9,.86,.83],ch?[[.03,.03,-.01],[.09,.08,-.015],[.122,.094,-.022],[.132,.098,-.026],[.138,.098,-.03],[.134,.09,-.032],[.1,.07,-.035]]:[[.03,.03,-.01],[.09,.08,-.015],[.125,.095,-.025],[.132,.095,-.03],[.135,.09,-.035],[.13,.08,-.04]],ye);
             hull(rg,hc(0),26);
-            if(!ch)for(let i=0;i<20;i++){const th=Math.PI*.28+i/19*Math.PI*1.44,r=scalp(th,.2+R()*.6),e=onHull(rg,th,ye-R()*s(.04),1.08+R()*.08);lock([r,onHull(rg,th,(r[1]+e[1])/2,1.06),e],s(.048),hc(i),{n:7,flat:.65});}
+            if(!ch)for(let i=0;i<20;i++){const th=Math.PI*.42+i/19*Math.PI*1.16,r=scalp(th,.3+R()*.5),e=onHull(rg,th,ye-R()*s(.04),1.08+R()*.08);lock([r,onHull(rg,th,(r[1]+e[1])/2,1.06),e],s(.048),hc(i),{n:7,flat:.65});}
             
             }
         else if(hsK==='coque'){// coque alto
