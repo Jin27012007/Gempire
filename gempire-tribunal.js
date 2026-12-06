@@ -24,7 +24,7 @@
     const notify=(t,e)=>{if(typeof setStatusTicker==='function')setStatusTicker(t,!!e);};
     const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
     const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
-    const PATIENCE=14;
+    const PATIENCE=18;
 
     // ------------------------------------------------------------ vocabulário de cada acusação
     const N={
@@ -33,7 +33,7 @@
         insubordination:{act:'ignorou a ordem de mobilização',place:'posto de guarda do portão leste',object:'a ordem selada',record:'Diário de turnos da guarda',secret:'a ordem foi entregue dobrada em três, com o selo rachado',moved:'A ordem de mobilização'},
         fusion:{act:'se fundiu com uma Gem de outra casta',place:'salão de baile',object:'os fragmentos de luz da fusão',record:'Gravação da Pérola do salão',secret:'a fusão tinha quatro braços e um único olho',moved:'O convite para a dança'},
         prophecy:{act:'anunciou uma visão falsa à Corte',place:'Observatório',object:'o pergaminho da visão',record:'Arquivo de visões do Observatório',secret:'o pergaminho foi escrito com tinta de safira moída',moved:'O pergaminho da visão'},
-        negligence:{act:'abandonou o posto no Injetor',place:'Injetor do setor norte',object:'o alarme ignorado',record:'Diário de turnos do Injetor',secret:'o alarme tocou três vezes antes de silenciar',moved:'O turno do Injetor'},
+        negligence:{act:'abandonou o posto',place:'Injetor do setor norte',object:'o alarme ignorado',record:'Diário de turnos do Injetor',secret:'o alarme tocou três vezes antes de silenciar',moved:'O turno do Injetor'},
         offcolor:{act:'escondeu um defeito de corte',place:'Jardim de Infância',object:'a ficha de emergência',record:'Registro do Jardim de Infância',secret:'a ficha original tinha uma faceta riscada a mão',moved:'A ficha de emergência'},
         offense:{act:'insultou uma Diamante em público',place:'salão de audiências',object:'as palavras registradas',record:'Gravação da Pérola das audiências',secret:'a frase terminava com "nem sua luz é sua"',moved:'O discurso no salão'},
         rebellion:{act:'comandou os ataques rebeldes',place:'depósito da guarnição',object:'a insígnia rebelde',record:'Relatório da guarnição',secret:'a insígnia rebelde era costurada com fio de quartzo',moved:'As armas do depósito'}
@@ -185,17 +185,27 @@
     const skill=z=>z.grade==='S'?.8:.55;
     const zname=(sc,side)=>side==='p'?'Promotora '+sc.zp.name:'Defensora '+(sc.zd?sc.zd.name:'');
     function sideKeys(c,side){return keysOf(c.sc).filter(k=>k&&k.side===(side==='p'?'guilt':'innocence'));}
+    function howTo(sc,id){
+        const s=sc.st[id];if(!s)return '';const par=sc.order.find(k=>sc.st[k].child===id);
+        if(par){const ps=sc.st[par];return ' (pressione '+(ps.who==='Ré'?'a ré sobre o que ela disse'+(ps.visible?'':' quando perguntar onde ela estava '+sc.ctx.time):ps.who==='Testemunha'?stName(sc,ps)+' sobre o depoimento'+(ps.visible?'':(sc.variant==='accomplice'&&!sc.asked.alibi?', depois de perguntar à ré onde ela estava '+sc.ctx.time+' e chamar a testemunha':', depois de chamá-la')):'a promotora')+')';}
+        if(id==='d1')return ' (pergunte à ré onde ela estava '+sc.ctx.time+')';
+        if(s.who==='Testemunha'){const w=(sc.wits||[]).find(w=>w.role==='key');return w&&!w.called?' (chame '+w.name+' para depor)':' (pressione o depoimento da testemunha)';}
+        return ' (quando esse depoimento vier)';}
     function stLabel(sc,id){const s=sc.st[id];if(!s)return 'o depoimento';return s.who==='Testemunha'?'o que '+stName(sc,s)+' disse':s.who==='Ré'?'o que a ré disse':'a acusação';}
     const ARG={p:{open:['Minha Diamante, a acusação é clara: ','A promotoria demonstrará que ','Os fatos não deixam espaço para dúvida: '],
                   pathos:['Se a Corte absolver, quem mais vai achar que pode o mesmo?','A ordem do Império depende de que crimes tenham consequência.','Cada ciclo sem punição é um convite à próxima falta.']},
                d:{open:['Minha Diamante, a defesa pede cautela: ','A defesa lembra que ','Antes de qualquer veredito, considere: '],
                   pathos:['Uma Gem inocente estilhaçada não volta. Uma culpada solta ainda pode ser julgada.','A dúvida, nesta Corte, sempre pesou a favor da ré.','A ré serviu o Império por ciclos. Isso merece ser lembrado.']}};
     function argue(c,side){
-        const sc=c.sc,z=side==='p'?sc.zp:sc.zd,x=sc.ctx,n=N[c.charge]||N.insubordination;if(!z||z.used.argue)return;z.used.argue=1;spend(sc,1);
+        const sc=c.sc,z=side==='p'?sc.zp:sc.zd,x=sc.ctx,n=N[c.charge]||N.insubordination;if(!z||z.used.argue)return;z.used.argue=1;
         say(sc,'me',side==='p'?'“Promotora, apresente a acusação.”':'“Defensora, a palavra é sua.”');
         const keys=sideKeys(c,side).filter(k=>sc.st[k.st]&&sc.ex[k.ex]),found=keys.length&&Math.random()<skill(z);
         let t=pick(ARG[side].open)+(side==='p'?x.def+' '+n.act+' '+x.placeEm+'.':'nada até agora liga '+x.def+' ao que aconteceu '+x.placeEm+'.');
-        if(found){const k=keys[0];t+=' Peço à Corte que compare «'+sc.ex[k.ex].name+'» com '+stLabel(sc,k.st)+(sc.st[k.st].visible?'':' (quando esse depoimento vier)')+'.';}
+        // Advogadas também erram: a do lado errado aposta numa comparação que não se sustenta (a pista não entrega o veredito).
+        let pair=found?keys[0]:null;
+        const sk=skill(z),right=side==='p'?!!c.truth:!c.truth;if(!pair&&Math.random()<(right?.6:sk+(1-sk)*.6)){const all=keysOf(sc),exs=sc.exOrder.filter(id=>sc.ex[id]),isChild=id=>sc.order.some(k=>sc.st[k].child===id),sts=sc.order.filter(id=>{const q=sc.st[id];if(!q||(!q.visible&&isChild(id)))return false;return side==='p'?q.who!=='Promotora':q.who!=='Ré';});
+            const opts=[];exs.forEach(e=>sts.forEach(st=>{if(!all.some(k=>k.ex===e&&(k.st===st||(k.alt||[]).includes(st)))&&!(sc.hintPair&&sc.hintPair.st===st&&sc.hintPair.ex===e))opts.push({st,ex:e});}));if(opts.length)pair=pick(opts);}
+        if(pair){sc.hintPair=pair;t+=' Peço à Corte que compare «'+sc.ex[pair.ex].name+'» com '+stLabel(sc,pair.st)+(sc.st[pair.st].visible?'':howTo(sc,pair.st))+'.';}
         else{const ex=sc.exOrder.filter(id=>sc.ex[id].visible);t+=ex.length&&Math.random()<.5?' «'+sc.ex[pick(ex)].name+'» fala por si.':' '+pick(ARG[side].pathos);}
         say(sc,'her',t,zname(sc,side));
     }
