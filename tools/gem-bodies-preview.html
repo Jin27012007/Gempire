@@ -19,7 +19,7 @@ button.on{background:#5b44a8}
 <button class="sw on" data-c="#60a5fa" style="background:#60a5fa"></button><button class="sw" data-c="#facc15" style="background:#facc15"></button>
 <button class="sw" data-c="#f9a8d4" style="background:#f9a8d4"></button><button class="sw" data-c="#f8fafc" style="background:#f8fafc"></button>
 <button class="sw" data-c="#4ade80" style="background:#4ade80"></button>
-<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button><button id="anim">Animação: parada</button><button id="fuse">Fusão</button><button id="poof">Poof</button>
+<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button><button id="anim">Animação: parada</button><button id="fuse">Fusão</button><button id="poof">Poof</button><button id="power">Energia</button>
 </header>
 <div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
 <script src="../gempire-models.js"></script>
@@ -35,7 +35,7 @@ let CASTES=['pearl','quartz','amethyst','jasper','topaz','jade','sapphire','lapi
 const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only').split(',');
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
-let anim=q.get('anim')||'idle',fuse=false;const T0=+(q.get('t')||-1);
+let anim=q.get('anim')||'idle',fuse=false,power=q.get('power')==='1';const T0=+(q.get('t')||-1);
 function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
 function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b)));
     const ga=q.get('gemAt')?q.get('gemAt').split(','):null,va=q.get('variant')?q.get('variant').split(','):null,wa=q.get('weapon')?q.get('weapon').split(','):null;
@@ -54,8 +54,9 @@ function drawPuffs(PZ,VP,VW,Mx){
             gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(SP);const su=n=>gl.getUniformLocation(SP,n);
             gl.uniformMatrix4fv(su('uVP'),false,VP);gl.uniform3fv(su('uRt'),[VW[0],VW[4],VW[8]]);gl.uniform3fv(su('uUp'),[VW[1],VW[5],VW[9]]);
             for(let k=0;k<8;k++){try{gl.disableVertexAttribArray(k);}catch(e){}}const aq=gl.getAttribLocation(SP,'aQ');gl.bindBuffer(gl.ARRAY_BUFFER,SQ);gl.enableVertexAttribArray(aq);gl.vertexAttribPointer(aq,2,gl.FLOAT,false,8,0);
-            PZ.forEach(p=>{const q=p.p,w=[Mx[0]*q[0]+Mx[4]*q[1]+Mx[8]*q[2]+Mx[12],Mx[1]*q[0]+Mx[5]*q[1]+Mx[9]*q[2]+Mx[13],Mx[2]*q[0]+Mx[6]*q[1]+Mx[10]*q[2]+Mx[14]];
-                gl.uniform3fv(su('uC'),w);gl.uniform1f(su('uS'),p.r);gl.uniform3fv(su('uCol'),p.c);gl.uniform1f(su('uA'),p.a);gl.uniform1f(su('uSeed'),p.sd||0);gl.drawArrays(gl.TRIANGLES,0,6);});
+            [0,1].forEach(pass=>{if(pass)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+            PZ.forEach(p=>{if(!p.add!==!pass)return;const q=p.p,w=[Mx[0]*q[0]+Mx[4]*q[1]+Mx[8]*q[2]+Mx[12],Mx[1]*q[0]+Mx[5]*q[1]+Mx[9]*q[2]+Mx[13],Mx[2]*q[0]+Mx[6]*q[1]+Mx[10]*q[2]+Mx[14]];
+                gl.uniform3fv(su('uC'),w);gl.uniform1f(su('uS'),p.r);gl.uniform3fv(su('uCol'),p.c);gl.uniform1f(su('uA'),p.a);gl.uniform1f(su('uSeed'),p.sd||0);gl.drawArrays(gl.TRIANGLES,0,6);});});gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
             gl.disableVertexAttribArray(aq);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(P);gl.uniform1f(U('uA'),1);gl.uniform3fv(U('uT'),[0,0,0]);}
 function frame(){
     const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;}
@@ -71,8 +72,7 @@ function frame(){
         gl.uniform1f(U('uA'),1);gl.uniform3fv(U('uT'),[0,0,0]);if(!puff)puff=buf(M.puffMesh().data);
         let fxP=null;const pt=q.get('poof')?+q.get('poof'):poofT0!=null?performance.now()/1000-poofT0:null,PS=pt!=null?M.poofAt(m.info,pt):null;
         if(!PS||PS.body.show){let MB=Mx;if(PS){const h2=m.info.H*.5,k=PS.body.scale;MB=mul(Mx,[k,0,0,0,0,k,0,0,0,0,k,0,0,h2*(1-k),0,1]);gl.uniform3fv(U('uT'),[PS.body.flash,PS.body.flash,PS.body.flash]);}
-            if(m.rig){const TL=q.get('tl')?q.get('tl').split(',').map(Number):null,tt=TL?TL[i%TL.length]:T0>=0?T0:performance.now()/1000+i*.37,PO={center:q.get('sdc')!=='0'},PM=M.poseMatrices(m.rig,anim,tt,PO);Object.keys(m.pb).forEach(n=>draw(m.pb[n],mul(MB,PM[n])));
-                if(M.fxOf)fxP=M.fxOf(m.rig,anim,tt,PO).puffs;}else draw(m,MB);gl.uniform3fv(U('uT'),[0,0,0]);}
+            if(m.rig){const TL=q.get('tl')?q.get('tl').split(',').map(Number):null,tt=TL?TL[i%TL.length]:T0>=0?T0:performance.now()/1000+i*.37,PO={center:q.get('sdc')!=='0',power},PM=M.poseMatrices(m.rig,anim,tt,PO),FX=M.fxOf?M.fxOf(m.rig,anim,tt,PO):{puffs:[]};if(FX.glow&&!PS)gl.uniform3fv(U('uT'),FX.glow);Object.keys(m.pb).forEach(n=>draw(m.pb[n],mul(MB,PM[n])));fxP=FX.puffs;}else draw(m,MB);gl.uniform3fv(U('uT'),[0,0,0]);}
         if(fxP&&fxP.length)drawPuffs(fxP,VP,VW,Mx);
         if(PS){PS.stones.forEach((SM,j)=>SM&&m.sb[j]&&draw(m.sb[j],mul(Mx,SM)));
             (PS.shards||[]).forEach(sh=>{m.shb=m.shb||{};if(!m.shb[sh.i])m.shb[sh.i]=buf(M.stoneMesh(m.info.stones[sh.i],'shattered').data);draw(m.shb[sh.i],mul(Mx,sh.M));});
@@ -83,8 +83,9 @@ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelecto
 document.getElementById('seed').onclick=()=>{seed++;build();};
 document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
 document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
-const AN={idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',spindash:'spin dash'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
+const AN={idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
 document.getElementById('anim').onclick=e=>{anim=AO[(AO.indexOf(anim)+1)%AO.length];e.target.textContent='Animação: '+AN[anim];};
+document.getElementById('power').onclick=e=>{power=!power;e.target.classList.toggle('on',power);};
 document.getElementById('poof').onclick=()=>{poofT0=performance.now()/1000;};
 document.getElementById('fuse').onclick=e=>{fuse=!fuse;e.target.classList.toggle('on',fuse);build();};
 build();frame();
