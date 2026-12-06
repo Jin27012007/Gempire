@@ -338,9 +338,9 @@
     // do pescoço) e braços um pouco menores. Pedras e peças de cada articulação são movidas rígidas; pivôs e pontos acompanham.
     // Fusões de Rubi: Super (2), Mega (3), Giga (4) e Ultimate (5). Cada Rubi a mais dobra o tamanho; as pedras ficam onde
     // estavam em cada Rubi e mantêm o tamanho original.
-    const FUSE_N={2:'Super Rubi',3:'Mega Rubi',4:'Giga Rubi',5:'Rubi Ultimate'},fusionScale=n=>Math.pow(1.6,n-1);// cada Rubi multiplica a altura pelo mesmo fator; a Ultimate (5) fica limitada a 3× a altura média de um Topázio (ver fusedH)
+    const FUSE_N={2:'Super Rubi',3:'Mega Rubi',4:'Giga Rubi',5:'Rubi Ultimate'},fusionScale=n=>Math.pow(1.6,n-1);// cada Rubi multiplica a altura pelo mesmo fator; a Ultimate (5) fica limitada a 2× a altura média de um Topázio (ver fusedH)
     let TOPAZ_AVG=null;const topazAvg=()=>TOPAZ_AVG||(TOPAZ_AVG=[...Array(40)].reduce((a,_,i)=>a+heightOf('topaz',i*7+1),0)/40);
-    function fusedH(avg,n){const k=Math.pow(Math.min(fusionScale(5),3*topazAvg()/avg),1/4);return avg*Math.pow(k,n-1);}
+    function fusedH(avg,n){const k=Math.pow(Math.min(fusionScale(5),2*topazAvg()/avg),1/4);return avg*Math.pow(k,n-1);}
     function fusedVar(TV,FU){const vs=FU.map(c=>TV[c.variant]||TV.carmim),avg=k=>{const c=vs.map(v=>hex(v[k])),m=[0,1,2].map(i=>c.reduce((a,x)=>a+x[i],0)/c.length);return '#'+m.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');};
         return Object.assign({},vs[0],{n:FUSE_N[FU.length],skin:avg('skin'),hair:avg('hair'),top:avg('top'),pants:avg('pants'),boots:avg('boots'),gem:vs[0].gem});}
     // Cena de fusão das Rubis (2 a 5): Super = de mãos dadas; Mega = pirâmide (duas embaixo, a terceira em pé nas mãos delas);
