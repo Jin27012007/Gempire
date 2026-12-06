@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corpos das Gems</title>
+<style>
+:root{--bg:#1c1530;--fg:#ece6ff;--mut:#b8acd8;--line:#4b3b7a}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif;overflow:hidden}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px}
+header b{font-size:15px;margin-right:8px}
+button{background:#2c2150;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.on{background:#5b44a8}
+.sw{width:22px;height:22px;padding:0;border-radius:6px}
+#wrap{position:relative}
+#c{display:block;width:100%;height:calc(100vh - 54px)}
+#labels{position:absolute;inset:0;pointer-events:none}
+#labels span{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--mut);white-space:nowrap;text-align:center}
+</style></head><body>
+<header><b>Corpos das Gems</b>
+<span>Losango da Diamante:</span>
+<button class="sw on" data-c="#60a5fa" style="background:#60a5fa"></button><button class="sw" data-c="#facc15" style="background:#facc15"></button>
+<button class="sw" data-c="#f9a8d4" style="background:#f9a8d4"></button><button class="sw" data-c="#f8fafc" style="background:#f8fafc"></button>
+<button class="sw" data-c="#4ade80" style="background:#4ade80"></button>
+<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button>
+</header>
+<div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
+<script src="../gempire-models.js"></script>
+<script>
+// Visualizador (só para conferência dos modelos; não faz parte do jogo).
+const M=GempireModels,cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:true});
+const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying float vE;void main(){vN=mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*uM*vec4(aP,1.0);}';
+const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying float vE;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 L=normalize(vec3(-.4,.8,.6));float d=abs(dot(n,L))*.62+max(dot(n,normalize(vec3(.6,.2,.8))),0.0)*.25+.3;vec3 c=vC*d;c=mix(c,vC*1.1+.06,vE);gl_FragColor=vec4(min(c,vec3(1.0)),1.0);}';
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x;}
+const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+const L=n=>gl.getAttribLocation(P,n),U=n=>gl.getUniformLocation(P,n);
+let CASTES=['pearl','quartz','topaz','jade','sapphire','lapis','zircon','emerald','peridot','bismuth','ruby','agate','nephrite','morganite','aquamarine','demantoid','pyrope','hessonite','obsidian','snowflake_obsidian'];
+const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only').split(',');
+let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
+let meshes=[];
+function build(){meshes.forEach(m=>gl.deleteBuffer(m.b));meshes=CASTES.map((c,i)=>{const d=M.build('gem',{caste:c,seed:seed*31+i,diamondColor:dcol}).data;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
+    let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return {b,n:d.length/10,c,h:ym,s:seed*31+i};});}
+function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
+function mul(a,b){const r=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r;}
+function look(e,t){const z=norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1];}
+const norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function frame(){
+    const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;}
+    gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.11,.08,.19,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);
+    const cols=Math.min(CASTES.length,W>900?10:5),rows=Math.ceil(CASTES.length/cols),tw=cv.width/cols,th=cv.height/rows;if(spin)ang+=.01;
+    const lab=document.getElementById('labels');let html='';const maxH=2.5;
+    meshes.forEach((m,i)=>{const cx=i%cols,cy=Math.floor(i/cols),x=cx*tw,y=cv.height-(cy+1)*th;gl.viewport(x,y,tw,th);gl.scissor(x,y,tw,th);
+        gl.clearColor(cy%2^cx%2?.13:.15,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const zoom=+(q.get('zoom')||1),hh=real?maxH:m.h,dist=(hh*1.45+.6)/zoom,ty=+(q.get('ty')||.5);const VP=mul(persp(.7,tw/th,.1,50),look([0,hh*(ty+.05),dist],[0,hh*ty,0]));
+        const c=Math.cos(ang),s=Math.sin(ang),Mx=[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1];
+        gl.uniformMatrix4fv(U('uVP'),false,VP);gl.uniformMatrix4fv(U('uM'),false,Mx);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
+        [['aP',3,0],['aN',3,3],['aC',3,6],['aE',1,9]].forEach(([n,k,o])=>{const l=L(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,40,o*4);});
+        gl.drawArrays(gl.TRIANGLES,0,m.n);
+        const K=M.casteOf(m.c);html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-3.2}%">${K.n} · ${(M.heightOf(m.c,m.s)/1.45).toFixed(2)}x</span>`;});
+    lab.innerHTML=html;requestAnimationFrame(frame);}
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));b.classList.add('on');dcol=b.dataset.c;build();});
+document.getElementById('seed').onclick=()=>{seed++;build();};
+document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
+document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
+build();frame();
+</script></body></html>

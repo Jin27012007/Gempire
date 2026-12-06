@@ -175,7 +175,11 @@
         DIAMOND_SLOTS.forEach(([x,z])=>mb.prism(x,0,z,1.7,1.5,.55,8,C.dais,.05,{rot:Math.PI/8,col2:C.dais2}));
         return mb.data;
     }
-    const GEM_SCALE=1.3;
+    const GEM_SCALE=1;// os modelos já vêm na altura do guia de anatomia
+    // Cor do losango no peito: a Diamante dona (no Homeworld, a governante).
+    const ownerHex=()=>{try{return (state.firstDiamond&&state.firstDiamond.colorHex)||'#f1f5f9';}catch(e){return '#f1f5f9';}};
+    const gemOpt=(caste,seed,extra)=>Object.assign({caste,seed:String(seed),diamondColor:ownerHex()},extra||{});
+    const gemTop=(caste,seed)=>{try{return M().heightOf(caste,String(seed))+.25;}catch(e){return 2;}};
     const topOf=e=>(e.top||0)*(e.mesh&&e.kind!=='diamond'?GEM_SCALE:1);
     const DIAMOND_SLOTS=[[-5,-6.5],[5,-6.5],[-6.8,-12.5],[6.8,-12.5],[-7.6,-19],[7.6,-19]];
     // Chão espelhado (desenhado translúcido sobre o reflexo)
@@ -234,18 +238,18 @@
         const E=[],T=window.GempireAristocracy&&GempireAristocracy._trial;
         // Diamantes presentes na Corte (as que governam longe ou estão isoladas não aparecem)
         let ds=[];try{ds=T&&T.presentDiamonds?T.presentDiamonds():(state.matriarchs||[]);}catch(e){ds=state.matriarchs||[];}
-        ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:{caste:'diamond',color:m.colorHex||'#e2e8f0'},name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:6.3,
+        ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:{caste:'diamond',seed:String(m.id),color:m.colorHex||'#e2e8f0',diamondColor:m.colorHex||'#e2e8f0'},name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:6.3,
             act:()=>{try{if(window.GempireCourt)GempireCourt.focus(m.id);}catch(e){}openDiamondCourt();}});});
         // Pérola do trono (se existir no sistema)
-        try{if(window.GempirePearl&&GempirePearl.has())E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:{caste:'pearl',color:GempirePearl.color()},name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:1.9,bob:1,act:()=>pearlTalk()});}catch(e){}
+        try{if(window.GempirePearl&&GempirePearl.has())E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:gemOpt('pearl','pearl',{color:GempirePearl.color()}),name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:gemTop('pearl','pearl'),bob:1,act:()=>pearlTalk()});}catch(e){}
         // Nobres na Corte
         let nobles=[];try{nobles=T&&T.activeNobles?T.activeNobles().filter(n=>n.status==='court'):[];}catch(e){}
         nobles.slice(0,12).forEach((n,i)=>{const s=i%2?1:-1,row=Math.floor(i/2),x=s*(9.6-(row%2)*1.1),z=-23-row*3.2;
-            E.push({id:'n:'+n.id,kind:'noble',x,y:0,z,yaw:s>0?-Math.PI/2:Math.PI/2,mesh:{caste:n.caste},name:n.name,sub:casteLabel(n.caste)+' · nobre da Corte',r:.7,top:2,act:()=>{switchScreen('governance');switchGovernanceSection('aristocracy');}});});
+            E.push({id:'n:'+n.id,kind:'noble',x,y:0,z,yaw:s>0?-Math.PI/2:Math.PI/2,mesh:gemOpt(n.caste,n.id),name:n.name,sub:casteLabel(n.caste)+' · nobre da Corte',r:.7,top:gemTop(n.caste,n.id),act:()=>{switchScreen('governance');switchGovernanceSection('aristocracy');}});});
         // Guardas: Quartzos do Homeworld (até 6)
         const cz=homeCensus(),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
         const GS=[[-4.2,-58],[4.2,-58],[-3.3,-4.6],[3.3,-4.6],[-7.4,-40],[7.4,-40]];
-        for(let i=0;i<q;i++){const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:{caste:'quartz'},name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:2.1});}
+        for(let i=0;i<q;i++){const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:gemTop('quartz','guard'+i)});}
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -266,7 +270,7 @@
         if(key&&key!==S.petKey){S.petKey=key;S.visitor={state:'arriving',z:HALL.zf+1,caste:casteFromText(p.speaker),name:p.speaker||'Visitante',announced:false};}
         if(!key&&S.visitor&&S.visitor.state!=='leaving'){S.visitor.state='leaving';S.petKey=null;}
         const v=S.visitor;if(!v)return;
-        E.push({id:'visitor',kind:'visitor',x:0,y:0,z:v.z,yaw:v.state==='leaving'?Math.PI:0,mesh:{caste:v.caste},name:v.name,sub:v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando',r:.8,top:2.1,walk:v.state!=='waiting',act:()=>audience()});
+        E.push({id:'visitor',kind:'visitor',x:0,y:0,z:v.z,yaw:v.state==='leaving'?Math.PI:0,mesh:gemOpt(v.caste,v.name),name:v.name,sub:v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando',r:.8,top:gemTop(v.caste,v.name),walk:v.state!=='waiting',act:()=>audience()});
     }
     function stepVisitor(dt){
         const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
