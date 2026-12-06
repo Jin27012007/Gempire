@@ -1691,7 +1691,8 @@
     const HEAVY={tzsmash:1,megapunch:1,swingH:1,swingV:1,slam:1,leappunch:1,stomp:1,flykick:1};
     function duel(rA,rB,op){const wpn=r=>r.style==='quartz'&&!!r.weapon;op=op||{};const H=Math.max(rA.H,rB.H),gap0=op.gap||H*1.25;let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
         const F=[],mkF=(rig,team)=>{const f={rig,i:F.length,team,tg:null,gone:false,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(team?1:-1)*gap0/2],yaw:team?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig),cd:{},st:attrOf(rig),k:combatK(attrOf(rig)),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}};F.push(f);f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;return w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05:w==='escudo'?H*.85:H*.72;};return f;};
-        mkF(rA,0);mkF(rB,1);
+        mkF(rA,0);mkF(rB,1);(op.teamA||[]).forEach(r=>mkF(r,0));(op.teamB||[]).forEach(r=>mkF(r,1));const NB=F.length;// equipes: lado A e lado B podem ter várias gems
+        const lineUp=()=>[0,1].forEach(t=>{const T=F.filter(f=>f.team===t);T.forEach((f,j)=>{const x=(j-(T.length-1)/2)*H*.9*(t?-1:1);f.pos=[x,(t?1:-1)*(gap0/2+(T.length>1?H*.15:0))];f.yaw=t?Math.PI:0;});});lineUp();
         // alvo: a inimiga viva mais próxima (troca só se outra estiver bem mais perto)
         const alive=f=>f.state!=='poof',dF=(a,b)=>Math.hypot(b.pos[0]-a.pos[0],b.pos[1]-a.pos[1]);
         function foe(f){let o=F[f.tg];const E=F.filter(x=>x.team!==f.team&&alive(x));if(!E.length)return o&&o.team!==f.team?o:F.find(x=>x.team!==f.team);
@@ -1729,7 +1730,7 @@
         function unfuse(f,now){const src=f.rig.fuseSrc;if(!src||!src.length)return false;f.state='poof';f.gone=true;f.plan=null;f.poofT=now;f.grabbers=[];
             const p=toW(f,[0,f.rig.H*.5,0]);fx.push({k:'hit',p,t:now,c:[1,.85,.8],s:4});ev.push({type:'unfuse',who:f.i,n:src.length,p});
             src.forEach((c,j)=>{const r=RIG[c.caste](c);r.desc=c;const nf=mkF(r,f.team),a=f.yaw+(j-(src.length-1)/2)*1.25,rr=f.rig.H*.22+r.H*.2;nf.pos=[f.pos[0]+Math.sin(a)*rr,f.pos[1]+Math.cos(a)*rr];nf.yaw=f.yaw;
-                nf.hp=nf.maxHp=100;nf.wake=60;nf.state='stun';nf.stunEnd=now+3*nf.k.stunK;setClip(nf,'stun',now);nf.next=nf.stunEnd;nf.rag=[{t:now,back:1,side:(j-(src.length-1)/2)*.6,s:1.6,tw:0,hi:.6}];});
+                nf.hp=nf.maxHp=100;nf.wake=60;nf.spawned=1;nf.state='stun';nf.stunEnd=now+3*nf.k.stunK;setClip(nf,'stun',now);nf.next=nf.stunEnd;nf.rag=[{t:now,back:1,side:(j-(src.length-1)/2)*.6,s:1.6,tw:0,hi:.6}];});
             checkRound(now);return true;}
         function down(o,now){if(unfuse(o,now))return;o.state='stun';o.stunEnd=now+4.5*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}
         function checkRound(now){if(roundEnd)return;[0,1].forEach(t=>{if(!F.some(x=>x.team===t&&alive(x))){roundEnd=now+6.2;F[1-t].wins++;ev.push({type:'round',win:1-t});}});}
@@ -1798,7 +1799,7 @@
                     mx=o.pos[0]+Math.sin(tn)*Rr-f.pos[0];mz=o.pos[1]+Math.cos(tn)*Rr-f.pos[1];run=d>pref+H*.4;}}
             const rr=Math.hypot(f.pos[0],f.pos[1]);if(rr>RA*.8){const w=(rr-RA*.8)/(RA*.2)*1.5;mx-=f.pos[0]/rr*w;mz-=f.pos[1]/rr*w;}// parede da arena
             const ml=Math.hypot(mx,mz);f.mv=ml>.15?[mx/ml,mz/ml]:[0,0];f.run=run&&ml>.15?Math.atan2(f.mv[0],f.mv[1]):null;f.move=ml>.15?1:0;f.clip=f.move?'walk':'idle';}
-        function resetRound(now){F.length=2;F.forEach((f,i)=>{f.gone=false;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.pos=[0,(i?1:-1)*gap0/2];f.yaw=i?Math.PI:0;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
+        function resetRound(now){F.length=NB;lineUp();F.forEach((f,i)=>{f.gone=false;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
         function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
             if(roundEnd&&now>=roundEnd)resetRound(now);
             F.forEach(f=>{if(f.state==='poof')return;

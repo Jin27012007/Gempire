@@ -56,6 +56,9 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
         meshes=[mk(rf(2,seed*31+1)),mk({caste:'quartz',seed:seed*31+2,diamondColor:dcol}),mk({caste:'topaz',seed:seed*31+3,fusedWith:seed*31+1003,diamondColor:dcol}),mk(rf(3,seed*31+4))];}
     const GA=window.GempireAttributes;if(duelOn&&GA)meshes.forEach(m=>{const r=m.rig;if(!r||r.fusion)return;const q=r.caste==='amethyst'||r.caste==='jasper';r.stats=GA.roll(q?'quartz':r.caste,'B',q?r.caste:undefined);});
     duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
+        // ?duel=1&team=1: lutas em equipe (off-colors × perfeitas)
+        if(q.get('team')){const R=(c,sd,off)=>{const o={caste:c,seed:seed*31+sd,diamondColor:dcol,weapon:c==='topaz'?undefined:'nenhuma',offcolor:off};const r=M.rig(o);r.desc=o;return r;},T=(c,n,off,b0)=>Array.from({length:n},(_,j)=>R(c,b0+j*7,off));
+            duels=[[T('quartz',3,true,1),T('quartz',1,false,90)],[T('ruby',3,true,2),T('topaz',1,false,91)]].map(([A,B],k)=>({D:M.duel(A[0],B[0],{seed:seed*97+k+1,teamA:A.slice(1),teamB:B.slice(1)}),A:meshOfRig(A[0]),B:meshOfRig(B[0])}));}
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
 let poofT0=null;let puff=null,SP=null,SQ=null;
 // ---- Comparativo de tamanho (?cmp=ruby,ruby2,...,quartz,topaz): todas lado a lado na mesma escala; rubyN = fusão de N Rubis
@@ -108,7 +111,7 @@ function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('
         if(ex.length)drawPuffs(ex,VP,VW,Mx);
         const F=d.D.F,bar=v=>`<i style="display:inline-block;width:60px;height:6px;background:#3a2d5c;border-radius:3px;vertical-align:middle;margin:0 4px"><i style="display:block;height:6px;width:${v*.6}px;background:${v>40?'#7ee08a':'#f08a6b'};border-radius:3px"></i></i>`;
         const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip)+(f.grabbers&&f.grabbers.length?' · <i style="color:#fca5a5">agarrada ×'+f.grabbers.length+' (lenta)</i>':'')+(f.heatUntil>simNow?' · <b style="color:#fb923c">em brasa</b>':''),fic=s=>`F${Math.round(s.str)} V${Math.round(s.spd)} D${Math.round(s.dex)} R${s.res} C${Math.round(s.cmb)} A${Math.round(s.cun)}`,nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
-        const tm=t=>F.filter(f=>f.team===t&&!f.gone),tb=t=>{const L=tm(t);return L.reduce((a,f)=>a+Math.max(0,f.hp),0)*100/Math.max(1,L.reduce((a,f)=>a+(f.maxHp||100),0));},ts=t=>{const L=tm(t);return L.length>1?'<b style="color:#a5f3fc">desfundidas ×'+L.length+'</b>: '+L.map(st).join(' / '):st(L[0]||F[t]);};
+        const tm=t=>F.filter(f=>f.team===t&&!f.gone),tb=t=>{const L=tm(t);return L.reduce((a,f)=>a+Math.max(0,f.hp),0)*100/Math.max(1,L.reduce((a,f)=>a+(f.maxHp||100),0));},ts=t=>{const L=tm(t);return L.length>1?'<b style="color:#a5f3fc">'+(L.some(f=>f.spawned)?'desfundidas':'equipe')+' ×'+L.length+'</b>: '+L.map(st).join(' / '):st(L[0]||F[t]);};
         html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(tb(0))}<b style="color:#fff">×</b>${bar(tb(1))}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#bfb0e0;font-size:9px">${fic(F[0].st)} | ${fic(F[1].st)}</small><br><small style="color:#e9d8ff">${ts(0)} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${ts(1)}</small></span>`;});
     lab.innerHTML=html;}
 
