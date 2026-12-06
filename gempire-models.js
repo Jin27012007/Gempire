@@ -1607,7 +1607,7 @@
     // ================= combate: hitbox (golpe), hurtbox (corpo), dano e choque de armas =================
     // hitboxes(rig,clip,t,o) → esferas de golpe ativas agora (modelo); hurtbox(...) → cápsula do corpo.
     // duel(rigA,rigB,op) → luta entre duas gems: step(agora) resolve colisões; poseOf(i,agora) e fx(agora) para desenhar.
-    const HBR={S:.14,SHD:.2,L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05;
+    const HBR={S:.2,SHD:.2,L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05;
     function hitboxes(rig,clip,t,o){o=o||{};const L=rig.pts&&HITS[clip]?HITS[clip](rig):[];if(!L.length)return [];const per=o.period||PER[clip],T=PT0(t,per),bo=o.noWeapon?{}:rig.boost||{},out=[];
         L.forEach(([th,pk,k,gr],j)=>{if(T<th-HIT_PRE||T>th+HIT_POST)return;const bk=pk==='L'||pk==='R'?bo.fist||1:pk==='FL'||pk==='FR'?bo.foot||1:pk==='H'?bo.head||1:1,p=fistAt(rig,clip,t,o,pk);
             if(clip==='megapunch'){p[2]+=rig.H*.25;}
@@ -1632,7 +1632,7 @@
     const QV_ATTR={rosa:'rose',citrino:'citrine',cornalina:'carnelian'};
     function attrOf(rig){if(rig.stats)return rig.stats;const A=typeof window!=='undefined'&&window.GempireAttributes,c=rig.caste;let s=ATTR_MID[c]||ATTR_MID.quartz;
         if(A){const r=(c==='amethyst'||c==='jasper')?A.QUARTZ_VARIANT[c]:(c==='quartz'&&A.QUARTZ_VARIANT[QV_ATTR[rig.variant]])||A.RANGE[c];if(r){const m=x=>(x[0]+x[1])/2;s={str:m(r.str),spd:m(r.spd),dex:m(r.dex),cun:m(r.cun),cmb:m(r.cmb),res:r.res};}}
-        const n=rig.fusion||1;if(n>1)s={str:s.str*(1+.35*(n-1)),spd:s.spd*(1-.06*(n-1)),dex:s.dex,cun:s.cun,cmb:s.cmb+3*(n-1),res:Math.min(5,s.res+n-1)};// fusão: mais forte e resistente, um pouco mais lenta
+        const n=rig.fusion||1;if(n>1)s={fus:n,str:s.str*(1+.38*(n-1)),spd:s.spd*(1-.06*(n-1)),dex:s.dex,cun:s.cun,cmb:s.cmb+3*(n-1),res:Math.min(5,s.res+n-1)};// fusão: mais forte e resistente, um pouco mais lenta
         return s;}
     function combatK(s){return {dmg:Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90),take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
@@ -1676,12 +1676,12 @@
             return out;}
         function hurt(f,o,h,now,i){// f acerta o com h
             const To=Tc(o,now),hb=hurtbox(o.rig,o.clip,To,opt(o)),A=toW(o,hb.a),B=toW(o,hb.b),dB=segD(h.p,A,B)-hb.r,LM=limbs(o,now),dL=Math.min(...LM.map(([a,b,r])=>segD(h.p,a,b)-(r||H*.055)));
-            if(Math.min(dB,dL)>h.r)return;f.done[h.id]=1;
+            if(Math.min(dB,dL)>h.r*(1+.45*Math.max(0,f.rig.H/o.rig.H-1)))return;f.done[h.id]=1;
             const vw=view(o,f),back=vw<-.35,flank=!back&&vw<.3,am=back?1.5:flank?1.2:1;if(back||flank)ev.push({type:back?'back':'flank',who:o.i,by:f.i});// golpe pelas costas/de lado
             if(o.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:o.i});if(h.heavy)f.exposed=now+1.1;o.next=Math.min(o.next,now+.1);o.tac={k:'approach',until:now+1};return;}// esquivou do pesado: a atacante fica exposta
             const blocking=!back&&!noW(o)&&o.rig.weapon==='escudo'&&(o.clip==='block'&&To>.12&&To<1.35||o.clip==='shieldbash'&&To<.9);
             if(h.quake){impact(o,f,h,1.6,now);fx.push({k:'quake',p:h.p,t:now,s:f.rig.H});ev.push({type:'quake',who:o.i,by:f.i,p:h.p});
-                if(o.state==='ok'){o.state='stun';o.stunEnd=now+1.8*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}return;}
+                if(o.state==='ok'){o.state='stun';o.stunEnd=now+1.8*o.k.stunK*(1+.15*((f.st.fus||1)-1));setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}return;}
             // agarrão da Rubi: gruda no alvo e o deixa lento (cada Rubi agarrada soma lentidão)
             if(h.grab&&!blocking){if(!o.grabbers.includes(f.i))o.grabbers.push(f.i);f.grabbing=o.i;f.grabRef=o.pos.slice();o.hp=Math.max(0,o.hp-6*f.k.dmg*o.k.take);impact(o,f,h,.5,now);
                 fx.push({k:'hit',p:h.p,t:now,c:[1,.55,.35],s:.5});ev.push({type:'grab',who:o.i,by:f.i,n:o.grabbers.length,p:h.p});if(o.hp<=0&&o.state==='ok'){o.state='stun';o.stunEnd=now+4.5*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}return;}
@@ -1734,7 +1734,7 @@
             const rr=Math.hypot(f.pos[0],f.pos[1]);if(rr>RA*.8){const w=(rr-RA*.8)/(RA*.2)*1.5;mx-=f.pos[0]/rr*w;mz-=f.pos[1]/rr*w;}// parede da arena
             const ml=Math.hypot(mx,mz);f.mv=ml>.15?[mx/ml,mz/ml]:[0,0];f.run=run&&ml>.15?Math.atan2(f.mv[0],f.mv[1]):null;f.move=ml>.15?1:0;f.clip=f.move?'walk':'idle';}
         F.forEach(f=>{f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;return w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05:w==='escudo'?H*.85:H*.72;};});
-        function resetRound(now){F.forEach((f,i)=>{f.pos=[0,(i?1:-1)*gap0/2];f.yaw=i?Math.PI:0;f.hp=100;f.state='ok';f.broken=wpn(f.rig);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
+        function resetRound(now){F.forEach((f,i)=>{f.pos=[0,(i?1:-1)*gap0/2];f.yaw=i?Math.PI:0;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
         function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
             if(roundEnd&&now>=roundEnd)resetRound(now);
             F.forEach(f=>{if(f.state==='poof')return;
