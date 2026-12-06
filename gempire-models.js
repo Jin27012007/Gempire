@@ -361,11 +361,11 @@
         const B=P.body,Hm=P.head;
         // ---------------- traje e tronco (cintura fina, peito e quadril cheios)
         const outfit=o.outfit||(rb?'short':['regata','macacao','short'][Math.floor(R()*3)%3]),suit=outfit==='macacao',legC=suit?shade(top,-.18):pants,belt=suit?top:top2;
-        const hip=ag?.148:rb?.135:.13,wa=ag?.106:rb?.1:.11,sh=rb?.205:.18;// triângulo invertido: ombros/peito largos, quadril estreito
+        const hip=ag?.148:rb?.135:.13,wa=ag?.106:rb?.1:.11,sh=rb?.188:.18;// triângulo invertido: ombros/peito largos, quadril estreito
         // quadril (peça própria, gira e balança) e tronco (encaixa por dentro na cintura)
         const cF=(y,x)=>y>s(.79)?skin:y>s(.555)?(y>s(.62)&&x>.86?skin:top):y>s(.525)?belt:legC;
         loft(P.hips,[[.39,.05,.04,.04],[.405,.095,.075,.085],[.43,hip*.97,.092,.108],[.46,hip,.098,.114],[.495,hip*.96,.098,.108],[.525,wa*1.08,.096,.1],[.545,wa*.96,.09,.092],[.57,wa*.82,.08,.08],[.585,.035,.03,.03]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]),28,cF);
-        const rings=[[.515,.04,.03,.03],[.532,wa*1.0,.093,.094],[.555,wa*1.04,.097,.097],[.585,wa*1.06,.101,.095],[.62,sh*.84,.104,.098],[.66,sh*.93,.11,.102],[.7,sh*.99,.112,.104],[.728,sh,.108,.102],[.752,sh*(rb?.95:.88),.1,.096],[.774,sh*(rb?.78:.68),.088,.085],[.794,.085,.068,.066],[.812,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
+        const rings=[[.515,.04,.03,.03],[.532,wa*1.0,.093,.094],[.555,wa*1.04,.097,.097],[.585,wa*1.06,.101,.095],[.62,sh*.84,.104,.098],[.66,sh*.93,.11,.102],[.7,sh*.99,.112,.104],[.728,sh,.108,.102],[.752,sh*(rb?.9:.88),.1,.096],[.774,sh*(rb?.72:.68),.088,.085],[.794,.085,.068,.066],[.812,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
         // regata com cava: perto do braço o tronco é pele (sem serrilhado onde o braço entra)
         const T=loft(B,rings,28,cF);
         if(rb){decal(B,T,[[-X(.078),s(.8)],[X(.078),s(.8)],[0,s(.71)],[0,s(.71)]],[.07,.04,.05],s(.003));decal(B,T,[[-X(.054),s(.8)],[X(.054),s(.8)],[0,s(.745)],[0,s(.745)]],skin,s(.0045));}
@@ -386,7 +386,7 @@
             // sem ombro marcado: o braço nasce do tronco, numa descida contínua desde o pescoço
             const ctl=hipA?[[x(.1),s(.715),0,s(.068)],[x(.16),s(.705),0,s(.07)],[x(.21),s(.66),-s(.02),s(.064)],[x(.255),s(.6),-s(.035),s(.06)],[x(.272),s(.565),-s(.04),s(.052)],[x(.245),s(.53),-s(.028),s(.052)],[x(.212),s(.512),-s(.01),s(.045)],[x(.196),s(.507),0,s(.04)]]
                 :[[x(.1),s(.715),0,s(.068)],[x(.16),s(.705),0,s(.07)],[x(.195),s(.665),-s(.004),s(.066)],[x(.212),s(.615),-s(.008),s(.062)],[x(.22),s(.575),-s(.01),s(.052)],[x(.225),s(.53),0,s(.054)],[x(.228),s(.485),s(.01),s(.045)],[x(.229),s(.455),s(.015),s(.04)]];
-            const aU=rb?s(.034):0,aO=rb?X(.03):0;if(rb)ctl.forEach(p=>{p[0]+=sd*aO;p[1]+=aU;p[3]*=1.14;});
+            const aU=rb?s(.034):0,aO=rb?-X(.016):0;if(rb)ctl.forEach(p=>{p[0]+=sd*aO;p[1]+=aU;p[3]*=1.14;});
             const bands=[[.3,.35],[.42,.47],[.62,.67],[.74,.79]];
             // braço (até o cotovelo) e antebraço+punho são peças articuladas
             const bc=f=>markB&&bands.some(([a,b])=>f>a&&f<b)?markB:skin;tube(A,ctl.slice(0,5),16,(p,f)=>bc(f*.57),{});tube(Fo,ctl.slice(4),16,(p,f)=>bc(.57+f*.43),{});
@@ -463,8 +463,8 @@
         const bangs=(n,yE,spread)=>{for(let i=0;i<n;i++){const k=n>1?i/(n-1)*2-1:0,th=k*(spread||.55),r=scalp(th,.5),e=[r[0]*1.15+k*s(.01),yE,hz(r[0]*1.1,yE)+s(.012)];lock([r,[(r[0]+e[0])/2,(r[1]+e[1])/2+s(.006),Math.max(r[2],e[2])+s(.01)],e],s(.022),hc(i),{flat:.55});}};
         if(hsK==='quadrado'){// cabelo em bloco: caixa arredondada (superelipse) em volta da cabeça, franja reta na testa, laterais até a bochecha e nuca reta
             // superelipsoide (expoente alto = faces retas e quinas arredondadas) que envolve a cabeça: bem armado em cima e nas laterais
-            const SE=8,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.15],ba=[hrx*1.62,hry*1.42,hrz*1.55];
-            const fh=gemAt==='forehead'?.82:.55,hSk=q=>{const ly=(q[1]-hc0[1])/hry,lz=(q[2]-bc[2])/ba[2];return (lz>.6&&ly<fh)||ly<-.95||(lz>-.1&&ly<-.32);};
+            const SE=12,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.15],ba=[hrx*1.62,hry*1.42,hrz*1.55];
+            const fh=gemAt==='forehead'?.82:.55,hSk=q=>{const ly=(q[1]-hc0[1])/hry,lz=(q[2]-bc[2])/ba[2];return (lz>.6&&ly<fh)||ly<-.95;};
             const BXp=(i,j,k)=>{const ph=-Math.PI/2+i/36*Math.PI,th=j/56*TAU;return [bc[0]+ba[0]*k*sg(Math.cos(ph),SE)*sg(Math.sin(th),SE),bc[1]+ba[1]*k*sg(Math.sin(ph),SE),bc[2]+ba[2]*k*sg(Math.cos(ph),SE)*sg(Math.cos(th),SE)];};
             const sbox=(k,col,inv)=>{for(let i=0;i<36;i++)for(let j=0;j<56;j++){const a=BXp(i,j,k),b=BXp(i,j+1,k),c=BXp(i+1,j+1,k),d=BXp(i+1,j,k),m=BXp(i+.5,j+.5,1);if(hSk(m))continue;inv?Hm.quad(d,c,b,a,col,0):Hm.quad(a,b,c,d,col,0);}};
             sbox(1,hc(0));sbox(.965,shade(hc(0),-.3),1);
