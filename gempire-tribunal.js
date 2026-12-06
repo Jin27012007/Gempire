@@ -332,10 +332,31 @@
         if(/(detalh|explique|conte|certeza|descreva|exatamente|como assim|com base)/.test(t)){const st=matchSt(sc,t)||[...sc.order].reverse().find(id=>sc.st[id].visible&&!sc.st[id].pressed);if(st&&!sc.st[st].pressed){sc.log.pop();pressSt(c,st);render();return;}}
         if(/(decidam voces|decidam entre|me retiro|me abstenho|abster|deixo com as diamantes|conselho decide)/.test(t)&&T().presentDiamonds().length>=2){abstain();return;}
         if(/(veredito|encerr|decid|sentenc)/.test(t)){sc.stage='verdict';render();return;}
+        if(freeAnswer(c,t,raw)){render();return;}
         say(sc,'her',pick(['A Corte aguarda uma pergunta ou uma prova, Minha Diamante.','Com todo o respeito: isso não ajuda a esclarecer o caso.','Pode repetir de outro jeito? Pergunte, pressione um depoimento ou apresente uma prova.']),'Escrivã');
         render();
     }
 
+    // Respostas livres: quem foi interpelada responde no próprio estilo (sem gastar paciência, mas sem revelar fatos).
+    const FREE={
+        guiltyRe:{nervous:['Eu... eu não sei responder isso.','Por favor, não me pergunte isso agora.','Isso não tem nada a ver com o caso!','Eu já disse tudo... juro.'],proud:['Não vou me rebaixar a responder isso.','Pergunte algo que importe.','Minha ficha responde por mim.','Que pergunta pequena para uma Corte tão grande.'],calm:['Responderei com calma: não tenho nada a acrescentar.','Entendo a pergunta. A resposta é a mesma de antes.','Não vejo relação com a acusação, mas respondo: não.','Prefiro me ater aos fatos.'],defiant:['E se eu não responder?','Isso é um julgamento ou um espetáculo?','Pergunte à promotora. Ela adora inventar.','Não devo explicações a quem já me condenou.']},
+        innocentRe:{nervous:['Eu respondo tudo, tudo! Só quero que acreditem em mim.','Eu não sei... mas sei que não fiz nada!','Por favor, olhem as provas com cuidado.','Eu... eu estou com medo, mas estou dizendo a verdade.'],proud:['Respondo com prazer: sou inocente, e o tempo vai mostrar.','Servi bem. Isso não muda com uma pergunta.','Pergunte o que quiser. Não tenho o que esconder.','A verdade está do meu lado. Pode perguntar.'],calm:['Pode perguntar o que quiser, Minha Diamante.','A resposta é simples: não fui eu.','Confio que a Corte vai encontrar a verdade.','Responderei com a verdade, como sempre.'],defiant:['Já disse que não fui eu! Quantas vezes mais?','Investiguem quem me acusou!','Isso é injusto e todas sabem.','Façam a pergunta certa e acharão a culpada certa.']},
+        prosecutor:['A promotoria mantém a acusação.','A promotoria responde: os registros falam por si.','Com todo o respeito, a pergunta deveria ir à ré.','A promotoria não tem objeção, Minha Diamante.','Isso será esclarecido pelas provas.','A promotoria anotou a observação.'],
+        witness:['Só sei o que vi, Minha Diamante.','Não tenho mais nada a dizer sobre isso.','Eu... prefiro não especular.','Juro que contei tudo.','Se eu lembrar de algo mais, aviso a Corte.'],
+        court:['A Escrivã registra a fala da Suprema.','A Corte murmura e aguarda a próxima pergunta.','As Diamantes presentes trocam olhares.','Uma Pérola anota cada palavra.','O silêncio da sala pesa por um instante.'],
+        remark:{praise:['A ré abaixa a cabeça, surpresa com a gentileza.','A sala relaxa por um momento.'],threat:['A ré recua. A Corte se mexe, desconfortável.','Uma Zircônia ergue a mão: “Registre-se a pressão sobre a ré.”']}
+    };
+    function freeAnswer(c,t,raw){
+        const sc=c.sc,dem=sc.demeanor||'calm';
+        if(/(muito bem|obrigad|agradec|parabens|corajosa|confio)/.test(t)){say(sc,'court',pick(FREE.remark.praise));return true;}
+        if(/(vai pagar|vou te|cuidado|ou entao|se arrepender)/.test(t)){say(sc,'court',pick(FREE.remark.threat));sc.lean+=1;return true;}
+        const w=(sc.wits||[]).find(w=>w.called&&norm(w.name).split(' ').some(x=>x.length>3&&t.includes(x)));
+        if(w){say(sc,'her',pick(FREE.witness),w.name);return true;}
+        if(/(promotor|acusacao)/.test(t)){say(sc,'her',pick(FREE.prosecutor),'Promotora');return true;}
+        if(/\?\s*$/.test(String(raw).trim())||/\b(re|acusada|voce)\b/.test(t)){say(sc,'her',pick((c.truth?FREE.guiltyRe:FREE.innocentRe)[dem]),'Ré');return true;}
+        if(t.length>6){say(sc,'court',pick(FREE.court));return true;}
+        return false;
+    }
     // ------------------------------------------------------------ veredito e sentença
     function council(c){
         const sc=c.sc,t=T(),g=sc.facts.some(f=>f.side==='guilt'),i=sc.facts.some(f=>f.side==='innocence');

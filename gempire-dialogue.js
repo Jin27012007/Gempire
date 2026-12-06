@@ -416,6 +416,7 @@
         const S=SANCTIONS.find(x=>x.re.test(s)),R=REWARDS.find(x=>x.re.test(s));
         if(R&&/(devolv|de volta|restituo|pode ter)/.test(s)){const r=enforce(m,R);return {text:r.failed?null:R.happy(m),chips0:r.chips};}
         if(!S)return null;
+        if(!/(retir|\btir|\btom|confisc|isol|afast|bani|rebaix|demot|\bperd|\bvou\b|\bvai\b|\bsera\b|merec|poderia|posso|cuidado|castig|puni|embolh|poof|cinese|considere|decidi|\bfique\b|\bficara\b)/.test(s)||/^(por que|porque|como|o que|qual)\b/.test(s))return null;
         // "vou retirar", "se você...", "posso" = ameaça; "retiro", "está isolada", "perdeu" = decisão tomada.
         const threat=/(\bvou\b|\bse (voce|vc)\b|\bposso\b|\bcuidado\b|\bou eu\b|\bpensando em\b|\bmereceria\b|\bpoderia\b)/.test(s);
         const decided=/(\bretiro\b|\btiro\b|\bconfisco\b|\btomo\b|\bestou (retirando|tirando|tomando)|\besta (isolada|rebaixada|embolhada)|\bperdeu\b|\bconsidere\b|\bdecidi\b|\bvoce sera\b|\bembolho\b|\bisolo\b|\brebaixo\b)/.test(s);
@@ -428,7 +429,7 @@
     function freeSpeech(m,raw){
         const s=norm(raw);if(!s)return null;
         const sc=sanctionFromText(m,s);if(sc)return sc;
-        if(window.GempireTalk){const tk=GempireTalk.free(m,s);if(tk)return tk;}
+        if(window.GempireTalk){const tk=GempireTalk.free(m,s,raw);if(tk)return tk;}
         // Nomes e planetas citados viram perguntas.
         const asks=ASK(m);
         const o=matriarchs().find(x=>x!==m&&s.includes(norm(x.name)));if(o){const q=asks.find(a=>a.id==='dia:'+o.id);if(q)return q.fn();}
@@ -449,6 +450,7 @@
         if(/^(ordeno|obedeca|exijo|voce vai|quero que voce|faca )/.test(s))return {text:T(m,{harsh:'Diga exatamente o quê. Na aba Ordens.',gentle:'O que você quer que eu faça? Escolha em Ordens, por favor.',cerebral:'Especifique a ordem (aba Ordens).',grand:'Uma ordem? Seja específica (aba Ordens).'}),tab:'orders'};
         if(/^(sim|claro|com certeza|isso|exato)\b/.test(s))return {text:T(m,{harsh:'Bom.',gentle:'Que bom!',cerebral:'Confirmado.',grand:'Naturalmente.'})};
         if(/^(nao|nunca|jamais)\b/.test(s))return {text:T(m,{harsh:'Hm. Anotado.',gentle:'Ah... tudo bem.',cerebral:'Negativa registrada.',grand:'Que pena.'})};
+        if(window.GempireTalk2){const lt=GempireTalk2.late(m,s,raw);if(lt)return lt;}
         if(/\?$/.test(String(raw).trim()))return {text:T(m,{harsh:'Não sei responder isso. Pergunte algo que eu saiba.',gentle:'Hm... não sei bem. Pode perguntar de outro jeito?',cerebral:'Pergunta fora do meu conhecimento. Reformule.',grand:'Que pergunta curiosa. Não tenho resposta.'}),hint:true};
         return {text:T(m,{harsh:'Hm.',gentle:'Entendo... continue.',cerebral:'Interessante. Elabore.',grand:'Ah, é?'}),fx:saidOnce(m,'chat')?{friendship:1}:null,hint:true};
     }
