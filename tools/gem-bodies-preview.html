@@ -31,7 +31,7 @@ const FS='precision mediump float;uniform float uA;uniform vec3 uT;varying vec3 
 function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x;}
 const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
 const L=n=>gl.getAttribLocation(P,n),U=n=>gl.getUniformLocation(P,n);
-let CASTES=['pearl','quartz','topaz','jade','sapphire','lapis','zircon','emerald','peridot','bismuth','ruby','agate','nephrite','morganite','aquamarine','demantoid','pyrope','hessonite','obsidian','snowflake_obsidian'];
+let CASTES=['pearl','quartz','amethyst','jasper','topaz','jade','sapphire','lapis','zircon','emerald','peridot','bismuth','ruby','agate','nephrite','morganite','aquamarine','demantoid','pyrope','hessonite','obsidian','snowflake_obsidian'];
 const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only').split(',');
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
@@ -42,7 +42,7 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
     poofT0=null;meshes=CASTES.map((c,i)=>{const o={caste:c,seed:seed*31+i,diamondColor:dcol};if(ga)o.gemAt=ga[i%ga.length];if(va)o.variant=va[i%va.length];if(wa)o.weapon=wa[i%wa.length];const fu=q.get('fusion');if(fuse&&c==='topaz')o.fusedWith=o.seed+1000;else if(fu&&(fu==='1'||fu.split(',')[i%fu.split(',').length]==='1'))o.fusedWith=o.seed+1000;
         const g2=q.get('gem2');
         const info=M.poofInfo(Object.assign({},o,{reformAt:q.get('shatter')?0:4.2,shatter:!!q.get('shatter')})),sb=info.stones.map(st=>buf(M.stoneMesh(st).data));
-        const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts).concat(sb),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+' · '+rig.weapon,info,sb};}
+        const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts).concat(sb),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+(rig.weapon?' · '+rig.weapon:' · '+rig.hair),info,sb};}
         const d=M.build('gem',o).data,m=buf(d);let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return Object.assign(m,{c,h:ym,s:o.seed,info,sb,parts:[m].concat(sb)});});}
 let poofT0=null;let puff=null,SP=null,SQ=null;
 function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
