@@ -1644,7 +1644,11 @@
         const AIMX={stomp:1,megastomp:1,heat:1,stun:1,summon:1,bound:1,clash:1,flinch:1,flinchHeavy:1,dodge:1,slide:1,hurt:1,hurtHeavy:1};
         const aimOf=f=>{const o=F[1-f.i];if(!o||o.state==='poof'||AIMX[f.clip])return null;const dy=(o.rig.H-f.rig.H)*.55,T=Tc(f,last),L=len(f);
             const w=HITS[f.clip]?.3+.7*Math.min(ez0(T/.3),1-ez0((T-(L-.4))/.4)):.3;return {dy,w};};
-        const bodyR=f=>f.rig.H*.17,atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
+        const RA=op.arena||H*5.5,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),
+            // de onde vem a atacante, no referencial de quem apanha: 1 = de frente, 0 = de lado, −1 = pelas costas
+            view=(o,f)=>{const dx=f.pos[0]-o.pos[0],dz=f.pos[1]-o.pos[1],l=Math.hypot(dx,dz)||1,v=fwd(o);return (dx*v[0]+dz*v[1])/l;},
+            facing=f=>{const o=F[1-f.i];return Math.abs(wrapA(Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1])-f.yaw))<.5;},
+            bodyR=f=>f.rig.H*.17,atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
         function avail(f){const L=f.broken?UNARMED:f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
         const cool=(f,c,now)=>{if(COOL[c])f.cd[c]=now+COOL[c];};
         // alcance de cada golpe (para frente, no instante do acerto); golpes com investida ajustam a distância
@@ -1652,8 +1656,8 @@
             const [th,pk,,gr]=L[0],z=d=>fistAt(f.rig,c,th,{dash:d,center:false,noWeapon:f.broken},pk)[2],a=z(H*.5),b=(z(H*1.5)-a)/H,r=H*(gr?.62:HBR[pk]||.08);
             const R={th,x:gr?0:fistAt(f.rig,c,th,{dash:H,center:false,noWeapon:f.broken},pk)[0],a:a-b*H*.5+(c==='megapunch'?f.rig.H*.25:0),b,dashy:Math.abs(b)>.2,r:c==='megapunch'?f.rig.H*.3:r};RC.set(k,R);return R;}
         function fits(f,c,d){const R=reach(f,c),o=F[1-f.i],tr=bodyR(o);if(!R)return c==='dodge'||c==='block';if(R.dashy){const dd=(d-tr*.7-R.a)/R.b;return dd>=H*.15&&dd<=H*2.6;}const zh=R.a+R.b*f.o.dash;return zh+R.r>=d-tr*1.2&&d>=(bodyR(f)+tr)*1.3&&zh-R.r<=d+H*.1;}
-        function start(f,c,now){const d=dist(),R=reach(f,c);cool(f,c,now);f.clip=c;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*.15,Math.min(H*2.6,(d-bodyR(F[1-f.i])*.7-R.a)/R.b));
-            const o=F[1-f.i];if(R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.broken||R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.rig.weapon){react(o,f,c,now,R);}}
+        function start(f,c,now){const d=dist(),R=reach(f,c);cool(f,c,now);f.clip=c;if(c==='dodge')f.sideDir=rnd()<.5?-1:1;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*.15,Math.min(H*2.6,(d-bodyR(F[1-f.i])*.7-R.a)/R.b));
+            const o=F[1-f.i],vw=view(o,f);if(vw<-.35||vw<.3&&rnd()<.5)return;if(R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.broken||R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.rig.weapon){react(o,f,c,now,R);}}
         // reação da outra: esquiva, defesa ou contragolpe no mesmo instante (choque)
         function react(o,f,c,now,R){const hitAt=now+R.th/f.k.rate,hv=HEAVY[c],u=rnd()/o.k.skill,L=avail(o),has=x=>L.includes(x);
             if(hv&&has('dodge')&&rnd()<o.k.read){o.plan={c:'dodge',at:Math.max(now,hitAt-.35)};return;}// astúcia: lê o golpe pesado e sai da frente
@@ -1671,24 +1675,25 @@
         function hurt(f,o,h,now,i){// f acerta o com h
             const To=Tc(o,now),hb=hurtbox(o.rig,o.clip,To,opt(o)),A=toW(o,hb.a),B=toW(o,hb.b),dB=segD(h.p,A,B)-hb.r,LM=limbs(o,now),dL=Math.min(...LM.map(([a,b,r])=>segD(h.p,a,b)-(r||H*.055)));
             if(Math.min(dB,dL)>h.r)return;f.done[h.id]=1;
-            if(o.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:o.i});if(h.heavy){f.exposed=now+1.1;o.next=Math.min(o.next,now+.1);}return;}// esquivou do pesado: a atacante fica exposta
-            const blocking=!noW(o)&&o.rig.weapon==='escudo'&&(o.clip==='block'&&To>.12&&To<1.35||o.clip==='shieldbash'&&To<.9);
+            const vw=view(o,f),back=vw<-.35,flank=!back&&vw<.3,am=back?1.5:flank?1.2:1;if(back||flank)ev.push({type:back?'back':'flank',who:o.i,by:f.i});// golpe pelas costas/de lado
+            if(o.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:o.i});if(h.heavy)f.exposed=now+1.1;o.next=Math.min(o.next,now+.1);o.tac={k:'approach',until:now+1};return;}// esquivou do pesado: a atacante fica exposta
+            const blocking=!back&&!noW(o)&&o.rig.weapon==='escudo'&&(o.clip==='block'&&To>.12&&To<1.35||o.clip==='shieldbash'&&To<.9);
             if(h.quake){impact(o,f,h,1.6,now);fx.push({k:'quake',p:h.p,t:now,s:f.rig.H});ev.push({type:'quake',who:o.i,by:f.i,p:h.p});
                 if(o.state==='ok'){o.state='stun';o.stunEnd=now+1.8*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}return;}
             // agarrão da Rubi: gruda no alvo e o deixa lento (cada Rubi agarrada soma lentidão)
             if(h.grab&&!blocking){if(!o.grabbers.includes(f.i))o.grabbers.push(f.i);f.grabbing=o.i;f.grabRef=o.pos.slice();o.hp=Math.max(0,o.hp-6*f.k.dmg*o.k.take);impact(o,f,h,.5,now);
                 fx.push({k:'hit',p:h.p,t:now,c:[1,.55,.35],s:.5});ev.push({type:'grab',who:o.i,by:f.i,n:o.grabbers.length,p:h.p});if(o.hp<=0&&o.state==='ok'){o.state='stun';o.stunEnd=now+4.5*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}return;}
-            if(!h.heavy&&o.state==='ok'&&rnd()<Math.max(0,Math.min(.3,(o.st.spd+o.st.dex+o.st.cmb-f.st.spd-f.st.dex-f.st.cmb)/150))){ev.push({type:'miss',who:o.i,slip:1});return;}// escapou por pouco
+            if(!h.heavy&&!back&&o.state==='ok'&&rnd()<Math.max(0,Math.min(.3,(o.st.spd+o.st.dex+o.st.cmb-f.st.spd-f.st.dex-f.st.cmb)/150))){ev.push({type:'miss',who:o.i,slip:1});return;}// escapou por pouco
             const oAtk=atk(o.clip)&&HITS[o.clip](o.rig).some(([th])=>To<th+.06);
             if(h.heavy){
                 if(o.state==='stun'||o.clip==='bound'){poof(o,i,now,h.p);return;}
                 if(blocking||dL<dB||oAtk&&!noW(o)){if(breakWeapon(o,now)){impact(o,f,h,1.2,now);setClip(o,'clash',now);o.next=Math.max(o.next,now+len(o));fx.push({k:'clash',p:h.p,t:now});return;}
-                    if(dL<dB){o.hp=Math.max(0,o.hp-45*f.k.dmg*o.k.take);hitReact(o,f,'hurtHeavy',now,h);return;}}
-                {const dd=45*f.k.dmg*o.k.take;if(!(o.exposed>now)&&o.hp>o.k.absorb+(f.st.str-o.st.str)*.8&&o.hp-dd>0){o.hp-=dd;hitReact(o,f,'hurtHeavy',now,h);ev.push({type:'absorb',who:o.i});return;}}// resistência: aguenta o golpe em cheio
+                    if(dL<dB){o.hp=Math.max(0,o.hp-45*f.k.dmg*o.k.take*am);hitReact(o,f,'hurtHeavy',now,h);return;}}
+                {const dd=45*f.k.dmg*o.k.take*am;if(!back&&!(o.exposed>now)&&o.hp>o.k.absorb+(f.st.str-o.st.str)*.8&&o.hp-dd>0){o.hp-=dd;hitReact(o,f,'hurtHeavy',now,h);ev.push({type:'absorb',who:o.i});return;}}// resistência: aguenta o golpe em cheio
                 poof(o,i,now,h.p);return;}
             if(blocking){impact(o,f,h,.45,now);fx.push({k:'block',p:h.p,t:now,c:o.rig.gemCol||[1,1,1]});ev.push({type:'block',who:o.i,p:h.p});return;}
             if(o.state==='stun'){impact(o,f,h,.7,now);fx.push({k:'hit',p:h.p,t:now,c:f.rig.gemCol||[1,1,1],s:.6});return;}
-            o.hp=Math.max(0,o.hp-Math.max(8,h.str*13)*f.k.dmg*o.k.take);hitReact(o,f,h.bind?'bound':h.str>=1.5?'hurtHeavy':'hurt',now,h);}
+            o.hp=Math.max(0,o.hp-Math.max(8,h.str*13)*f.k.dmg*o.k.take*am);hitReact(o,f,h.bind?'bound':h.str>=1.5?'hurtHeavy':'hurt',now,h);}
         // impacto físico (ragdoll) na direção do golpe, no referencial de quem apanha
         function impact(o,f,h,s,now){const dx=o.pos[0]-f.pos[0],dz=o.pos[1]-f.pos[1],l=Math.hypot(dx,dz)||1,v=fwd(o),rt=[v[1],-v[0]],d=[dx/l,dz/l],back=-(d[0]*v[0]+d[1]*v[1]),side=d[0]*rt[0]+d[1]*rt[1];
             const hb=hurtbox(o.rig,'idle',0,{}),hi=Math.max(0,Math.min(1,(h.p[1]-o.rig.H*.35)/(o.rig.H*.6))),lp=h.p,c=toW(o,[0,0,0]),lat=((lp[0]-c[0])*rt[0]+(lp[2]-c[2])*rt[1])/(o.rig.H*.2);
@@ -1697,6 +1702,11 @@
             if(o.hp<=0){o.state='stun';o.stunEnd=now+4.5*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}
             else{const cc=c==='hurt'?'flinch':c==='hurtHeavy'?'flinchHeavy':c;setClip(o,cc,now);if(c==='hurtHeavy')o.slide={t:now,v:H*1.5};if(c==='bound')o.o.bindCol=f.rig.gemCol;}
             o.next=Math.max(o.next,now+len(o)+.3+rnd()*.4);fx.push({k:'hit',p:h.p,t:now,c:f.rig.gemCol||[1,1,1],s:h.str});ev.push({type:'hit',who:o.i,by:f.i,clip:c,p:h.p});}
+        // Intenção tática (muda a cada 0,6–2,5 s): aproximar, rodear, flanquear (buscar as costas) ou recuar.
+        // Astúcia → flanquear · Combate → rodear e recuar na hora certa · pouca vida / golpes pesados recarregando → recuar
+        function pickTac(f,o,now,fin){const sk=f.k.skill,u=rnd(),busyO=o.state!=='ok'||!!HITS[o.clip]||o.clip==='summon';if(fin)return {k:'approach',until:now+.6};
+            const hv=(f.rig.clips||[]).filter(c=>HEAVY[c]),allCd=hv.length&&hv.every(c=>f.cd[c]>now),pR=((f.hp<40?.3:.04)+(allCd?.12:0))*sk,pF=.08+f.st.cun/90+(busyO?.15:0),pC=.2*sk,dir=rnd()<.5?-1:1;
+            if(u<pR)return {k:'retreat',until:now+1.2+rnd(),dir};if(u<pR+pF)return {k:'flank',until:now+2.5,dir};if(u<pR+pF+pC)return {k:'circle',until:now+.8+rnd()*1.2,dir};return {k:'approach',until:now+.6+rnd()*.8};}
         function think(f,now){const o=F[1-f.i],d=dist();
             if(f.broken&&f.rig.weapon&&now>=f.next){setClip(f,'summon',now);f.next=now+len(f)+.3;return;}
             if(f.plan){if(now>=f.plan.at){const c=f.plan.c;f.plan=null;if(avail(f).includes(c))start(f,c,now);}return;}
@@ -1704,13 +1714,23 @@
             if(now>=f.next&&o.state!=='poof'){
                 // atordoada ou presa: vai para a finalização com golpe pesado
                 if(L.includes('heat')&&now>f.heatUntil-.5&&!vuln&&rnd()<.3){cool(f,'heat',now);setClip(f,'heat',now);f.next=now+len(f)+.2;return;}
-                const C=L.filter(c=>atk(c)&&fits(f,c,d)),hv=C.filter(c=>HEAVY[c]),lt=C.filter(c=>!HEAVY[c]);
+                const fc=facing(f),C=L.filter(c=>atk(c)&&fc&&fits(f,c,d)),hv=C.filter(c=>HEAVY[c]),lt=C.filter(c=>!HEAVY[c]);
                 let pick=null;if(vuln&&hv.length)pick=hv[Math.floor(rnd()*hv.length)];else if(!vuln){const u=rnd();pick=u<.2&&hv.length?hv[Math.floor(rnd()*hv.length)]:lt.length&&u<.85?lt[Math.floor(rnd()*lt.length)]:null;}
                 if(pick){start(f,pick,now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
                 if(!vuln)f.next=now+.25+rnd()*.5;}
             // trava de alvo + distância: anda para a frente/para trás até a distância boa
             const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>Math.max((bodyR(f)+bodyR(o))*1.5,R.a+R.b*f.o.dash))[0]||H*.8):f.pref();
-            f.move=d>pref+H*.1?1:d<Math.min(pref-H*.14,H*.62)?-1:0;f.clip=f.move?'walk':'idle';}
+            // movimento livre pela arena
+            const ux=(o.pos[0]-f.pos[0])/(d||1),uz=(o.pos[1]-f.pos[1])/(d||1),sx=uz,sz=-ux,rad=d>pref+H*.1?1:d<Math.min(pref-H*.14,H*.62)?-1:0;
+            if(!f.tac||now>=f.tac.until||fin&&f.tac.k!=='approach')f.tac=pickTac(f,o,now,fin);
+            const T=f.tac;let mx=ux*rad,mz=uz*rad,run=false;
+            if(T.k==='retreat'){mx=-ux+sx*T.dir*.4;mz=-uz+sz*T.dir*.4;if(d>pref+H*1.6)T.until=now;}
+            else if(T.k==='circle'){mx=sx*T.dir+ux*rad*.6;mz=sz*T.dir+uz*rad*.6;}
+            else if(T.k==='flank'){if(view(o,f)<-.25){f.tac={k:'approach',until:now+1};}// já está nas costas: ataca
+                else{const Rr=Math.max(pref,bodyR(f)+bodyR(o)+H*.3),th=Math.atan2(f.pos[0]-o.pos[0],f.pos[1]-o.pos[1]),tb=Math.atan2(-Math.sin(o.yaw),-Math.cos(o.yaw)),dl=wrapA(tb-th),tn=th+(Math.sign(dl)||T.dir)*Math.min(Math.abs(dl),.9);
+                    mx=o.pos[0]+Math.sin(tn)*Rr-f.pos[0];mz=o.pos[1]+Math.cos(tn)*Rr-f.pos[1];run=d>pref+H*.4;}}
+            const rr=Math.hypot(f.pos[0],f.pos[1]);if(rr>RA*.8){const w=(rr-RA*.8)/(RA*.2)*1.5;mx-=f.pos[0]/rr*w;mz-=f.pos[1]/rr*w;}// parede da arena
+            const ml=Math.hypot(mx,mz);f.mv=ml>.15?[mx/ml,mz/ml]:[0,0];f.run=run&&ml>.15?Math.atan2(f.mv[0],f.mv[1]):null;f.move=ml>.15?1:0;f.clip=f.move?'walk':'idle';}
         F.forEach(f=>{f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;return w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05:w==='escudo'?H*.85:H*.72;};});
         function resetRound(now){F.forEach((f,i)=>{f.pos=[0,(i?1:-1)*gap0/2];f.yaw=i?Math.PI:0;f.hp=100;f.state='ok';f.broken=wpn(f.rig);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
         function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
@@ -1724,7 +1744,12 @@
                 if(f.clip!=='idle'&&f.clip!=='walk'&&Tc(f,now)>=len(f)){if(f.clip==='summon')f.broken=false;setClip(f,'idle',now);}
                 if(f.clip==='idle'||f.clip==='walk')think(f,now);
                 if(f.slide){const u=now-f.slide.t,v=fwd(f),sp=f.slide.v*Math.exp(-5*u);f.pos[0]-=v[0]*sp*dt;f.pos[1]-=v[1]*sp*dt;if(u>1.2)f.slide=null;}
-                if(f.clip==='walk'){const v=fwd(f),sp=H*.75*f.k.walk*slowRate(f.grabbers.length);f.pos[0]+=v[0]*sp*dt*f.move;f.pos[1]+=v[1]*sp*dt*f.move;f.wph+=dt*f.move;}});
+                if(f.clip==='walk'&&f.mv){const v=fwd(f),sp=H*.75*f.k.walk*slowRate(f.grabbers.length)*(f.run!=null?1.3:1),fw=f.mv[0]*v[0]+f.mv[1]*v[1];f.pos[0]+=f.mv[0]*sp*dt;f.pos[1]+=f.mv[1]*sp*dt;f.wph+=dt*(fw<-.3?-1:1);}});
+            // esquiva: passo lateral em relação à outra (sai da linha do golpe e fica de lado para ela)
+            F.forEach(f=>{if(f.clip!=='dodge'||f.state!=='ok')return;const T=Tc(f,now);if(T>.55)return;const o=F[1-f.i],d=dist()||1,ux=(o.pos[0]-f.pos[0])/d,uz=(o.pos[1]-f.pos[1])/d,v=f.rig.H*2.6*f.k.walk*(1-T/.55)*dt,sd=f.sideDir||1;f.pos[0]+=(uz*sd+ux*.45)*v;f.pos[1]+=(-ux*sd+uz*.45)*v;});// passo lateral e um pouco para a frente: passa pelo ombro da atacante
+            // arena: ninguém sai do círculo; corpos não se sobrepõem
+            F.forEach(f=>{const r=Math.hypot(f.pos[0],f.pos[1]);if(r>RA){f.pos[0]*=RA/r;f.pos[1]*=RA/r;}});
+            {const d=dist(),m=(bodyR(F[0])+bodyR(F[1]))*1.05;if(d<m&&d>1e-6){const k=(m-d)/2/d,dx=(F[1].pos[0]-F[0].pos[0])*k,dz=(F[1].pos[1]-F[0].pos[1])*k;F[0].pos[0]-=dx;F[0].pos[1]-=dz;F[1].pos[0]+=dx;F[1].pos[1]+=dz;}}
             // agarrões: soltam quando a Rubi sai do abraço (ou apanha); quem agarra acompanha o alvo
             F.forEach(o=>{o.grabbers=o.grabbers.filter(g=>{const r=F[g];return o.state!=='poof'&&r.state==='ok'&&r.clip==='grab'&&Tc(r,now)<2.6;});});
             F.forEach(f=>{if(f.grabbing==null)return;const o=F[f.grabbing];if(!o.grabbers.includes(f.i)){f.grabbing=null;return;}f.pos[0]+=o.pos[0]-f.grabRef[0];f.pos[1]+=o.pos[1]-f.grabRef[1];f.grabRef=o.pos.slice();});
@@ -1733,10 +1758,10 @@
                 if(o.state==='ok'){o.hp=Math.max(0,o.hp-heatDps(hot.length)*dt*o.k.take);if(o.hp<=0){o.state='stun';o.stunEnd=now+4.5*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}}
                 o.burnT+=dt;if(o.burnT>.28){o.burnT=0;fx.push({k:'burn',p:toW(o,[(rnd()-.5)*o.rig.H*.2,o.rig.H*(.35+.35*rnd()),o.rig.H*.08]),t:now});}});
             // trava de alvo: sempre de frente uma para a outra
-            F.forEach(f=>{const o=F[1-f.i];if(f.state==='poof')return;let ty=Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1]);
+            F.forEach(f=>{const o=F[1-f.i];if(f.state==='poof'||f.state==='stun'||['bound','flinch','flinchHeavy','clash'].includes(f.clip))return;let ty=f.clip==='walk'&&f.run!=null?f.run:Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1]);
                 // no golpe, gira um pouco o corpo para o punho/pé (que sai do lado) chegar no centro do alvo
                 if(f.state==='ok'&&HITS[f.clip]){const Rr=reach(f,f.clip);if(Rr&&Rr.x){const zh=Math.max(f.rig.H*.25,Rr.a+Rr.b*f.o.dash);ty-=Math.atan2(Rr.x,zh)*Math.min(1,Tc(f,now)/.25);}}
-                let dy=ty-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*10);});
+                let dy=ty-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const tr=(HITS[f.clip]||f.clip==='heat'?.7:2+f.st.spd/12)*slowRate(f.grabbers.length)*(view(f,o)<-.35?Math.min(1,.35+f.st.cun/60):1)*dt;/* quem sumiu de vista demora a ser reencontrada */f.yaw+=Math.max(-tr,Math.min(tr,dy*Math.min(1,dt*10)));});
             // corpos não se atravessam: se as duas avançam juntas, cada uma para antes de encostar
             {const d=dist(),zr=F.map(f=>{if(f.state==='poof'||f.clip==='walk')return 0;const o=Object.assign({},opt(f),{maxZ:null}),P=poseOf(f.rig,f.clip,Tc(f,now),o);return Math.max(0,P.hips&&P.hips.t?P.hips.t[2]:0);}),lim=Math.max(0,d-(bodyR(F[0])+bodyR(F[1]))*1.2),s=zr[0]+zr[1];
                 F.forEach((f,i)=>{f.o.maxZ=s>lim&&s>0?zr[i]*lim/s:null;});}
