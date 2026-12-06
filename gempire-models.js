@@ -490,15 +490,29 @@
         else if(fr==='olhos'){const side=R()<.5?0:(R()<.5?-1:1);for(let i=0;i<9;i++){const k=i/8*2-1;if(side&&k*side<-.25)continue;const r=scalp(k*.7,.58),y1=s(.872+.012*Math.abs(k)),x1=r[0]*1.12;
                 lock([r,[(r[0]+x1)/2,s(.93),hz(x1*.95,s(.93))+s(.016)],[x1,y1,hz(x1,y1)+s(.015)]],s(.024),hc(i),{flat:.55});}}
         Object.values(P).forEach(m=>smoothNormals(m,m===Hm?70:48));
-        const piv={body:[0,s(.45),0],head:[0,s(.79),0],legL:[X(.062),s(.45),0],legR:[-X(.062),s(.45),0],armL:arm[1].S.slice(),armR:arm[-1].S.slice()};
-        const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body'};
+        // Spin dash: a quartzo se enrola numa bola da cor do cabelo, com a espiral desenhada nas laterais
+        const bR=s(.2),ball=mesh();ball.solid=true;{const NU=40,NV=56,bc=[0,bR,0],ink=c=>shade(c,-.5);
+            const BP=(i,j)=>{const u=i/NU*Math.PI,v=j/NV*TAU,su=Math.sin(u);return [bc[0]+Math.cos(u)*bR*.93,bc[1]+su*Math.cos(v)*bR,bc[2]+su*Math.sin(v)*bR];};
+            // cor por vértice (linhas contínuas): espiral nas laterais, estrias na faixa de rolagem
+            const BC=(i,j)=>{const u=i/NU*Math.PI,v=j/NV,sd=u<Math.PI/2?1:-1,rr=(sd>0?u:Math.PI-u)/(Math.PI/2),arm=rr*1.8+sd*v,k=Math.floor(arm),fr=arm-k,base=hc(k);
+                const ln=x=>Math.max(0,1-Math.abs(x)/.12);let d=ln(fr-.5)*(1-Math.max(0,rr-.82)/.18);if(rr<.12)d=Math.max(d,1-rr/.12);
+                const st=rr>.85?Math.max(0,1-Math.abs(((v*12+rr*1.5)%1)-.5)/.07)*.5:0;return mix(shade(base,.1*Math.sin(fr*Math.PI)),ink(base),Math.max(d,st));};
+            const vt=(a,b,c,ca,cb,cc)=>{ball.tri(a,b,c,ca,.06);const D=ball.data,n=D.length;[ca,cb,cc].forEach((q,r)=>{D[n-24+r*10]=q[0];D[n-23+r*10]=q[1];D[n-22+r*10]=q[2];});};
+            for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=BP(i,j),b=BP(i,j+1),c=BP(i+1,j+1),d=BP(i+1,j),ca=BC(i,j),cb=BC(i,j+1),cc=BC(i+1,j+1),cd=BC(i+1,j);
+                if(i<NU-1)vt(a,c,d,ca,cc,cd);if(i>0)vt(a,b,c,ca,cb,cc);}
+            smoothNormals(ball,80);P.ball=ball;}
+        const piv={body:[0,s(.45),0],head:[0,s(.79),0],legL:[X(.062),s(.45),0],legR:[-X(.062),s(.45),0],armL:arm[1].S.slice(),armR:arm[-1].S.slice(),ball:[0,bR,0]};
+        const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body',ball:null};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
-        return {caste:cid,style:'quartz',hip:ag,smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hsK+(fr!=='nenhuma'?' · franja '+fr:'')+(mkT?' · '+mkT:''),outfit,weapon:'',gemAt,gemSide:sd,legLen:s(.45),armLen:s(.38),parts,clips:['idle','walk','attack']};
+        return {caste:cid,style:'quartz',hip:ag,smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hsK+(fr!=='nenhuma'?' · franja '+fr:'')+(mkT?' · '+mkT:''),outfit,weapon:'',gemAt,gemSide:sd,legLen:s(.45),armLen:s(.38),parts,ball:{R:bR,col:hairC.slice()},clips:['idle','walk','attack','spindash']};
     }
     // Pose de um rig num instante: {parte:{rx,ry,rz,t:[dx,dy,dz]}} (rotações em torno do pivô da parte).
     function poseOf(rig,clip,t,o){o=o||{};const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
             P.legL={rx:a};P.legR={rx:-a};P.armL={rx:-a*(rig.hip?.12:.85),rz:-.04};P.armR={rx:rig.style==='quartz'?a*.85:a*.18,rz:rig.style==='quartz'?.04:0};P.body={rz:Math.sin(ph)*.035,rx:.05,t:[0,dip,0]};P.head={ry:-Math.sin(ph)*.05};P.root={t:[0,0,0]};}
+        else if(clip==='spindash'&&rig.ball){const S=spinState(rig,t,o),Lp=rig.legLen,R=rig.ball.R,e=S.curl,sb=Math.max(.001,1-e),z=S.z,hop=S.hop;
+            const dy=(R-Lp)*e+hop;P.body={s:sb,rx:.9*e,t:[0,dy,z]};P.legL={s:sb,rx:-1.2*e,t:[-rig.parts.legL.pivot[0]*e,dy,z]};P.legR={s:sb,rx:-1.2*e,t:[-rig.parts.legR.pivot[0]*e,dy,z]};
+            P.armL={rx:-1.1*e};P.armR={rx:-1.1*e};P.head={rx:.5*e};P.ball={s:Math.max(.001,e),rx:S.ang,t:[S.jx,S.y-R+hop,z]};}
         else if(clip==='attack'&&rig.style==='quartz'){// soco direto: recua, gira o tronco, estica o braço, segura e volta
             const per=o.period||1.5,ph=((t%per)+per)%per/per,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);let a,tw,lean;
             if(ph<.32){const e=ease(ph/.32);a=.55*e;tw=.3*e;lean=-.04*e;}else if(ph<.42){const e=1-Math.pow(1-(ph-.32)/.1,2);a=.55-2.1*e;tw=.3-.62*e;lean=-.04+.2*e;}else if(ph<.68){a=-1.55;tw=-.32;lean=.16;}else{const e=ease((ph-.68)/.32);a=-1.55*(1-e);tw=-.32*(1-e);lean=.16*(1-e);}
@@ -511,12 +525,42 @@
             P.armR={rx:a,rz:-.12*Math.min(1,-a)};P.weapon={rx:ph<.38?1.9*ease(ph/.38):ph<.72?1.9-.25*Math.min(1,(ph-.38)/.14):1.65*(1-ease((ph-.72)/.28))};P.armL={rx:.25*st-lean*.8,rz:.15*st};P.body={rx:lean,ry:-.18*st,t:[0,dip,0]};P.head={rx:-lean*.5,ry:.15*st};P.legL={rx:-.32*st};P.legR={rx:.22*st};}
         else{const b=Math.sin(t*1.7),look=Math.sin(t*.37)*Math.max(0,Math.sin(t*.13))*.45;
             P.body={t:[0,b*H*.004,0],rx:b*.008};P.armL={rx:b*.025};P.armR={rx:-b*.01};P.head={ry:look,rx:b*.01};}
+        if(rig.ball&&!P.ball)P.ball={s:.001};
         return P;}
+    // Linha do tempo do spin dash: enrola (pulinho), carrega girando no lugar, dispara, bate no alvo, quica,
+    // volta rolando e se desenrola. Distância até o alvo: o.dash (padrão 1.8×altura); o.center centraliza o trajeto.
+    const SD={curl:.28,rev:.95,hit:1.22,bounce:1.55,back:2.2,un:2.5,per:2.85,W:46};
+    function spinState(rig,t,o){o=o||{};const H=rig.H,R=rig.ball.R,D=o.dash||H*1.8,z0=o.center?-D*.5:0,per=o.period||SD.per,T=((t%per)+per)%per,ez=x=>x<0?0:x>1?1:x*x*(3-2*x);
+        const out={curl:0,z:0,y:R,ang:0,jx:0,hop:0,phase:'idle',T,D,z0,hit:0,speed:0};const tb=SD.rev-SD.curl,wb=-R*.35,Ab=SD.W*tb/2,tc=SD.hit-SD.rev,Ac=Ab+SD.W*tc+(D-wb)/R,bz=H*.35,tbn=SD.bounce-SD.hit,Abn=Ac+SD.W*.25*tbn;
+        if(T<SD.curl){const f=T/SD.curl;out.curl=ez(f*1.15);out.hop=H*.12*Math.sin(Math.PI*f);out.phase='curl';out.ang=f*2;}
+        else if(T<SD.rev){const f=(T-SD.curl)/tb,ta=T-SD.curl;out.curl=1;out.z=wb*ez(f);out.ang=2+SD.W*ta*ta/(2*tb);out.jx=Math.sin(T*90)*R*.03*f;out.phase='rev';out.speed=f;}
+        else if(T<SD.hit){const f=(T-SD.rev)/tc;out.curl=1;out.z=wb+(D-wb)*Math.pow(f,1.5);out.ang=2+Ab+SD.W*(T-SD.rev)+(out.z-wb)/R;out.phase='dash';out.speed=1;}
+        else if(T<SD.bounce){const f=(T-SD.hit)/tbn;out.curl=1;out.z=D-bz*(1-Math.pow(1-f,2));out.y=R+H*.28*Math.sin(Math.PI*f);out.ang=2+Ac+SD.W*.25*(T-SD.hit);out.phase='bounce';out.hit=1-f;out.speed=.4;}
+        else if(T<SD.back){const f=ez((T-SD.bounce)/(SD.back-SD.bounce));out.curl=1;out.z=(D-bz)*(1-f);out.ang=2+Abn-(D-bz)*f/R;out.phase='back';out.speed=.25;}
+        else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
+        if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
+    // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
+    function fxOf(rig,clip,t,o){if(clip!=='spindash'||!rig.ball)return {puffs:[],hit:0};const S=spinState(rig,t,o),H=rig.H,R=rig.ball.R,C=rig.ball.col,T=S.T,out=[];
+        const hr=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);},dust=mix(C[0],[.74,.7,.76],.6);
+        // poeira levantada enquanto carrega e enquanto corre
+        for(let i=0;i<46;i++){const ts=SD.curl+.05+i*.028;if(ts>SD.hit)break;const age=T-ts,life=.5+.35*hr(i);if(age<0||age>life)continue;const f=age/life;
+            const st=spinState(rig,ts,o),back=st.phase==='rev'?1:.4,p=[(hr(i+9)-.5)*R*1.4,R*.25+H*.12*f*(.6+hr(i+3)),st.z-R*.5-H*.28*f*back*(.5+hr(i+5))];
+            out.push({p,r:R*(.45+.9*Math.sqrt(f))*(.7+.5*hr(i+7)),a:.55*(f<.12?f/.12:1)*Math.pow(1-f,1.5),c:shade(dust,(hr(i+11)-.5)*.2),sd:hr(i+13)*40});}
+        // rastro da cor do cabelo durante a investida (imagens fantasma da bola)
+        if(S.phase==='dash'||S.phase==='bounce'&&S.hitAge<.12)for(let k=1;k<=6;k++){const st=spinState(rig,T-k*.022,o);if(st.phase!=='dash'&&st.phase!=='rev')continue;
+            out.push({p:[0,st.y,st.z],r:R*(1-.06*k),a:.32*(1-k/7),c:C[k%C.length],sd:k*7});}
+        // impacto no alvo: clarão branco + anel de fumaça
+        if(S.hitAge!=null&&S.hitAge<.7){const a=S.hitAge,cz=S.D+R+S.z0,f=a/.7;out.push({p:[0,R*1.1,cz],r:R*(1.2+2.6*Math.sqrt(f)),a:.85*Math.pow(1-f,2),c:mix(C[0],[1,1,1],.8),sd:5});
+            for(let i=0;i<10;i++){const an=i/10*TAU+hr(i+50),d=R*(.6+2.4*Math.sqrt(f));out.push({p:[Math.cos(an)*d,Math.max(R*.3,R*1.1+Math.sin(an)*d*.8),cz-R*.3],r:R*(.4+.6*f),a:.5*Math.pow(1-f,1.4),c:i%2?dust:shade(C[i%C.length],.2),sd:hr(i+60)*40});}}
+        return {puffs:out,hit:S.hitAge!=null&&S.hitAge<.6?1-S.hitAge/.6:0,contact:S.D+R+S.z0};}
+    // Alvo de treino (poste com disco), frente do disco em z=0, para demonstrar ataques.
+    function dummyMesh(H){const mb=mesh(),wd=[.45,.32,.22],r=H*.2;mb.prism(0,0,r*.25+H*.02,H*.035,H*.03,H*.62,8,wd,0);
+        [[1,[.85,.2,.22]],[.75,[.95,.93,.9]],[.5,[.85,.2,.22]],[.25,[.95,.93,.9]]].forEach(([k,c],i)=>ell(mb,[0,H*.42,r*.12-i*.006*H],r*k,r*k,r*.12,c,0,{lat:6,lon:22}));return smoothNormals(mb,60);}
     // Matrizes (coluna) de cada parte relativas à origem do modelo, já com a hierarquia.
     function mul4(a,b){const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;}
     function partLocal(p,q){q=q||{};const [px,py,pz]=p,t=q.t||[0,0,0],cx=Math.cos(q.rx||0),sx=Math.sin(q.rx||0),cy=Math.cos(q.ry||0),sy=Math.sin(q.ry||0),cz=Math.cos(q.rz||0),sz=Math.sin(q.rz||0);
         const Ry=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1],Rx=[1,0,0,0,0,cx,sx,0,0,-sx,cx,0,0,0,0,1],Rz=[cz,sz,0,0,-sz,cz,0,0,0,0,1,0,0,0,0,1];
-        const Rm=mul4(Ry,mul4(Rx,Rz));return mul4([1,0,0,0,0,1,0,0,0,0,1,0,px+t[0],py+t[1],pz+t[2],1],mul4(Rm,[1,0,0,0,0,1,0,0,0,0,1,0,-px,-py,-pz,1]));}
+        const k=q.s==null?1:q.s,Rm=mul4(Ry,mul4(Rx,mul4(Rz,[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1])));return mul4([1,0,0,0,0,1,0,0,0,0,1,0,px+t[0],py+t[1],pz+t[2],1],mul4(Rm,[1,0,0,0,0,1,0,0,0,0,1,0,-px,-py,-pz,1]));}
     function poseMatrices(rig,clip,t,o){const P=poseOf(rig,clip,t,o),M={};const get=n=>{if(M[n])return M[n];const pt=rig.parts[n],loc=partLocal(pt.pivot,P[n]);return M[n]=pt.parent?mul4(get(pt.parent),loc):loc;};Object.keys(rig.parts).forEach(get);return M;}
 
     // =====================================================================
@@ -955,7 +999,7 @@
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
         rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
-        poofInfo,poofAt,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,
+        poofInfo,poofAt,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
         register(kind,fn){if(typeof fn==='function'){REG[kind]=fn;try{window.dispatchEvent(new CustomEvent('gempire-models',{detail:kind}));}catch(e){}}},
         has:k=>!!REG[k],
