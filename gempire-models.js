@@ -398,7 +398,7 @@
     // ---------------- Off-colors: defeitos de corte no corpo (baixinha, magrinha, membros desproporcionais, cabeça fora de escala...)
     // o.offcolor: true (sorteia), ou o defeito do jogo ('size','color','gem','power'); o.offTraits força a lista de traços.
     const OFF_T={baixinha:{g:'alt',h:.7,lab:'baixinha',m:{str:-4,spd:2,dex:3}},grandalhona:{g:'alt',h:1.2,lab:'grandalhona',m:{str:4,spd:-3,dex:-2}},
-        magrinha:{g:'lar',tw:.68,lab:'magrinha',m:{str:-5,spd:4,res:-1}},larga:{g:'lar',tw:1.32,lab:'larga',m:{str:3,spd:-3}},
+        magrinha:{g:'lar',tw:.5,lab:'magrela',m:{str:-7,spd:5,res:-1}},larga:{g:'lar',tw:1.32,lab:'larga',m:{str:3,spd:-3}},
         pernasCurtas:{g:'per',kL:.6,lab:'pernas curtas',m:{spd:-4}},pernasLongas:{g:'per',kL:1.32,lab:'pernas compridas',m:{spd:4,dex:-2}},
         bracosLongos:{g:'bra',aL:1.32,aR:1.32,lab:'braços compridos',m:{cmb:2}},bracosCurtos:{g:'bra',aL:.7,aR:.7,lab:'braços curtinhos',m:{cmb:-3}},
         bracosDesiguais:{g:'bra',asym:1,lab:'braços desiguais',m:{dex:-3}},cabecona:{g:'cab',S:1.45,lab:'cabeçona',m:{cun:3}},cabecinha:{g:'cab',S:.66,lab:'cabeça miúda',m:{cun:-2}},
@@ -412,6 +412,7 @@
             if(df==='size')L.push(R()<.8?'baixinha':'grandalhona');else if(df==='color')L.push('corErrada');else if(df==='gem')L.push('gemaTorta');else if(df==='power')L.push('bracosDesiguais');
             const n=(df===true||!['size','color','gem','power'].includes(df)?2:1)+(R()<.4?1:0);
             for(let i=0;i<20&&L.length<n+(L.length&&df!==true?1:0);i++){const g=pk(body);if(L.some(k=>OFF_T[k].g===g))continue;L.push(g==='alt'&&R()<.75?'baixinha':pk(G[g]));}}
+        if(caste==='topaz')L=L.map(k=>k==='larga'?'magrinha':k);// Topázio já é larga por natureza: o defeito dela é ser magrela
         const D={traits:L,h:1,tw:1,kL:1,S:1,aL:1,aR:1,m:{}};
         L.forEach(k=>{const t=OFF_T[k];['h','tw','kL','S','aL','aR'].forEach(q=>{if(t[q]!=null)D[q]*=t[q];});
             if(t.asym){const sd=R()<.5,a=1.28+R()*.12,b=.72-R()*.08;D.aL*=sd?a:b;D.aR*=sd?b:a;}
