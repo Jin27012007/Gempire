@@ -361,7 +361,7 @@
         const B=P.body,Hm=P.head;
         // ---------------- traje e tronco (cintura fina, peito e quadril cheios)
         const outfit=o.outfit||(rb?'short':['regata','macacao','short'][Math.floor(R()*3)%3]),suit=outfit==='macacao',legC=suit?shade(top,-.18):pants,belt=suit?top:top2;
-        const hip=ag?.148:rb?.13:.13,wa=ag?.106:rb?.098:.11,sh=rb?.162:.18;// triângulo invertido: ombros/peito largos, quadril estreito
+        const hip=ag?.148:rb?.13:.13,wa=ag?.106:rb?.098:.11,sh=rb?.145:.18;// triângulo invertido: ombros/peito largos, quadril estreito
         // quadril (peça própria, gira e balança) e tronco (encaixa por dentro na cintura)
         const cF=(y,x)=>y>s(.79)?skin:y>s(.555)?(!rb&&y>s(.62)&&x>.86?skin:top):y>s(.525)?belt:legC;
         loft(P.hips,[[.39,.05,.04,.04],[.405,.095,.075,.085],[.43,hip*.97,.092,.108],[.46,hip,.098,.114],[.495,hip*.96,.098,.108],[.525,wa*1.08,.096,.1],[.545,wa*.96,.09,.092],[.57,wa*.82,.08,.08],[.585,.035,.03,.03]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]),28,cF);
@@ -386,10 +386,10 @@
             // sem ombro marcado: o braço nasce do tronco, numa descida contínua desde o pescoço
             const ctl=hipA?[[x(.1),s(.715),0,s(.068)],[x(.16),s(.705),0,s(.07)],[x(.21),s(.66),-s(.02),s(.064)],[x(.255),s(.6),-s(.035),s(.06)],[x(.272),s(.565),-s(.04),s(.052)],[x(.245),s(.53),-s(.028),s(.052)],[x(.212),s(.512),-s(.01),s(.045)],[x(.196),s(.507),0,s(.04)]]
                 :[[x(.1),s(.715),0,s(.068)],[x(.16),s(.705),0,s(.07)],[x(.195),s(.665),-s(.004),s(.066)],[x(.212),s(.615),-s(.008),s(.062)],[x(.22),s(.575),-s(.01),s(.052)],[x(.225),s(.53),0,s(.054)],[x(.228),s(.485),s(.01),s(.045)],[x(.229),s(.455),s(.015),s(.04)]];
-            const aU=rb?s(.034):0,aO=rb?-X(.016):0;if(rb)ctl.forEach(p=>{p[0]+=sd*aO;p[1]+=aU;p[3]*=1.14;});
+            const aU=rb?s(.034):0,aO=rb?-X(.032):0;if(rb)ctl.forEach(p=>{p[0]+=sd*aO;p[1]+=aU;p[3]*=1.14;});
             const bands=[[.3,.35],[.42,.47],[.62,.67],[.74,.79]];
             // braço (até o cotovelo) e antebraço+punho são peças articuladas
-            const bc=f=>markB&&bands.some(([a,b])=>f>a&&f<b)?markB:skin;tube(A,ctl.slice(0,5),16,(p,f)=>rb&&f<.3?top:bc(f*.57),{});tube(Fo,ctl.slice(4),16,(p,f)=>bc(.57+f*.43),{});
+            const bc=f=>markB&&bands.some(([a,b])=>f>a&&f<b)?markB:skin;tube(A,ctl.slice(0,5),16,(p,f)=>rb&&f<.2?top:bc(f*.57),{});tube(Fo,ctl.slice(4),16,(p,f)=>bc(.57+f*.43),{});
             const F=hipA?[x(.186),s(.503),0]:[x(.23)+sd*aO,s(.418)+aU,s(.02)];
             ell(Fo,F,X(.05),s(.058),s(.056),skin,0,{lat:8,lon:14});ell(Fo,[F[0]-sd*X(.03),F[1]+s(.012),F[2]+s(.035)],X(.018),s(.026),s(.02),skin2,0,{lat:5,lon:10});
             arm[sd]={S:[x(.16)+sd*aO,s(.71)+aU,0],E:ctl[4].slice(0,3),ctl,F,mb:A,fm:Fo};});
@@ -471,9 +471,10 @@
                 if(a===2&&sn>0){const x=(u0+u1)/2,y=(v0+v1)/2;if(Math.abs(x)<wx&&y<wy1)continue;}// a=2: u→x, v→y
                 let A=CB(a,sn,u0,v0,k),B=CB(a,sn,u1,v0,k),C=CB(a,sn,u1,v1,k),D=CB(a,sn,u0,v1,k);if((sn<0)!==!!inv)Hm.quad(D,C,B,A,col,0);else Hm.quad(A,B,C,D,col,0);}});};
             sbox(1,hc(0));sbox(.965,shade(hc(0),-.3),1);
-            // borda arredondada da janela: liga a frente do cabelo ao rosto, com a franja reta em cima
-            const rim=[];[[-wx,-1],[-wx,wy1],[wx,wy1],[wx,-1]].forEach((q,i,A)=>{if(!i)return;const p0=A[i-1];for(let k=i===1?0:1;k<=10;k++){const f=k/10;rim.push([...CB(2,1,p0[0]+(q[0]-p0[0])*f,p0[1]+(q[1]-p0[1])*f,.983),s(.012)]);}});
-            tube(Hm,rim,8,()=>hc(0),{});
+            // preenche o vão entre a borda da janela e o rosto: parede de cabelo que desce da moldura até a pele (franja em cima, laterais junto às bochechas)
+            const wal=[];[[-wx,-1],[-wx,wy1],[wx,wy1],[wx,-1]].forEach((q,i,A)=>{if(!i)return;const p0=A[i-1];for(let k=i===1?0:1;k<=14;k++){const f=k/14;wal.push(CB(2,1,p0[0]+(q[0]-p0[0])*f,p0[1]+(q[1]-p0[1])*f,1));}});
+            const onSkin=q=>{const d=V3.norm([(q[0]-hc0[0])/hrx,(q[1]-hc0[1])/hry,(q[2]-hc0[2])/hrz]);return hp(d,1.01);};
+            for(let k=0;k<wal.length-1;k++){const a=wal[k],b=wal[k+1],c=onSkin(b),d=onSkin(a);Hm.quad(a,b,c,d,hc(0),0);Hm.quad(d,c,b,a,hc(0),0);}
             const acc=['viseira','faixa'].includes(o.acc)?o.acc:o.acc===''?'':R()<.15&&gemAt!=='eye'?'viseira':R()<.18?'faixa':'';
             if(acc==='faixa'){const ty=(hc0[1]+hry*.68-bc[1])/ba[1],kk=Math.pow(1-Math.pow(Math.abs(ty),SE),1/SE)*1.004,pts=[];for(let i=0;i<=56;i++){const th=i/56*TAU;pts.push([bc[0]+ba[0]*kk*sg(Math.sin(th),SE),hc0[1]+hry*.68,bc[2]+ba[2]*kk*sg(Math.cos(th),SE),s(.009)]);}
                 tube(Hm,pts,8,()=>shade(top,.12),{round0:false,round1:false,flat:.6});}
