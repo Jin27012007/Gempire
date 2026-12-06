@@ -48,8 +48,12 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
         const info=M.poofInfo(Object.assign({},o,{reformAt:q.get('shatter')?0:4.2,shatter:!!q.get('shatter')})),sb=info.stones.map(st=>buf(M.stoneMesh(st).data));
         const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts).concat(sb),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+(rig.weaponName?' · '+rig.weaponName:rig.weapon&&rig.style!=='quartz'?' · '+rig.weapon:' · '+rig.hair),info,sb};}
         const d=M.build('gem',o).data,m=buf(d);let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return Object.assign(m,{c,h:ym,s:o.seed,info,sb,parts:[m].concat(sb)});});
-    FUS=null;FZM=null;if(fusOn>1){const fo={caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:meshes.map(m=>({H:m.rig.H,variant:m.rig.variant,gemAt:m.rig.gemAt,gemSide:m.rig.gemSide}))},fr=M.rig(fo),pb={};
+    FUS=null;FZM=null;if(fusOn>1){const fo={caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:meshes.map(m=>({H:m.rig.H,variant:m.rig.variant,gemAt:m.rig.gemAt,gemSide:m.rig.gemSide,seed:m.s}))},fr=M.rig(fo),pb={};
         Object.keys(fr.parts).forEach(n=>pb[n]=buf(fr.parts[n].data));FZM={rig:fr,pb,parts:Object.values(pb),info:null,sb:[]};FUS=M.rubyFusion(meshes.map(m=>m.rig),fr);fusRT0=null;}
+    // ?duel=1&fz=1: lutas com fusões (Super Rubi × Quartzo, Fusão de Topázios × Mega Rubi) para ver a desfusão no HP 0
+    if(duelOn&&q.get('fz')){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b)));const mk=o=>{const r=M.rig(o);r.desc=o;return meshOfRig(r);},
+        rf=(n,s)=>({caste:'ruby',seed:s,diamondColor:dcol,fusion:Array.from({length:n},(_,j)=>{const r=M.rig({caste:'ruby',seed:s*7+j,diamondColor:dcol});return {H:r.H,variant:r.variant,gemAt:r.gemAt,gemSide:r.gemSide,seed:s*7+j};})});
+        meshes=[mk(rf(2,seed*31+1)),mk({caste:'quartz',seed:seed*31+2,diamondColor:dcol}),mk({caste:'topaz',seed:seed*31+3,fusedWith:seed*31+1003,diamondColor:dcol}),mk(rf(3,seed*31+4))];}
     const GA=window.GempireAttributes;if(duelOn&&GA)meshes.forEach(m=>{const r=m.rig;if(!r||r.fusion)return;const q=r.caste==='amethyst'||r.caste==='jasper';r.stats=GA.roll(q?'quartz':r.caste,'B',q?r.caste:undefined);});
     duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
@@ -58,7 +62,8 @@ let poofT0=null;let puff=null,SP=null,SQ=null;
 let CMP=null;
 function buildCmp(){const L=q.get('cmp').split(','),mk=rig=>{const pb={};Object.keys(rig.parts).forEach(n=>pb[n]=buf(rig.parts[n].data));return {rig,pb,parts:Object.values(pb),info:null,sb:[]};};
     CMP=L.map((c,i)=>{const n=+(c.match(/^ruby(\d)$/)||[])[1]||0;let rig;
-        if(n>1){const cs=[...Array(n)].map((_,j)=>M.rig({caste:'ruby',seed:seed*31+j*7+3,diamondColor:dcol}));rig=M.rig({caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:cs.map(r=>({H:r.H,variant:r.variant,gemAt:r.gemAt,gemSide:r.gemSide}))});}
+        if(n>1){const cs=[...Array(n)].map((_,j)=>M.rig({caste:'ruby',seed:seed*31+j*7+3,diamondColor:dcol}));rig=M.rig({caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:cs.map((r,j)=>({H:r.H,variant:r.variant,gemAt:r.gemAt,gemSide:r.gemSide,seed:seed*31+j*7+3}))});}
+        else if(c==='topaz2')rig=M.rig({caste:'topaz',seed:seed*31+i,fusedWith:seed*31+i+1000,diamondColor:dcol});// fusão de Topázios
         else rig=M.rig({caste:c,seed:seed*31+i,diamondColor:dcol,weapon:'nenhuma'});return mk(rig);});}
 function drawCmp(lab){gl.viewport(0,0,cv.width,cv.height);gl.scissor(0,0,cv.width,cv.height);gl.clearColor(.14,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     let x=0;const X=CMP.map((m,i)=>{const w=m.rig.H*.62+.25;if(i)x+=w/2;const at=x;x+=w/2;return at;}),W=x,cx=W/2,Hm=Math.max(...CMP.map(m=>m.rig.H)),asp=cv.width/cv.height,fov=.22;
@@ -82,25 +87,29 @@ function drawRigAt(m,pa,VP,VW,Mx){const MW=mul(Mx,pa.W);let PS=null;
     const AP=Object.keys(m.pb).filter(n=>m.rig.parts[n].alpha);Object.keys(m.pb).forEach(n=>AP.includes(n)||draw(m.pb[n],mul(MB,PM[n])));
     if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(n=>{gl.uniform1f(U('uA'),m.rig.parts[n].alpha);draw(m.pb[n],mul(MB,PM[n]));});gl.uniform1f(U('uA'),1);gl.depthMask(true);gl.disable(gl.BLEND);}
     gl.uniform3fv(U('uT'),[0,0,0]);return {puffs:FX.puffs||[],MB};}
+// malha criada sob demanda para gems que surgem no meio da luta (componentes de uma fusão desfeita)
+function meshOfRig(rig){if(rig._m)return rig._m;const pb={};Object.keys(rig.parts).forEach(n=>pb[n]=buf(rig.parts[n].data));const info=M.poofInfo(Object.assign({},rig.desc||{caste:rig.caste})),sb=info.stones.map(st=>buf(M.stoneMesh(st).data));
+    return rig._m={rig,pb,parts:Object.values(pb).concat(sb),info,sb};}
 function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('dfreeze')!=='1')simNow+=Math.min(.05,rt-lastRT);lastRT=rt;
     const n=duels.length,cols=Math.min(n,cv.clientWidth>900?4:2),rows=Math.ceil(n/cols),tw=cv.width/cols,th=cv.height/rows;let html='';
     duels.forEach((d,k)=>{d.D.step(simNow);const cx=k%cols,cy=Math.floor(k/cols),x=cx*tw,y=cv.height-(cy+1)*th;gl.viewport(x,y,tw,th);gl.scissor(x,y,tw,th);
         gl.clearColor(cy%2^cx%2?.13:.15,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         const zoom=+(q.get('zoom')||1),hh=Math.max(d.A.rig.H,d.B.rig.H),dist=(Math.max(hh*2.2,hh*1.3/(Math.tan(.35)*Math.min(1,tw/th)))+.4)/zoom,ty=+(q.get('ty')||.45),a2=q.get('ang')?ang:1.3;
-        const F0=d.D.F,mid=[(F0[0].pos[0]+F0[1].pos[0])/2,(F0[0].pos[1]+F0[1].pos[1])/2],sep=Math.hypot(F0[1].pos[0]-F0[0].pos[0],F0[1].pos[1]-F0[0].pos[1]);
+        const F0=d.D.F.filter(f=>!f.gone),mid=[0,1].map(k=>F0.reduce((a,f)=>a+f.pos[k],0)/F0.length),sep=2*Math.max(...F0.map(f=>Math.hypot(f.pos[0]-mid[0],f.pos[1]-mid[1])));
         // câmera acompanha a luta (centro entre as duas, afasta quando se separam)
         d.cm=d.cm||mid.slice();d.cm[0]+=(mid[0]-d.cm[0])*.12;d.cm[1]+=(mid[1]-d.cm[1])*.12;if(q.get('dfreeze')==='1')d.cm=mid.slice();const dd=dist+Math.max(0,sep-hh*1.2)*1.1;
         const sk=d.D.shake?d.D.shake(simNow):0,jx=sk*Math.sin(simNow*91),jy=sk*Math.sin(simNow*77+1);const VW=look([jx,hh*(ty+.12)+jy,dd],[jx,hh*ty+jy,0]),VP=mul(persp(.7,tw/th,.1,Math.max(60,dd*4)),VW),c=Math.cos(a2),s=Math.sin(a2),Mx=mul([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,-d.cm[0],0,-d.cm[1],1]);
-        const R=[d.A,d.B].map((m,i)=>drawRigAt(m,d.D.poseAt(i,simNow),VP,VW,Mx));
+        const R=d.D.F.map((f,i)=>{const pa=d.D.poseAt(i,simNow);if(!pa)return null;const m=i===0?d.A:i===1?d.B:meshOfRig(f.rig);return drawRigAt(m,pa,VP,VW,Mx);}).filter(Boolean);
         R.forEach(r=>r.puffs.length&&drawPuffs(r.puffs,VP,VW,r.MB));
         let ex=d.D.puffs(simNow);
-        if(hbOn)[0,1].forEach(i=>{const hb=d.D.hurtW(i,simNow);for(let j=0;j<=5;j++){const u=j/5;ex.push({p:[hb.a[0]+(hb.b[0]-hb.a[0])*u,hb.a[1]+(hb.b[1]-hb.a[1])*u,hb.a[2]+(hb.b[2]-hb.a[2])*u],r:hb.r*1.1,a:.09,c:[.3,.75,1],sd:j});}
+        if(hbOn)d.D.F.forEach((_f,i)=>{if(_f.gone)return;const hb=d.D.hurtW(i,simNow);for(let j=0;j<=5;j++){const u=j/5;ex.push({p:[hb.a[0]+(hb.b[0]-hb.a[0])*u,hb.a[1]+(hb.b[1]-hb.a[1])*u,hb.a[2]+(hb.b[2]-hb.a[2])*u],r:hb.r*1.1,a:.09,c:[.3,.75,1],sd:j});}
             d.D.limbsW(i,simNow).forEach(([a,b,r])=>{for(let j=0;j<=2;j++){const u=j/2;ex.push({p:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u],r:(r||d.A.rig.H*.055)*1.2,a:.12,c:[.4,1,.6],sd:j});}});
             d.D.hitW(i,simNow).forEach(h=>ex.push({p:h.p,r:h.r*1.2,a:.4,c:h.weapon?[1,.55,.1]:[1,.2,.25],sd:2}));});
         if(ex.length)drawPuffs(ex,VP,VW,Mx);
         const F=d.D.F,bar=v=>`<i style="display:inline-block;width:60px;height:6px;background:#3a2d5c;border-radius:3px;vertical-align:middle;margin:0 4px"><i style="display:block;height:6px;width:${v*.6}px;background:${v>40?'#7ee08a':'#f08a6b'};border-radius:3px"></i></i>`;
         const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip)+(f.grabbers&&f.grabbers.length?' · <i style="color:#fca5a5">agarrada ×'+f.grabbers.length+' (lenta)</i>':'')+(f.heatUntil>simNow?' · <b style="color:#fb923c">em brasa</b>':''),fic=s=>`F${Math.round(s.str)} V${Math.round(s.spd)} D${Math.round(s.dex)} R${s.res} C${Math.round(s.cmb)} A${Math.round(s.cun)}`,nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
-        html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(F[0].hp*100/(F[0].maxHp||100))}<b style="color:#fff">×</b>${bar(F[1].hp*100/(F[1].maxHp||100))}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#bfb0e0;font-size:9px">${fic(F[0].st)} | ${fic(F[1].st)}</small><br><small style="color:#e9d8ff">${st(F[0])} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${st(F[1])}</small></span>`;});
+        const tm=t=>F.filter(f=>f.team===t&&!f.gone),tb=t=>{const L=tm(t);return L.reduce((a,f)=>a+Math.max(0,f.hp),0)*100/Math.max(1,L.reduce((a,f)=>a+(f.maxHp||100),0));},ts=t=>{const L=tm(t);return L.length>1?'<b style="color:#a5f3fc">desfundidas ×'+L.length+'</b>: '+L.map(st).join(' / '):st(L[0]||F[t]);};
+        html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(tb(0))}<b style="color:#fff">×</b>${bar(tb(1))}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#bfb0e0;font-size:9px">${fic(F[0].st)} | ${fic(F[1].st)}</small><br><small style="color:#e9d8ff">${ts(0)} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${ts(1)}</small></span>`;});
     lab.innerHTML=html;}
 
 // ---- Fusão das Rubis: formação (mãos dadas / pirâmide), brilho, clarão e a forma fundida
