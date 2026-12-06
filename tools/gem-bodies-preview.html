@@ -23,6 +23,7 @@ button.on{background:#5b44a8}
 </header>
 <div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
 <script src="../gempire-models.js"></script>
+<script src="../gempire-attributes.js"></script>
 <script>
 // Visualizador (só para conferência dos modelos; não faz parte do jogo).
 const M=GempireModels,cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:true});
@@ -49,6 +50,7 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
         const d=M.build('gem',o).data,m=buf(d);let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return Object.assign(m,{c,h:ym,s:o.seed,info,sb,parts:[m].concat(sb)});});
     FUS=null;FZM=null;if(fusOn>1){const fo={caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:meshes.map(m=>({H:m.rig.H,variant:m.rig.variant,gemAt:m.rig.gemAt,gemSide:m.rig.gemSide}))},fr=M.rig(fo),pb={};
         Object.keys(fr.parts).forEach(n=>pb[n]=buf(fr.parts[n].data));FZM={rig:fr,pb,parts:Object.values(pb),info:null,sb:[]};FUS=M.rubyFusion(meshes.map(m=>m.rig),fr);fusRT0=null;}
+    const GA=window.GempireAttributes;if(duelOn&&GA)meshes.forEach(m=>{const r=m.rig;if(!r||r.fusion)return;const q=r.caste==='amethyst'||r.caste==='jasper';r.stats=GA.roll(q?'quartz':r.caste,'B',q?r.caste:undefined);});
     duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
 let poofT0=null;let puff=null,SP=null,SQ=null;
@@ -83,8 +85,8 @@ function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('
             d.D.hitW(i,simNow).forEach(h=>ex.push({p:h.p,r:h.r*1.2,a:.4,c:h.weapon?[1,.55,.1]:[1,.2,.25],sd:2}));});
         if(ex.length)drawPuffs(ex,VP,VW,Mx);
         const F=d.D.F,bar=v=>`<i style="display:inline-block;width:60px;height:6px;background:#3a2d5c;border-radius:3px;vertical-align:middle;margin:0 4px"><i style="display:block;height:6px;width:${v*.6}px;background:${v>40?'#7ee08a':'#f08a6b'};border-radius:3px"></i></i>`;
-        const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip)+(f.grabbers&&f.grabbers.length?' · <i style="color:#fca5a5">agarrada ×'+f.grabbers.length+' (lenta)</i>':'')+(f.heatUntil>simNow?' · <b style="color:#fb923c">em brasa</b>':''),nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
-        html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(F[0].hp)}<b style="color:#fff">×</b>${bar(F[1].hp)}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#e9d8ff">${st(F[0])} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${st(F[1])}</small></span>`;});
+        const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip)+(f.grabbers&&f.grabbers.length?' · <i style="color:#fca5a5">agarrada ×'+f.grabbers.length+' (lenta)</i>':'')+(f.heatUntil>simNow?' · <b style="color:#fb923c">em brasa</b>':''),fic=s=>`F${Math.round(s.str)} V${Math.round(s.spd)} D${Math.round(s.dex)} R${s.res} C${Math.round(s.cmb)} A${Math.round(s.cun)}`,nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
+        html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(F[0].hp)}<b style="color:#fff">×</b>${bar(F[1].hp)}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#bfb0e0;font-size:9px">${fic(F[0].st)} | ${fic(F[1].st)}</small><br><small style="color:#e9d8ff">${st(F[0])} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${st(F[1])}</small></span>`;});
     lab.innerHTML=html;}
 
 // ---- Fusão das Rubis: formação (mãos dadas / pirâmide), brilho, clarão e a forma fundida
@@ -134,7 +136,7 @@ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelecto
 document.getElementById('seed').onclick=()=>{seed++;build();};
 document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
 document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
-const AN={megapunch:'mega soco',tzpunch:'soco do topázio',tzsmash:'pancada dupla',tzcharge:'investida de ombro',tzhug:'abraço que prende',megastomp:'pisão da fusão',grab:'agarrar',heat:'liberar calor',idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash',swingH:'golpe horizontal',swingV:'golpe vertical',slam:'super golpe no chão',block:'defender',shieldbash:'investida de escudo',shieldthrow:'lançar escudo',whipH:'chicote horizontal',whipV:'chicote vertical',whipBind:'chicote de amarração',summon:'invocar arma',hurt:'levando dano',hurtHeavy:'dano forte',bound:'amarrada',clash:'choque de armas',stun:'atordoada'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
+const AN={flinch:'cambaleia',flinchHeavy:'cambaleia forte',megapunch:'mega soco',tzpunch:'soco do topázio',tzsmash:'pancada dupla',tzcharge:'investida de ombro',tzhug:'abraço que prende',megastomp:'pisão da fusão',grab:'agarrar',heat:'liberar calor',idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash',swingH:'golpe horizontal',swingV:'golpe vertical',slam:'super golpe no chão',block:'defender',shieldbash:'investida de escudo',shieldthrow:'lançar escudo',whipH:'chicote horizontal',whipV:'chicote vertical',whipBind:'chicote de amarração',summon:'invocar arma',hurt:'levando dano',hurtHeavy:'dano forte',bound:'amarrada',clash:'choque de armas',stun:'atordoada'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
 document.getElementById('anim').onclick=e=>{anim=AO[(AO.indexOf(anim)+1)%AO.length];e.target.textContent='Animação: '+AN[anim];};
 document.getElementById('duel').onclick=e=>{duelOn=!duelOn;e.target.classList.toggle('on',duelOn);build();};if(duelOn)document.getElementById('duel').classList.add('on');
 document.getElementById('hbx').onclick=e=>{hbOn=!hbOn;e.target.classList.toggle('on',hbOn);};if(hbOn)document.getElementById('hbx').classList.add('on');
