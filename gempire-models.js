@@ -134,7 +134,7 @@
         return mb;}
     // Pedra pequena presa na superfície: mesa apontando para a normal `n`.
     function setStone(mb,caste,o,p,n,s){
-        const k0=mb.count();try{setStone0(mb,caste,o,p,n,s);}finally{(mb.keep=mb.keep||[]).push([k0,mb.count()]);}}
+        const k0=mb.count();try{setStone0(mb,caste,o,p,n,s);}finally{(mb.keep=mb.keep||[]).push([k0,mb.count()]);(mb.stones=mb.stones||[]).push({caste,p:p.slice(),n:n.slice(),s,color:caste==='diamond'?o.color:o.stoneColor,alt:o.alt});}}
     function setStone0(mb,caste,o,p,n,s){
         const d=STONES[caste]||STONES.quartz,sink=d.prof==='pearl'?-.4:d.prof==='cabochon'?-.05:.06;const [u,v,w]=basis(n),base=V3.add(p,V3.mul(w,s*sink));
         const xf=q=>V3.add(base,V3.add(V3.mul(u,q[0]*s),V3.add(V3.mul(w,q[1]*s),V3.mul(v,q[2]*s))));
@@ -257,8 +257,8 @@
         Object.values(P).forEach(m=>smoothNormals(m,42));
         const piv={body:[0,Y(.3),0],head:[0,Y(.73),0],legL:[-X(.1),Y(.3),0],legR:[X(.1),Y(.3),0],armL:[X(.245),Y(.665),0],armR:[-X(.245),Y(.665),0],weapon:F.slice()};
         const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body',weapon:'armR'};
-        const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n]});
-        return {caste:'topaz',H,variant:vk,variantName:fz2?'Fusão de Topázios':V0.n,weapon:wk,gemAt,gemSide:sd,gem2,fused:!!fz2,legLen:Y(.3),armLen:Y(.665)-Y(.405),parts,clips:['idle','walk','attack']};
+        const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
+        return {caste:'topaz',smoke:hex(V.skin),H,variant:vk,variantName:fz2?'Fusão de Topázios':V0.n,weapon:wk,gemAt,gemSide:sd,gem2,fused:!!fz2,legLen:Y(.3),armLen:Y(.665)-Y(.405),parts,clips:['idle','walk','attack']};
     }
     // Pose de um rig num instante: {parte:{rx,ry,rz,t:[dx,dy,dz]}} (rotações em torno do pivô da parte).
     function poseOf(rig,clip,t,o){o=o||{};const P={},L=rig.legLen||rig.H*.3,H=rig.H;
@@ -278,6 +278,51 @@
         const Ry=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1],Rx=[1,0,0,0,0,cx,sx,0,0,-sx,cx,0,0,0,0,1],Rz=[cz,sz,0,0,-sz,cz,0,0,0,0,1,0,0,0,0,1];
         const Rm=mul4(Ry,mul4(Rx,Rz));return mul4([1,0,0,0,0,1,0,0,0,0,1,0,px+t[0],py+t[1],pz+t[2],1],mul4(Rm,[1,0,0,0,0,1,0,0,0,0,1,0,-px,-py,-pz,1]));}
     function poseMatrices(rig,clip,t,o){const P=poseOf(rig,clip,t,o),M={};const get=n=>{if(M[n])return M[n];const pt=rig.parts[n],loc=partLocal(pt.pivot,P[n]);return M[n]=pt.parent?mul4(get(pt.parent),loc):loc;};Object.keys(rig.parts).forEach(get);return M;}
+
+    // =====================================================================
+    // POOF (padrão para todas as Gems): clarão, a forma explode numa nuvem de
+    // fumaça da cor da Gem e a pedra cai do ponto do corpo onde estava, quica
+    // e fica no chão brilhando. Depois de `reformAt` segundos ela se reforma.
+    //   info = poofInfo(o)            → pedras (posição/normal/tamanho), altura, cor da fumaça
+    //   st   = poofAt(info, t)        → {body:{show,scale,flash}, puffs:[{p,r,a,c}], stones:[mat4], done}
+    //   stoneMesh(stoneInfo), puffMesh() → malhas para desenhar
+    // =====================================================================
+    function poofInfo(o){o=o||{};let stones=[],H,smoke;
+        const rg=RIG[o.caste]&&!o.generic?RIG[o.caste](o):null;
+        if(rg){H=rg.H;smoke=rg.smoke;Object.keys(rg.parts).forEach(n=>(rg.parts[n].stones||[]).forEach(st=>stones.push(st)));}
+        else{const mb=mesh();gem(mb,o);H=mb.H||1.7;smoke=mb.baseColor||[.8,.7,.9];stones=mb.stones||[];}
+        const R=rng(seedOf(o.seed??0)*3+101);
+        return {H,smoke:mix(smoke,[1,1,1],.12),stones,seed:R,rnd:Array.from({length:120},R),reformAt:o.reformAt||0};}
+    function stoneMesh(st){const mb=mesh();cutStone(mb,{caste:st.caste,color:st.color,alt:st.alt,emit:.3},null,xform({s:st.s}));return mb;}
+    function puffMesh(){const mb=mesh();ell(mb,[0,0,0],1,1,1,[1,1,1],0,{lat:9,lon:14});return smoothNormals(mb,80);}
+    const m4={T:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],S:k=>[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]};
+    function basisMat(n,up){const [u,v,w]=basis(n);return [u[0],u[1],u[2],0,w[0],w[1],w[2],0,v[0],v[1],v[2],0,0,0,0,1];}// eixo y da pedra = normal
+    function poofAt(I,t){const H=I.H,r=I.rnd,out={body:{show:true,scale:1,flash:0},puffs:[],stones:[],done:false,phase:'poof'};
+        const T0=.24;// clarão e a forma some
+        if(t<T0){const f=t/T0;out.body.scale=1+.1*f*f;out.body.flash=.7*f;return out;}
+        const R=I.reformAt;
+        if(R&&t>R){const f=Math.min(1,(t-R)/.7);out.phase='reform';out.body.show=f>0;out.body.scale=.15+.85*(1-Math.pow(1-f,3));out.body.flash=.8*(1-f);out.done=f>=1;
+            // a pedra sobe e some dentro da forma
+            I.stones.forEach((st,i)=>{const g=Math.min(1,f*2.2);const p=[st.p[0],st.s*.6+(st.p[1]-st.s*.6)*g,st.p[2]];out.stones.push(mul4(m4.T(p[0],p[1],p[2]),basisMat(st.n)));});if(f>.5)out.stones=[];return out;}
+        out.body.show=false;
+        // fumaça: bolhas que nascem pelo volume do corpo, crescem, sobem e somem
+        const N=18;for(let i=0;i<N;i++){const t0=T0-.02+i*.012,life=1.1+r[i]*.6,f=(t-t0)/life;if(f<0||f>1)continue;
+            const a=r[i+20]*TAU,d=H*(.05+.14*r[i+40]),y=H*(.12+.8*r[i+60]),out1=1+f*.9;
+            const p=[Math.cos(a)*d*out1,y+H*.22*f*(.6+r[i+80]),Math.sin(a)*d*out1],rad=H*(.07+.06*r[i+100])*(.6+1.6*Math.sqrt(f));
+            const al=(f<.08?f/.08:1)*.8*Math.pow(1-f,1.4),lt=(r[i]-.5)*.3;out.puffs.push({p,r:rad,a:al,c:shade(I.smoke,lt)});}
+        // núcleo de luz no instante do poof
+        const fc=(t-T0)/.3;if(fc<1)out.puffs.push({p:[0,H*.5,0],r:H*(.18+.25*fc),a:.55*(1-fc),c:mix(I.smoke,[1,1,1],.7)});
+        // pedras: caem do ponto do corpo, quicam uma vez e ficam deitadas
+        I.stones.forEach((st,i)=>{const g=11,y0=st.p[1],yG=st.s*.55,tf=Math.sqrt(2*Math.max(.01,y0-yG)/g),dt=t-T0;
+            const drift=[st.n[0]*.25*H*.2,0,st.n[2]*.25*H*.2+(st.n[2]<0?-.02:.02)];let y,k;
+            if(dt<tf){y=y0-.5*g*dt*dt;k=dt/tf;}else{const tb=dt-tf,vb=Math.sqrt(2*g*Math.max(.01,y0-yG))*.25,hb=Math.max(0,vb*tb-.5*g*tb*tb);y=yG+hb;k=1;}
+            const kk=Math.min(1,k),x=st.p[0]+drift[0]*kk,z=st.p[2]+drift[2]*kk;
+            const tilt=.45+r[i+7]*.2,spin=r[i+9]*TAU,Rend=mul4([Math.cos(spin),0,-Math.sin(spin),0,0,1,0,0,Math.sin(spin),0,Math.cos(spin),0,0,0,0,1],[1,0,0,0,0,Math.cos(tilt),Math.sin(tilt),0,0,-Math.sin(tilt),Math.cos(tilt),0,0,0,0,1]);
+            const Rs=basisMat(st.n),e=Math.min(1,dt/Math.max(tf,.05)),Rm=Rs.map((v,j)=>v*(1-e)+Rend[j]*e);
+            // re-ortonormaliza (Gram-Schmidt) as colunas da rotação misturada
+            const c0=V3.norm([Rm[0],Rm[1],Rm[2]]),c1t=[Rm[4],Rm[5],Rm[6]],d01=c0[0]*c1t[0]+c0[1]*c1t[1]+c0[2]*c1t[2],c1=V3.norm(V3.sub(c1t,V3.mul(c0,d01))),c2=V3.cross(c0,c1);
+            out.stones.push([c0[0],c0[1],c0[2],0,c1[0],c1[1],c1[2],0,c2[0],c2[1],c2[2],0,x,y,z,1]);});
+        out.done=t>T0+2;return out;}
     const RIG={topaz:topazRig};
     function topazBody(mb,o){const r=topazRig(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
     const BODY={topaz:topazBody};
@@ -299,7 +344,7 @@
         let hd=K.hd,bk=K.bk;if(o.overcooked){H*=.75;bk*=.85;hd=Math.max(3,hd-1);}
         const S=SIL[K.sil],wj=1+(R()-.5)*.1,sh=S.sh*H*wj,wa=S.wa*H*wj,hp=S.hp*H*(1+(R()-.5)*.1),asy=o.offcolor?(R()-.5)*.2:0;
         // cores: pele (±15% de luz pela seed), traje, cabelo, insígnia
-        const base=o.color?hex(o.color):hex(K.color),lum=(R()-.5)*.24;
+        const base=o.color?hex(o.color):hex(K.color),lum=(R()-.5)*.24;mb.baseColor=base;mb.H=H;
         const skin=shade(base,lum),skin2=shade(skin,-.08),suit=shade(base,-.5),suit2=shade(base,-.38),boot=shade(base,-.7);
         const hairC=o.hairColor?hex(o.hairColor):K.hairC?hex(K.hairC):shade(base,-.25),hair2=shade(hairC,.12);
         const dc=hex(o.diamondColor||(cid==='diamond'?o.color:null)||'#f1f5f9'),ins=mix(dc,[1,1,1],.12),insB=shade(dc,-.35);
@@ -659,6 +704,8 @@
         mesh,hex,mix,shade,CASTE,casteOf,heightOf,seedOf,TOPAZ_VAR,
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
         rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
+        // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
+        poofInfo,poofAt,stoneMesh,puffMesh,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
         register(kind,fn){if(typeof fn==='function'){REG[kind]=fn;try{window.dispatchEvent(new CustomEvent('gempire-models',{detail:kind}));}catch(e){}}},
         has:k=>!!REG[k],

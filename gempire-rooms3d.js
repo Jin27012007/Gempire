@@ -220,6 +220,17 @@
     const meshCache=new Map();
     // Modelos articulados (rig): uma malha por parte, animadas por GempireModels.poseMatrices.
     function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));r={rig,b,n:0};meshCache.set(k,r);}return r;}
+    // Poof: S.poofs[id] = {t0, info}; a forma vira fumaça, a pedra cai e, depois de REFORM s, a Gem se reforma.
+    const REFORM=7;
+    function poofEnt(id){const e=S.ents.find(x=>x.id===id);if(!e||!e.mesh||!M().poofInfo)return false;S.poofs=S.poofs||{};
+        S.poofs[id]={t0:performance.now()/1000,info:M().poofInfo(Object.assign({},e.mesh,{reformAt:REFORM}))};return true;}
+    function poofState(e,t){const P=S.poofs&&S.poofs[e.id];if(!P)return null;const st=M().poofAt(P.info,t-P.t0);if(st.phase==='reform'&&st.done){delete S.poofs[e.id];return null;}return {P,st};}
+    function stoneBuf(P,i){P.sb=P.sb||[];if(!P.sb[i])P.sb[i]=upload(M().stoneMesh(P.info.stones[i]).data);return P.sb[i];}
+    function puffBuf(c){const k='puff|'+c.map(v=>Math.round(v*12)).join();let m=meshCache.get(k);if(!m){const mb=M().puffMesh(),d=mb.data;for(let i=0;i<d.length;i+=10){d[i+6]=c[0];d[i+7]=c[1];d[i+8]=c[2];d[i+9]=.35;}m=upload(d);meshCache.set(k,m);}return m;}
+    function drawPuffs(t){if(!S.poofs)return;gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
+        for(const e of S.ents){const ps=poofState(e,t);if(!ps)continue;const EM=entMatrix(e,t);
+            for(const p of ps.st.puffs)drawMesh(puffBuf(p.c),mul(EM,[p.r,0,0,0,0,p.r,0,0,0,0,p.r,0,p.p[0],p.p[1],p.p[2],1]),1,null,p.a);}
+        gl.disable(gl.CULL_FACE);}
     function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
     function shipMesh(){const K='ship|'+C.key;let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,C.pillar,.1,{col2:C.pillar2});mb.box(-2.4,-.15,-.6,2.4,.15,.6,C.dais,.05);mb.crystal(0,.1,-2,.3,.4,.4,4,C.glow,.7);
         // girar para ficar deitada (eixo z)
@@ -417,11 +428,14 @@
         const u=prog.u,dim=mir?.55:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
         drawMesh(S.hall,I4,dim);
         for(const e of S.ents){let m=null;
-            if(e.mesh){const rg=gemRig(e.mesh);if(rg){const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg),EM=entMatrix(e,t),calm=prefs().calm,L=rg.rig.legLen||.6;
+            const ps=e.mesh?poofState(e,t):null;
+            if(ps){const EM0=entMatrix(e,t);ps.st.stones.forEach((SM,i)=>drawMesh(stoneBuf(ps.P,i),mul(EM0,SM),dim,null,1));if(!ps.st.body.show)continue;}
+            const bodyK=ps?ps.st.body.scale:1,flash=ps?ps.st.body.flash:0,hgt=ps?ps.P.info.H*.5:0,BS=[bodyK,0,0,0,0,bodyK,0,0,0,0,bodyK,0,0,hgt*(1-bodyK),0,1];
+            if(e.mesh){const rg=gemRig(e.mesh);if(rg){const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg),EM=mul(entMatrix(e,t),BS),calm=prefs().calm,L=rg.rig.legLen||.6;
                 const sp=e.speed||6.5,at=S.atk&&S.atk[e.id],atk=at!=null&&t-at<1.5,PM=M().poseMatrices(rg.rig,atk?'attack':e.walk?'walk':'idle',atk?t-at:calm?0:t+(e.phase||0),{freq:Math.min(2.6,sp/(4*L*.41))});
-                for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,hov?[.09,.07,.14]:null,1);continue;}m=gemMesh(e.mesh);}else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
+                for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,flash?[flash,flash,flash]:hov?[.09,.07,.14]:null,1);continue;}m=gemMesh(e.mesh);}else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
             const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;
-            drawMesh(m,entMatrix(e,t),dim,tint,e.holo?.82:1);}
+            drawMesh(m,ps?mul(entMatrix(e,t),BS):entMatrix(e,t),dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
         drawTex(S.winQ,S.tex.win,mir?MIR:I4,mir?.4:1.08,mir?1:0);drawTex(S.hgQ,S.tex.hg,mir?MIR:I4,mir?.4:1,mir?1:0);
     }
     function frame(now){
@@ -451,7 +465,7 @@
         // o piso volta a escrever profundidade para o resto da cena
         gl.colorMask(false,false,false,false);drawMesh(S.floor,I4,1,null,1);gl.colorMask(true,true,true,true);
         scene(t,false);
-        gl.enable(gl.BLEND);gl.depthMask(false);const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
+        gl.enable(gl.BLEND);gl.depthMask(false);drawPuffs(t);const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
         tagUpdate();
         raf=requestAnimationFrame(frame);
     }
@@ -473,5 +487,5 @@
     }
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL};
+    window.GempireRooms3D={poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL};
 })();
