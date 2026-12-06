@@ -464,9 +464,12 @@
         if(hsK==='quadrado'){// cabelo em bloco: caixa arredondada (superelipse) em volta da cabeça, franja reta na testa, laterais até a bochecha e nuca reta
             // superelipsoide (expoente alto = faces retas e quinas arredondadas) que envolve a cabeça: bem armado em cima e nas laterais
             const SE=12,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.15],ba=[hrx*1.62,hry*1.42,hrz*1.55];
-            const fh=gemAt==='forehead'?.82:.55,hSk=q=>{const ly=(q[1]-hc0[1])/hry,lz=(q[2]-bc[2])/ba[2];return (lz>.6&&ly<fh)||ly<-.95;};
-            const BXp=(i,j,k)=>{const ph=-Math.PI/2+i/36*Math.PI,th=j/56*TAU;return [bc[0]+ba[0]*k*sg(Math.cos(ph),SE)*sg(Math.sin(th),SE),bc[1]+ba[1]*k*sg(Math.sin(ph),SE),bc[2]+ba[2]*k*sg(Math.cos(ph),SE)*sg(Math.cos(th),SE)];};
-            const sbox=(k,col,inv)=>{for(let i=0;i<36;i++)for(let j=0;j<56;j++){const a=BXp(i,j,k),b=BXp(i,j+1,k),c=BXp(i+1,j+1,k),d=BXp(i+1,j,k),m=BXp(i+.5,j+.5,1);if(hSk(m))continue;inv?Hm.quad(d,c,b,a,col,0):Hm.quad(a,b,c,d,col,0);}};
+            // malha uniforme em cada face do cubo, projetada na superelipsoide; só a janela do rosto (frente) e a base ficam abertas
+            const fh=gemAt==='forehead'?.82:.55,wy1=(fh-.3)/1.42,wx=.64,NQ=32;
+            const CB=(a,sn,u,v,k)=>{const c=[0,0,0];c[a]=sn;c[(a+1)%3]=u;c[(a+2)%3]=v;const n=Math.pow(Math.abs(c[0])**SE+Math.abs(c[1])**SE+Math.abs(c[2])**SE,1/SE);return [bc[0]+ba[0]*k*c[0]/n,bc[1]+ba[1]*k*c[1]/n,bc[2]+ba[2]*k*c[2]/n];};
+            const sbox=(k,col,inv)=>{for(let a=0;a<3;a++)[1,-1].forEach(sn=>{if(a===1&&sn<0)return;for(let i=0;i<NQ;i++)for(let j=0;j<NQ;j++){const u0=-1+2*i/NQ,u1=-1+2*(i+1)/NQ,v0=-1+2*j/NQ,v1=-1+2*(j+1)/NQ;
+                if(a===2&&sn>0){const x=(u0+u1)/2,y=(v0+v1)/2;if(Math.abs(x)<wx&&y<wy1)continue;}// a=2: u→x, v→y
+                let A=CB(a,sn,u0,v0,k),B=CB(a,sn,u1,v0,k),C=CB(a,sn,u1,v1,k),D=CB(a,sn,u0,v1,k);if((sn<0)!==!!inv)Hm.quad(D,C,B,A,col,0);else Hm.quad(A,B,C,D,col,0);}});};
             sbox(1,hc(0));sbox(.965,shade(hc(0),-.3),1);
             const acc=['viseira','faixa'].includes(o.acc)?o.acc:o.acc===''?'':R()<.15&&gemAt!=='eye'?'viseira':R()<.18?'faixa':'';
             if(acc==='faixa'){const ty=(hc0[1]+hry*.68-bc[1])/ba[1],kk=Math.pow(1-Math.pow(Math.abs(ty),SE),1/SE)*1.004,pts=[];for(let i=0;i<=56;i++){const th=i/56*TAU;pts.push([bc[0]+ba[0]*kk*sg(Math.sin(th),SE),hc0[1]+hry*.68,bc[2]+ba[2]*kk*sg(Math.cos(th),SE),s(.009)]);}
