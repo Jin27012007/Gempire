@@ -418,7 +418,8 @@
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
                 const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,PO={freq:Math.min(2.6,sp/(4*L*.41)),dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.walk?'walk':'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0),PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
-                for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:null),1);return;}
+                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,1);}
+                if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
             m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     // Ataque de demonstração em andamento: {c:clipe, dt:tempo desde o toque} ou null

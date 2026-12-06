@@ -259,6 +259,7 @@
         const piv={body:[0,Y(.3),0],head:[0,Y(.73),0],legL:[-X(.1),Y(.3),0],legR:[X(.1),Y(.3),0],armL:[X(.245),Y(.665),0],armR:[-X(.245),Y(.665),0],weapon:F.slice()};
         const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body',weapon:'armR'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
+        if(parts.shield){parts.shield.alpha=.5;const c4=arm[1].ctl[4],c6=arm[1].ctl[6],d=[c6[0]-c4[0],c6[1]-c4[1],c6[2]-c4[2]],l=Math.hypot(...d);parts.shield.axis=d.map(v=>v/l);}
         return {caste:'topaz',smoke:hex(V.skin),H,variant:vk,variantName:fz2?'Fusão de Topázios':V0.n,weapon:wk,gemAt,gemSide:sd,gem2,fused:!!fz2,legLen:Y(.3),armLen:Y(.665)-Y(.405),parts,clips:['idle','walk','attack']};
     }
     // =====================================================================
@@ -525,14 +526,22 @@
                 gemS([0,wy(.635),z0],br);WPT.W=[0,wy(.635),z0];}
             else{hd(-.12,.12,.018,dk);grip(-.1,.1);ell(W,[0,wy(-.135),z0],s(.026),s(.026),s(.026),met,0,{lat:5,lon:10});box(W,[0,wy(.115),z0],s(.12),s(.016),s(.028),met);[-1,1].forEach(k=>ell(W,[k*s(.125),wy(.115),z0],s(.02),s(.02),s(.02),trim,0,{lat:4,lon:8}));gemS([0,wy(.115),z0],s(.028));
                 slab(W,xy([[-.036,.13],[.036,.13],[.032,.78],[0,.88],[-.032,.78]]),z0,s(.016),met);slab(W,xy([[-.009,.17],[.009,.17],[.007,.7],[-.007,.7]]),z0,s(.021),metD);WPT.W=[0,wy(.8),z0];}}
-        if(wk==='escudo'){const S=P.shield=mesh();S.solid=true;SHC=[SHA[0]+X(.07),SHA[1],SHA[2]];const r=s(.16),th=s(.03),pt=(a,rr,dx)=>[SHC[0]+dx,SHC[1]+Math.cos(a)*rr,SHC[2]+Math.sin(a)*rr];
-            const disc=(rr,dx,col,e)=>{for(let i=0;i<28;i++){const a=i/28*TAU,b=(i+1)/28*TAU;S.tri([SHC[0]+dx,SHC[1],SHC[2]],pt(a,rr,dx),pt(b,rr,dx),col,e||0);}};
-            disc(r,th/2,shade(GC,-.15));disc(r,-th/2,dk);for(let i=0;i<28;i++){const a=i/28*TAU,b=(i+1)/28*TAU;S.quad(pt(a,r,th/2),pt(a,r,-th/2),pt(b,r,-th/2),pt(b,r,th/2),metD,0);}
-            disc(r*.8,th/2+s(.003),mix(GC,[1,1,1],.08));const ring=(rr,dx,rad,col)=>tube(S,Array.from({length:29},(_,i)=>[...pt(i/28*TAU,rr,dx),rad]),8,()=>col,{round0:false,round1:false,sub:2});
-            ring(r,0,s(.017),met);ring(r*.8,th/2+s(.003),s(.007),trim);
-            const em=[[0,1],[.62,0],[0,-1],[-.62,0]].map(([u,v])=>[SHC[0]+th/2+s(.007),SHC[1]+v*r*.55,SHC[2]+u*r*.55]);S.quad(em[0],em[1],em[2],em[3],glw,.25);
-            ell(S,[SHC[0]+th/2+s(.012),SHC[1],SHC[2]],s(.022),s(.034),s(.034),met,0,{lat:5,lon:12});ell(S,[SHC[0]+th/2+s(.03),SHC[1],SHC[2]],s(.008),s(.013),s(.013),GC,.4,{lat:4,lon:8});
-            WPT.SH=[SHC[0]+th/2+s(.03),SHC[1],SHC[2]];}
+        if(wk==='escudo'){// escudo grande, levemente côncavo (abraça a gem) e translúcido; preso no antebraço
+            const S=P.shield=mesh(),SF=P.shieldF=mesh();SF.solid=true;WPIV.shieldF=SHA;WPAR.shieldF='shield';SHC=[SHA[0]+X(.06),SHA[1],SHA[2]];
+            const r=s(.25),th=s(.014),dep=s(.05),NR=7,NA=40,dome=rr=>dep*(1-(rr/r)**2),pt=(a,rr,sd)=>[SHC[0]+dome(rr)+sd*th/2,SHC[1]+Math.cos(a)*rr,SHC[2]+Math.sin(a)*rr];
+            const fc=mix(GC,[1,1,1],.22),bc=shade(GC,-.12);
+            for(let i=0;i<NR;i++)for(let j=0;j<NA;j++){const r0=r*i/NR,r1=r*(i+1)/NR,a0=j/NA*TAU,a1=(j+1)/NA*TAU;
+                S.quad(pt(a0,r0,1),pt(a0,r1,1),pt(a1,r1,1),pt(a1,r0,1),fc,.12);S.quad(pt(a0,r0,-1),pt(a1,r0,-1),pt(a1,r1,-1),pt(a0,r1,-1),bc,.05);}
+            const ring=(rr,sd,rad,col,e)=>tube(SF,Array.from({length:NA+1},(_,i)=>[...pt(i/NA*TAU,rr,sd),rad]),8,()=>col,{round0:false,round1:false,sub:2});
+            ring(r,0,s(.016),met);ring(r*.97,1,s(.006),trim);ring(r*.6,1,s(.005),trim);
+            // emblema: estrela de 4 pontas seguindo a curva da face
+            const SP=[];for(let i=0;i<8;i++){const a=i/8*TAU,rr=(i%2?.16:.5)*r;SP.push([a,rr]);}
+            for(let i=0;i<8;i++){const [a0,r0]=SP[i],[a1,r1]=SP[(i+1)%8];SF.tri(pt(0,0,1).map((v,k)=>k?v:v+s(.004)),pt(a0,r0,1).map((v,k)=>k?v:v+s(.004)),pt(a1,r1,1).map((v,k)=>k?v:v+s(.004)),glw,.45);}
+            ell(SF,[SHC[0]+dep+th/2+s(.008),SHC[1],SHC[2]],s(.02),s(.035),s(.035),met,0,{lat:5,lon:12});ell(SF,[SHC[0]+dep+th/2+s(.024),SHC[1],SHC[2]],s(.009),s(.015),s(.015),GC,.45,{lat:4,lon:8});
+            // braçadeiras que prendem o escudo no antebraço
+            [-1,1].forEach(k=>{const y=SHA[1]+k*s(.04);tube(SF,Array.from({length:17},(_,i)=>{const a=i/16*TAU;return[SHA[0]+Math.cos(a)*X(.06),y,SHA[2]+Math.sin(a)*s(.058),s(.008)];}),6,()=>dk,{round0:false,round1:false});
+                box(SF,[(SHA[0]+SHC[0]+dep*.3)/2+X(.01),y,SHA[2]],X(.04),s(.012),s(.03),metD);});
+            WPT.SH=[SHC[0]+dep+th/2+s(.024),SHC[1],SHC[2]];}
         if(wk==='chicote'){const F=arm[-1].F,N=10,l=s(.07),z1=F[2]+s(.12),rope=shade(GC,-.35),rope2=shade(GC,-.15);P.whip0=mesh();P.whip0.solid=true;
             tube(P.whip0,[[F[0],F[1],F[2]-s(.04),s(.018)],[F[0],F[1],F[2]+s(.13),s(.015)]],10,()=>dk,{});ell(P.whip0,[F[0],F[1],F[2]-s(.05)],s(.022),s(.022),s(.022),met,0,{lat:5,lon:10});
             [s(.07),s(.125)].forEach(dz=>tube(P.whip0,[[F[0],F[1],F[2]+dz-s(.006),s(.02)],[F[0],F[1],F[2]+dz+s(.006),s(.02)]],10,()=>trim,{}));ell(P.whip0,[F[0],F[1]+s(.019),F[2]+s(.1)],s(.008),s(.006),s(.012),GC,.4,{lat:4,lon:8});
@@ -576,6 +585,7 @@
         const piv={foreL:arm[1].E,foreR:arm[-1].E,weapon:WG0,shield:SHA,...WPIV,hips:[0,s(.5),0],body:[0,s(.555),0],head:[0,s(.79),0],legL:[X(.062),s(.46),0],legR:[-X(.062),s(.46),0],shinL:leg[1].K,shinR:leg[-1].K,footL:leg[1].A,footR:leg[-1].A,armL:arm[1].S.slice(),armR:arm[-1].S.slice(),ball:[0,bR,0]};
         const par={foreL:'armL',foreR:'armR',weapon:'body',shield:'foreL',...WPAR,hips:null,body:'hips',head:'body',legL:'hips',legR:'hips',shinL:'legL',shinR:'legR',footL:'shinL',footR:'shinR',armL:'body',armR:'body',ball:null};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
+        if(parts.shield){parts.shield.alpha=.5;const c4=arm[1].ctl[4],c6=arm[1].ctl[6],d=[c6[0]-c4[0],c6[1]-c4[1],c6[2]-c4[2]],l=Math.hypot(...d);parts.shield.axis=d.map(v=>v/l);}
         return {caste:cid,style:'quartz',hip:ag,smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hsK+(fr!=='nenhuma'?' · franja '+fr:'')+(mkT?' · '+mkT:''),outfit,weapon:wk,weaponName:WNAME[wk]||'',wG0:WG0,shieldC:SHC,wpt:WPT,armRest:{L:{S:arm[1].S,E:arm[1].E,F:arm[1].F},R:{S:arm[-1].S,E:arm[-1].E,F:arm[-1].F}},boost:{fist:wk==='manoplas'?1.6:wk==='socoingles'?1.45:1,foot:wk==='botas'?1.6:1,head:wk==='capacete'?1.6:1},gemAt,gemSide:sd,legLen:s(.45),armLen:s(.38),parts,ball:{R:bR,col:hairC.slice()},fist:{L:arm[1].F.slice(),R:arm[-1].F.slice()},gemCol:hex(V.gem),pts:{L:['foreL',arm[1].F.slice()],R:['foreR',arm[-1].F.slice()],W:['weapon',WPT.W||WG0],SH:['shield',WPT.SH||SHA],WT:['whip10',WPT.WT||arm[-1].F],FL:['footL',[X(.076),s(.03),s(.11)]],FR:['footR',[-X(.076),s(.03),s(.11)]],H:['head',[0,s(.895),s(.085)]],C:['body',[0,s(.66),s(.1)]]},anch:[['body',[0,s(.68),0]],['body',[0,s(.6),0]],['hips',[0,s(.48),0]],['head',[0,s(.9),0]],['armL',arm[1].ctl[3].slice(0,3)],['armR',arm[-1].ctl[3].slice(0,3)],['foreL',arm[1].F.slice()],['foreR',arm[-1].F.slice()],['legL',[X(.07),s(.35),0]],['legR',[-X(.07),s(.35),0]],['shinL',[X(.076),s(.16),0]],['shinR',[-X(.076),s(.16),0]]],clips:TWO?['idle','walk','swingH','swingV','slam','kick','dodge','powerup']:wk==='escudo'?['idle','walk','block','shieldbash','shieldthrow','attack','kick','dodge','powerup']:wk==='chicote'?['idle','walk','whipH','whipV','whipBind','kick','dodge','powerup']:['idle','walk','attack','runpunch','leappunch','kick','flykick','stomp','headbutt','dodge','slide','powerup'].concat(ag?[]:['spindash'])};
     }
     // Pose de um rig num instante: {parte:{rx,ry,rz,t:[dx,dy,dz]}} (rotações em torno do pivô da parte).
@@ -727,23 +737,32 @@
             else{const B=backTo(Math.min(1,(T-1.75)/.7),zj);z=B.z;[aL,kL,aR,kR]=B.L;}
             const dp=legs(aL,kL,aR,kR),fzz=air?0:(fz(aL,kL)+fz(aR,kR))*.5;hips(0,air?y:-dp,z-fzz,{});P.body={rx:lean};P.head={rx:-lean*.5};const [G,q]=blendW(vArc(a),{rx:a,tw:Math.PI/2},m);wield(rig,P,G,q);return P;}
         // ---------------- escudo: defender, investida e lançar
-        const shL=(rxU,rzU,rxF,k)=>{const A=rig.parts.shield.pivot;return {L:about(A,mul4(rX(-rxF),mul4(rZ(-rzU),mul4(rX(-rxU),rY(-Math.PI/2*k)))))};};
-        const guard=b=>{P.armL={rx:-.85*b,rz:-.5*b};P.foreL={rx:-1.45*b};P.shield=shL(-.85*b,-.5*b,-1.45*b,b);P.armR={rx:-.5*b,rz:-.05};P.foreR={rx:-1.2*b};};
+        // guarda: antebraço erguido na frente do peito; o escudo, preso no antebraço, vira para a frente
+        const guard=b=>{P.armL={rx:-1.05*b,rz:-.42*b};P.foreL={rx:-1.25*b};P.shield={aim:{k:b,n:[0,0,1]}};P.armR={rx:-.5*b,rz:-.05};P.foreR={rx:-1.2*b};};
         if(clip==='block'){const T=PT(t,o.period||PER.block),b=pul(T,.08,.26,1.2,1.5),im=T>.6&&T<.8?Math.sin(Math.PI*(T-.6)/.2):0;
-            const aL=-.32*b,kL=.5*b,aR=.3*b,kR=.38*b,dp=legs(aL,kL,aR,kR);hips(0,-dp,-(fz(aL,kL)+fz(aR,kR))*.5-H*.04*im,{});P.body={rx:.12*b-.1*im};P.head={rx:.08*b};guard(b);return P;}
+            const aL=-.32*b,kL=.5*b,aR=.3*b,kR=.38*b,dp=legs(aL,kL,aR,kR);hips(0,-dp,-(fz(aL,kL)+fz(aR,kR))*.5-H*.04*im,{});P.body={rx:.12*b-.1*im};P.head={rx:.08*b};guard(b);P.armL.rx+=.08*im;return P;}
         if(clip==='shieldbash'){const T=PT(t,o.period||PER.shieldbash),D=o.dash||H*1.6,z0=o.center?-D*.5:0,V=D/.6;let z=0,L4=[0,0,0,0],b=1,lean=0,y=0,sh=0;
             if(T<.25){b=ez(T/.25);const c=b;L4=[-.3*c,.5*c,.3*c,.38*c];y=-legs(...L4);}
             else if(T<.9){const u=T-.25;z=Math.min(D,u<.2?V*u*u/.4:V*.1+V*(u-.2));const ph=z/(H*.7)*TAU;L4=runLeg(ph,1).map((v,i)=>v*.85);y=-legs(...L4)+H*.02*Math.abs(Math.cos(ph));lean=.25;}
             else if(T<1.3){const g=(T-.9)/.4;sh=Math.sin(Math.PI*Math.min(1,g*2.5));z=D-H*.18*ez(g);L4=[-.45,.6,.35,.5];y=-legs(...L4);lean=.25-.35*sh;}
             else{const f=Math.min(1,(T-1.3)/.9),B=backTo(f,D-H*.18);z=B.z;L4=B.L;y=-legs(...L4);b=1-ez(Math.min(1,f*1.4));}
-            legs(...L4);hips(0,y,z+z0,{});P.body={rx:lean};P.head={rx:-lean*.4};guard(b);if(sh){P.armL.rx-=.35*sh;P.foreL.rx+=.5*sh;P.shield=shL(P.armL.rx,P.armL.rz,P.foreL.rx,1);}return P;}
-        if(clip==='shieldthrow'){const T=PT(t,o.period||PER.shieldthrow),D=o.dash||H*1.8,st=T<.12?ez(T/.12):T>1.9?1-ez((T-1.9)/.3):1;let rxU=0,rzU=0,rxF=0,by=0,k=0;
-            if(T<.35){const w=ez(T/.35);rxU=-.5*w;rzU=-1.1*w;rxF=-1.4*w;by=-.55*w;k=w;}else if(T<.47){const u=fast((T-.35)/.12);rxU=-.5-.8*u;rzU=-1.1+1.6*u;rxF=-1.4*(1-u);by=-.55+.9*u;k=1;}
-            else if(T<1.5){const u=ez((T-.47)/.3);rxU=-1.3+.3*u;rzU=.5-.5*u;by=.35*(1-u);}else if(T<1.65){rxU=-1.15;rxF=-.35;k=1;}else{const u=ez((T-1.65)/.4);rxU=-1.15*(1-u);rxF=-.35*(1-u);k=1-u;}
+            legs(...L4);hips(0,y,z+z0,{});P.body={rx:lean};P.head={rx:-lean*.4};guard(b);if(sh){P.armL.rx-=.4*sh;P.foreL.rx+=.35*sh;}return P;}
+        // lançar escudo como um frisbee: braço cruza o peito com o escudo deitado, o tronco torce e o braço abre de revés;
+        // o escudo voa girando na horizontal, faz uma curva e volta para ser apanhado
+        if(clip==='shieldthrow'){const T=PT(t,o.period||PER.shieldthrow),D=o.dash||H*1.8,st=T<.12?ez(T/.12):T>1.9?1-ez((T-1.9)/.3):1;
+            let rxU=0,ryU=0,rzU=0,rxF=0,by=0,k=0,n=[0,1,0],up=null;const R0=.38,R1=.5,C0=1.42,C1=1.6;
+            if(T<R0){const w=ez(T/R0);rxU=-1.3*w;ryU=-.75*w;rzU=-.3*w;rxF=-1.75*w;by=-.6*w;k=w;}
+            else if(T<R1){const u=fast((T-R0)/(R1-R0));rxU=-1.3+.05*u;ryU=-.75+1.95*u;rzU=-.3+.3*u;rxF=-1.75*(1-u)-.1;by=-.6+1.05*u;k=1;}
+            else if(T<C0){const u=ez((T-R1)/.35);rxU=-1.25+.5*u;ryU=1.2-1.2*u;rxF=-.1-.2*u;by=.45*(1-u);
+                const v=ez((T-1.1)/(C0-1.1));rxU-=.55*v;rxF-=.35*v;}
+            else if(T<C1){rxU=-1.3;rxF=-.55;k=1;n=[0,.35,1];}
+            else{const u=ez((T-C1)/.4);rxU=-1.3*(1-u);rxF=-.55*(1-u);k=1-u;n=[0,.35,1];}
             const aL=-.3*st,kL=.45*st,aR=.3*st,kR=.35*st,dp=legs(aL,kL,aR,kR);hips(0,-dp,-(fz(aL,kL)+fz(aR,kR))*.5,{ry:by*.4});P.body={ry:by*.6};P.head={ry:-by*.5};
-            P.armL={rx:rxU,rz:rzU};P.foreL={rx:rxF};P.armR={rx:-.4*st,rz:-.05};P.foreR={rx:-1.1*st};
-            if(T>.42&&T<1.55){const u=(T-.42)/1.13,C=rig.shieldC,p=[H*.22*(1-Math.sin(Math.PI*u))-H*.22*Math.sin(2*Math.PI*u),H*.62+H*.06*Math.sin(Math.PI*u),H*.25+D*Math.sin(Math.PI*u)];
-                P.shield={W:mul4(tM(p),mul4(rX(.5),mul4(rY(u*28),mul4(rZ(Math.PI/2),tM([-C[0],-C[1],-C[2]])))))};}else P.shield=shL(rxU,rzU,rxF,k);return P;}
+            P.armL={rx:rxU,ry:ryU,rz:rzU};P.foreL={rx:rxF};P.armR={rx:-.4*st,rz:-.05};P.foreR={rx:-1.1*st};
+            if(T>=R1-.02&&T<C0){const u=(T-(R1-.02))/(C0-R1+.02),C=rig.shieldC,s1=Math.sin(Math.PI*u),
+                    p=[H*.3*Math.cos(Math.PI*u)*0+H*.34*Math.sin(Math.PI*u)*Math.cos(Math.PI*u)+H*.22*(1-u)+H*.12*u,H*.6+H*.07*s1,H*.28+D*s1],tilt=.18*Math.cos(Math.PI*u);
+                P.shield={W:mul4(tM(p),mul4(rZ(tilt),mul4(rX(.12),mul4(rY(u*34),mul4(rZ(Math.PI/2),tM([-C[0],-C[1],-C[2]]))))))};}
+            else P.shield={aim:{k,n,up}};return P;}
         // ---------------- chicote (Ágatas): horizontal, vertical e amarração
         const grace=(st,sw)=>{const aL=-.22*st,kL=.25*st,aR=.18*st,kR=.4*st,dp=legs(aL,kL,aR,kR);hips(0,-dp,-(fz(aL,kL)+fz(aR,kR))*.5,{rz:.05*st,ry:sw*.15});P.body={ry:sw*.35,rz:-.04*st};P.head={ry:-sw*.3,rx:-.05*st};};
         if(clip==='whipH'){const T=PT(t,o.period||PER.whipH),st=T<.15?ez(T/.15):T>1.3?1-ez((T-1.3)/.35):1;let sw=0,rz=0,u=0,k=1,w=0;
@@ -826,7 +845,7 @@
             for(let i=0;i<14;i++){const an=i/14*TAU+t*5;out.push({add:1,p:[c[0]+Math.cos(an)*H*.05,c[1]+Math.sin(an*2)*H*.015,c[2]+Math.sin(an)*H*.05],r:H*.03,a:.55*I,c:mix(G,[1,1,1],.4*(i%2)),sd:i});}
             out.push({add:1,p:c,r:H*.12,a:.3*I,c:G,sd:3});}
         // escudo voando: rastro da cor da gem
-        if(clip==='shieldthrow'&&T>.45&&T<1.52)for(let k=1;k<=5;k++){const tt=t-k*.03,M=poseMatrices(rig,clip,tt,o),C=rig.shieldC;if(!M.shield)continue;out.push({add:1,p:xf(M.shield,C),r:H*.1*(1-k*.12),a:.22*(1-k/6),c:G,sd:k});}
+        if(clip==='shieldthrow'&&T>.52&&T<1.4)for(let k=1;k<=5;k++){const tt=t-k*.03,M=poseMatrices(rig,clip,tt,o),C=rig.shieldC;if(!M.shield)continue;out.push({add:1,p:xf(M.shield,C),r:H*.1*(1-k*.12),a:.22*(1-k/6),c:G,sd:k});}
         // poeira dos pés ao correr / no deslize
         const run={runpunch:[.12,1.4],flykick:[.12,.65],slide:[.12,1.2]}[clip];
         if(run)for(let i=0;i<40;i++){const ts=run[0]+i*.03;if(ts>run[1])break;const age=T-ts,life=clip==='slide'&&ts>.45?.7:.45;if(age<0||age>life)continue;const f=age/life,st=poseOf(rig,clip,ts,o),z=st.hips.t[2],big=clip==='slide'&&ts>.45?1.8:1;
@@ -844,7 +863,11 @@
     function partLocal(p,q){q=q||{};const [px,py,pz]=p,t=q.t||[0,0,0],cx=Math.cos(q.rx||0),sx=Math.sin(q.rx||0),cy=Math.cos(q.ry||0),sy=Math.sin(q.ry||0),cz=Math.cos(q.rz||0),sz=Math.sin(q.rz||0);
         const Ry=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1],Rx=[1,0,0,0,0,cx,sx,0,0,-sx,cx,0,0,0,0,1],Rz=[cz,sz,0,0,-sz,cz,0,0,0,0,1,0,0,0,0,1];
         const k=q.s==null?1:q.s,ct=Math.cos(q.tw||0),st=Math.sin(q.tw||0),Rm=mul4(Ry,mul4(Rx,mul4(Rz,mul4([ct,0,-st,0,0,1,0,0,st,0,ct,0,0,0,0,1],[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]))));return mul4([1,0,0,0,0,1,0,0,0,0,1,0,px+t[0],py+t[1],pz+t[2],1],mul4(Rm,[1,0,0,0,0,1,0,0,0,0,1,0,-px,-py,-pz,1]));}
-    function poseMatrices(rig,clip,t,o){const P=poseOf(rig,clip,t,o),M={};const get=n=>{if(M[n])return M[n];const pt=rig.parts[n],q=P[n];if(q&&q.W)return M[n]=q.W;const loc=q&&q.L?q.L:partLocal(pt.pivot,q);return M[n]=pt.parent?mul4(get(pt.parent),loc):loc;};Object.keys(rig.parts).forEach(get);return M;}
+    // orienta uma peça (escudo) para que a normal local +x aponte para n, com o eixo y local ao longo de 'up' (ou do antebraço)
+    function aimM(Mp,A,piv,ax,n,up){const nl=Math.hypot(...n),N=n.map(v=>v/nl),d=up||[Mp[0]*ax[0]+Mp[4]*ax[1]+Mp[8]*ax[2],Mp[1]*ax[0]+Mp[5]*ax[1]+Mp[9]*ax[2],Mp[2]*ax[0]+Mp[6]*ax[1]+Mp[10]*ax[2]];
+        const dn=d[0]*N[0]+d[1]*N[1]+d[2]*N[2];let U=[d[0]-dn*N[0],d[1]-dn*N[1],d[2]-dn*N[2]];let ul=Math.hypot(...U);if(ul<1e-4){U=Math.abs(N[1])<.9?[0,1,0]:[0,0,1];ul=1;}U=U.map(v=>v/ul);
+        const Z=[N[1]*U[2]-N[2]*U[1],N[2]*U[0]-N[0]*U[2],N[0]*U[1]-N[1]*U[0]];return mul4(tM(A),mul4([N[0],N[1],N[2],0,U[0],U[1],U[2],0,Z[0],Z[1],Z[2],0,0,0,0,1],tM([-piv[0],-piv[1],-piv[2]])));}
+    function poseMatrices(rig,clip,t,o){const P=poseOf(rig,clip,t,o),M={};const get=n=>{if(M[n])return M[n];const pt=rig.parts[n],q=P[n];if(q&&q.W)return M[n]=q.W;if(q&&q.aim){const Mp=get(pt.parent),R0=mul4(Mp,q.L||partLocal(pt.pivot,q)),A=xf(Mp,pt.pivot),W=aimM(Mp,A,pt.pivot,pt.axis||[0,-1,0],q.aim.n||[0,0,1],q.aim.up),k=q.aim.k==null?1:q.aim.k;return M[n]=R0.map((v,i)=>v+(W[i]-v)*k);}const loc=q&&q.L?q.L:partLocal(pt.pivot,q);return M[n]=pt.parent?mul4(get(pt.parent),loc):loc;};Object.keys(rig.parts).forEach(get);return M;}
 
     // =====================================================================
     // POOF (padrão para todas as Gems): clarão, a forma explode numa nuvem de
