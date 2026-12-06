@@ -35,7 +35,7 @@ let CASTES=['pearl','quartz','topaz','jade','sapphire','lapis','zircon','emerald
 const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only').split(',');
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
-function build(){meshes.forEach(m=>gl.deleteBuffer(m.b));meshes=CASTES.map((c,i)=>{const d=M.build('gem',{caste:c,seed:seed*31+i,diamondColor:dcol}).data;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
+function build(){meshes.forEach(m=>gl.deleteBuffer(m.b));meshes=CASTES.map((c,i)=>{const d=M.build('gem',Object.assign({caste:c,seed:seed*31+i,diamondColor:dcol},q.get('gemAt')?{gemAt:q.get('gemAt').split(',')[i%q.get('gemAt').split(',').length]}:{})).data;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
     let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return {b,n:d.length/10,c,h:ym,s:seed*31+i};});}
 function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
 function mul(a,b){const r=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r;}
