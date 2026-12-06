@@ -592,7 +592,7 @@
         [['wFL',arm[1].F],['wFR',arm[-1].F],['wSL',[X(.076),s(.17),s(.04)]],['wSR',[-X(.076),s(.17),s(.04)]],['wFtL',[X(.076),s(.04),s(.06)]],['wFtR',[-X(.076),s(.04),s(.06)]],['wHd',hc0]].forEach(([n,a])=>{if(P[n])SUM.push([n,a]);});
         let GSP=null;Object.keys(parts).some(n=>{const st=parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
         if(parts.shield){parts.shield.alpha=.5;const c4=arm[1].ctl[4],c6=arm[1].ctl[6],d=[c6[0]-c4[0],c6[1]-c4[1],c6[2]-c4[2]],l=Math.hypot(...d);parts.shield.axis=d.map(v=>v/l);}
-        return {caste:cid,style:'quartz',hip:ag,smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hsK+(fr!=='nenhuma'?' · franja '+fr:'')+(mkT?' · '+mkT:''),outfit,weapon:wk,weaponName:WNAME[wk]||'',wG0:WG0,shieldC:SHC,summon:SUM,gemSpot:GSP,wpt:WPT,armRest:{L:{S:arm[1].S,E:arm[1].E,F:arm[1].F},R:{S:arm[-1].S,E:arm[-1].E,F:arm[-1].F}},boost:{fist:wk==='manoplas'?1.6:wk==='socoingles'?1.45:1,foot:wk==='botas'?1.6:1,head:wk==='capacete'?1.6:1},gemAt,gemSide:sd,legLen:s(.45),armLen:s(.38),parts,ball:{R:bR,col:hairC.slice()},fist:{L:arm[1].F.slice(),R:arm[-1].F.slice()},gemCol:hex(V.gem),pts:{L:['foreL',arm[1].F.slice()],R:['foreR',arm[-1].F.slice()],W:['weapon',WPT.W||WG0],SH:['shield',WPT.SH||SHA],WT:['whip'+WN,WPT.WT||arm[-1].F],FL:['footL',[X(.076),s(.03),s(.11)]],FR:['footR',[-X(.076),s(.03),s(.11)]],H:['head',[0,s(.895),s(.085)]],C:['body',[0,s(.66),s(.1)]]},anch:[['body',[0,s(.68),0]],['body',[0,s(.6),0]],['hips',[0,s(.48),0]],['head',[0,s(.9),0]],['armL',arm[1].ctl[3].slice(0,3)],['armR',arm[-1].ctl[3].slice(0,3)],['foreL',arm[1].F.slice()],['foreR',arm[-1].F.slice()],['legL',[X(.07),s(.35),0]],['legR',[-X(.07),s(.35),0]],['shinL',[X(.076),s(.16),0]],['shinR',[-X(.076),s(.16),0]]],clips:(TWO?['idle','walk','swingH','swingV','slam','kick','dodge','powerup']:wk==='escudo'?['idle','walk','block','shieldbash','shieldthrow','attack','kick','dodge','powerup']:wk==='chicote'?['idle','walk','whipH','whipV','whipBind','kick','dodge','powerup']:['idle','walk','attack','runpunch','leappunch','kick','flykick','stomp','headbutt','dodge','slide','powerup'].concat(ag?[]:['spindash'])).concat(wk?['summon']:[],['hurt','hurtHeavy','bound','clash'])};
+        return {caste:cid,style:'quartz',hip:ag,smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hsK+(fr!=='nenhuma'?' · franja '+fr:'')+(mkT?' · '+mkT:''),outfit,weapon:wk,weaponName:WNAME[wk]||'',wG0:WG0,shieldC:SHC,summon:SUM,gemSpot:GSP,wpt:WPT,armRest:{L:{S:arm[1].S,E:arm[1].E,F:arm[1].F},R:{S:arm[-1].S,E:arm[-1].E,F:arm[-1].F}},boost:{fist:wk==='manoplas'?1.6:wk==='socoingles'?1.45:1,foot:wk==='botas'?1.6:1,head:wk==='capacete'?1.6:1},gemAt,gemSide:sd,legLen:s(.45),armLen:s(.38),parts,ball:{R:bR,col:hairC.slice()},fist:{L:arm[1].F.slice(),R:arm[-1].F.slice()},gemCol:hex(V.gem),pts:{L:['foreL',arm[1].F.slice()],R:['foreR',arm[-1].F.slice()],W:['weapon',WPT.W||WG0],SH:['shield',WPT.SH||SHA],WT:['whip'+WN,WPT.WT||arm[-1].F],FL:['footL',[X(.076),s(.03),s(.11)]],FR:['footR',[-X(.076),s(.03),s(.11)]],H:['head',[0,s(.895),s(.085)]],C:['body',[0,s(.66),s(.1)]]},anch:[['body',[0,s(.68),0]],['body',[0,s(.6),0]],['hips',[0,s(.48),0]],['head',[0,s(.9),0]],['armL',arm[1].ctl[3].slice(0,3)],['armR',arm[-1].ctl[3].slice(0,3)],['foreL',arm[1].F.slice()],['foreR',arm[-1].F.slice()],['legL',[X(.07),s(.35),0]],['legR',[-X(.07),s(.35),0]],['shinL',[X(.076),s(.16),0]],['shinR',[-X(.076),s(.16),0]]],clips:(TWO?['idle','walk','swingH','swingV','slam','kick','headbutt','dodge','powerup']:wk==='escudo'?['idle','walk','block','shieldbash','shieldthrow','attack','kick','leappunch','stomp','dodge','powerup']:wk==='chicote'?['idle','walk','whipH','whipV','whipBind','kick','leappunch','stomp','dodge','powerup']:['idle','walk','attack','runpunch','leappunch','kick','flykick','stomp','headbutt','dodge','slide','powerup'].concat(ag?[]:['spindash'])).concat(wk?['summon']:[],['hurt','hurtHeavy','bound','clash','stun'])};
     }
     // Pose de um rig num instante: {parte:{rx,ry,rz,t:[dx,dy,dz]}} (rotações em torno do pivô da parte).
     function poseOf(rig,clip,t,o){o=o||{};if(rig.style==='quartz')return quartzPose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
@@ -632,10 +632,12 @@
     const WN=16;
     function whipFold(P,u,ax,amp){const N=WN,j=u*N;for(let i=1;i<=N;i++){const d=i-j,a=(amp||Math.PI*.92)*Math.max(0,1-Math.abs(d)/1.8)*.6;P['whip'+i]={[ax]:a};}}
     function whipCoil(P,k){P.whip0={rx:1.25*k};for(let i=1;i<=WN;i++)P['whip'+i]={rx:.4*k,ry:.03*k};}
-    function quartzPose(rig,clip,t,o){o=o||{};const wk=rig.weapon;if(rig.clips&&!rig.clips.includes(clip))clip='idle';const P=quartzPose0(rig,clip,t,o);
-        if(['machado','martelo','clava','espada'].includes(wk)&&!['swingH','swingV','slam'].includes(clip)){const b=clip==='walk'?Math.sin(t*TAU*(o.freq||1.05)*2)*.006:0,c=P._clash||0,hu=clip==='hurt'||clip==='hurtHeavy'?.5:0;wield(rig,P,[READY.G[0],READY.G[1]+b+.14*c,READY.G[2]-.12*c-.05*hu],{rx:READY.q.rx-.9*c-.3*hu,rz:READY.q.rz});}
+    function quartzPose(rig,clip,t,o){o=o||{};const nw=o.noWeapon&&clip!=='summon',wk=nw?'':rig.weapon;if(rig.clips&&!rig.clips.includes(clip)&&!(nw&&UNARMED.includes(clip)))clip='idle';const P=quartzPose0(rig,clip,t,o);
+        if(['machado','martelo','clava','espada'].includes(wk)&&!['swingH','swingV','slam'].includes(clip)){const b=clip==='walk'?Math.sin(t*TAU*(o.freq||1.05)*2)*.006:0,c=P._clash||0,hu=clip==='hurt'||clip==='hurtHeavy'?.5:clip==='stun'?.8:0;wield(rig,P,[READY.G[0],READY.G[1]+b+.14*c,READY.G[2]-.12*c-.05*hu],{rx:READY.q.rx-.9*c-.3*hu,rz:READY.q.rz});}
         if(wk==='chicote'&&!['whipH','whipV','whipBind'].includes(clip))whipCoil(P,1);
+        if(o.maxZ!=null&&P.hips&&P.hips.t&&P.hips.t[2]>o.maxZ)P.hips.t[2]=o.maxZ;
         return P;}
+    const UNARMED=['attack','kick','headbutt','runpunch','leappunch','stomp','dodge'];
     function quartzPose0(rig,clip,t,o){o=o||{};const P={},H=rig.H,Lt=H*.215,Ls=H*.175,Fh=H*.07,Hl=Lt+Ls+Fh;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const ext=(a,k)=>Lt*Math.cos(a)+Ls*Math.cos(a+k)+Fh,fz=(a,k)=>-Lt*Math.sin(a)-Ls*Math.sin(a+k);
@@ -784,12 +786,16 @@
         if(clip==='hurt'){const T=PT(t,o.period||PER.hurt),h=pul(T,0,.07,.16,.72);
             const aL=.18*h,kL=.35*h,aR=-.1*h,kR=.3*h,dp=legs(aL,kL,aR,kR);hips(0,-dp,-H*.09*h,{rx:-.12*h,rz:.05*h});
             P.body={rx:-.38*h,rz:.08*h,ry:.12*h};P.head={rx:-.34*h,rz:-.1*h};P.armL={rx:.3*h,rz:.55*h};P.armR={rx:.25*h,rz:-.5*h};P.foreL={rx:-.45*h};P.foreR={rx:-.5*h};return P;}
-        if(clip==='hurtHeavy'){const T=PT(t,o.period||PER.hurtHeavy),a=pul(T,0,.09,.3,.55),b=pul(T,.28,.5,.85,1.35),D=H*.42,z=T<.3?-D*ez(T/.3):T<.8?-D:-D*(1-ez((T-.8)/.6));
+        if(clip==='hurtHeavy'){const T=PT(t,o.period||PER.hurtHeavy),a=pul(T,0,.09,.3,.55),b=pul(T,.28,.5,.85,1.35),D=H*.42,z=T<.3?-D*ez(T/.3):T<.8||o.knock?-D:-D*(1-ez((T-.8)/.6));
             const aL=-.2*a+.05*b,kL=.4*a+.95*b,aR=.3*a-.35*b,kR=.3*a+1.0*b,dp=legs(aL,kL,aR,kR);hips(0,-dp,z,{rx:-.2*a+.18*b});
             P.body={rx:-.55*a+.4*b,rz:.06*Math.sin(T*9)*b};P.head={rx:-.4*a+.22*b};P.armL={rx:-.7*a+.25*b,rz:.65*a+.1*b};P.armR={rx:-.7*a+.25*b,rz:-.65*a-.1*b};P.foreL={rx:-.4*a-.4*b};P.foreR={rx:-.4*a-.4*b};return P;}
         if(clip==='bound'){const T=PT(t,o.period||PER.bound),e=pul(T,0,.12,1.75,2.1),s1=Math.sin(T*14)*e,s2=Math.sin(T*9.3)*e;
             const aL=.06*s1,kL=.2*e,aR=-.06*s1,kR=.2*e,dp=legs(aL,kL,aR,kR);hips(0,-dp+H*.012*Math.abs(Math.sin(T*7))*e,0,{rz:.05*s1});
             P.body={rz:.12*s1,ry:.16*s2,rx:.05*e};P.head={rz:-.12*s1,rx:-.12*e};P.armL={rz:-.1*e,rx:.05*s2};P.armR={rz:.1*e,rx:-.05*s2};P.foreL={rx:-.12*e};P.foreR={rx:-.12*e};return P;}
+        // atordoada (vida zerada): joelhos cedem, tronco caído, cabeça rodando, braços pendurados
+        if(clip==='stun'){const T=PT(t,o.period||PER.stun),w=Math.sin(T/PER.stun*TAU),w2=Math.cos(T/PER.stun*TAU),e=o.stunIn==null?1:Math.min(1,o.stunIn/.35);
+            const aL=-.1*e+.06*w,kL=.55*e,aR=.08*e-.06*w,kR=.6*e,dp=legs(aL,kL,aR,kR);hips(H*.015*w*e,-dp,0,{rz:.06*w*e,rx:.05*e});
+            P.body={rx:.32*e,rz:.1*w*e,ry:.08*w2*e};P.head={rx:.25*e+.12*w2*e,rz:.22*w*e};P.armL={rx:-.25*e+.08*w,rz:.06*e};P.armR={rx:-.25*e-.08*w,rz:-.06*e};P.foreL={rx:-.25*e};P.foreR={rx:-.25*e};return P;}
         if(clip==='clash'){const T=PT(t,o.period||PER.clash),c=pul(T,0,.06,.18,.8),wk=rig.weapon;
             const aL=.2*c,kL=.3*c,aR=-.15*c,kR=.35*c,dp=legs(aL,kL,aR,kR);hips(0,-dp,-H*.13*c,{rx:-.08*c});P.body={rx:-.28*c};P.head={rx:-.18*c};
             if(wk==='escudo'){guard(1-.3*c);P.armL.rx+=.4*c;}
@@ -830,7 +836,7 @@
         else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
         if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
     // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
-    const PER={attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:.75,hurtHeavy:1.45,bound:2.1,clash:.8};
+    const PER={attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:.75,hurtHeavy:1.45,bound:2.1,clash:.8,stun:2.4};
     const clipLen=c=>c==='spindash'?SD.un:PER[c]||1.5;
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
     const HITS={attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
@@ -850,7 +856,7 @@
                 r.glow=G.map(v=>v*.22*I);}}
         const xfx=extraFx(rig,clip,t,o);if(xfx.puffs.length)r.puffs=r.puffs.concat(xfx.puffs);if(xfx.glow)r.glow=r.glow?r.glow.map((v,i)=>v+xfx.glow[i]):xfx.glow;
         return r;}
-    function extraFx(rig,clip,t,o){const out=[],H=rig.H,G=rig.gemCol||[1,1,1];let glow=null;if(!['summon','hurt','hurtHeavy','bound','clash'].includes(clip))return {puffs:out};
+    function extraFx(rig,clip,t,o){const out=[],H=rig.H,G=rig.gemCol||[1,1,1];let glow=null;if(!['summon','hurt','hurtHeavy','bound','clash','stun'].includes(clip))return {puffs:out};
         const per=o.period||PER[clip],T=PT0(t,per),hr=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);},M=poseMatrices(rig,clip,t,o),rot=(m,v)=>[m[0]*v[0]+m[4]*v[1]+m[8]*v[2],m[1]*v[0]+m[5]*v[1]+m[9]*v[2],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]];
         if(clip==='summon'&&rig.summon&&rig.summon.length){
             const gs=rig.gemSpot||['body',[0,H*.62,H*.1],[0,0,1]],gp=xf(M[gs[0]],gs[1]),gn=rot(M[gs[0]],gs[2]),pul=(a,b,c,d)=>T<a?0:T<b?(T-a)/(b-a):T<c?1:T<d?1-(T-c)/(d-c):0;
@@ -870,6 +876,7 @@
                     if(tip)for(let i=1;i<=8;i++){const u=i/8,q=[B[0]+(tip[0]-B[0])*u,B[1]+(tip[1]-B[1])*u,B[2]+(tip[2]-B[2])*u];out.push({add:1,p:q,r:H*.05,a:.45*fm,c:mix(G,[1,1,1],.35),sd:70+i});}}});
             const gf=pul(1.12,1.25,1.4,1.85);glow=G.map(v=>v*(.12*ig+.25*gf));}
         if(clip==='hurt'||clip==='hurtHeavy'){const d=clip==='hurt'?.22:.3;if(T<d){const k=1-T/d;glow=[.5*k,.42*k,.42*k];}}
+        if(clip==='stun'){const hp=xf(M.head,[0,H*1.0,0]);for(let i=0;i<5;i++){const an=t*3.2+i/5*TAU,tw=.6+.4*Math.sin(t*9+i*2);out.push({add:1,p:[hp[0]+Math.cos(an)*H*.11,hp[1]+Math.sin(an*2)*H*.015,hp[2]+Math.sin(an)*H*.11],r:H*.028*tw,a:.85,c:i%2?[1,.92,.45]:mix(G,[1,1,1],.5),sd:i});}}
         if(clip==='bound'){const c=xf(M.body,[0,H*.6,0]),bc=o.bindCol||[1,.85,.55],I=Math.min(1,T/.12)*Math.min(1,(PER.bound-T)/.3);
             [0,1].forEach(j=>{const y=c[1]+(j?-H*.04:H*.05);for(let i=0;i<18;i++){const an=i/18*TAU+t*(j?-3:3);out.push({add:1,p:[c[0]+Math.cos(an)*H*.2,y+Math.sin(an*3+t*4)*H*.008,c[2]+Math.sin(an)*H*.16],r:H*.022,a:.6*I,c:mix(bc,[1,1,1],.35*(i%2)),sd:i+j*20});}});
             out.push({add:1,p:c,r:H*.3,a:.12*I,c:bc,sd:5});}
@@ -974,7 +981,8 @@
             const Y=[Z[1]*Xn[2]-Z[2]*Xn[1],Z[2]*Xn[0]-Z[0]*Xn[2],Z[0]*Xn[1]-Z[1]*Xn[0]],pv=rig.parts['whip'+i].pivot;X=Xn;
             M['whip'+i]=mul4([Xn[0],Xn[1],Xn[2],0,Y[0],Y[1],Y[2],0,Z[0],Z[1],Z[2],0,a[0],a[1],a[2],1],tM([-pv[0],-pv[1],-pv[2]]));}
         return M;}
-    function poseMatrices(rig,clip,t,o){const P=poseOf(rig,clip,t,o),M=poseMatricesRaw(rig,clip,t,o,P);if(rig.weapon==='chicote'&&WHIPC[clip])whipApply(rig,clip,t,o,M);if(clip==='summon'&&rig.summon){const f=summonScale(PT0(t,(o&&o.period)||PER.summon));if(f<.999)rig.summon.forEach(([n,a])=>{if(M[n])M[n]=mul4(M[n],about(a,[f,0,0,0,0,f,0,0,0,0,f,0,0,0,0,1]));});}return M;}
+    function poseMatrices(rig,clip,t,o){const P=poseOf(rig,clip,t,o),M=poseMatricesRaw(rig,clip,t,o,P);if(rig.weapon==='chicote'&&WHIPC[clip])whipApply(rig,clip,t,o,M);if(o&&o.noWeapon&&clip!=='summon'&&rig.summon)rig.summon.forEach(([n,a])=>{if(M[n])M[n]=mul4(M[n],about(a,[.001,0,0,0,0,.001,0,0,0,0,.001,0,0,0,0,1]));});
+        else if(clip==='summon'&&rig.summon){const f=summonScale(PT0(t,(o&&o.period)||PER.summon));if(f<.999)rig.summon.forEach(([n,a])=>{if(M[n])M[n]=mul4(M[n],about(a,[f,0,0,0,0,f,0,0,0,0,f,0,0,0,0,1]));});}return M;}
     const PT0=(t,per)=>((t%per)+per)%per;
     // escala da arma durante a invocação: invisível até a luz chegar, cresce com um leve exagero e assenta
     const SUMF=1.12,summonScale=T=>T<1.12?.002:T<1.42?Math.max(.002,SUMF*(1-Math.pow(1-(T-1.12)/.3,3))):T<1.6?SUMF+(1-SUMF)*((T-1.42)/.18):1;
@@ -1413,49 +1421,110 @@
     // hitboxes(rig,clip,t,o) → esferas de golpe ativas agora (modelo); hurtbox(...) → cápsula do corpo.
     // duel(rigA,rigB,op) → luta entre duas gems: step(agora) resolve colisões; poseOf(i,agora) e fx(agora) para desenhar.
     const HBR={L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05;
-    function hitboxes(rig,clip,t,o){o=o||{};const L=rig.pts&&HITS[clip]?HITS[clip](rig):[];if(!L.length)return [];const per=o.period||PER[clip],T=PT0(t,per),bo=rig.boost||{},out=[];
+    function hitboxes(rig,clip,t,o){o=o||{};const L=rig.pts&&HITS[clip]?HITS[clip](rig):[];if(!L.length)return [];const per=o.period||PER[clip],T=PT0(t,per),bo=o.noWeapon?{}:rig.boost||{},out=[];
         L.forEach(([th,pk,k,gr],j)=>{if(T<th-HIT_PRE||T>th+HIT_POST)return;const bk=pk==='L'||pk==='R'?bo.fist||1:pk==='FL'||pk==='FR'?bo.foot||1:pk==='H'?bo.head||1:1,p=fistAt(rig,clip,t,o,pk);
-            out.push({id:clip+j,p:gr?[p[0],rig.H*.1,p[2]]:p,r:rig.H*(gr?.62:HBR[pk]||.08),str:k*bk,weapon:['W','SH','WT'].includes(pk)||bk>1,ground:!!gr,bind:clip==='whipBind',pk});});return out;}
+            out.push({id:clip+j,p:gr?[p[0],rig.H*.1,p[2]]:p,r:rig.H*(gr?.62:HBR[pk]||.08),str:k*bk,weapon:!o.noWeapon&&(['W','SH','WT'].includes(pk)||bk>1),heavy:!!HEAVY[clip],ground:!!gr,bind:clip==='whipBind',pk});});return out;}
     function hurtbox(rig,clip,t,o){const M=poseMatrices(rig,clip,t,o),c=xf(M.body,rig.parts.body.pivot),h=xf(M.head,rig.parts.head.pivot);return {a:[c[0],rig.H*.1,c[2]],b:[h[0],h[1]+rig.H*.06,h[2]],r:rig.H*.17};}
     const segD=(p,a,b)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l2=ab[0]**2+ab[1]**2+ab[2]**2||1e-9,u=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1]+(p[2]-a[2])*ab[2])/l2));return Math.hypot(p[0]-a[0]-ab[0]*u,p[1]-a[1]-ab[1]*u,p[2]-a[2]-ab[2]*u);};
-    function duel(rA,rB,op){op=op||{};const H=Math.max(rA.H,rB.H),gap=op.gap||H*1.05;let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
-        const OK=c=>HITS[c]&&c!=='powerup'||c==='block'||c==='dodge';
-        const F=[rA,rB].map((rig,i)=>({rig,i,clip:'idle',t0:0,hp:100,next:0,done:{},plan:null,W:mul4(tM([0,0,(i?1:-1)*gap/2]),rY(i?Math.PI:0)),o:{dash:Math.max(H*.3,gap-H*.38),center:false,duel:1}}));
-        const fx=[],ev=[];let t0=null,last=0;
-        const len=f=>clipLen(f.clip),T=(f,now)=>now-f.t0,set=(f,c,now)=>{f.clip=c;f.t0=now;f.done={};f.o.bindCol=null;},
-            toW=(f,p)=>xf(f.W,p),atkList=f=>f.rig.clips.filter(OK),hitT=(f,c)=>{const L=HITS[c]?HITS[c](f.rig):[];return L.length?L[0][0]:null;};
-        function start(f,c,now){set(f,c,now);const o=F[1-f.i];
-            // contra-ataque: às vezes a oponente golpeia no mesmo instante (as armas podem se chocar)
-            const ht=hitT(f,c);if(ht!=null&&o.clip==='idle'&&!o.plan&&rnd()<(op.counter??.45)){const L=atkList(o).filter(x=>hitT(o,x)!=null),c2=L[Math.floor(rnd()*L.length)];if(c2){const at=now+ht-hitT(o,c2);if(at>=now-.02)o.plan={c:c2,at:Math.max(now,at)};}}}
-        function step(now){if(t0==null){t0=now;F.forEach(f=>{f.next=now+.4+rnd()*.4;if(f.rig.clips.includes('summon')&&op.summon!==false){set(f,'summon',now+f.i*.25);f.next=now+3;}});}
-            ev.length=0;
-            F.forEach(f=>{if(f.clip!=='idle'&&T(f,now)>=len(f)){set(f,'idle',now);if(f.next<now+.2)f.next=now+.25+rnd()*.7;}
-                if(f.hp<=0&&f.clip==='idle'){f.hp=100;}
-                if(f.clip==='idle'){if(f.plan&&now>=f.plan.at){start(f,f.plan.c,now);f.plan=null;f.next=now+len(f)+.3+rnd()*.6;}
-                    else if(!f.plan&&now>=f.next&&!op.manual){const L=atkList(f),c=L[Math.floor(rnd()*L.length)];if(c){start(f,c,now);f.next=now+len(f)+.35+rnd()*.9;}}}});
-            const busy=f=>['hurt','hurtHeavy','bound','clash'].includes(f.clip);
-            const HB=F.map(f=>busy(f)?[]:hitboxes(f.rig,f.clip,T(f,now),f.o).filter(h=>!f.done[h.id]).map(h=>Object.assign(h,{p:toW(f,h.p)})));
-            // 1) choque: dois golpes ativos ao mesmo tempo que se encontram → faíscas, ninguém leva dano
-            const HU=F.map(f=>{const hb=hurtbox(f.rig,f.clip,T(f,now),f.o);return {A:toW(f,hb.a),B:toW(f,hb.b),r:hb.r};}),reach=(h,o)=>segD(h.p,HU[o].A,HU[o].B)<h.r+HU[o].r;
-            const bothHit=HB[0].some(a=>a.weapon&&reach(a,1))&&HB[1].some(b=>b.weapon&&reach(b,0));
-            let clashed=false;HB[0].forEach(a=>HB[1].forEach(b=>{if(clashed||!(a.weapon&&b.weapon))return;const d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1],a.p[2]-b.p[2]);
-                if(d<a.r+b.r+H*.35||bothHit&&reach(a,1)&&reach(b,0)){clashed=true;const m=[(a.p[0]+b.p[0])/2,(a.p[1]+b.p[1])/2,(a.p[2]+b.p[2])/2];F[0].done[a.id]=F[1].done[b.id]=1;F.forEach(f=>{set(f,'clash',now);f.next=now+len(f)+.3+rnd()*.5;f.plan=null;});
-                    fx.push({k:'clash',p:m,t:now,c:mix(rA.gemCol||[1,1,1],rB.gemCol||[1,1,1],.5)});ev.push({type:'clash',p:m});}}));
-            // 2) golpe no corpo da outra
-            if(!clashed)F.forEach((f,i)=>{const o=F[1-i];if(!HB[i].length)return;const hb={r:HU[1-i].r},A=HU[1-i].A,B=HU[1-i].B;
-                HB[i].forEach(h=>{if(f.done[h.id])return;if(segD(h.p,A,B)>h.r+hb.r)return;f.done[h.id]=1;const To=T(o,now);
-                    if(o.clip==='block'&&To>.12&&To<1.35||o.clip==='shieldbash'&&To<.9){fx.push({k:'block',p:h.p,t:now,c:o.rig.gemCol||[1,1,1]});ev.push({type:'block',who:o.i,p:h.p});return;}
-                    if(o.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:o.i});return;}
-                    o.hp=Math.max(0,o.hp-Math.round(h.str*9));const c=h.bind?'bound':h.str>=1.5||h.ground?'hurtHeavy':'hurt';set(o,c,now);if(h.bind)o.o.bindCol=f.rig.gemCol;o.plan=null;o.next=now+len(o)+.25+rnd()*.5;
-                    fx.push({k:'hit',p:h.p,t:now,c:f.rig.gemCol||[1,1,1],s:h.str});ev.push({type:'hit',who:o.i,by:i,p:h.p,str:h.str,clip:c,ko:o.hp<=0});});});
-            while(fx.length&&now-fx[0].t>1)fx.shift();last=now;return ev;}
-        function poseAt(i,now){const f=F[i];return {clip:f.clip,t:Math.max(0,T(f,now)),o:f.o,W:f.W};}
+    // Regras do duelo (lutas cuidadosas):
+    //  · golpe PESADO (machado/martelo/clava/espada, salto com soco, pisão, voadora) que pega em cheio no corpo → poof na hora;
+    //  · golpe pesado que pega no braço/mão/arma, ou que interrompe o golpe da outra → a arma dela quebra e vira luz (ela pode recriar);
+    //  · golpe LEVE (socos, chutes simples, cabeçada, investidas, chicote) tira vida; vida 0 → atordoada; atordoada leva pesado → poof;
+    //  · dois golpes de arma ao mesmo tempo: pesado×pesado ou leve×leve se chocam (faíscas, ninguém leva); pesado×leve quebra a arma do leve;
+    //  · trava de alvo: as duas sempre se encaram e só andam para a frente/para trás para acertar a distância.
+    const HEAVY={swingH:1,swingV:1,slam:1,leappunch:1,stomp:1,flykick:1};
+    function duel(rA,rB,op){op=op||{};const H=Math.max(rA.H,rB.H),gap0=op.gap||H*1.25;let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+        const F=[rA,rB].map((rig,i)=>({rig,i,pos:[0,(i?1:-1)*gap0/2],yaw:i?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:!!rig.weapon,next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}}));
+        const fx=[],ev=[];let started=false,last=0,roundEnd=0;
+        const fwd=f=>[Math.sin(f.yaw),Math.cos(f.yaw)],Wm=f=>mul4(tM([f.pos[0],0,f.pos[1]]),rY(f.yaw)),dist=()=>Math.hypot(F[1].pos[0]-F[0].pos[0],F[1].pos[1]-F[0].pos[1]);
+        const len=f=>clipLen(f.clip),Tc=(f,now)=>now-f.t0,noW=f=>f.broken&&f.clip!=='summon',opt=f=>Object.assign(f.o,{noWeapon:noW(f),stunIn:f.clip==='stun'?last-f.t0:null});
+        const toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
+        function avail(f){const L=f.broken?UNARMED.concat(f.rig.weapon?[]:[]):f.rig.clips;return L.filter(c=>atk(c)||c==='dodge'||c==='block');}
+        // alcance de cada golpe (para frente, no instante do acerto); golpes com investida ajustam a distância
+        const RC=new Map();function reach(f,c){const k=f.i+'|'+c+'|'+f.broken;if(RC.has(k))return RC.get(k);const L=HITS[c]?HITS[c](f.rig):[];if(!L.length){RC.set(k,null);return null;}
+            const [th,pk,,gr]=L[0],z=d=>fistAt(f.rig,c,th,{dash:d,center:false,noWeapon:f.broken},pk)[2],a=z(H*.5),b=(z(H*1.5)-a)/H,r=H*(gr?.62:HBR[pk]||.08);
+            const R={th,a:a-b*H*.5,b,dashy:Math.abs(b)>.2,r};RC.set(k,R);return R;}
+        function fits(f,c,d){const R=reach(f,c);if(!R)return c==='dodge'||c==='block';if(R.dashy){const dd=(d-H*.12-R.a)/R.b;return dd>=H*.15&&dd<=H*2.6;}const zh=R.a+R.b*f.o.dash;return zh+R.r>=d-H*.2&&d>=H*.45&&zh-R.r<=d+H*.1;}
+        function start(f,c,now){const d=dist(),R=reach(f,c);f.clip=c;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*.15,Math.min(H*2.6,(d-H*.12-R.a)/R.b));
+            const o=F[1-f.i];if(R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.broken||R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.rig.weapon){react(o,f,c,now,R);}}
+        // reação da outra: esquiva, defesa ou contragolpe no mesmo instante (choque)
+        function react(o,f,c,now,R){const hitAt=now+R.th,hv=HEAVY[c],u=rnd(),L=avail(o),has=x=>L.includes(x);
+            if(u<(hv?.45:.3)&&has('dodge'))o.plan={c:'dodge',at:Math.max(now,hitAt-.35)};
+            else if(!hv&&u<.6&&has('block')&&!o.broken)o.plan={c:'block',at:Math.max(now,hitAt-.4)};
+            else if(u<(hv?.8:.55)){const C=L.filter(x=>atk(x)&&!!HEAVY[x]===!!hv&&reach(o,x)&&fits(o,x,dist()));const x=C[Math.floor(rnd()*C.length)];if(x){const at=hitAt-reach(o,x).th;if(at>=now-.02)o.plan={c:x,at:Math.max(now,at)};}}}
+        function setClip(f,c,now){f.clip=c;f.t0=now;f.done={};f.plan=null;f.move=0;}
+        function breakWeapon(f,now,p){if(f.broken||!f.rig.weapon)return false;f.broken=true;const R=f.rig,M=poseMatrices(R,f.clip,Tc(f,now),f.o),pk=M.weapon?'W':M.shield?'SH':M.whip1?'WT':'R';
+            const q=p||toW(f,xf(M[R.pts[pk][0]],R.pts[pk][1]));fx.push({k:'break',p:q,t:now,c:R.gemCol||[1,1,1]});ev.push({type:'break',who:f.i,p:q});f.next=now+.9+rnd()*.8;return true;}
+        function poof(f,by,now,p){f.state='poof';f.poofT=now;f.plan=null;F[by].wins++;roundEnd=now+6.2;fx.push({k:'hit',p,t:now,c:F[by].rig.gemCol||[1,1,1],s:3});ev.push({type:'poof',who:f.i,by,p});F[by].plan=null;}
+        function limbs(o,now){const R=o.rig,M=poseMatrices(R,o.clip,Tc(o,now),opt(o)),A=R.armRest,S=[[M.armL,A.L.S,M.foreL,A.L.E,A.L.F],[M.armR,A.R.S,M.foreR,A.R.E,A.R.F]],out=[];
+            S.forEach(([Ma,s0,Mf,e0,f0])=>{const s=toW(o,xf(Ma,s0)),e=toW(o,xf(Mf,e0)),h=toW(o,xf(Mf,f0));out.push([s,e],[e,h]);});
+            if(!noW(o)){if(R.pts.W&&M.weapon)out.push([toW(o,xf(M.weapon,R.wG0)),toW(o,xf(M.weapon,R.pts.W[1]))]);if(M.shield){const c=toW(o,xf(M.shield,R.pts.SH[1]));out.push([c,c,H*.24]);}}
+            return out;}
+        function hurt(f,o,h,now,i){// f acerta o com h
+            const To=Tc(o,now),hb=hurtbox(o.rig,o.clip,To,opt(o)),A=toW(o,hb.a),B=toW(o,hb.b),dB=segD(h.p,A,B)-hb.r,LM=limbs(o,now),dL=Math.min(...LM.map(([a,b,r])=>segD(h.p,a,b)-(r||H*.055)));
+            if(Math.min(dB,dL)>h.r)return;f.done[h.id]=1;
+            if(o.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:o.i});return;}
+            const blocking=!noW(o)&&o.rig.weapon==='escudo'&&(o.clip==='block'&&To>.12&&To<1.35||o.clip==='shieldbash'&&To<.9);
+            const oAtk=atk(o.clip)&&HITS[o.clip](o.rig).some(([th])=>To<th+.06);
+            if(h.heavy){
+                if(o.state==='stun'||o.clip==='bound'){poof(o,i,now,h.p);return;}
+                if(blocking||dL<dB||oAtk&&!noW(o)){if(breakWeapon(o,now)){setClip(o,'clash',now);o.next=Math.max(o.next,now+len(o));fx.push({k:'clash',p:h.p,t:now});return;}
+                    if(dL<dB){o.hp=Math.max(0,o.hp-45);hitReact(o,f,'hurtHeavy',now,h);return;}}
+                poof(o,i,now,h.p);return;}
+            if(blocking){fx.push({k:'block',p:h.p,t:now,c:o.rig.gemCol||[1,1,1]});ev.push({type:'block',who:o.i,p:h.p});return;}
+            if(o.state==='stun'){fx.push({k:'hit',p:h.p,t:now,c:f.rig.gemCol||[1,1,1],s:.6});return;}
+            o.hp=Math.max(0,o.hp-Math.max(8,Math.round(h.str*13)));hitReact(o,f,h.bind?'bound':h.str>=1.5?'hurtHeavy':'hurt',now,h);}
+        function hitReact(o,f,c,now,h){if(o.hp<=0){o.state='stun';o.stunEnd=now+4.5;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}
+            else{setClip(o,c,now);if(c==='hurtHeavy')o.o.knock=true;if(c==='bound')o.o.bindCol=f.rig.gemCol;}
+            o.next=Math.max(o.next,now+len(o)+.3+rnd()*.4);fx.push({k:'hit',p:h.p,t:now,c:f.rig.gemCol||[1,1,1],s:h.str});ev.push({type:'hit',who:o.i,by:f.i,clip:c,p:h.p});}
+        function think(f,now){const o=F[1-f.i],d=dist();
+            if(f.broken&&f.rig.weapon&&now>=f.next){setClip(f,'summon',now);f.next=now+len(f)+.3;return;}
+            if(f.plan){if(now>=f.plan.at){const c=f.plan.c;f.plan=null;if(avail(f).includes(c))start(f,c,now);}return;}
+            const L=avail(f),vuln=o.state==='stun'||o.clip==='bound';
+            if(now>=f.next&&o.state!=='poof'){
+                // atordoada ou presa: vai para a finalização com golpe pesado
+                const C=L.filter(c=>atk(c)&&fits(f,c,d)),hv=C.filter(c=>HEAVY[c]),lt=C.filter(c=>!HEAVY[c]);
+                let pick=null;if(vuln&&hv.length)pick=hv[Math.floor(rnd()*hv.length)];else if(!vuln){const u=rnd();pick=u<.2&&hv.length?hv[Math.floor(rnd()*hv.length)]:lt.length&&u<.85?lt[Math.floor(rnd()*lt.length)]:null;}
+                if(pick){start(f,pick,now);f.next=now+len(f)+.45+rnd()*1.1;return;}
+                if(!vuln)f.next=now+.25+rnd()*.5;}
+            // trava de alvo + distância: anda para a frente/para trás até a distância boa
+            const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>R.a+R.b*f.o.dash)[0]||H*.8):f.pref();
+            f.move=d>pref+H*.1?1:d<Math.min(pref-H*.14,H*.62)?-1:0;f.clip=f.move?'walk':'idle';}
+        F.forEach(f=>{f.pref=()=>{if(f.broken||!f.rig.weapon)return H*.72;const w=f.rig.weapon;return w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05:w==='escudo'?H*.85:H*.72;};});
+        function resetRound(now){F.forEach((f,i)=>{f.pos=[0,(i?1:-1)*gap0/2];f.yaw=i?Math.PI:0;f.hp=100;f.state='ok';f.broken=!!f.rig.weapon;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
+        function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
+            if(roundEnd&&now>=roundEnd)resetRound(now);
+            F.forEach(f=>{if(f.state==='poof')return;
+                if(f.state==='stun'){if(now>=f.stunEnd){f.state='ok';f.hp=30;setClip(f,'idle',now);f.next=now+.4;}else if(Tc(f,now)>=PER.stun)f.t0+=PER.stun;return;}
+                if(f.clip!=='idle'&&f.clip!=='walk'&&Tc(f,now)>=len(f)){if(f.clip==='hurtHeavy'&&f.o.knock){const v=fwd(f);f.pos[0]-=v[0]*H*.42;f.pos[1]-=v[1]*H*.42;f.o.knock=false;}if(f.clip==='summon')f.broken=false;setClip(f,'idle',now);}
+                if(f.clip==='idle'||f.clip==='walk')think(f,now);
+                if(f.clip==='walk'){const v=fwd(f),sp=H*.75;f.pos[0]+=v[0]*sp*dt*f.move;f.pos[1]+=v[1]*sp*dt*f.move;f.wph+=dt*f.move;}});
+            // trava de alvo: sempre de frente uma para a outra
+            F.forEach(f=>{const o=F[1-f.i];if(f.state==='poof')return;const ty=Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1]);let dy=ty-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*10);});
+            // corpos não se atravessam: se as duas avançam juntas, cada uma para antes de encostar
+            {const d=dist(),zr=F.map(f=>{if(f.state==='poof'||f.clip==='walk')return 0;const o=Object.assign({},opt(f),{maxZ:null}),P=poseOf(f.rig,f.clip,Tc(f,now),o);return Math.max(0,P.hips&&P.hips.t?P.hips.t[2]:0);}),lim=Math.max(0,d-H*.4),s=zr[0]+zr[1];
+                F.forEach((f,i)=>{f.o.maxZ=s>lim&&s>0?zr[i]*lim/s:null;});}
+            if(!roundEnd){const busy=f=>f.state!=='ok'||['hurt','hurtHeavy','bound','clash','summon'].includes(f.clip);
+                const HB=F.map(f=>busy(f)?[]:hitboxes(f.rig,f.clip,Tc(f,now),opt(f)).filter(h=>!f.done[h.id]).map(h=>Object.assign(h,{p:toW(f,h.p)})));
+                // golpes simultâneos de arma
+                let solved=false;if(HB[0].length&&HB[1].length){const a=HB[0].find(h=>h.weapon),b=HB[1].find(h=>h.weapon);
+                    if(a&&b&&Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1],a.p[2]-b.p[2])<a.r+b.r+H*.7){solved=true;const m=[(a.p[0]+b.p[0])/2,(a.p[1]+b.p[1])/2,(a.p[2]+b.p[2])/2];F[0].done[a.id]=F[1].done[b.id]=1;
+                        if(a.heavy===b.heavy){F.forEach(f=>{setClip(f,'clash',now);f.next=now+len(f)+.3+rnd()*.5;});fx.push({k:'clash',p:m,t:now});ev.push({type:'clash',p:m});}
+                        else{const L=a.heavy?F[1]:F[0],W=a.heavy?F[0]:F[1];breakWeapon(L,now,m);setClip(L,'clash',now);setClip(W,'clash',now);fx.push({k:'clash',p:m,t:now});L.next=now+len(L)+.6;W.next=now+len(W)+.3;}}}
+                if(!solved)F.forEach((f,i)=>HB[i].forEach(h=>{const o=F[1-i];if(!f.done[h.id]&&o.state!=='poof'&&f.state!=='poof')hurt(f,o,h,now,i);}));}
+            while(fx.length&&now-fx[0].t>1.6)fx.shift();return ev;}
+        function poseAt(i,now){const f=F[i];if(f.state==='poof')return {clip:'hurt',t:.12,o:opt(f),W:Wm(f),poof:now-f.poofT};
+            if(f.clip==='walk')return {clip:'walk',t:f.wph,o:opt(f),W:Wm(f)};return {clip:f.clip,t:Math.max(0,Tc(f,now)),o:opt(f),W:Wm(f)};}
         function puffs(now){const out=[];fx.forEach(e=>{const a=now-e.t;if(e.k==='clash')out.push(...sparkPuffs(e.p,a,H,7+e.t*13%11,[1,.85,.4]));
             else if(e.k==='block')out.push(...sparkPuffs(e.p,a*1.4,H*.6,3+e.t*7%5,mix(e.c,[1,1,1],.4)));
+            else if(e.k==='break'){// a arma se desfaz em luz: estilhaços luminosos que sobem e somem
+                const hr=i=>{const x=Math.sin(i*91.7+e.t*13.1)*43758.5453;return x-Math.floor(x);};if(a<.18)out.push({add:1,p:e.p,r:H*(.12+.6*a),a:.9*(1-a/.18),c:mix(e.c,[1,1,1],.6),sd:2});
+                for(let i=0;i<40;i++){const life=.7+.8*hr(i);if(a>life)continue;const f=a/life,v=[hr(i+1)-.5,hr(i+2)*.8-.1,hr(i+3)-.5],l=Math.hypot(...v)||1,sp=H*(.5+1.1*hr(i+4))*(1-.5*f);
+                    out.push({add:1,p:[e.p[0]+v[0]/l*sp*a,e.p[1]+v[1]/l*sp*a+H*.35*a*a,e.p[2]+v[2]/l*sp*a],r:H*(.012+.03*hr(i+5))*(1-.6*f),a:.9*(1-f),c:mix(e.c,[1,1,1],.5*(1-f)),sd:i});}}
             else if(a<.35){const f=a/.35;out.push({add:1,p:e.p,r:H*(.06+.16*(e.s||1)*.5)*(.5+f),a:.8*(1-f),c:mix(e.c,[1,1,1],.5*(1-f)),sd:3});out.push({p:e.p,r:H*.1*(.5+1.4*f),a:.5*(1-f)*(1-f),c:[1,1,1],sd:5});}});return out;}
-        return {F,step,poseAt,puffs,hurtW:(i,now)=>{const f=F[i],hb=hurtbox(f.rig,f.clip,T(f,now),f.o);return {a:toW(f,hb.a),b:toW(f,hb.b),r:hb.r};},
-            hitW:(i,now)=>{const f=F[i];return hitboxes(f.rig,f.clip,T(f,now),f.o).map(h=>Object.assign(h,{p:toW(f,h.p)}));},
-            force:(i,c,now)=>{const f=F[i];if(f.rig.clips.includes(c)){start(f,c,now);f.next=now+len(f)+1;}}};}
+        return {F,step,poseAt,puffs,hurtW:(i,now)=>{const f=F[i],hb=hurtbox(f.rig,f.clip==='walk'?'walk':f.clip,f.clip==='walk'?f.wph:Tc(f,now),opt(f));return {a:toW(f,hb.a),b:toW(f,hb.b),r:hb.r};},
+            hitW:(i,now)=>{const f=F[i];if(f.clip==='walk'||f.state!=='ok')return [];return hitboxes(f.rig,f.clip,Tc(f,now),opt(f)).map(h=>Object.assign(h,{p:toW(f,h.p)}));},
+            limbsW:(i,now)=>limbs(F[i],now)};}
     window.GempireModels={
         version:'anatomia-1',
         mesh,hex,mix,shade,CASTE,casteOf,heightOf,seedOf,TOPAZ_VAR,QZ_VAR,

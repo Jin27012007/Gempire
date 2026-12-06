@@ -49,7 +49,14 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
 let poofT0=null;let puff=null,SP=null,SQ=null;
 // ---- Duelo: pares de quartzos lutando com hitbox/hurtbox, dano, bloqueio e choque de armas
-function drawRigAt(m,pa,VP,VW,Mx){const MB=mul(Mx,pa.W),PM=M.poseMatrices(m.rig,pa.clip,pa.t,pa.o),FX=M.fxOf(m.rig,pa.clip,pa.t,pa.o);
+function drawRigAt(m,pa,VP,VW,Mx){const MW=mul(Mx,pa.W);let PS=null;
+    if(pa.poof!=null){PS=M.poofAt(m.info,pa.poof);// poof: a forma some em fumaça e a pedra cai no chão
+        gl.useProgram(P);gl.uniformMatrix4fv(U('uVP'),false,VP);gl.uniform1f(U('uA'),1);
+        const drawB=(b,MM)=>{gl.uniformMatrix4fv(U('uM'),false,MM);gl.bindBuffer(gl.ARRAY_BUFFER,b.b);[['aP',3,0],['aN',3,3],['aC',3,6],['aE',1,9]].forEach(([n,k,o])=>{const l=L(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,40,o*4);});gl.drawArrays(gl.TRIANGLES,0,b.n);};
+        if(PS.body.show){const h2=m.info.H*.5,k=PS.body.scale,MB=mul(MW,[k,0,0,0,0,k,0,0,0,0,k,0,0,h2*(1-k),0,1]),PM=M.poseMatrices(m.rig,pa.clip,pa.t,pa.o);gl.uniform3fv(U('uT'),[PS.body.flash,PS.body.flash,PS.body.flash]);
+            Object.keys(m.pb).forEach(n=>m.rig.parts[n].alpha||drawB(m.pb[n],mul(MB,PM[n])));gl.uniform3fv(U('uT'),[0,0,0]);}
+        PS.stones.forEach((SM,j)=>SM&&m.sb[j]&&drawB(m.sb[j],mul(MW,SM)));return {puffs:PS.puffs,MB:MW};}
+    const MB=MW,PM=M.poseMatrices(m.rig,pa.clip,pa.t,pa.o),FX=M.fxOf(m.rig,pa.clip,pa.t,pa.o);
     gl.useProgram(P);gl.uniformMatrix4fv(U('uVP'),false,VP);gl.uniform1f(U('uA'),1);gl.uniform3fv(U('uT'),FX.glow||[0,0,0]);
     const draw=(b,MM)=>{gl.uniformMatrix4fv(U('uM'),false,MM);gl.bindBuffer(gl.ARRAY_BUFFER,b.b);[['aP',3,0],['aN',3,3],['aC',3,6],['aE',1,9]].forEach(([n,k,o])=>{const l=L(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,40,o*4);});gl.drawArrays(gl.TRIANGLES,0,b.n);};
     const AP=Object.keys(m.pb).filter(n=>m.rig.parts[n].alpha);Object.keys(m.pb).forEach(n=>AP.includes(n)||draw(m.pb[n],mul(MB,PM[n])));
@@ -60,16 +67,20 @@ function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('
     duels.forEach((d,k)=>{d.D.step(simNow);const cx=k%cols,cy=Math.floor(k/cols),x=cx*tw,y=cv.height-(cy+1)*th;gl.viewport(x,y,tw,th);gl.scissor(x,y,tw,th);
         gl.clearColor(cy%2^cx%2?.13:.15,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         const zoom=+(q.get('zoom')||1),hh=Math.max(d.A.rig.H,d.B.rig.H),dist=(Math.max(hh*2.2,hh*1.3/(Math.tan(.35)*Math.min(1,tw/th)))+.4)/zoom,ty=+(q.get('ty')||.45),a2=q.get('ang')?ang:1.3;
-        const VW=look([0,hh*(ty+.12),dist],[0,hh*ty,0]),VP=mul(persp(.7,tw/th,.1,50),VW),c=Math.cos(a2),s=Math.sin(a2),Mx=[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1];
+        const F0=d.D.F,mid=[(F0[0].pos[0]+F0[1].pos[0])/2,(F0[0].pos[1]+F0[1].pos[1])/2],sep=Math.hypot(F0[1].pos[0]-F0[0].pos[0],F0[1].pos[1]-F0[0].pos[1]);
+        // câmera acompanha a luta (centro entre as duas, afasta quando se separam)
+        d.cm=d.cm||mid.slice();d.cm[0]+=(mid[0]-d.cm[0])*.12;d.cm[1]+=(mid[1]-d.cm[1])*.12;if(q.get('dfreeze')==='1')d.cm=mid.slice();const dd=dist+Math.max(0,sep-hh*1.2)*1.1;
+        const VW=look([0,hh*(ty+.12),dd],[0,hh*ty,0]),VP=mul(persp(.7,tw/th,.1,60),VW),c=Math.cos(a2),s=Math.sin(a2),Mx=mul([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,-d.cm[0],0,-d.cm[1],1]);
         const R=[d.A,d.B].map((m,i)=>drawRigAt(m,d.D.poseAt(i,simNow),VP,VW,Mx));
         R.forEach(r=>r.puffs.length&&drawPuffs(r.puffs,VP,VW,r.MB));
         let ex=d.D.puffs(simNow);
         if(hbOn)[0,1].forEach(i=>{const hb=d.D.hurtW(i,simNow);for(let j=0;j<=5;j++){const u=j/5;ex.push({p:[hb.a[0]+(hb.b[0]-hb.a[0])*u,hb.a[1]+(hb.b[1]-hb.a[1])*u,hb.a[2]+(hb.b[2]-hb.a[2])*u],r:hb.r*1.1,a:.09,c:[.3,.75,1],sd:j});}
+            d.D.limbsW(i,simNow).forEach(([a,b,r])=>{for(let j=0;j<=2;j++){const u=j/2;ex.push({p:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u],r:(r||d.A.rig.H*.055)*1.2,a:.12,c:[.4,1,.6],sd:j});}});
             d.D.hitW(i,simNow).forEach(h=>ex.push({p:h.p,r:h.r*1.2,a:.4,c:h.weapon?[1,.55,.1]:[1,.2,.25],sd:2}));});
         if(ex.length)drawPuffs(ex,VP,VW,Mx);
         const F=d.D.F,bar=v=>`<i style="display:inline-block;width:60px;height:6px;background:#3a2d5c;border-radius:3px;vertical-align:middle;margin:0 4px"><i style="display:block;height:6px;width:${v*.6}px;background:${v>40?'#7ee08a':'#f08a6b'};border-radius:3px"></i></i>`;
-        const nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
-        html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(F[0].hp)}<b style="color:#fff">×</b>${bar(F[1].hp)}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#e9d8ff">${AN[F[0].clip]||F[0].clip} · ${AN[F[1].clip]||F[1].clip}</small></span>`;});
+        const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip),nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
+        html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(F[0].hp)}<b style="color:#fff">×</b>${bar(F[1].hp)}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#e9d8ff">${st(F[0])} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${st(F[1])}</small></span>`;});
     lab.innerHTML=html;}
 
 function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
@@ -111,7 +122,7 @@ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelecto
 document.getElementById('seed').onclick=()=>{seed++;build();};
 document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
 document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
-const AN={idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash',swingH:'golpe horizontal',swingV:'golpe vertical',slam:'super golpe no chão',block:'defender',shieldbash:'investida de escudo',shieldthrow:'lançar escudo',whipH:'chicote horizontal',whipV:'chicote vertical',whipBind:'chicote de amarração',summon:'invocar arma',hurt:'levando dano',hurtHeavy:'dano forte',bound:'amarrada',clash:'choque de armas'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
+const AN={idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash',swingH:'golpe horizontal',swingV:'golpe vertical',slam:'super golpe no chão',block:'defender',shieldbash:'investida de escudo',shieldthrow:'lançar escudo',whipH:'chicote horizontal',whipV:'chicote vertical',whipBind:'chicote de amarração',summon:'invocar arma',hurt:'levando dano',hurtHeavy:'dano forte',bound:'amarrada',clash:'choque de armas',stun:'atordoada'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
 document.getElementById('anim').onclick=e=>{anim=AO[(AO.indexOf(anim)+1)%AO.length];e.target.textContent='Animação: '+AN[anim];};
 document.getElementById('duel').onclick=e=>{duelOn=!duelOn;e.target.classList.toggle('on',duelOn);build();};if(duelOn)document.getElementById('duel').classList.add('on');
 document.getElementById('hbx').onclick=e=>{hbOn=!hbOn;e.target.classList.toggle('on',hbOn);};if(hbOn)document.getElementById('hbx').classList.add('on');
