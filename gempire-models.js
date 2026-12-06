@@ -57,7 +57,7 @@
     }
 
     // ------------------------------------------------------------ cores
-    const hex=h=>{h=String(h||'#ccc').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0xcccccc;return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
+    const hex=h=>{if(Array.isArray(h))return h.slice(0,3);h=String(h||'#ccc').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0xcccccc;return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
     const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
     const shade=(c,k)=>k>=0?mix(c,[1,1,1],k):mix(c,[0,0,0],-k);
     // Proporções provisórias por casta (altura, largura, cabelo, saia, posição da gema).

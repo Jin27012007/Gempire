@@ -46,14 +46,14 @@
         'varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
         'void main(){vec4 w=uR*(uM*vec4(aP,1.0));vW=w.xyz;vN=mat3(uR)*mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
     const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
-        'uniform vec3 uEye;uniform vec3 uFog;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
+        'uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uFill;uniform vec3 uLamp;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
         'void main(){if(uMirror>0.5&&vW.y>0.02)discard;vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
-        'float hemi=0.5+0.5*n.y;vec3 amb=mix(vec3(0.20,0.11,0.30),vec3(0.46,0.38,0.66),hemi);'+
+        'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);'+
         'vec3 L1=normalize(vec3(-0.7,0.5,0.15));vec3 L2=normalize(vec3(0.15,0.35,-1.0));'+
-        'vec3 col=vC*(amb+max(dot(n,L1),0.0)*vec3(0.55,0.62,0.98)*0.85+max(dot(n,L2),0.0)*vec3(0.98,0.72,0.95)*0.45);'+
-        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.0),36.0)*0.32*vec3(0.85,0.85,1.0);'+
-        'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*vec3(1.0,0.62,0.95)*16.0/(pd*pd+16.0);'+
-        'col=mix(col,vC*1.25+0.12,vE);'+
+        'vec3 col=vC*(amb+max(dot(n,L1),0.0)*uKey*0.8+max(dot(n,L2),0.0)*uFill*0.42);'+
+        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.0),36.0)*0.26*uKey;'+
+        'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*uLamp*11.0/(pd*pd+16.0);'+
+        'col=mix(col,vC*1.12+0.08,vE);col=min(col,vec3(0.97));'+
         'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.6);'+
         'gl_FragColor=vec4(col*uDim+uTint,uAlpha);}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uR;varying vec2 vT;varying float vY;void main(){vec4 w=uR*vec4(aP,1.0);vY=w.y;vT=aT;gl_Position=uVP*w;}';
@@ -77,7 +77,30 @@
     // ------------------------------------------------------------ o salão (estático)
     // Unidades: uma Gem comum mede ~1,7. Chão em y=0; o trono fica em z≈+2 olhando para -z (portão).
     const HALL={x:16,zf:-62,zb:8,wall:22,ridge:31,window:{z0:-40,z1:-14,y0:3,y1:19},hangar:{z0:-36,z1:-20,y1:13},gate:{w:5,h:15},aud:-13};
-    const C={wall:[.27,.16,.44],wall2:[.33,.2,.52],pillar:[.74,.62,.96],pillar2:[.86,.78,1],gold:[.98,.8,.45],ceil:[.17,.1,.3],rib:[.62,.42,.9],banner:[.72,.2,.55],dais:[.5,.38,.78],dais2:[.66,.52,.92],carpet:[.5,.16,.48],glass:[.6,.85,1],crystal:'#d8b4fe'};
+    // ------------------------------------------------------------ paleta da Diamante governante
+    // O salão inteiro herda o matiz da Diamante que governa este palácio. Para não estourar: a saturação
+    // tem teto (Diamantes muito vivas ficam em tons nobres, não neon) e cada peça tem luminosidade fixa.
+    // Diamantes brancas/claras dão um salão perolado quase neutro.
+    function rgbOf(h){const c=M().hex(h);return c;}
+    function toHsl([r,g,b]){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return [h,s,l];}
+    function hsl(h,s,l){h=((h%1)+1)%1;s=Math.max(0,Math.min(1,s));l=Math.max(0,Math.min(1,l));const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;const f=t=>{t=((t%1)+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};return [f(h+1/3),f(h),f(h-1/3)];}
+    function rulerColor(){const W=window.GempireRooms3D&&GempireRooms3D._ruler;if(W)return W;return (state&&state.firstDiamond&&state.firstDiamond.colorHex)||'#f8fafc';}
+    function makePalette(hex){
+        let [h,s,l]=toHsl(rgbOf(hex));
+        // Teto de saturação: nada de cor estourada. Quase sem cor (branca/cinza) vira perolado suave.
+        const pale=s<.12||l>.9;const S=pale?.07:Math.min(s,.62)*.82;if(pale)h=.72;
+        const k=(m,L,dh)=>hsl(h+(dh||0),S*m,L);
+        return {key:hex,h,S,
+            wall:k(.55,.22),wall2:k(.55,.26),ceil:k(.5,.13),rib:k(.6,.5),
+            pillar:k(.42,.66),pillar2:k(.32,.78),dais:k(.5,.42),dais2:k(.45,.52),
+            banner:k(.85,.32,-.04),carpet:k(.75,.27),crystal:k(.55,.74),crystal2:k(.38,.84),
+            floor:k(.45,.36),fog:k(.55,.12),deck:k(.45,.34),deck2:k(.45,.4),
+            glow:k(.35,.9),glow2:k(.25,.93),gold:[.86,.72,.46],gold2:[.93,.84,.6],
+            throne:k(.5,.5),throne2:k(.42,.64),throneB:k(.5,.42),
+            amb0:k(.6,.13),amb1:k(.45,.42),key:k(.3,.82,.04),fill:k(.35,.78,-.05),lamp:k(.4,.72),
+            css:{h:Math.round(h*360),s:Math.round(S*100)}};
+    }
+    let C=makePalette('#c4b5fd');
     function buildHall(){
         const mb=M().mesh(),H=HALL,W=H.window,G=H.gate,HG=H.hangar;
         // Paredes laterais em painéis (com a janela à esquerda e o arco do hangar à direita)
@@ -94,8 +117,8 @@
         for(let k=0;k<=4;k++){const z=W.z0+(W.z1-W.z0)*k/4;mb.box(wx-.2,W.y0,z-.18,wx+.25,W.y1,z+.18,C.pillar2,.12);}
         mb.box(wx-.2,(W.y0+W.y1)/2-.12,W.z0,wx+.22,(W.y0+W.y1)/2+.12,W.z1,C.pillar2,.12);
         // Arco do hangar: plataforma que sai do salão
-        mb.box(H.x-.4,-.01,HG.z0,H.x+16,.05,HG.z1,[.36,.26,.56],0,{col2:[.42,.32,.64]});
-        for(let k=0;k<6;k++){const x=H.x+1+k*2.6;mb.box(x,.06,(HG.z0+HG.z1)/2-.1,x+1.2,.08,(HG.z0+HG.z1)/2+.1,[.9,.7,1],.85);}
+        mb.box(H.x-.4,-.01,HG.z0,H.x+16,.05,HG.z1,C.deck,0,{col2:C.deck2});
+        for(let k=0;k<6;k++){const x=H.x+1+k*2.6;mb.box(x,.06,(HG.z0+HG.z1)/2-.1,x+1.2,.08,(HG.z0+HG.z1)/2+.1,C.glow,.7);}
         mb.box(H.x-.3,HG.y1-.5,HG.z0,H.x+.4,HG.y1,HG.z1,C.gold,.25);
         [HG.z0,HG.z1].forEach(z=>mb.prism(H.x,0,z,.9,.8,HG.y1,6,C.pillar,.05,{col2:C.pillar2}));
         // Parede do fundo (portão) com arco ogival
@@ -105,10 +128,10 @@
         mb.tri([-H.x,H.wall,zf],[-gw,gh,zf],[0,gh+5,zf],C.wall,0);mb.tri([H.x,H.wall,zf],[0,gh+5,zf],[gw,gh,zf],C.wall,0);
         mb.tri([-H.x,H.wall,zf],[0,gh+5,zf],[0,H.ridge,zf],C.wall2,0);mb.tri([H.x,H.wall,zf],[0,H.ridge,zf],[0,gh+5,zf],C.wall2,0);
         // Luz do lado de fora do portão
-        mb.quad([-gw,0,zf-.4],[gw,0,zf-.4],[gw,gh,zf-.4],[-gw,gh,zf-.4],[1,.86,1],1);mb.tri([-gw,gh,zf-.4],[gw,gh,zf-.4],[0,gh+5,zf-.4],[1,.9,1],1);
+        mb.quad([-gw,0,zf-.4],[gw,0,zf-.4],[gw,gh,zf-.4],[-gw,gh,zf-.4],C.glow,.85);mb.tri([-gw,gh,zf-.4],[gw,gh,zf-.4],[0,gh+5,zf-.4],C.glow2,.85);
         // Moldura do portão
         [[-gw,0,-gw,gh],[gw,0,gw,gh]].forEach(([x])=>mb.prism(x,0,zf+.3,.75,.6,gh,6,C.pillar2,.2,{col2:C.gold}));
-        mb.crystal(0,gh+5.6,zf+.4,1.1,2.2,1.4,4,C.gold,.6,{col2:[1,.9,.6]});
+        mb.crystal(0,gh+5.6,zf+.4,1.1,2.2,1.4,4,C.gold,.5,{col2:C.gold2});
         // Parede atrás do trono com o grande cristal
         mb.quad([-H.x,0,H.zb],[-H.x,H.wall,H.zb],[H.x,H.wall,H.zb],[H.x,0,H.zb],C.wall,0);
         mb.tri([-H.x,H.wall,H.zb],[0,H.ridge,H.zb],[H.x,H.wall,H.zb],C.wall2,0);
@@ -120,7 +143,7 @@
             [-1,1].forEach(s=>{const x=s*(H.x-3.2);
                 mb.prism(x,0,z,1.5,1.3,1.2,6,C.dais,0,{col2:C.dais2});
                 mb.prism(x,1.2,z,1.05,.95,H.wall-3.6,6,C.pillar,.04,{col2:C.pillar2});
-                mb.crystal(x,H.wall-2.4,z,1.25,1.2,1.2,6,[.88,.72,1],.35);
+                mb.crystal(x,H.wall-2.4,z,1.25,1.2,1.2,6,C.crystal2,.3);
                 // nervura do pilar até o topo
                 mb.quad([x-.25,H.wall-1.4,z],[x+.25,H.wall-1.4,z],[s*.25,H.ridge-.3,z],[-s*.25,H.ridge-.3,z],C.rib,.2);
                 // estandarte na parede
@@ -141,10 +164,10 @@
         for(let k=0;k<4;k++){const r=7.2-k*1.05,y=k*.26;mb.prism(0,y,3.4,r,r-.15,.26,8,k%2?C.dais:C.dais2,.03,{rot:Math.PI/8,sz:.62,col2:C.dais2});}
         // Trono: braços de cristal (vistos ao olhar para baixo) e o encosto atrás
         const ty=1.04;
-        [-1,1].forEach(s=>{mb.box(s*1.25-.42,ty,0.6,s*1.25+.42,ty+2.55,3.9,[.58,.44,.86],.06,{col2:[.74,.6,.98]});
-            mb.crystal(s*1.25,ty+2.55,1.1,.5,.65,.35,6,[.86,.7,1],.3,{tz:-.1});});
-        mb.box(-1.9,ty,1.6,1.9,ty+1.6,4.6,[.48,.36,.76],.04);
-        mb.crystal(0,ty+2,5.3,2.2,9,1.6,6,[.82,.62,1],.28,{mid:3,col2:[.95,.85,1]});
+        [-1,1].forEach(s=>{mb.box(s*1.25-.42,ty,0.6,s*1.25+.42,ty+2.55,3.9,C.throne,.05,{col2:C.throne2});
+            mb.crystal(s*1.25,ty+2.55,1.1,.5,.65,.35,6,C.crystal2,.25,{tz:-.1});});
+        mb.box(-1.9,ty,1.6,1.9,ty+1.6,4.6,C.throneB,.04);
+        mb.crystal(0,ty+2,5.3,2.2,9,1.6,6,C.crystal,.24,{mid:3,col2:C.crystal2});
         // Grande cristal atrás do trono e aglomerados na base das paredes
         const cl=(x,z,seed,sz,col)=>{const sub=M().build('crystal',{seed,size:sz,count:6,color:col||C.crystal});const d=sub.data;for(let i=0;i<d.length;i+=10){d[i]+=x;d[i+2]+=z;}for(const v of d)mb.data.push(v);};
         [[-12.8,4,1,2.2],[12.8,4,2,2.2],[-14,-58,3,1.8],[14,-58,4,1.8],[-6.5,-60,5,1.3],[6.5,-60,6,1.3],[-14,-11,7,1.2],[14,-42,8,1.4],[-14,-44,9,1.2]].forEach(a=>cl(a[0],a[1],a[2],a[3]));
@@ -156,13 +179,13 @@
     const topOf=e=>(e.top||0)*(e.mesh&&e.kind!=='diamond'?GEM_SCALE:1);
     const DIAMOND_SLOTS=[[-5,-6.5],[5,-6.5],[-6.8,-12.5],[6.8,-12.5],[-7.6,-19],[7.6,-19]];
     // Chão espelhado (desenhado translúcido sobre o reflexo)
-    function buildFloor(){const mb=M().mesh(),H=HALL;mb.quad([-H.x,0,H.zb],[H.x,0,H.zb],[H.x,0,H.zf],[-H.x,0,H.zf],[.44,.32,.62],0);return mb.data;}
+    function buildFloor(){const mb=M().mesh(),H=HALL;mb.quad([-H.x,0,H.zb],[H.x,0,H.zb],[H.x,0,H.zf],[-H.x,0,H.zf],C.floor,0);return mb.data;}
 
     // ------------------------------------------------------------ texturas (janela e hangar)
     function texQuad(pts){const d=[];const uv=[[0,1],[1,1],[1,0],[0,0]];[0,1,2,0,2,3].forEach(i=>d.push(pts[i][0],pts[i][1],pts[i][2],uv[i][0],uv[i][1]));const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b;}
-    function stars(c,w,h,seed){let s=seed||7;const r=()=>((s=(s*9301+49297)%233280)/233280);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0b0620');g.addColorStop(1,'#24104a');c.fillStyle=g;c.fillRect(0,0,w,h);
+    function stars(c,w,h,seed){let s=seed||7;const r=()=>((s=(s*9301+49297)%233280)/233280);const g=c.createLinearGradient(0,0,0,h),hh=C.css.h,ss=Math.min(45,C.css.s);g.addColorStop(0,'hsl('+hh+','+ss+'%,6%)');g.addColorStop(1,'hsl('+hh+','+ss+'%,15%)');c.fillStyle=g;c.fillRect(0,0,w,h);
         for(let i=0;i<260;i++){c.fillStyle='rgba(255,255,255,'+(.25+r()*.7)+')';const z=r()<.08?2:1;c.fillRect(r()*w,r()*h,z,z);}
-        const n=c.createRadialGradient(w*.7,h*.3,10,w*.7,h*.3,w*.5);n.addColorStop(0,'rgba(190,90,255,.28)');n.addColorStop(1,'rgba(190,90,255,0)');c.fillStyle=n;c.fillRect(0,0,w,h);}
+        const n=c.createRadialGradient(w*.7,h*.3,10,w*.7,h*.3,w*.5);n.addColorStop(0,'hsla('+hh+','+ss+'%,55%,.22)');n.addColorStop(1,'hsla('+hh+','+ss+'%,55%,0)');c.fillStyle=n;c.fillRect(0,0,w,h);}
     function makeTex(id,w,h,paint){
         let t=S.tex[id];const cv=t&&t.cv||document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');paint(c,w,h);
         if(!t){t=S.tex[id]={cv,t:gl.createTexture()};}
@@ -181,18 +204,18 @@
         // lua(s), se o planeta tiver
         const moons=P&&Array.isArray(P.moons)?P.moons.length:0;for(let i=0;i<Math.min(2,moons);i++){c.fillStyle=i?'#b9b2cc':'#d9d2ea';c.beginPath();c.arc(w*(.8+i*.08),h*(.22+i*.12),h*(.05-i*.015),0,Math.PI*2);c.fill();}
     }
-    function paintHangar(c,w,h){stars(c,w,h,29);const g=c.createLinearGradient(0,h*.7,0,h);g.addColorStop(0,'rgba(120,70,200,0)');g.addColorStop(1,'rgba(160,100,240,.45)');c.fillStyle=g;c.fillRect(0,0,w,h);}
+    function paintHangar(c,w,h){stars(c,w,h,29);const g=c.createLinearGradient(0,h*.7,0,h);g.addColorStop(0,'hsla('+C.css.h+','+Math.min(45,C.css.s)+'%,45%,0)');g.addColorStop(1,'hsla('+C.css.h+','+Math.min(45,C.css.s)+'%,55%,.35)');c.fillStyle=g;c.fillRect(0,0,w,h);}
 
     // ------------------------------------------------------------ malhas das Gems (cache)
     const meshCache=new Map();
     function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
-    function shipMesh(){let m=meshCache.get('ship');if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,[.8,.7,.98],.12,{col2:[.95,.9,1]});mb.box(-2.4,-.15,-.6,2.4,.15,.6,[.6,.5,.85],.05);mb.crystal(0,.1,-2,.3,.4,.4,4,[.6,.95,1],.9);
+    function shipMesh(){const K='ship|'+C.key;let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,C.pillar,.1,{col2:C.pillar2});mb.box(-2.4,-.15,-.6,2.4,.15,.6,C.dais,.05);mb.crystal(0,.1,-2,.3,.4,.4,4,C.glow,.7);
         // girar para ficar deitada (eixo z)
         const d=mb.data;for(let i=0;i<d.length;i+=10){const y=d[i+1],z=d[i+2];d[i+1]=-z*.3;d[i+2]=y;const ny=d[i+4],nz=d[i+5];d[i+4]=-nz;d[i+5]=ny;}
-        m=upload(d);meshCache.set('ship',m);}return m;}
-    function holoMesh(){let m=meshCache.get('holo');if(!m){const mb=M().mesh();mb.quad([-.9,0,0],[.9,0,0],[.9,1.15,0],[-.9,1.15,0],[.3,.6,.95],.6);
-        for(let k=1;k<5;k++)mb.quad([-.72,k*.21,.01],[.72-k*.14,k*.21,.01],[.72-k*.14,k*.21+.05,.01],[-.72,k*.21+.05,.01],[.85,.97,1],1);
-        mb.prism(0,-1.3,0,.08,.08,1.3,5,[.6,.85,1],.6);m=upload(mb.data);meshCache.set('holo',m);}return m;}
+        m=upload(d);meshCache.set(K,m);}return m;}
+    function holoMesh(){const K='holo|'+C.key,hc=hsl(C.h,Math.min(.45,C.S),.62),hl=hsl(C.h,Math.min(.3,C.S),.9);let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.quad([-.9,0,0],[.9,0,0],[.9,1.15,0],[-.9,1.15,0],hc,.6);
+        for(let k=1;k<5;k++)mb.quad([-.72,k*.21,.01],[.72-k*.14,k*.21,.01],[.72-k*.14,k*.21+.05,.01],[-.72,k*.21+.05,.01],hl,1);
+        mb.prism(0,-1.3,0,.08,.08,1.3,5,hc,.5);m=upload(mb.data);meshCache.set(K,m);}return m;}
     window.addEventListener('gempire-models',()=>{meshCache.forEach(m=>{try{gl&&gl.deleteBuffer(m.b);}catch(e){}});meshCache.clear();if(gl)built=false;});
 
     // ------------------------------------------------------------ entidades a partir do estado
@@ -215,8 +238,8 @@
             E.push({id:'n:'+n.id,kind:'noble',x,y:0,z,yaw:s>0?-Math.PI/2:Math.PI/2,mesh:{caste:n.caste},name:n.name,sub:casteLabel(n.caste)+' · nobre da Corte',r:.7,top:2,act:()=>{switchScreen('governance');switchGovernanceSection('aristocracy');}});});
         // Guardas: Quartzos do Homeworld (até 6)
         const cz=homeCensus(),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
-        const GS=[[-4.2,-58],[4.2,-58],[-3.4,-1.2],[3.4,-1.2],[-7.4,-40],[7.4,-40]];
-        for(let i=0;i<q;i++){const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:z>-2?1.04:0,z,yaw:z>-2?Math.PI:Math.PI*(x<0?.15:-.15),mesh:{caste:'quartz'},name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:2.1});}
+        const GS=[[-4.2,-58],[4.2,-58],[-3.3,-4.6],[3.3,-4.6],[-7.4,-40],[7.4,-40]];
+        for(let i=0;i<q;i++){const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:{caste:'quartz'},name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:2.1});}
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -229,6 +252,8 @@
         // Visitante da petição
         syncVisitor(E);
         S.ents=E;S.stamp=performance.now();
+        // A Diamante governante mudou de cor: reconstrói o salão com a nova paleta.
+        if(built&&rulerColor()!==C.key){built=false;}
     }
     function syncVisitor(E){
         const p=petition(),key=p?(p.speaker||'')+'|'+(p.text||'').slice(0,40):null;
@@ -333,7 +358,11 @@
         canvas.addEventListener('webglcontextrestored',()=>{try{prog=compile(VS,FS);tprog=compile(TVS,TFS);meshCache.clear();S.tex={};built=false;}catch(e){ok=false;}});
         ok=true;return true;
     }
+    function applyPalette(){const hex=rulerColor();if(C.key===hex&&C._ok)return false;C=makePalette(hex);C._ok=1;
+        const el=document.body,v=C.css;el.style.setProperty('--r3-h',v.h);el.style.setProperty('--r3-s',Math.min(55,v.s)+'%');return true;}
     function build(){
+        applyPalette();
+        [S.hall,S.floor].forEach(m=>{if(m)try{gl.deleteBuffer(m.b);}catch(e){}});[S.winQ,S.hgQ].forEach(b=>{if(b)try{gl.deleteBuffer(b);}catch(e){}});
         S.hall=upload(buildHall());S.floor=upload(buildFloor());
         const W=HALL.window,x=-HALL.x-.3;S.winQ=texQuad([[x,W.y0,W.z1],[x,W.y0,W.z0],[x,W.y1,W.z0],[x,W.y1,W.z1]]);
         const HG=HALL.hangar,hx=HALL.x+17;S.hgQ=texQuad([[hx,-6,HG.z0-14],[hx,-6,HG.z1+14],[hx,HG.y1+14,HG.z1+14],[hx,HG.y1+14,HG.z0-14]]);
@@ -393,9 +422,9 @@
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.vp=mul(persp(fy,aspect,.1,240),view(S.eye,S.yaw,S.pitch+br));
         gl.viewport(0,0,canvas.width,canvas.height);
-        const fog=[.17,.1,.29];gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        const fog=C.fog;gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-        gl.useProgram(prog.p);S.cur=prog.p;const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uEye,S.eye);gl.uniform3fv(u.uFog,fog);gl.uniform1f(u.uTime,t);
+        gl.useProgram(prog.p);S.cur=prog.p;const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uEye,S.eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,C.amb0);gl.uniform3fv(u.uAmb1,C.amb1);gl.uniform3fv(u.uKey,C.key);gl.uniform3fv(u.uFill,C.fill);gl.uniform3fv(u.uLamp,C.lamp);gl.uniform1f(u.uTime,t);
         // 1) reflexo no piso; 2) piso translúcido; 3) salão
         scene(t,true);
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -426,5 +455,5 @@
     }
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL};
+    window.GempireRooms3D={palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL};
 })();
