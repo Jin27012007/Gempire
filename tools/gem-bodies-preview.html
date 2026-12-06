@@ -57,6 +57,11 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
     const GA=window.GempireAttributes;if(duelOn&&GA)meshes.forEach(m=>{const r=m.rig;if(!r||r.fusion)return;const q=r.caste==='amethyst'||r.caste==='jasper';r.stats=GA.roll(q?'quartz':r.caste,'B',q?r.caste:undefined);});
     duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
         // ?duel=1&team=1: lutas em equipe (off-colors × perfeitas)
+        // ?duel=1&reb=1: rebeldes com armas forjadas × imperiais com armas invocadas
+        if(q.get('reb')){const R=(c,sd,w)=>{const o={caste:c,seed:seed*31+sd,diamondColor:dcol,weapon:w};const r=M.rig(o);r.desc=o;const G=window.GempireAttributes;if(G&&c!=='ruby'){const qz=c==='amethyst'||c==='jasper';r.stats=G.roll(qz?'quartz':c,'B',qz?c:undefined);}return r;};
+            duels=[[R('quartz',1,'r_espada'),R('quartz',2,'espada')],[R('jasper',3,'r_lanca'),R('quartz',4,'machado')],[R('amethyst',5,'r_arco'),R('quartz',6,'escudo')],[R('agate',7,'r_maca'),R('ruby',8)],
+                [R('quartz',9,'r_escudo'),R('jasper',10,'martelo')],[R('quartz',11,'r_arco'),R('topaz',12)],[R('jasper',13,'r_martelo'),R('quartz',14,'clava')],[R('quartz',15,'r_machado'),R('agate',16,'chicote')]]
+                .map(([A,B],k)=>({D:M.duel(A,B,{seed:seed*97+k+1}),A:meshOfRig(A),B:meshOfRig(B)}));}
         if(q.get('team')){const R=(c,sd,off)=>{const o={caste:c,seed:seed*31+sd,diamondColor:dcol,weapon:c==='topaz'?undefined:'nenhuma',offcolor:off};const r=M.rig(o);r.desc=o;return r;},T=(c,n,off,b0)=>Array.from({length:n},(_,j)=>R(c,b0+j*7,off));
             duels=[[T('quartz',3,true,1),T('quartz',1,false,90)],[T('ruby',3,true,2),T('topaz',1,false,91)]].map(([A,B],k)=>({D:M.duel(A[0],B[0],{seed:seed*97+k+1,teamA:A.slice(1),teamB:B.slice(1)}),A:meshOfRig(A[0]),B:meshOfRig(B[0])}));}
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
@@ -64,15 +69,15 @@ let poofT0=null;let puff=null,SP=null,SQ=null;
 // ---- Comparativo de tamanho (?cmp=ruby,ruby2,...,quartz,topaz): todas lado a lado na mesma escala; rubyN = fusão de N Rubis
 let CMP=null;
 function buildCmp(){const L=q.get('cmp').split(','),mk=rig=>{const pb={};Object.keys(rig.parts).forEach(n=>pb[n]=buf(rig.parts[n].data));return {rig,pb,parts:Object.values(pb),info:null,sb:[]};};
-    CMP=L.map((c,i)=>{const n=+(c.match(/^ruby(\d)$/)||[])[1]||0;let rig;
+    CMP=L.map((c0,i)=>{const [c,wpn]=c0.split('@');const n=+(c.match(/^ruby(\d)$/)||[])[1]||0;let rig;
         if(n>1){const cs=[...Array(n)].map((_,j)=>M.rig({caste:'ruby',seed:seed*31+j*7+3,diamondColor:dcol}));rig=M.rig({caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:cs.map((r,j)=>({H:r.H,variant:r.variant,gemAt:r.gemAt,gemSide:r.gemSide,seed:seed*31+j*7+3}))});}
         else if(c==='topaz2')rig=M.rig({caste:'topaz',seed:seed*31+i,fusedWith:seed*31+i+1000,diamondColor:dcol});// fusão de Topázios
-        else{const oc=c.match(/^(\w+)!(.*)$/);rig=M.rig(oc?{caste:oc[1],seed:seed*31+i,diamondColor:dcol,weapon:'nenhuma',offcolor:true,offTraits:oc[2]?oc[2].split(/[+ ]/):undefined}:{caste:c,seed:seed*31+i,diamondColor:dcol,weapon:'nenhuma'});}return mk(rig);});}
+        else{const oc=c.match(/^(\w+)!(.*)$/);rig=M.rig(oc?{caste:oc[1],seed:seed*31+i,diamondColor:dcol,weapon:wpn||'nenhuma',offcolor:true,offTraits:oc[2]?oc[2].split(/[+ ]/):undefined}:{caste:c,seed:seed*31+i,diamondColor:dcol,weapon:wpn||'nenhuma'});}return mk(rig);});}
 function drawCmp(lab){gl.viewport(0,0,cv.width,cv.height);gl.scissor(0,0,cv.width,cv.height);gl.clearColor(.14,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     let x=0;const X=CMP.map((m,i)=>{const w=m.rig.H*.62+.25;if(i)x+=w/2;const at=x;x+=w/2;return at;}),W=x,cx=W/2,Hm=Math.max(...CMP.map(m=>m.rig.H)),asp=cv.width/cv.height,fov=.22;
     const need=Math.max(Hm*1.12/2,W*1.04/2/asp),dist=need/Math.tan(fov/2),cy=Hm*.5;const VW=look([cx,cy,dist],[cx,cy,0]),VP=mul(persp(fov,asp,dist*.5,dist*2),VW),I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
     const a=+(q.get('ang')||0),c=Math.cos(a),sn=Math.sin(a);
-    CMP.forEach((m,i)=>drawRigAt(m,{clip:'idle',t:.6+i*.4,o:{},W:[c,0,-sn,0,0,1,0,0,sn,0,c,0,X[i],0,0,1]},VP,VW,I));
+    CMP.forEach((m,i)=>drawRigAt(m,{clip:q.get('canim')||'idle',t:q.get('ct')?+q.get('ct'):.6+i*.4,o:{},W:[c,0,-sn,0,0,1,0,0,sn,0,c,0,X[i],0,0,1]},VP,VW,I));
     const base=1.45;let html='';CMP.forEach((m,i)=>{const p=VP,wx=X[i],v=[p[0]*wx+p[12],p[1]*wx+p[13],p[3]*wx+p[15]],sx=(v[0]/v[2]*.5+.5)*100,vt=[p[0]*wx+p[4]*m.rig.H*1.04+p[12],p[1]*wx+p[5]*m.rig.H*1.04+p[13],p[3]*wx+p[7]*m.rig.H*1.04+p[15]],sy=(1-(vt[1]/vt[2]*.5+.5))*100;
         html+=`<span style="left:${sx}%;top:${Math.max(4,sy-4)}%;white-space:nowrap;font-size:11px">${m.rig.variantName}${m.rig.offLabel?'<br><i style="color:#f0abfc;font-size:10px">'+m.rig.offLabel+'</i>':''}<br><b>${((m.rig.Hv||m.rig.H)/base).toFixed(2)}×</b></span>`;});
     lab.innerHTML=html;}
@@ -105,12 +110,13 @@ function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('
         const R=d.D.F.map((f,i)=>{const pa=d.D.poseAt(i,simNow);if(!pa)return null;const m=i===0?d.A:i===1?d.B:meshOfRig(f.rig);return drawRigAt(m,pa,VP,VW,Mx);}).filter(Boolean);
         R.forEach(r=>r.puffs.length&&drawPuffs(r.puffs,VP,VW,r.MB));
         let ex=d.D.puffs(simNow);
+        if(d.D.arrows)d.D.arrows().forEach((ar,j)=>{const hh0=d.A.rig.H;for(let k=0;k<9;k++){const u=k/8,L=hh0*.36;ex.push({p:[ar.p[0]-ar.d[0]*L*u,ar.p[1]-ar.d[1]*L*u,ar.p[2]-ar.d[2]*L*u],r:hh0*(k===0?.016:k>6?.02:.009),a:.95,c:k===0?[.75,.77,.8]:k>6?[.95,.9,.82]:[.48,.32,.2],sd:k+j});}});
         if(hbOn)d.D.F.forEach((_f,i)=>{if(_f.gone)return;const hb=d.D.hurtW(i,simNow);for(let j=0;j<=5;j++){const u=j/5;ex.push({p:[hb.a[0]+(hb.b[0]-hb.a[0])*u,hb.a[1]+(hb.b[1]-hb.a[1])*u,hb.a[2]+(hb.b[2]-hb.a[2])*u],r:hb.r*1.1,a:.09,c:[.3,.75,1],sd:j});}
             d.D.limbsW(i,simNow).forEach(([a,b,r])=>{for(let j=0;j<=2;j++){const u=j/2;ex.push({p:[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u],r:(r||d.A.rig.H*.055)*1.2,a:.12,c:[.4,1,.6],sd:j});}});
             d.D.hitW(i,simNow).forEach(h=>ex.push({p:h.p,r:h.r*1.2,a:.4,c:h.weapon?[1,.55,.1]:[1,.2,.25],sd:2}));});
         if(ex.length)drawPuffs(ex,VP,VW,Mx);
         const F=d.D.F,bar=v=>`<i style="display:inline-block;width:60px;height:6px;background:#3a2d5c;border-radius:3px;vertical-align:middle;margin:0 4px"><i style="display:block;height:6px;width:${v*.6}px;background:${v>40?'#7ee08a':'#f08a6b'};border-radius:3px"></i></i>`;
-        const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip)+(f.grabbers&&f.grabbers.length?' · <i style="color:#fca5a5">agarrada ×'+f.grabbers.length+' (lenta)</i>':'')+(f.heatUntil>simNow?' · <b style="color:#fb923c">em brasa</b>':''),fic=s=>`F${Math.round(s.str)} V${Math.round(s.spd)} D${Math.round(s.dex)} R${s.res} C${Math.round(s.cmb)} A${Math.round(s.cun)}`,nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
+        const st=f=>f.state==='poof'?'<b style="color:#ffb4a0">POOF!</b>':f.state==='stun'?'<b style="color:#ffe27a">atordoada</b>':(f.broken&&f.rig.weapon&&f.clip!=='summon'?'<i style="color:#f6a">arma quebrada</i> · ':'')+(AN[f.clip]||f.clip)+(f.grabbers&&f.grabbers.length?' · <i style="color:#fca5a5">agarrada ×'+f.grabbers.length+' (lenta)</i>':'')+(f.heatUntil>simNow?' · <b style="color:#fb923c">em brasa</b>':'')+(f.firmUntil>simNow?' · <b style="color:#fde68a">firme</b>':''),fic=s=>`F${Math.round(s.str)} V${Math.round(s.spd)} D${Math.round(s.dex)} R${s.res} C${Math.round(s.cmb)} A${Math.round(s.cun)}`,nm=r=>`${r.variantName} <i style="opacity:.7">(${r.weaponName||'sem arma'})</i>`;
         const tm=t=>F.filter(f=>f.team===t&&!f.gone),tb=t=>{const L=tm(t);return L.reduce((a,f)=>a+Math.max(0,f.hp),0)*100/Math.max(1,L.reduce((a,f)=>a+(f.maxHp||100),0));},ts=t=>{const L=tm(t);return L.length>1?'<b style="color:#a5f3fc">'+(L.some(f=>f.spawned)?'desfundidas':'equipe')+' ×'+L.length+'</b>: '+L.map(st).join(' / '):st(L[0]||F[t]);};
         html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(tb(0))}<b style="color:#fff">×</b>${bar(tb(1))}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#bfb0e0;font-size:9px">${fic(F[0].st)} | ${fic(F[1].st)}</small><br><small style="color:#e9d8ff">${ts(0)} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${ts(1)}</small></span>`;});
     lab.innerHTML=html;}
