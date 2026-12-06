@@ -177,7 +177,11 @@
     function pickVar(R,tbl){const ks=Object.keys(tbl),tot=ks.reduce((a,k)=>a+(tbl[k].w||1),0);let x=R()*tot;for(const k of ks){x-=tbl[k].w||1;if(x<=0)return k;}return ks[0];}
     function topazRig(o){
         const K=CASTE.topaz,R=rng(seedOf(o.seed??0)*7+13);let H=o.height||heightOf('topaz',o.seed);R();if(o.overcooked)H*=.75;
-        const w=1+(R()-.5)*.1,lum=(R()-.5)*.12,vk=TOPAZ_VAR[o.variant]?o.variant:pickVar(R,TOPAZ_VAR),V=TOPAZ_VAR[vk];
+        // Fusão (o.fusedWith = seed da parceira): mesma Gem um pouco maior, com as duas pedras e a arma de duas pontas.
+        const fz2=o.fusedWith!=null?topazRig({seed:o.fusedWith,variant:o.variant2,diamondColor:o.diamondColor,_meta:1}):null;if(fz2)H=Math.max(H,fz2.H)*1.18;
+        const w=1+(R()-.5)*.1,lum=(R()-.5)*.12,vk=TOPAZ_VAR[o.variant]?o.variant:pickVar(R,TOPAZ_VAR),V0=TOPAZ_VAR[vk];
+        // fusão de variantes diferentes: as cores se misturam
+        const V=fz2&&fz2.variant!==vk?Object.fromEntries(Object.keys(V0).map(k=>[k,typeof V0[k]==='string'&&V0[k][0]==='#'?mix(hex(V0[k]),hex(TOPAZ_VAR[fz2.variant][k]),.5):V0[k]])):V0;
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),skin2=shade(skin,-.1);
         const vest=hex(V.vest),vest2=hex(V.vest2),belt=hex(V.belt),pants=hex(V.pants);
         const pale=mix(skin,[1,1,.94],.55),mask=mix(skin,hex(V.mask),.65),dark=shade(hex(V.pants),-.2);
@@ -185,7 +189,7 @@
         // tronco mais alto: tudo entre o quadril (.3) e o topo dos ombros (.765) é esticado por k
         const k=1.16,u=H/(.975+.465*(k-1));
         const s=v=>v*u,X=v=>v*u*w,Y=v=>(v<=.3?v:v<=.765?.3+(v-.3)*k:v+.465*(k-1))*u;
-        const P={body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),armL:mesh(),armR:mesh()};
+        const P={body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),armL:mesh(),armR:mesh(),weapon:mesh()};
         Object.values(P).forEach(m=>m.solid=true);
         const B=P.body,Hm=P.head;
         // tronco: calça · cinto · colete em barril · ombros arredondados
@@ -199,21 +203,21 @@
             const S=[sd*X(.245),Y(.665),0],E=hold?[sd*X(.32),Y(.47),s(.07)]:[sd*X(.33),Y(.47),s(.015)],W=hold?[sd*X(.31),Y(.41),s(.17)]:[sd*X(.335),s(.35),s(.04)],F=hold?[sd*X(.305),Y(.405),s(.21)]:[sd*X(.335),s(.29),s(.05)];
             ell(A,S,s(.115),s(.1),s(.105),skin,0,{lat:8,lon:16});seg(A,[sd*X(.28),Y(.64),0],E,s(.105),s(.085),14,skin,0);seg(A,E,W,s(.088),s(.072),14,skin2,0);
             ell(A,F,s(.072),s(.075),s(.08),skin,0,{lat:7,lon:14});ell(A,[F[0]-sd*s(.045),F[1]+s(.01),F[2]+s(.045)],s(.025),s(.03),s(.025),skin2,0,{lat:5,lon:10});arm[sd]={S,F,mb:A};});
-        // arma na mão direita: cabo vertical passando pelo punho
-        const wk=o.weapon||['maca','machado','martelo'][Math.floor(R()*3)%3],F=arm[-1].F,A=P.armR,wood=hex('#3a2410'),met=mix(pale,[1,1,1],.25),met2=mix(skin,hex(V.mask),.5);
-        const y0=s(.03),yT=F[1]+s(.6);seg(A,[F[0],y0,F[2]],[F[0],yT,F[2]],s(.015),s(.015),10,wood,0);
-        if(wk==='machado'){// lâminas em chevron dos dois lados + cristal no topo (referência)
-            const cy=yT-s(.13),slab=(q,col,th)=>{const z0=F[2]-th,z1=F[2]+th;A.quad([q[0][0],q[0][1],z1],[q[1][0],q[1][1],z1],[q[2][0],q[2][1],z1],[q[3][0],q[3][1],z1],col,0);A.quad([q[0][0],q[0][1],z0],[q[3][0],q[3][1],z0],[q[2][0],q[2][1],z0],[q[1][0],q[1][1],z0],col,0);
-                for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];A.quad([a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1],col,0);}};
-            [-1,1].forEach(sd=>{const x=F[0],o1=sd*s(.16),o2=sd*s(.2),o3=sd*s(.05);
-                slab([[x+o3,cy+s(.17)],[x+o3+sd*s(.04),cy+s(.19)],[x+o2,cy],[x+o1,cy]],met,s(.01));slab([[x+o1,cy],[x+o2,cy],[x+o3+sd*s(.04),cy-s(.19)],[x+o3,cy-s(.17)]],met,s(.01));
-                slab([[x,cy+s(.02)],[x+sd*s(.12),cy+s(.07)],[x+sd*s(.12),cy-s(.07)],[x,cy-s(.02)]],met2,s(.007));});
-            A.crystal(F[0],yT-s(.06),F[2],s(.032),s(.08),s(.04),6,met,.08,{mid:s(.07)});}
-        else if(wk==='martelo'){A.box(F[0]-s(.12),yT-s(.11),F[2]-s(.065),F[0]+s(.12),yT+s(.02),F[2]+s(.065),met,0);A.box(F[0]-s(.13),yT-s(.09),F[2]-s(.075),F[0]-s(.11),yT,F[2]+s(.075),met2,0);A.box(F[0]+s(.11),yT-s(.09),F[2]-s(.075),F[0]+s(.13),yT,F[2]+s(.075),met2,0);}
-        else{// maça: cabeça de cristal hexagonal facetado com pontas
-            A.crystal(F[0],yT-s(.08),F[2],s(.07),s(.13),s(.06),6,met,.06,{mid:s(.08),col2:met2});
-            for(let i=0;i<6;i++){const a=i/6*TAU;spike(A,[F[0]+Math.cos(a)*s(.06),yT-s(.04),F[2]+Math.sin(a)*s(.06)],[Math.cos(a),.15,Math.sin(a)],s(.05),s(.018),4,met2,0);}
-            A.crystal(F[0],y0+s(.02),F[2],s(.03),0,s(.04),6,met,0);}
+        // arma na mão direita: cabo vertical passando pelo punho. Na fusão a arma fica dupla (cabeça nas duas pontas, pega no meio).
+        const wk=o.weapon||['maca','machado','martelo'][Math.floor(R()*3)%3],F=arm[-1].F,A=P.weapon,wood=hex('#3a2410'),met=mix(pale,[1,1,1],.25),met2=mix(skin,hex(V.mask),.5);
+        const dbl=!!fz2,hh=F[1]-s(.17),y0=dbl?F[1]-hh:s(.03),yT=dbl?F[1]+hh:F[1]+s(.6);seg(A,[F[0],y0,F[2]],[F[0],yT,F[2]],s(.015),s(.015),10,wood,0);
+        const head=(yE,d)=>{const Yo=v=>yE-d*v;// v = distância da ponta para dentro do cabo
+            if(wk==='machado'){const cy=Yo(.13),slab=(q,col,th)=>{const z0=F[2]-th,z1=F[2]+th;A.quad([q[0][0],q[0][1],z1],[q[1][0],q[1][1],z1],[q[2][0],q[2][1],z1],[q[3][0],q[3][1],z1],col,0);A.quad([q[0][0],q[0][1],z0],[q[3][0],q[3][1],z0],[q[2][0],q[2][1],z0],[q[1][0],q[1][1],z0],col,0);
+                    for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];A.quad([a[0],a[1],z0],[b[0],b[1],z0],[b[0],b[1],z1],[a[0],a[1],z1],col,0);}};
+                [-1,1].forEach(sd=>{const x=F[0],o1=sd*s(.16),o2=sd*s(.2),o3=sd*s(.05);
+                    slab([[x+o3,cy+s(.17)],[x+o3+sd*s(.04),cy+s(.19)],[x+o2,cy],[x+o1,cy]],met,s(.01));slab([[x+o1,cy],[x+o2,cy],[x+o3+sd*s(.04),cy-s(.19)],[x+o3,cy-s(.17)]],met,s(.01));
+                    slab([[x,cy+s(.02)],[x+sd*s(.12),cy+s(.07)],[x+sd*s(.12),cy-s(.07)],[x,cy-s(.02)]],met2,s(.007));});
+                A.crystal(F[0],Yo(.06),F[2],s(.032),d>0?s(.08):s(.04),d>0?s(.04):s(.08),6,met,.08,{mid:0});}
+            else if(wk==='martelo'){const ya=Yo(.11),yb=Yo(-.02),yc=Yo(.09),yd=Yo(0);A.box(F[0]-s(.12),Math.min(ya,yb),F[2]-s(.065),F[0]+s(.12),Math.max(ya,yb),F[2]+s(.065),met,0);
+                [-1,1].forEach(sd=>A.box(F[0]+sd*s(.11)-s(.01)*(sd>0?0:2)+(sd>0?0:0),Math.min(yc,yd),F[2]-s(.075),F[0]+sd*s(.11)+s(.02)*(sd>0?1:0),Math.max(yc,yd),F[2]+s(.075),met2,0));}
+            else{const c=Yo(.08);A.crystal(F[0],c,F[2],s(.07),d>0?s(.13):s(.06),d>0?s(.06):s(.13),6,met,.06,{mid:0,col2:met2});
+                for(let i=0;i<6;i++){const a=i/6*TAU;spike(A,[F[0]+Math.cos(a)*s(.06),Yo(.04),F[2]+Math.sin(a)*s(.06)],[Math.cos(a),.15*d,Math.sin(a)],s(.05),s(.018),4,met2,0);}}};
+        head(yT,1);if(dbl)head(y0,-1);else if(wk==='maca')A.crystal(F[0],y0+s(.02),F[2],s(.03),0,s(.04),6,met,0);
         // decote em V (costuras) e losango da Diamante no decote
         [-1,1].forEach(sd=>decal(B,T,[[sd*X(.16),Y(.735)],[sd*X(.175),Y(.72)],[sd*X(.012),Y(.6)],[sd*X(-.012),Y(.615)]],vest2,s(.004)));
         const cy=Y(.695),lh=s(.046),lw=X(.058);
@@ -236,26 +240,35 @@
             Hm.quad([sd*X(.006),Y(.873),fz+s(.007)],[sd*X(.05),Y(.866),fz+s(.007)],[sd*X(.05),Y(.874),fz+s(.007)],[sd*X(.006),Y(.881),fz+s(.007)],shade(mask,-.45),0);});
         Hm.prism(0,Y(.795),Hd.z(0,Y(.81)),s(.012),s(.006),s(.035),4,skin2,0,{rot:Math.PI/4});
         ell(Hm,[0,Y(.768),Hd.z(0,Y(.768))+s(.004)],X(.03),s(.013),s(.01),shade(skin,-.32),0,{lat:5,lon:10});Hm.box(-X(.024),Y(.7665),Hd.z(0,Y(.767))+s(.011),X(.024),Y(.7695),Hd.z(0,Y(.767))+s(.013),dark,0);
-        // pedra (cor da variante; até 10% da altura)
-        const sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s),so={stoneColor:V.gem};let sc=s(.034);
-        switch(gemAt){
-            case 'forehead':setStone(Hm,'topaz',so,[0,Y(.884),fz+s(.004)],[0,.2,1],s(.026));break;
-            case 'ear':setStone(Hm,'topaz',so,[sd*X(.108),Y(.805),-s(.02)],[sd,0,0],sc);break;
-            case 'navel':{decal(B,T,[[-X(.065),Y(.53)],[X(.065),Y(.53)],[X(.065),Y(.415)],[-X(.065),Y(.415)]],skin,s(.004));decal(B,T,[[X(.065),Y(.53)],[0,Y(.595)],[0,Y(.595)],[-X(.065),Y(.53)]],skin,s(.004));
-                setStone(B,'topaz',so,[0,Y(.485),T.z(0,Y(.485))+s(.006)],[0,0,1],sc);break;}
-            case 'back':setStone(B,'topaz',so,[0,Y(.6),T.z(0,Y(.6),1)],[0,0,-1],sc);break;
-            case 'chest':setStone(B,'topaz',so,[0,Y(.635),T.z(0,Y(.635))],[0,.1,1],sc);break;
-            default:{const a=arm[sd].S,n=V3.norm([sd*.75,.25,.6]);setStone(arm[sd].mb,'topaz',so,V3.add(a,[n[0]*s(.108),n[1]*s(.098),n[2]*s(.1)]),n,sc);}}
+        // pedra (cor da variante; até 10% da altura). Na fusão, as duas pedras nos lugares de cada uma.
+        const place=(gemAt,sd,col)=>{const so={stoneColor:col},sc=s(.034);
+            switch(gemAt){
+                case 'forehead':setStone(Hm,'topaz',so,[0,Y(.884),fz+s(.004)],[0,.2,1],s(.026));break;
+                case 'ear':setStone(Hm,'topaz',so,[sd*X(.108),Y(.805),-s(.02)],[sd,0,0],sc);break;
+                case 'navel':{decal(B,T,[[-X(.065),Y(.53)],[X(.065),Y(.53)],[X(.065),Y(.415)],[-X(.065),Y(.415)]],skin,s(.004));decal(B,T,[[X(.065),Y(.53)],[0,Y(.595)],[0,Y(.595)],[-X(.065),Y(.53)]],skin,s(.004));
+                    setStone(B,'topaz',so,[0,Y(.485),T.z(0,Y(.485))+s(.006)],[0,0,1],sc);break;}
+                case 'back':setStone(B,'topaz',so,[0,Y(.6),T.z(0,Y(.6),1)],[0,0,-1],sc);break;
+                case 'chest':setStone(B,'topaz',so,[0,Y(.635),T.z(0,Y(.635))],[0,.1,1],sc);break;
+                default:{const a=arm[sd].S,n=V3.norm([sd*.75,.25,.6]);setStone(arm[sd].mb,'topaz',so,V3.add(a,[n[0]*s(.108),n[1]*s(.098),n[2]*s(.1)]),n,sc);}}};
+        const sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s);place(gemAt,sd,TOPAZ_VAR[vk].gem);
+        let gem2=null;if(fz2){let g=fz2.gemAt,s2=fz2.gemSide;// mesmo lugar? lado oposto, ou o ponto vizinho
+            if(g===gemAt&&(g==='shoulder'||g==='ear')&&s2===sd)s2=-sd;else if(g===gemAt)g={navel:'chest',chest:'navel',forehead:'ear',back:'chest'}[g]||'chest';
+            place(g,s2,TOPAZ_VAR[fz2.variant].gem);gem2=g;}
         Object.values(P).forEach(m=>smoothNormals(m,42));
-        const piv={body:[0,Y(.3),0],head:[0,Y(.73),0],legL:[-X(.1),Y(.3),0],legR:[X(.1),Y(.3),0],armL:[X(.245),Y(.665),0],armR:[-X(.245),Y(.665),0]};
-        const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body'};
+        const piv={body:[0,Y(.3),0],head:[0,Y(.73),0],legL:[-X(.1),Y(.3),0],legR:[X(.1),Y(.3),0],armL:[X(.245),Y(.665),0],armR:[-X(.245),Y(.665),0],weapon:F.slice()};
+        const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body',weapon:'armR'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n]});
-        return {caste:'topaz',H,variant:vk,variantName:V.n,weapon:wk,gemAt,legLen:Y(.3),parts,clips:['idle','walk']};
+        return {caste:'topaz',H,variant:vk,variantName:fz2?'Fusão de Topázios':V0.n,weapon:wk,gemAt,gemSide:sd,gem2,fused:!!fz2,legLen:Y(.3),armLen:Y(.665)-Y(.405),parts,clips:['idle','walk','attack']};
     }
     // Pose de um rig num instante: {parte:{rx,ry,rz,t:[dx,dy,dz]}} (rotações em torno do pivô da parte).
     function poseOf(rig,clip,t,o){o=o||{};const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
             P.legL={rx:a};P.legR={rx:-a};P.armL={rx:-a*.85,rz:-.04};P.armR={rx:a*.18};P.body={rz:Math.sin(ph)*.035,rx:.05,t:[0,dip,0]};P.head={ry:-Math.sin(ph)*.05};P.root={t:[0,0,0]};}
+        else if(clip==='attack'){// golpe de cima para baixo: prepara (0–.38), desce (.38–.52), segura, volta
+            const per=o.period||1.5,ph=((t%per)+per)%per/per,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+            let a,lean;if(ph<.38){const e=ease(ph/.38);a=-2.5*e;lean=-.12*e;}else if(ph<.52){const e=(ph-.38)/.14;a=-2.5+2.15*e*e;lean=-.12+.32*e;}else if(ph<.72){a=-.35;lean=.2;}else{const e=ease((ph-.72)/.28);a=-.35*(1-e);lean=.2*(1-e);}
+            const st=ph<.72?ease(ph/.3):1-ease((ph-.72)/.28),dip=-L*(1-Math.cos(.32*st))*.9;
+            P.armR={rx:a,rz:-.12*Math.min(1,-a)};P.weapon={rx:ph<.38?1.9*ease(ph/.38):ph<.72?1.9-.25*Math.min(1,(ph-.38)/.14):1.65*(1-ease((ph-.72)/.28))};P.armL={rx:.25*st-lean*.8,rz:.15*st};P.body={rx:lean,ry:-.18*st,t:[0,dip,0]};P.head={rx:-lean*.5,ry:.15*st};P.legL={rx:-.32*st};P.legR={rx:.22*st};}
         else{const b=Math.sin(t*1.7),look=Math.sin(t*.37)*Math.max(0,Math.sin(t*.13))*.45;
             P.body={t:[0,b*H*.004,0],rx:b*.008};P.armL={rx:b*.025};P.armR={rx:-b*.01};P.head={ry:look,rx:b*.01};}
         return P;}

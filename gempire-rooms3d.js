@@ -252,7 +252,7 @@
         const cz=homeCensus(),tz=Math.floor(Number(cz.topaz)||0),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
         const GS=[[-4.2,-58],[4.2,-58],[-3.3,-4.6],[3.3,-4.6],[-7.4,-40],[7.4,-40]];
         // Topázios (guarda palaciana): ao lado do trono, paradas em guarda; a terceira patrulha o corredor.
-        const used=new Set();[[2,'tz0'],[3,'tz1']].slice(0,Math.min(2,tz)).forEach(([gi,sd])=>{used.add(gi);const [x,z]=GS[gi];E.push({id:'t:'+gi,kind:'guard',x,y:0,z,yaw:Math.PI,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:'Guarda Palaciana',r:.8,top:gemTop('topaz',sd)+.3});});
+        const used=new Set();[[2,'tz0'],[3,'tz1']].slice(0,Math.min(2,tz)).forEach(([gi,sd])=>{used.add(gi);const [x,z]=GS[gi];E.push({id:'t:'+gi,kind:'guard',x,y:0,z,yaw:Math.PI,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:'Guarda Palaciana · tocar: demonstrar golpe',r:.8,top:gemTop('topaz',sd)+.3,act:()=>{S.atk=S.atk||{};S.atk['t:'+gi]=performance.now()/1000;}});});
         if(tz>=3){if(!S.patrol)S.patrol={z:-30,dir:-1};const pz=S.patrol;E.push({id:'patrol',kind:'guard',x:2.1,y:0,z:pz.z,yaw:pz.dir<0?Math.PI:0,walk:true,speed:1.15,phase:.4,mesh:gemOpt('topaz','tz2'),name:'Topázio',sub:'Guarda Palaciana · patrulha',r:.8,top:gemTop('topaz','tz2')+.3});}
         for(let i=0,k=0;i<6&&k<q;i++){if(used.has(i))continue;k++;const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:gemTop('quartz','guard'+i)});}
         // Console holográfico (abre o painel)
@@ -418,7 +418,7 @@
         drawMesh(S.hall,I4,dim);
         for(const e of S.ents){let m=null;
             if(e.mesh){const rg=gemRig(e.mesh);if(rg){const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg),EM=entMatrix(e,t),calm=prefs().calm,L=rg.rig.legLen||.6;
-                const sp=e.speed||6.5,PM=M().poseMatrices(rg.rig,e.walk?'walk':'idle',calm?0:t+(e.phase||0),{freq:Math.min(2.6,sp/(4*L*.41))});
+                const sp=e.speed||6.5,at=S.atk&&S.atk[e.id],atk=at!=null&&t-at<1.5,PM=M().poseMatrices(rg.rig,atk?'attack':e.walk?'walk':'idle',atk?t-at:calm?0:t+(e.phase||0),{freq:Math.min(2.6,sp/(4*L*.41))});
                 for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,hov?[.09,.07,.14]:null,1);continue;}m=gemMesh(e.mesh);}else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
             const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;
             drawMesh(m,entMatrix(e,t),dim,tint,e.holo?.82:1);}
