@@ -35,17 +35,20 @@ let CASTES=['pearl','quartz','amethyst','jasper','topaz','jade','sapphire','lapi
 const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only').split(',');
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
+let fusOn=Math.max(0,Math.min(5,+(q.get('rfuse')||0))),FUS=null,FZM=null,fusRT0=null;
 let duelOn=q.get('duel')==='1',hbOn=q.get('hb')==='1',duels=[],simNow=0,lastRT=null,DUEL_C=null;const DC0=CASTES.slice();
 let anim=q.get('anim')||'idle',fuse=false,power=q.get('power')==='1';const T0=+(q.get('t')||-1);
 function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
-function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b)));CASTES=duelOn&&!q.get('only')?['quartz','jasper','amethyst','agate','quartz','quartz','jasper','agate','ruby','quartz','ruby','ruby']:DC0.slice();
-    const ga=q.get('gemAt')?q.get('gemAt').split(','):null,va=q.get('variant')?q.get('variant').split(','):null,wa=q.get('weapon')?q.get('weapon').split(','):null;
+function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b)));CASTES=duelOn&&!q.get('only')?['quartz','jasper','amethyst','agate','quartz','quartz','jasper','agate','ruby','quartz','ruby','ruby']:DC0.slice();if(fusOn>1)CASTES=Array(fusOn).fill('ruby');
+    const ga=q.get('gemAt')?q.get('gemAt').split(','):fusOn>1?['palm','chest','eye','navel','shoulder']:null,va=q.get('variant')?q.get('variant').split(','):null,wa=q.get('weapon')?q.get('weapon').split(','):null;
     poofT0=null;meshes=CASTES.map((c,i)=>{const o={caste:c,seed:seed*31+i,diamondColor:dcol};if(ga)o.gemAt=ga[i%ga.length];if(va)o.variant=va[i%va.length];if(wa)o.weapon=wa[i%wa.length];const ha=q.get('hair')?q.get('hair').split(','):null;if(ha)o.hairVar=ha[i%ha.length];const fr=q.get('fringe');if(fr!=null)o.fringe=fr==='1';const ft=q.get('fringeType')?q.get('fringeType').split(','):null;if(ft)o.fringeType=ft[i%ft.length];const mk=q.get('marks')?q.get('marks').split(','):null;if(mk)o.marks=mk[i%mk.length];const fu=q.get('fusion');if(fuse&&c==='topaz')o.fusedWith=o.seed+1000;else if(fu&&(fu==='1'||fu.split(',')[i%fu.split(',').length]==='1'))o.fusedWith=o.seed+1000;
         const ac=q.get('acc')?q.get('acc').split(','):null;if(ac)o.acc=ac[i%ac.length]==='-'?'':ac[i%ac.length];
         const g2=q.get('gem2');
         const info=M.poofInfo(Object.assign({},o,{reformAt:q.get('shatter')?0:4.2,shatter:!!q.get('shatter')})),sb=info.stones.map(st=>buf(M.stoneMesh(st).data));
         const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts).concat(sb),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+(rig.weaponName?' · '+rig.weaponName:rig.weapon&&rig.style!=='quartz'?' · '+rig.weapon:' · '+rig.hair),info,sb};}
         const d=M.build('gem',o).data,m=buf(d);let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return Object.assign(m,{c,h:ym,s:o.seed,info,sb,parts:[m].concat(sb)});});
+    FUS=null;FZM=null;if(fusOn>1){const fo={caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:meshes.map(m=>({H:m.rig.H,variant:m.rig.variant,gemAt:m.rig.gemAt,gemSide:m.rig.gemSide}))},fr=M.rig(fo),pb={};
+        Object.keys(fr.parts).forEach(n=>pb[n]=buf(fr.parts[n].data));FZM={rig:fr,pb,parts:Object.values(pb),info:null,sb:[]};FUS=M.rubyFusion(meshes.map(m=>m.rig),fr);fusRT0=null;}
     duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
 let poofT0=null;let puff=null,SP=null,SQ=null;
@@ -71,7 +74,7 @@ function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('
         const F0=d.D.F,mid=[(F0[0].pos[0]+F0[1].pos[0])/2,(F0[0].pos[1]+F0[1].pos[1])/2],sep=Math.hypot(F0[1].pos[0]-F0[0].pos[0],F0[1].pos[1]-F0[0].pos[1]);
         // câmera acompanha a luta (centro entre as duas, afasta quando se separam)
         d.cm=d.cm||mid.slice();d.cm[0]+=(mid[0]-d.cm[0])*.12;d.cm[1]+=(mid[1]-d.cm[1])*.12;if(q.get('dfreeze')==='1')d.cm=mid.slice();const dd=dist+Math.max(0,sep-hh*1.2)*1.1;
-        const VW=look([0,hh*(ty+.12),dd],[0,hh*ty,0]),VP=mul(persp(.7,tw/th,.1,60),VW),c=Math.cos(a2),s=Math.sin(a2),Mx=mul([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,-d.cm[0],0,-d.cm[1],1]);
+        const sk=d.D.shake?d.D.shake(simNow):0,jx=sk*Math.sin(simNow*91),jy=sk*Math.sin(simNow*77+1);const VW=look([jx,hh*(ty+.12)+jy,dd],[jx,hh*ty+jy,0]),VP=mul(persp(.7,tw/th,.1,Math.max(60,dd*4)),VW),c=Math.cos(a2),s=Math.sin(a2),Mx=mul([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,-d.cm[0],0,-d.cm[1],1]);
         const R=[d.A,d.B].map((m,i)=>drawRigAt(m,d.D.poseAt(i,simNow),VP,VW,Mx));
         R.forEach(r=>r.puffs.length&&drawPuffs(r.puffs,VP,VW,r.MB));
         let ex=d.D.puffs(simNow);
@@ -84,6 +87,13 @@ function drawDuels(lab){const rt=performance.now()/1000;if(lastRT!=null&&q.get('
         html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-9}%;width:${96/cols}%;white-space:normal;line-height:1.35">${bar(F[0].hp)}<b style="color:#fff">×</b>${bar(F[1].hp)}<br>${nm(d.A.rig)} × ${nm(d.B.rig)}<br><small style="color:#e9d8ff">${st(F[0])} <b>${F[0].wins}</b> × <b>${F[1].wins}</b> ${st(F[1])}</small></span>`;});
     lab.innerHTML=html;}
 
+// ---- Fusão das Rubis: formação (mãos dadas / pirâmide), brilho, clarão e a forma fundida
+function drawFusion(lab){const rt=performance.now()/1000;if(fusRT0==null)fusRT0=rt;const ft=q.get('ft')!=null?+q.get('ft'):(rt-fusRT0)%(FUS.T+1.2);
+    gl.viewport(0,0,cv.width,cv.height);gl.scissor(0,0,cv.width,cv.height);gl.clearColor(.14,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const fa=q.get('fanim'),S=fa?{items:[{k:-1,clip:fa,t:ft,o:{},W:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}],puffs:[],camH:FZM.rig.H*1.2,phase:fa}:FUS.at(ft),hh=S.camH,zoom=+(q.get('zoom')||1),asp=cv.width/cv.height,dist=(hh*1.25/Math.tan(.35)/Math.min(1,asp*.9)+hh*.3)/zoom,ty=+(q.get('ty')||.5);
+    const VW=look([0,hh*(ty+.08),dist],[0,hh*ty,0]),VP=mul(persp(.7,asp,.05,dist*4+10),VW),c=Math.cos(ang),s=Math.sin(ang),Mx=[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1];
+    const R=S.items.map(it=>drawRigAt(it.k<0?FZM:meshes[it.k],{clip:it.clip,t:it.t,o:it.o,W:it.W},VP,VW,Mx));R.forEach(r=>r.puffs.length&&drawPuffs(r.puffs,VP,VW,r.MB));if(S.puffs.length)drawPuffs(S.puffs,VP,VW,Mx);
+    lab.innerHTML=`<span style="left:50%;top:91%;width:90%">${FZM.rig.variantName} · ${meshes.length} Rubis · ${S.phase} · ${FZM.rig.H.toFixed(1)} de altura (Rubi ${(meshes.reduce((a,m)=>a+m.rig.H,0)/meshes.length).toFixed(2)}) · pedras: ${meshes.map(m=>m.rig.gemAt).join(', ')}</span>`;}
 function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
 function mul(a,b){const r=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r;}
 function look(e,t){const z=norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1];}
@@ -102,6 +112,7 @@ function frame(){
     gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.11,.08,.19,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);
     const cols=Math.min(CASTES.length,W>900?10:5),rows=Math.ceil(CASTES.length/cols),tw=cv.width/cols,th=cv.height/rows;if(spin)ang+=.01;
     const lab=document.getElementById('labels');let html='';const maxH=2.5;
+    if(fusOn>1&&FUS){drawFusion(lab);requestAnimationFrame(frame);return;}
     if(duelOn){drawDuels(lab);requestAnimationFrame(frame);return;}
     meshes.forEach((m,i)=>{const cx=i%cols,cy=Math.floor(i/cols),x=cx*tw,y=cv.height-(cy+1)*th;gl.viewport(x,y,tw,th);gl.scissor(x,y,tw,th);
         gl.clearColor(cy%2^cx%2?.13:.15,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -112,7 +123,7 @@ function frame(){
         gl.uniform1f(U('uA'),1);gl.uniform3fv(U('uT'),[0,0,0]);if(!puff)puff=buf(M.puffMesh().data);
         let fxP=null;const pt=q.get('poof')?+q.get('poof'):poofT0!=null?performance.now()/1000-poofT0:null,PS=pt!=null?M.poofAt(m.info,pt):null;
         if(!PS||PS.body.show){let MB=Mx;if(PS){const h2=m.info.H*.5,k=PS.body.scale;MB=mul(Mx,[k,0,0,0,0,k,0,0,0,0,k,0,0,h2*(1-k),0,1]);gl.uniform3fv(U('uT'),[PS.body.flash,PS.body.flash,PS.body.flash]);}
-            if(m.rig){const TL=q.get('tl')?q.get('tl').split(',').map(Number):null,tt=TL?TL[i%TL.length]:T0>=0?T0:performance.now()/1000+i*.37,PO={center:q.get('sdc')!=='0',power,heat:q.get('heat')==='1'?1:0},PM=M.poseMatrices(m.rig,anim,tt,PO),FX=M.fxOf?M.fxOf(m.rig,anim,tt,PO):{puffs:[]};if(FX.glow&&!PS)gl.uniform3fv(U('uT'),FX.glow);const AP=Object.keys(m.pb).filter(n=>m.rig.parts[n].alpha);Object.keys(m.pb).forEach(n=>AP.includes(n)||draw(m.pb[n],mul(MB,PM[n])));if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(n=>{gl.uniform1f(U('uA'),m.rig.parts[n].alpha);draw(m.pb[n],mul(MB,PM[n]));});gl.uniform1f(U('uA'),1);gl.depthMask(true);gl.disable(gl.BLEND);}fxP=FX.puffs;}else draw(m,MB);gl.uniform3fv(U('uT'),[0,0,0]);}
+            if(m.rig){const TL=q.get('tl')?q.get('tl').split(',').map(Number):null,tt=TL?TL[i%TL.length]:T0>=0?T0:performance.now()/1000+i*.37,PO={center:q.get('sdc')!=='0',power,heat:q.get('heat')==='1'?1:0,dash:q.get('dash')?+q.get('dash')*m.rig.H:undefined},PM=M.poseMatrices(m.rig,anim,tt,PO),FX=M.fxOf?M.fxOf(m.rig,anim,tt,PO):{puffs:[]};if(FX.glow&&!PS)gl.uniform3fv(U('uT'),FX.glow);const AP=Object.keys(m.pb).filter(n=>m.rig.parts[n].alpha);Object.keys(m.pb).forEach(n=>AP.includes(n)||draw(m.pb[n],mul(MB,PM[n])));if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(n=>{gl.uniform1f(U('uA'),m.rig.parts[n].alpha);draw(m.pb[n],mul(MB,PM[n]));});gl.uniform1f(U('uA'),1);gl.depthMask(true);gl.disable(gl.BLEND);}fxP=FX.puffs;}else draw(m,MB);gl.uniform3fv(U('uT'),[0,0,0]);}
         if(fxP&&fxP.length)drawPuffs(fxP,VP,VW,Mx);
         if(PS){PS.stones.forEach((SM,j)=>SM&&m.sb[j]&&draw(m.sb[j],mul(Mx,SM)));
             (PS.shards||[]).forEach(sh=>{m.shb=m.shb||{};if(!m.shb[sh.i])m.shb[sh.i]=buf(M.stoneMesh(m.info.stones[sh.i],'shattered').data);draw(m.shb[sh.i],mul(Mx,sh.M));});
@@ -123,7 +134,7 @@ document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelecto
 document.getElementById('seed').onclick=()=>{seed++;build();};
 document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
 document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
-const AN={grab:'agarrar',heat:'liberar calor',idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash',swingH:'golpe horizontal',swingV:'golpe vertical',slam:'super golpe no chão',block:'defender',shieldbash:'investida de escudo',shieldthrow:'lançar escudo',whipH:'chicote horizontal',whipV:'chicote vertical',whipBind:'chicote de amarração',summon:'invocar arma',hurt:'levando dano',hurtHeavy:'dano forte',bound:'amarrada',clash:'choque de armas',stun:'atordoada'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
+const AN={megapunch:'mega soco',megastomp:'pisão da fusão',grab:'agarrar',heat:'liberar calor',idle:'parada',walk:'caminhada',attack:'soco parado',runpunch:'soco correndo',leappunch:'soco saltando',kick:'chute',flykick:'voadora',stomp:'pisão',headbutt:'cabeçada',dodge:'esquiva',slide:'deslize',powerup:'liberar energia',spindash:'spin dash',swingH:'golpe horizontal',swingV:'golpe vertical',slam:'super golpe no chão',block:'defender',shieldbash:'investida de escudo',shieldthrow:'lançar escudo',whipH:'chicote horizontal',whipV:'chicote vertical',whipBind:'chicote de amarração',summon:'invocar arma',hurt:'levando dano',hurtHeavy:'dano forte',bound:'amarrada',clash:'choque de armas',stun:'atordoada'},AO=Object.keys(AN);document.getElementById('anim').textContent='Animação: '+AN[anim];
 document.getElementById('anim').onclick=e=>{anim=AO[(AO.indexOf(anim)+1)%AO.length];e.target.textContent='Animação: '+AN[anim];};
 document.getElementById('duel').onclick=e=>{duelOn=!duelOn;e.target.classList.toggle('on',duelOn);build();};if(duelOn)document.getElementById('duel').classList.add('on');
 document.getElementById('hbx').onclick=e=>{hbOn=!hbOn;e.target.classList.toggle('on',hbOn);};if(hbOn)document.getElementById('hbx').classList.add('on');
