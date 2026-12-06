@@ -130,10 +130,17 @@
         sc.demeanor=sc.demeanor||pick(Object.keys(DEMEANOR));sc.keys=sc.keys||[];sc.exam=sc.exam||{};sc.shown=sc.shown||{};
         const W=(id,name,role,blurb)=>sc.wits.push({id,name,role,blurb,called:false,asked:{}});
         sc.wits=[];
+        // As Zircônias do caso: promotora (acusação) e defensora (defesa), com o grau de cada uma.
         if(sc.st.w1)W('wk',sc.st.w1.name||x.witName,'key',sc.variant==='accomplice'?'Citada pela ré como álibi':'Diz ter visto o crime');
         W('wg',pick(['Ágata da ronda','Topázio do portão','Pérola de vigia']),'guard','Estava de serviço perto '+x.placeDe+'');
         W('wc',pick(['Peridot do mesmo turno','Bismuto do mesmo setor','Rubi do mesmo esquadrão','Lápis do mesmo alojamento']),'colleague','Trabalha ao lado da ré há ciclos');
         if(['alibi','liar','identity'].includes(sc.variant))W('wa',pick(['Peridot','Pérola','Lápis','Bismuto'])+' '+x.alibiDe,'alibi','Estava '+x.alibiEm+', onde a ré diz que estava');
+        zir(c,sc);
+    }
+    function zir(c,sc){
+        if(!sc.zp){const t=T(),zp=c.prosecutor!=null?t.nobleById(c.prosecutor):null,zd=c.defender!=null?t.nobleById(c.defender):null;
+            sc.zp={name:zp?zp.name:'Zircônia da promotoria',grade:zp?zp.grade:'A',trait:zp?zp.trait:null,used:{}};
+            sc.zd=zd?{name:zd.name,grade:zd.grade,trait:zd.trait,used:{}}:null;}
     }
     // Uma prova nova trazida por testemunha ou perícia: entra na lista e abre outro caminho até a verdade.
     function newEvidence(sc,id,name,desc,key){if(!sc.ex[id]){sc.ex[id]={id,name,desc,visible:true};sc.exOrder.push(id);}if(key)sc.keys.push(Object.assign({ex:id},key));}
@@ -171,6 +178,60 @@
             q('other','“Viu algo estranho naquele turno?”',()=>say(sc,'her',pick(['Nada. Foi um turno tranquilo '+x.alibiEm+'.','Só um barulho vindo '+x.placeDe+'. Não fui ver.']),w.name));
         }
         return list;
+    }
+    // ------------------------------------------------------------ Zircônias: acusação e defesa
+    // Cada uma defende o próprio lado. Quando o lado dela é o verdadeiro, a habilidade (grau S ou A)
+    // decide se ela encontra a contradição certa; quando não é, ela argumenta bem mas aponta para o lugar errado.
+    const skill=z=>z.grade==='S'?.8:.55;
+    const zname=(sc,side)=>side==='p'?'Promotora '+sc.zp.name:'Defensora '+(sc.zd?sc.zd.name:'');
+    function sideKeys(c,side){return keysOf(c.sc).filter(k=>k&&k.side===(side==='p'?'guilt':'innocence'));}
+    function stLabel(sc,id){const s=sc.st[id];if(!s)return 'o depoimento';return s.who==='Testemunha'?'o que '+stName(sc,s)+' disse':s.who==='Ré'?'o que a ré disse':'a acusação';}
+    const ARG={p:{open:['Minha Diamante, a acusação é clara: ','A promotoria demonstrará que ','Os fatos não deixam espaço para dúvida: '],
+                  pathos:['Se a Corte absolver, quem mais vai achar que pode o mesmo?','A ordem do Império depende de que crimes tenham consequência.','Cada ciclo sem punição é um convite à próxima falta.']},
+               d:{open:['Minha Diamante, a defesa pede cautela: ','A defesa lembra que ','Antes de qualquer veredito, considere: '],
+                  pathos:['Uma Gem inocente estilhaçada não volta. Uma culpada solta ainda pode ser julgada.','A dúvida, nesta Corte, sempre pesou a favor da ré.','A ré serviu o Império por ciclos. Isso merece ser lembrado.']}};
+    function argue(c,side){
+        const sc=c.sc,z=side==='p'?sc.zp:sc.zd,x=sc.ctx,n=N[c.charge]||N.insubordination;if(!z||z.used.argue)return;z.used.argue=1;spend(sc,1);
+        say(sc,'me',side==='p'?'“Promotora, apresente a acusação.”':'“Defensora, a palavra é sua.”');
+        const keys=sideKeys(c,side).filter(k=>sc.st[k.st]&&sc.ex[k.ex]),found=keys.length&&Math.random()<skill(z);
+        let t=pick(ARG[side].open)+(side==='p'?x.def+' '+n.act+' '+x.placeEm+'.':'nada até agora liga '+x.def+' ao que aconteceu '+x.placeEm+'.');
+        if(found){const k=keys[0];t+=' Peço à Corte que compare «'+sc.ex[k.ex].name+'» com '+stLabel(sc,k.st)+(sc.st[k.st].visible?'':' (quando esse depoimento vier)')+'.';}
+        else{const ex=sc.exOrder.filter(id=>sc.ex[id].visible);t+=ex.length&&Math.random()<.5?' «'+sc.ex[pick(ex)].name+'» fala por si.':' '+pick(ARG[side].pathos);}
+        say(sc,'her',t,zname(sc,side));
+    }
+    function bring(c,side){
+        const sc=c.sc,z=side==='p'?sc.zp:sc.zd,x=sc.ctx;if(!z||z.used.bring)return;z.used.bring=1;spend(sc,1);
+        say(sc,'me',side==='p'?'“Promotora, a promotoria tem mais provas?”':'“Defensora, a defesa tem provas?”');
+        const right=side==='p'?!!c.truth:!c.truth,ok=right&&Math.random()<skill(z);
+        if(side==='p'){
+            const hid=sc.exOrder.filter(id=>!sc.ex[id].visible);
+            if(hid.length){hid.forEach(id=>show(sc,id));say(sc,'her','A promotoria apresenta: '+hid.map(id=>'«'+sc.ex[id].name+'»').join(', ')+'.',zname(sc,'p'));return;}
+            if(ok&&!sc.forensic){sc.forensic=true;const obj=x.object.replace(/^(os|as|o|a) /,'');newEvidence(sc,'eF','Laudo pedido pela promotoria','Marcas de facetas '+x.facetD+' em '+obj+': o mesmo corte da ré.',{st:'d1',alt:['d1p'],side:'guilt',fact:'O laudo da promotoria achou as facetas da ré ('+x.facetD+') em '+obj+'.'});say(sc,'her','A promotoria encomendou uma perícia. O laudo mostra as facetas da ré em '+obj+'.',zname(sc,'p'));return;}
+            newEvidence(sc,'eP','Ficha de conduta da ré',pick(['Duas advertências antigas por atraso.','Uma queixa de uma colega, nunca apurada.','Registro de uma discussão com a supervisora.']));say(sc,'her','A promotoria junta a ficha de conduta da ré. Que a Corte tire suas conclusões.',zname(sc,'p'));return;
+        }
+        if(ok){
+            if(sc.variant==='order'&&sc.ex.e2&&!sc.ex.e2.visible){show(sc,'e2');say(sc,'her','A defesa apresenta «'+sc.ex.e2.name+'». A ré agiu por ordem.',zname(sc,'d'));return;}
+            if(['liar','identity'].includes(sc.variant)){newEvidence(sc,'eD','Registro de passagem apresentado pela defesa','Duas Gems registraram a ré '+x.alibiEm+' '+x.time+'.',{st:'a1',alt:['w1','w1p'],side:'innocence',fact:'A defesa provou que a ré estava '+x.alibiEm+' '+x.time+'.'});say(sc,'her','A defesa localizou um registro de passagem: a ré estava '+x.alibiEm+' na hora do crime.',zname(sc,'d'));return;}
+            if(!sc.forensic){sc.forensic=true;newEvidence(sc,'eF','Laudo pedido pela defesa','O selo de '+x.patName+' aparece em '+x.object.replace(/^(os|as|o|a) /,'')+'.',{st:'a1',side:'innocence',fact:'O laudo da defesa achou o selo de '+x.patName+': a ré agia com autorização.'});say(sc,'her','A defesa pediu uma perícia. O selo de '+x.patName+' está lá.',zname(sc,'d'));return;}
+        }
+        newEvidence(sc,'eR','Cartas de recomendação',pick(['Três supervisoras elogiam a dedicação da ré.','A antiga chefe de turno garante que ela nunca faltou.','Uma Pérola relata que a ré a ajudou num acidente.']));say(sc,'her','A defesa junta cartas de recomendação. Não provam nada sobre o dia, mas falam de quem ela é.',zname(sc,'d'));
+    }
+    const BEST={key:'who',guard:'saw',alibi:'conf',colleague:'talk'};
+    function cross(c,side,wid){
+        const sc=c.sc,z=side==='p'?sc.zp:sc.zd,w=wit(sc,wid);if(!z||!w||!w.called)return;z.used['x'+wid]=1;
+        const qs=WQ(c,w).filter(q=>!w.asked[q.id]);if(!qs.length){say(sc,'her','Não há mais o que perguntar a esta testemunha.',zname(sc,side));return;}
+        spend(sc,1);say(sc,'me','“'+(side==='p'?'Promotora':'Defensora')+', interrogue '+w.name+'.”');
+        const right=side==='p'?!!c.truth:!c.truth,best=qs.find(q=>q.id===BEST[w.role]);
+        const q=best&&right&&Math.random()<skill(z)?best:pick(qs);
+        w.asked[q.id]=1;say(sc,'her',q.label.replace(/^“|”$/g,''),zname(sc,side));q.run();
+    }
+    function objection(sc,why){if(!sc.zd)return;say(sc,'her','Objeção! '+why,zname(sc,'d'));}
+    function closing(c){
+        const sc=c.sc;if(sc.closed)return;sc.closed=true;const g=sc.facts.filter(f=>f.side==='guilt').length,i=sc.facts.filter(f=>f.side==='innocence').length;
+        say(sc,'court','Alegações finais.');
+        say(sc,'her',g?'A promotoria lembra: '+sc.facts.find(f=>f.side==='guilt').text+' Peço a condenação.':i?'A promotoria reconhece que o caso enfraqueceu, mas mantém a acusação.':'Mesmo sem um fato decisivo, os indícios apontam para a ré. Peço a condenação.',zname(sc,'p'));
+        if(sc.zd)say(sc,'her',i?'A defesa lembra: '+sc.facts.find(f=>f.side==='innocence').text+' Peço a absolvição.':g?'Os fatos pesam, eu sei. A defesa pede ao menos uma sentença proporcional.':'Nada foi provado. Na dúvida, a absolvição.',zname(sc,'d'));
+        else say(sc,'court','A ré não tem defensora: fala por si mesma. “'+pick(['Eu só peço justiça.','Façam o que quiserem.','Eu não fiz isso.'])+'”');
     }
     function callWitness(c,id){
         const sc=c.sc,w=wit(sc,id);if(!w||w.called)return;
@@ -228,6 +289,10 @@
         if(side==='innocence'&&sc.variant==='order'){const pat=T().patronOf(c);if(pat){T().loyalty(pat,-3);say(sc,'her',pat.name+' se remexe no trono: a ordem era dela, e agora toda a Corte sabe.','Corte');}}
     }
     const ACTIONS={
+        zpArgue:{g:'zir',label:c=>'À Promotora '+c.sc.zp.name+': “Apresente a acusação.”',ok:c=>!!c.sc.zp&&!c.sc.zp.used.argue,run(c){c.sc.log.pop();argue(c,'p');}},
+        zdArgue:{g:'zir',label:c=>'À Defensora '+c.sc.zd.name+': “A palavra é da defesa.”',ok:c=>!!c.sc.zd&&!c.sc.zd.used.argue,run(c){c.sc.log.pop();argue(c,'d');}},
+        zpBring:{g:'zir',label:c=>'À Promotora '+c.sc.zp.name+': “A promotoria tem mais provas?”',ok:c=>!!c.sc.zp&&!c.sc.zp.used.bring,run(c){c.sc.log.pop();bring(c,'p');}},
+        zdBring:{g:'zir',label:c=>'À Defensora '+c.sc.zd.name+': “A defesa tem provas?”',ok:c=>!!c.sc.zd&&!c.sc.zd.used.bring,run(c){c.sc.log.pop();bring(c,'d');}},
         defense:{g:'def',label:()=>'À ré: “Tem algo a dizer em sua defesa?”',ok:c=>!c.sc.asked.defense,run(c){const sc=c.sc;sc.asked.defense=1;spend(sc,1);say(sc,'her',pick(DEF_LINES.defense[sc.demeanor||'calm']),'Ré');}},
         feel:{g:'def',label:()=>'À ré: “Como você está se sentindo?”',ok:c=>!c.sc.asked.feel,run(c){const sc=c.sc;sc.asked.feel=1;say(sc,'her',DEF_LINES.feel[sc.demeanor||'calm'],'Ré');say(sc,'court','A ré parece '+DEMEANOR[sc.demeanor||'calm']+'.');}},
         object:{g:'def',label:c=>'À ré: “O que você sabe sobre '+c.sc.ctx.object+'?”',ok:c=>!c.sc.asked.object,run(c){const sc=c.sc;sc.asked.object=1;spend(sc,1);
@@ -257,7 +322,7 @@
             else say(sc,'her','Respondo por ela. Sempre serviu bem à minha corte.',pat.name);}},
         intimidate:{g:'def',label:()=>'À ré: “Confesse. Ou isto vai acabar mal para você.”',ok:c=>!c.sc.confessed,run(c){const sc=c.sc;spend(sc,1);
             if(c.truth&&sc.facts.some(f=>f.side==='guilt')){sc.confessed=true;say(sc,'her','...Está bem. Fui eu. Não há mais como negar.','Ré');establish(c,'guilt','A ré confessou diante da Corte.');}
-            else{sc.lean+=1;c.jp=(c.jp||0)+1;say(sc,'her',c.truth?'Ameaças não são provas, Minha Diamante.':'Eu... eu não fiz nada! Por que me trata assim?','Ré');say(sc,'court','A Corte murmura: ameaçar sem prova parece parcialidade.');}}},
+            else{sc.lean+=1;c.jp=(c.jp||0)+1;objection(sc,'A Suprema pressiona a ré sem nenhuma prova.');say(sc,'her',c.truth?'Ameaças não são provas, Minha Diamante.':'Eu... eu não fiz nada! Por que me trata assim?','Ré');say(sc,'court','A Corte murmura: ameaçar sem prova parece parcialidade.');}}},
         comfort:{g:'def',label:()=>'À ré: “Fale com calma. Ninguém será condenada sem prova.”',ok:c=>!c.sc.asked.comfort,run(c){const sc=c.sc;sc.asked.comfort=1;
             // Sem custo: a ré fica mais disposta a detalhar (pressionar o próximo depoimento dela não gasta paciência).
             sc.freePress=true;say(sc,'her',c.truth?'...Obrigada. Pergunte o que quiser.':'Obrigada. Eu vou contar tudo, tudo mesmo.','Ré');}}
@@ -280,7 +345,7 @@
         const k=keysOf(sc).find(k=>(k.st===stId||(k.alt||[]).includes(stId))&&k.ex===exId)||sc.key,hit=(k.st===stId||(k.alt||[]).includes(stId))&&k.ex===exId;
         if(hit){spend(sc,1);say(sc,'court','A sala se cala. «'+e.name+'»: '+e.desc);establish(c,k.side,k.fact);
             say(sc,'her',k.side==='guilt'?pick(['Isso... isso não prova nada!','Eu... não sei explicar.','Alguém adulterou isso!']):pick(['Objeção retirada. A promotoria precisa rever o caso.','...A promotoria não esperava por isso.']),k.side==='guilt'?(stId.startsWith('w')?stName(sc,s):'Ré'):'Promotora');}
-        else{spend(sc,2);sc.wrong++;say(sc,'her',pick(['E daí? Isso não contradiz nada do que foi dito.','Com todo o respeito, a prova não tem relação com esse depoimento.','A Corte não vê contradição aí.']),s.who==='Promotora'?'Defesa':'Promotora');}
+        else{spend(sc,2);sc.wrong++;const side=s.who==='Promotora'?'d':'p';if(side==='d'&&!sc.zd)say(sc,'court','A Corte não vê contradição aí.');else say(sc,'her',pick(side==='d'?['Objeção! A prova não tem relação com o que a promotoria afirmou.','A defesa lembra: isso não contradiz nada.']:['E daí? Isso não contradiz nada do que foi dito.','Com todo o respeito, a prova não tem relação com esse depoimento.']),zname(sc,side));}
         sc.sel=null;
     }
 
@@ -303,6 +368,14 @@
         say(sc,'me','“'+String(raw).slice(0,200)+'”');
         const ex=matchEx(sc,t);
         if(ex&&/(contradi|mentira|mentiu|mente|apresent|mostr|prova|desment|olhe|veja|confira|compar)/.test(t)){const st=matchSt(sc,t)||sc.sel;if(st){present(c,st,ex);render();return;}say(sc,'court','A Corte pergunta: essa prova contradiz qual depoimento? Toque em “Contestar” no depoimento ou diga de quem é.');render();return;}
+        if(/(defensora|defesa|advogada de defesa)/.test(t)||/(promotora|promotoria|acusacao)/.test(t)&&/(argument|alega|acusacao|interrog|testemunh|prova|evidenc|pergunte|apresente)/.test(t)){
+            const side=/(defensora|defesa)/.test(t)?'d':'p',z=side==='p'?sc.zp:sc.zd;
+            if(z){sc.log.pop();
+                if(/(interrog|pergunte|testemunh|inquir)/.test(t)){const RW={guard:/(guarda|vigia|ronda|portao|sentinela)/,colleague:/(colega|companheira|turno|esquadrao|setor)/,key:/(chave|principal|primeira)/,alibi:/(alibi|confirm)/},cw=(sc.wits||[]).filter(w=>w.called);const w=cw.find(w=>norm(w.name).split(' ').some(x=>x.length>3&&t.includes(x)))||cw.find(w=>RW[w.role]&&RW[w.role].test(t))||cw.find(w=>!z.used['x'+w.id])||cw[cw.length-1];if(w){cross(c,side,w.id);render();return;}say(sc,'her','Chame uma testemunha primeiro, Minha Diamante.',zname(sc,side));render();return;}
+                if(/(prova|evidenc|documento|registro|laudo)/.test(t)&&!z.used.bring){bring(c,side);render();return;}
+                if(!z.used.argue){argue(c,side);render();return;}
+                say(sc,'her',pick(side==='p'?['A promotoria já expôs a acusação. Mantenho cada palavra.','Aguardo a decisão da Corte, Minha Diamante.']:['A defesa já falou. Peço que a Corte pese cada prova.','Estou pronta para contestar o que vier.']),zname(sc,side));render();return;}
+            else if(side==='d'){say(sc,'court','Não há Zircônia livre para a defesa: a ré se defende sozinha.');render();return;}}
         const go=k=>{if(ACTIONS[k]&&ACTIONS[k].ok(c)){ACTIONS[k].run(c);render();return true;}return false;};
         if(/(pericia|laudo|perit|analise)/.test(t)&&!sc.forensic){sc.log.pop();forensic(c);render();return;}
         if(/examin/.test(t)&&ex&&!sc.exam[ex]){sc.log.pop();examine(c,ex);render();return;}
@@ -378,7 +451,7 @@
         const c=C();if(!c)return;const sc=c.sc;settle(c);
         say(sc,'me',guilty?'“Culpada. As provas não deixam dúvida.”':'“Inocente. A acusação não se sustentou.”');
         if(!guilty){T().act(c.id,'innocent');finish(c);return;}
-        T().act(c.id,'guilty');sc.stage='sentence';render();
+        T().act(c.id,'guilty');sc.stage='sentence';if(sc.zd)say(sc,'her',sc.plea?'A ré confessou confiando na palavra da Suprema. A defesa pede a clemência prometida.':pick(['A defesa pede uma sentença proporcional. Ela ainda pode servir ao Império.','Que a pena corrija, não destrua. É o que a defesa pede.']),zname(sc,'d'));render();
     }
     const SENT_LINES={warning:'“Que isto sirva de lição. Advertência pública.”',fine:'“Pagará ao trono pelo que fez.”',reassign:'“Servirá longe daqui, onde for mais útil.”',strip:'“Perde o título e o cargo.”',exile:'“Exílio numa colônia distante.”',pardon:'“Anistia condicional. Uma última chance.”',labor:'“Vai reparar o dano com trabalho, até o último mineral.”',patron:'“Servirá a outra Diamante, que saiba guiá-la.”',separate:'“Separem-nas. Cada uma para uma colônia diferente.”',confine:'“Confinada aos seus aposentos. Sem Corte, sem cargo.”',bubble15:'“Quinze minutos numa bolha. Que reflita.”',bubble30:'“Meia hora embolhada.”',bubble60:'“Uma hora inteira numa bolha.”',rejuvenate:'“Rejuvenesçam-na. Que recomece do zero.”',bubble:'“Que seja embolhada, para sempre.”',shatter:'“Estilhaçamento.”'};
     function sentence(k){const c=C();if(!c||T().sentenceBlocked(c,k))return;say(c.sc,'me',SENT_LINES[k]||k);const S=T().SENTENCES[k];if(c.sc.plea&&S&&S.harsh>=2){say(c.sc,'court','A ré grita que você prometeu clemência. A Corte murmura: a palavra da Suprema foi quebrada.');if(state.aristocracy)state.aristocracy.prestige=Math.max(0,(Number(state.aristocracy.prestige)||0)-4);}T().act(c.id,k);finish(c);}
@@ -394,7 +467,7 @@
     function close(){cur=null;closedView=null;const el=document.getElementById('trib-overlay');if(el)el.remove();try{T().refresh();}catch(e){}}
     function act(kind,arg,arg2){
         const c=C();if(!c)return;const sc=c.sc;
-        if(kind==='verdictStage'){sc.stage='verdict';}
+        if(kind==='verdictStage'){sc.stage='verdict';closing(c);}
         else if(kind==='back'){sc.stage=null;sc.sel=null;}
         else if(kind==='council'){if(!sc.council)council(c);}
         else if(sc.patience<=0&&!['select','unselect'].includes(kind)){notify('A Corte perdeu a paciência: é hora do veredito.',true);sc.stage='verdict';}
@@ -406,10 +479,12 @@
         else if(kind==='askWit')askWitness(c,arg,arg2);
         else if(kind==='examine')examine(c,arg);
         else if(kind==='showDef')showToDefendant(c,arg);
+        else if(kind==='cross')cross(c,arg,arg2);
         if(sc.patience<=0&&sc.stage!=='verdict'&&sc.stage!=='sentence'){say(sc,'court','A Corte perdeu a paciência. Chegou a hora do veredito.');sc.stage='verdict';}
         render();
     }
     function line(l){
+        if(l.name==='Promotora'){const c=C();if(c&&c.sc&&c.sc.zp)l=Object.assign({},l,{name:'Promotora '+c.sc.zp.name});}
         if(l.who==='court')return '<div class="trib-court">'+esc(l.text)+'</div>';
         return '<div class="dlg-line '+(l.who==='me'?'me':'her')+'"><span>'+(l.name?'<b class="trib-who">'+esc(l.name)+'</b> ':'')+esc(l.text)+'</span></div>';
     }
@@ -421,8 +496,8 @@
             el.innerHTML='<div class="dlg-box trib-box"><div class="dlg-head"><i class="dlg-gem" style="--c:#5eead4"></i><div class="dlg-who"><b>Veredito · '+esc(v.name)+'</b><small>'+esc(v.verdict)+(v.sentence?' · '+esc(v.sentence):'')+'</small></div><button class="dlg-x" onclick="GempireTribunal.close()" aria-label="Fechar">×</button></div><div class="dlg-log">'+v.log.map(line).join('')+
                 '<div class="trib-facts">'+(v.facts.length?v.facts.map(f=>'<small class="'+f.side+'">⚖ '+esc(f.text)+'</small>').join(''):'<small>'+esc(v.truthHint)+'</small>')+'</div><div class="dlg-chips"><span class="'+(v.justice>=0?'up':'down')+'">'+(v.justice>=0?'+':'')+v.justice+' justiça</span>'+(v.notes?'<span class="down">'+esc(v.notes)+'</span>':'')+'</div></div><div class="dlg-choices"><button class="dlg-choice" onclick="GempireTribunal.close()">Encerrar a sessão</button></div></div>';
             return;}
-        const c=C();if(!c){close();return;}const sc=c.sc,t=T();sc.ui=sc.ui||{};if(!sc.wits)extras(c,sc);
-        let h='<div class="dlg-box trib-box" role="dialog" aria-label="Tribunal"><div class="dlg-head"><i class="dlg-gem" style="--c:#5eead4"></i><div class="dlg-who"><b>'+esc(t.caseName(c))+'</b><small>'+esc(t.CHARGES[c.charge].label)+' · gravidade '+t.CHARGES[c.charge].sev+'</small></div><button class="dlg-x" onclick="GempireTribunal.close()" aria-label="Fechar">×</button></div>';
+        const c=C();if(!c){close();return;}const sc=c.sc,t=T();sc.ui=sc.ui||{};if(!sc.wits)extras(c,sc);zir(c,sc);
+        let h='<div class="dlg-box trib-box" role="dialog" aria-label="Tribunal"><div class="dlg-head"><i class="dlg-gem" style="--c:#5eead4"></i><div class="dlg-who"><b>'+esc(t.caseName(c))+'</b><small>'+esc(t.CHARGES[c.charge].label)+' · gravidade '+t.CHARGES[c.charge].sev+'</small><small>⚖ Acusação: '+esc(sc.zp.name)+' ('+sc.zp.grade+') · Defesa: '+(sc.zd?esc(sc.zd.name)+' ('+sc.zd.grade+')':'nenhuma Zircônia livre')+'</small></div><button class="dlg-x" onclick="GempireTribunal.close()" aria-label="Fechar">×</button></div>';
         h+='<div class="trib-patience"><span>Paciência da Corte</span><i><b style="width:'+(sc.patience/PATIENCE*100)+'%"></b></i><em>'+sc.patience+'</em></div>';
         h+='<div class="dlg-log" id="trib-log">'+sc.log.map(line).join('')+'</div>';
         h+='<div class="dlg-choices">';
@@ -441,9 +516,9 @@
             }else{
                 h+='<details class="trib-record"'+(sc.ui.st!==false?' open':'')+' ontoggle="GempireTribunal._ui(\'st\',this.open)"><summary>Depoimentos ('+sc.order.filter(id=>sc.st[id].visible).length+')</summary>'+sc.order.filter(id=>sc.st[id].visible).map(id=>{const s=sc.st[id];return '<div class="trib-st"><small><b>'+esc(stName(sc,s))+':</b> '+esc(s.text)+'</small><div><button class="btn" '+(s.pressed?'disabled':'')+' onclick="GempireTribunal.act(\'press\',\''+id+'\')">'+(s.pressed?'Pressionado':'Pressionar')+'</button><button class="btn btn-pink" onclick="GempireTribunal.act(\'select\',\''+id+'\')">Contestar</button></div></div>';}).join('')+'</details>';
                 h+='<details class="trib-record"'+(sc.ui.ev?' open':'')+' ontoggle="GempireTribunal._ui(\'ev\',this.open)"><summary>Provas ('+sc.exOrder.filter(id=>sc.ex[id].visible).length+')</summary>'+sc.exOrder.filter(id=>sc.ex[id].visible).map(id=>'<div class="trib-st"><small><b>«'+esc(sc.ex[id].name)+'»</b> '+esc(sc.ex[id].desc)+'</small><div><button class="btn" '+(sc.exam[id]?'disabled':'')+' onclick="GempireTribunal.act(\'examine\',\''+id+'\')">'+(sc.exam[id]?'Examinada':'🔎 Examinar')+'</button><button class="btn" '+(sc.shown[id]?'disabled':'')+' onclick="GempireTribunal.act(\'showDef\',\''+id+'\')">'+(sc.shown[id]?'Mostrada':'Mostrar à ré')+'</button></div></div>').join('')+'</details>';
-                h+='<details class="trib-record"'+(sc.ui.wit?' open':'')+' ontoggle="GempireTribunal._ui(\'wit\',this.open)"><summary>Testemunhas ('+sc.wits.length+')</summary>'+sc.wits.map(w=>{const qs=w.called?WQ(c,w):[];return '<div class="trib-wit"><small><b>'+esc(w.name)+'</b> <span class="trib-tag">'+esc(w.blurb)+'</span></small><div>'+(!w.called?'<button class="btn btn-cyan" onclick="GempireTribunal.act(\'callWit\',\''+w.id+'\')">Chamar para depor</button>':qs.map(q=>'<button class="btn" '+(w.asked[q.id]?'disabled':'')+' onclick="GempireTribunal.act(\'askWit\',\''+w.id+'\',\''+q.id+'\')">'+esc(q.label)+'</button>').join(''))+'</div></div>';}).join('')+'</details>';
+                h+='<details class="trib-record"'+(sc.ui.wit?' open':'')+' ontoggle="GempireTribunal._ui(\'wit\',this.open)"><summary>Testemunhas ('+sc.wits.length+')</summary>'+sc.wits.map(w=>{const qs=w.called?WQ(c,w):[];return '<div class="trib-wit"><small><b>'+esc(w.name)+'</b> <span class="trib-tag">'+esc(w.blurb)+'</span></small><div>'+(!w.called?'<button class="btn btn-cyan" onclick="GempireTribunal.act(\'callWit\',\''+w.id+'\')">Chamar para depor</button>':qs.map(q=>'<button class="btn" '+(w.asked[q.id]?'disabled':'')+' onclick="GempireTribunal.act(\'askWit\',\''+w.id+'\',\''+q.id+'\')">'+esc(q.label)+'</button>').join('')+(!sc.zp.used['x'+w.id]&&qs.some(q=>!w.asked[q.id])?'<button class="btn btn-pink" onclick="GempireTribunal.act(\'cross\',\'p\',\''+w.id+'\')">⚖ Promotora interroga</button>':'')+(sc.zd&&!sc.zd.used['x'+w.id]&&qs.some(q=>!w.asked[q.id])?'<button class="btn btn-emerald" onclick="GempireTribunal.act(\'cross\',\'d\',\''+w.id+'\')">⚖ Defensora interroga</button>':''))+'</div></div>';}).join('')+'</details>';
                 const grp=(g,title)=>{const list=Object.entries(ACTIONS).filter(([,a])=>a.g===g&&a.ok(c));if(!list.length)return '';return '<details class="trib-record"'+(sc.ui[g]!==false?' open':'')+' ontoggle="GempireTribunal._ui(\''+g+'\',this.open)"><summary>'+title+' ('+list.length+')</summary><div class="dlg-choices" style="padding:4px 0">'+list.map(([k,a])=>'<button class="dlg-choice" onclick="GempireTribunal.act(\''+k+'\')">'+esc(a.label(c))+(k==='vision'||k==='forensic'?' <small>(2 de paciência)</small>':k==='comfort'||k==='feel'||k==='recess'?' <small>(sem custo)</small>':'')+'</button>').join('')+'</div></details>';};
-                h+=grp('def','Interrogar a ré')+grp('court','Promotoria, perícia e Corte');
+                h+=grp('zir','Zircônias: acusação e defesa')+grp('def','Interrogar a ré')+grp('court','Promotoria, perícia e Corte');
                 h+='<button class="dlg-choice trib-verdict" onclick="GempireTribunal.act(\'verdictStage\')">Encerrar a instrução e dar o veredito</button>';
                 if(t.presentDiamonds().length>=2)h+=abstainBtn();
             }
