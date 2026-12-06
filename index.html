@@ -322,13 +322,13 @@
 
         .grid-2 {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr)); /* colunas podem encolher: nada vaza do cartão */
             gap: 6px;
         }
 
         .grid-4 {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 4px;
         }
 
@@ -702,7 +702,7 @@
             <div id="game-menu-main" class="game-menu-content">
                 <div class="game-menu-subtitle">Centro de comando imperial</div>
                 <button id="menu-start-button" class="btn btn-emerald" onclick="startGame()">▶ Nova civilização</button>
-                <button id="menu-new-game-button" class="btn btn-pink hidden" onclick="startFreshCivilization()">✦ Começar outra civilização</button>
+                <button id="menu-new-game-button" class="btn btn-pink hidden" onclick="startFreshCivilization()">✨ Começar outra civilização</button>
                 <button class="btn" onclick="showMenuPanel('saves')">▣ Salvamento e carregamento</button>
                 <button class="btn" onclick="showMenuPanel('settings')">⚙ Configurações</button>
                 <button id="menu-return-button" class="btn hidden" onclick="startGame()">↩ Voltar ao jogo</button>
@@ -8168,6 +8168,10 @@ function drawColony(time){
             loadGameSettings();
             resizeGameCanvas();
             window.addEventListener('resize', resizeGameCanvas);
+            // Recuperação de imagens perdidas pela memória de vídeo (comum no Android).
+            const refreshGraphics=()=>{try{if(window.GempirePlanetArt&&GempirePlanetArt.resetCaches)GempirePlanetArt.resetCaches();}catch(e){}resizeGameCanvas();};
+            if(canvas){canvas.addEventListener('contextlost',e=>{e.preventDefault&&e.preventDefault();});canvas.addEventListener('contextrestored',refreshGraphics);}
+            let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=performance.now();return;}if(hiddenAt&&performance.now()-hiddenAt>4000)refreshGraphics();});
             window.addEventListener('orientationchange', () => requestAnimationFrame(resizeGameCanvas));
             if ('ResizeObserver' in window) {
                 const viewport = document.getElementById('viewport');

@@ -901,6 +901,8 @@ input[type="file"]::file-selector-button{margin-right:10px;padding:7px 14px;bord
     clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
 /* Convívio: abas, perguntas, ordens e fala livre */
 .dlg-choices{max-height:46vh;overflow-y:auto}
+.dlg-choices>*{flex-shrink:0} /* numa coluna com rolagem os botões encolhiam e o texto escapava */
+.dlg-choice{height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .dlg-tabs{display:flex;gap:4px;margin-bottom:4px}
 .dlg-tab{flex:1;min-height:36px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#cbb8ef;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}
 .dlg-tab.on{background:rgba(240,171,252,.16);border-color:rgba(240,171,252,.5);color:#fbefff}
@@ -1186,3 +1188,7 @@ body.golden-age #top-bar{box-shadow:0 2px 18px rgba(242,207,134,.25)}
 .perf-pill-m{display:none}
 @media (max-width:600px){.perf-pill-m{display:inline-flex;align-items:center;gap:3px;color:#fde68a;border-color:rgba(242,207,134,.45)!important}.perf-pill-m b{font-size:10px}.perf-pill-m.perf-gold{box-shadow:0 0 10px rgba(242,207,134,.6)}}
 @media (max-width:520px){.perf-pillar>span:first-child{font-size:13px;white-space:nowrap}}
+
+/* Auditoria de layout: caixas em grade não estouram o cartão; botões longos quebram linha. */
+.grid-2>*,.grid-4>*{min-width:0}
+.stat-box .btn{white-space:normal;height:auto;min-height:34px;line-height:1.25}

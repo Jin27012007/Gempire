@@ -1208,6 +1208,10 @@
         try{window.dispatchEvent(new CustomEvent('gempire-quality',{detail:q}));}catch(e){}
         return true;
     }
+    // Descarta as imagens guardadas (nebulosa, texturas e globos). No celular, depois de o jogo
+    // ficar em segundo plano ou de faltar memória de vídeo, essas imagens podem voltar corrompidas
+    // (pedaços de outra cena aparecendo no mapa); recriá-las resolve.
+    function resetCaches(){TEXTURE_CACHE.clear();GEM_COVER_CACHE.clear();GEM_COVER_LAST.clear();SPHERE_CACHE.clear();PENDING.clear();LAST_GLOBE=null;nebula=null;}
     function textureInfo(surface){try{return surface?TEXTURE_CACHE.get(textureKey(surface))||null:null;}catch(e){return null;}}
-    window.GempirePlanetArt={textureInfo,describe,styleOf,setQuality,getQuality:()=>QUALITY_KEY,drawPlanet,drawSpaceBackground,drawStar,drawShip,drawRedEye,drawStructure,paintStructurePreviews,drawCityBuilding,structPalette,surfaceQuery,paintShipPreviews,BIOMES,_cache:{TEXTURE_CACHE,SPHERE_CACHE}};
+    window.GempirePlanetArt={resetCaches,textureInfo,describe,styleOf,setQuality,getQuality:()=>QUALITY_KEY,drawPlanet,drawSpaceBackground,drawStar,drawShip,drawRedEye,drawStructure,paintStructurePreviews,drawCityBuilding,structPalette,surfaceQuery,paintShipPreviews,BIOMES,_cache:{TEXTURE_CACHE,SPHERE_CACHE}};
 })();

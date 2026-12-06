@@ -164,7 +164,12 @@
     // Mantém os rótulos em dia quando o código muda .value sem redesenhar a tela.
     function refreshAll(){document.querySelectorAll('select.gx-native').forEach(syncSelect);document.querySelectorAll('input.gx-native[type="color"]').forEach(syncColor);}
     let pending=false;
-    const mo=new MutationObserver(()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;enhance();refreshAll();});});
+    // As listas novas são trocadas na hora (antes da pintura): esperar o próximo quadro mostrava
+    // a lista nativa por um instante a cada redesenho (o texto "piscava").
+    const hasField=n=>n.nodeType===1&&(n.matches('select,input[type="color"]')||!!n.querySelector('select,input[type="color"]'));
+    const mo=new MutationObserver(recs=>{
+        for(const r of recs){for(const n of r.addedNodes){if(hasField(n)){enhance(n.parentElement||document);}}}
+        if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;refreshAll();});});
     function start(){dropHoverRules();enhance();mo.observe(document.body,{childList:true,subtree:true});}
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
     window.addEventListener('load',dropHoverRules);
