@@ -9,7 +9,7 @@
  *   Visitante ....... resolvePetition(i) (a mesma da carta de Conferência)
  *   Pérola .......... painel, Governo › Pérola
  *   Console ......... toggleDrawer() (o painel vira um holograma)
- *   Janela .......... tela do planeta (switchScreen('colony'))
+ *   Janela .......... o vácuo do espaço e o sol distante (abre o Mapa Estelar)
  *   Hangar .......... Mapa Estelar (switchScreen('starmap'))
  * Só o salão do Homeworld e só depois da primeira Gem (antes disso a tela
  * do trono mostra o planeta primitivo). Sem WebGL, ou na "Vista clássica",
@@ -51,10 +51,10 @@
         'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);'+
         'vec3 L1=normalize(vec3(-0.7,0.5,0.15));vec3 L2=normalize(vec3(0.15,0.35,-1.0));'+
         'vec3 col=vC*(amb+max(dot(n,L1),0.0)*uKey*0.8+max(dot(n,L2),0.0)*uFill*0.42);'+
-        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.0),36.0)*0.26*uKey;'+
+        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.0),30.0)*0.34*uKey+pow(max(dot(n,V),0.0),6.0)*0.05*uKey;'+
         'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*uLamp*11.0/(pd*pd+16.0);'+
         'col=mix(col,vC*1.12+0.08,vE);col=min(col,vec3(0.97));'+
-        'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.6);'+
+        'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.45);'+
         'gl_FragColor=vec4(col*uDim+uTint,uAlpha);}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uR;varying vec2 vT;varying float vY;void main(){vec4 w=uR*vec4(aP,1.0);vY=w.y;vT=aT;gl_Position=uVP*w;}';
     const TFS='precision mediump float;varying vec2 vT;varying float vY;uniform sampler2D uS;uniform float uDim;uniform float uMirror;void main(){if(uMirror>0.5&&vY>0.02)discard;vec4 c=texture2D(uS,vT);gl_FragColor=vec4(c.rgb*uDim,1.0);}';
@@ -91,13 +91,13 @@
         const pale=s<.12||l>.9;const S=pale?.07:Math.min(s,.62)*.82;if(pale)h=.72;
         const k=(m,L,dh)=>hsl(h+(dh||0),S*m,L);
         return {key:hex,h,S,
-            wall:k(.55,.22),wall2:k(.55,.26),ceil:k(.5,.13),rib:k(.6,.5),
-            pillar:k(.42,.66),pillar2:k(.32,.78),dais:k(.5,.42),dais2:k(.45,.52),
-            banner:k(.85,.32,-.04),carpet:k(.75,.27),crystal:k(.55,.74),crystal2:k(.38,.84),
-            floor:k(.45,.36),fog:k(.55,.12),deck:k(.45,.34),deck2:k(.45,.4),
-            glow:k(.35,.9),glow2:k(.25,.93),gold:[.86,.72,.46],gold2:[.93,.84,.6],
-            throne:k(.5,.5),throne2:k(.42,.64),throneB:k(.5,.42),
-            amb0:k(.6,.13),amb1:k(.45,.42),key:k(.3,.82,.04),fill:k(.35,.78,-.05),lamp:k(.4,.72),
+            wall:k(.5,.34),wall2:k(.5,.39),ceil:k(.45,.24),rib:k(.55,.62),
+            pillar:k(.38,.76),pillar2:k(.28,.86),dais:k(.45,.54),dais2:k(.4,.64),
+            banner:k(.75,.42,-.04),carpet:k(.65,.38),crystal:k(.5,.8),crystal2:k(.34,.89),
+            floor:k(.4,.5),fog:k(.45,.24),deck:k(.4,.46),deck2:k(.4,.52),
+            glow:k(.32,.92),glow2:k(.22,.95),gold:[.9,.78,.52],gold2:[.96,.88,.66],
+            throne:k(.45,.6),throne2:k(.38,.72),throneB:k(.45,.52),
+            amb0:k(.5,.24),amb1:k(.38,.56),key:k(.25,.86,.04),fill:k(.3,.82,-.05),lamp:k(.35,.8),
             css:{h:Math.round(h*360),s:Math.round(S*100)}};
     }
     let C=makePalette('#c4b5fd');
@@ -192,17 +192,23 @@
         gl.bindTexture(gl.TEXTURE_2D,t.t);
         try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);}
         catch(e){// canvas contaminado (file://): só o céu
-            stars(c,w,h,3);c.fillStyle='#7c4dbe';c.beginPath();c.arc(w*.45,h*.55,h*.28,0,Math.PI*2);c.fill();try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);}catch(e2){}}
+            stars(c,w,h,3);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);}catch(e2){}}
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
         return t;
     }
+    // A janela mostra o vácuo: o palácio está NO Homeworld, então lá fora só há estrelas e o sol distante.
     function paintWindow(c,w,h){
-        stars(c,w,h,11);
-        const P=(typeof PLANETS!=='undefined'&&PLANETS.homeworld)||null;
-        try{if(P&&window.GempirePlanetArt){GempirePlanetArt.drawPlanet(c,{cx:w*.42,cy:h*.56,radius:h*.3,surface:getPlanetArtSurface(P),rotation:(performance.now()/1000)*.01,time:performance.now(),atmosphere:P.colors&&P.colors.atmosphere,gemCover:typeof getPlanetGemCover==='function'?getPlanetGemCover(P):null,maxResolution:256});}}catch(e){}
-        // lua(s), se o planeta tiver
-        const moons=P&&Array.isArray(P.moons)?P.moons.length:0;for(let i=0;i<Math.min(2,moons);i++){c.fillStyle=i?'#b9b2cc':'#d9d2ea';c.beginPath();c.arc(w*(.8+i*.08),h*(.22+i*.12),h*(.05-i*.015),0,Math.PI*2);c.fill();}
+        let sd=17;const r=()=>((sd=(sd*9301+49297)%233280)/233280);
+        c.fillStyle='#04030a';c.fillRect(0,0,w,h);
+        // poeira fria muito sutil no tom da Diamante
+        const hh=C.css.h,neb=c.createRadialGradient(w*.25,h*.7,10,w*.25,h*.7,w*.7);neb.addColorStop(0,'hsla('+hh+',30%,40%,.10)');neb.addColorStop(1,'hsla('+hh+',30%,40%,0)');c.fillStyle=neb;c.fillRect(0,0,w,h);
+        for(let i=0;i<420;i++){const a=.2+r()*.75,z=r()<.06?2:1,t=r();c.fillStyle=t<.15?'rgba(200,215,255,'+a+')':t<.25?'rgba(255,235,210,'+a+')':'rgba(255,255,255,'+a+')';c.fillRect(r()*w,r()*h,z,z);}
+        // estrela distante: brilho suave e raios finos
+        const sx=w*.36,sy=h*.36,g=c.createRadialGradient(sx,sy,0,sx,sy,h*.2);g.addColorStop(0,'rgba(255,252,240,1)');g.addColorStop(.08,'rgba(255,242,220,.75)');g.addColorStop(.3,'rgba(255,228,195,.2)');g.addColorStop(1,'rgba(255,220,180,0)');
+        c.fillStyle=g;c.beginPath();c.arc(sx,sy,h*.2,0,Math.PI*2);c.fill();
+        c.strokeStyle='rgba(255,245,225,.5)';c.lineWidth=1.5;[[1,0],[0,1]].forEach(([dx,dy])=>{c.beginPath();c.moveTo(sx-dx*h*.13,sy-dy*h*.13);c.lineTo(sx+dx*h*.13,sy+dy*h*.13);c.stroke();});
+        c.fillStyle='#fffdf6';c.beginPath();c.arc(sx,sy,4,0,Math.PI*2);c.fill();
     }
     function paintHangar(c,w,h){stars(c,w,h,29);const g=c.createLinearGradient(0,h*.7,0,h);g.addColorStop(0,'hsla('+C.css.h+','+Math.min(45,C.css.s)+'%,45%,0)');g.addColorStop(1,'hsla('+C.css.h+','+Math.min(45,C.css.s)+'%,55%,.35)');c.fillStyle=g;c.fillRect(0,0,w,h);}
 
@@ -243,7 +249,7 @@
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
-        E.push({id:'win',kind:'spot',x:-HALL.x+.3,y:11,z:(HALL.window.z0+HALL.window.z1)/2,name:'Janela do Homeworld',sub:'Ver o planeta',r:5,top:0,act:()=>switchScreen('colony')});
+        E.push({id:'win',kind:'spot',x:-HALL.x+.3,y:11,z:(HALL.window.z0+HALL.window.z1)/2,name:'Janela do Palácio',sub:'O espaço · abrir o Mapa Estelar',r:5,top:0,act:()=>switchScreen('starmap')});
         E.push({id:'hangar',kind:'spot',x:HALL.x+1,y:6,z:(HALL.hangar.z0+HALL.hangar.z1)/2,name:'Hangar',sub:'Naves e Mapa Estelar',r:4.5,top:0,act:()=>switchScreen('starmap')});
         E.push({id:'gate',kind:'spot',x:0,y:7,z:HALL.zf+.5,name:'Portão do Palácio',sub:petition()?'Há uma visita no salão':'Nenhuma visita esperando',r:4,top:0,act:()=>gateTalk()});
         // Naves na plataforma do hangar (frota real no Homeworld)
@@ -398,7 +404,7 @@
         return model(e.x,y,e.z,yaw,s);
     }
     function scene(t,mir){
-        const u=prog.u,dim=mir?.42:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
+        const u=prog.u,dim=mir?.55:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
         drawMesh(S.hall,I4,dim);
         for(const e of S.ents){let m=null;
             if(e.mesh)m=gemMesh(e.mesh);else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
@@ -418,7 +424,7 @@
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
         if(now-S.stamp>1000)rebuild();stepVisitor(dt);
-        if(now-S.winAt>20000){makeTex('win',512,512,paintWindow);S.winAt=now;}
+        
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.vp=mul(persp(fy,aspect,.1,240),view(S.eye,S.yaw,S.pitch+br));
         gl.viewport(0,0,canvas.width,canvas.height);
@@ -428,7 +434,7 @@
         // 1) reflexo no piso; 2) piso translúcido; 3) salão
         scene(t,true);
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-        gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,0);gl.uniformMatrix4fv(u.uR,false,I4);drawMesh(S.floor,I4,1,null,.74);
+        gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,0);gl.uniformMatrix4fv(u.uR,false,I4);drawMesh(S.floor,I4,1,null,.66);
         gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
         // o piso volta a escrever profundidade para o resto da cena
         gl.colorMask(false,false,false,false);drawMesh(S.floor,I4,1,null,1);gl.colorMask(true,true,true,true);
