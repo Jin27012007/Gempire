@@ -33,14 +33,14 @@
             quad(a,b,c,dd,col,e){m.tri(a,b,c,col,e);m.tri(a,c,dd,col,e);return m;},
             // Prisma (ou tronco de pirâmide) vertical com `n` lados, base em y0.
             prism(x,y0,z,r0,r1,h,n,col,e,o){
-                o=o||{};const rot=o.rot||0,sx=o.sx||1,sz=o.sz||1,top=o.cap!==false,bot=o.bottom!==false,col2=o.col2||col;
+                o=o||{};const rot=o.rot||0,sx=o.sx||1,sz=o.sz||1,top=o.cap!==false,bot=o.bottom!==false,col2=m.solid?col:(o.col2||col);
                 const P=(r,y,i)=>{const t=rot+i/n*Math.PI*2;return [x+Math.cos(t)*r*sx,y,z+Math.sin(t)*r*sz];};
                 for(let i=0;i<n;i++){const a=P(r0,y0,i),b=P(r0,y0,i+1),c=P(r1,y0+h,i+1),dd=P(r1,y0+h,i);m.quad(a,dd,c,b,i%2?col:col2,e);
                     if(top&&r1>0)m.tri([x,y0+h,z],c,dd,col,e);if(bot&&r0>0)m.tri([x,y0,z],a,b,col,e);}
                 return m;},
             // Cristal bipiramidal: corpo em `n` lados com pontas em cima e embaixo, eixo inclinável.
             crystal(x,y,z,r,hUp,hDown,n,col,e,o){
-                o=o||{};const rot=o.rot||0,tx=o.tx||0,tz=o.tz||0,col2=o.col2||col,mid=o.mid||0;
+                o=o||{};const rot=o.rot||0,tx=o.tx||0,tz=o.tz||0,col2=m.solid?col:(o.col2||col),mid=o.mid||0;
                 const tip=[x+tx*hUp,y+hUp,z+tz*hUp],base=[x-tx*hDown,y-hDown,z-tz*hDown];
                 const ring=(yy,i)=>{const t=rot+i/n*Math.PI*2;return [x+Math.cos(t)*r+tx*(yy-y),yy,z+Math.sin(t)*r+tz*(yy-y)];};
                 for(let i=0;i<n;i++){
@@ -50,7 +50,7 @@
                     if(hDown>0)m.tri(base,ring(y,i+1),ring(y,i),i%2?col:col2,e);}
                 return m;},
             box(x0,y0,z0,x1,y1,z1,col,e,o){
-                o=o||{};const c2=o.col2||col;
+                o=o||{};const c2=m.solid?col:(o.col2||col);
                 const A=[x0,y0,z0],B=[x1,y0,z0],C=[x1,y0,z1],D=[x0,y0,z1],E=[x0,y1,z0],F=[x1,y1,z0],G=[x1,y1,z1],H=[x0,y1,z1];
                 m.quad(E,H,G,F,c2,e);if(o.bottom!==false)m.quad(A,B,C,D,col,e);
                 m.quad(D,C,G,H,col,e);m.quad(B,A,E,F,col,e);m.quad(A,D,H,E,c2,e);m.quad(C,B,F,G,c2,e);return m;},
@@ -122,18 +122,20 @@
     // Tronco de cone de `a` até `b` (membros, mechas, tranças).
     function seg(mb,a,b,r0,r1,n,col,e,o){o=o||{};const [u,v]=basis(V3.sub(b,a)),rot=o.rot||0;
         const P=(c,r,i)=>{const t=rot+i/n*TAU;return V3.add(c,V3.add(V3.mul(u,Math.cos(t)*r),V3.mul(v,Math.sin(t)*r)));};
-        for(let i=0;i<n;i++){const p0=P(a,r0,i),p1=P(a,r0,i+1),q0=P(b,r1,i),q1=P(b,r1,i+1);mb.quad(p0,p1,q1,q0,o.col2&&i%2?o.col2:col,e);
+        for(let i=0;i<n;i++){const p0=P(a,r0,i),p1=P(a,r0,i+1),q0=P(b,r1,i),q1=P(b,r1,i+1);mb.quad(p0,p1,q1,q0,o.col2&&i%2&&!mb.solid?o.col2:col,e);
             if(o.cap!==false){if(r1>0)mb.tri(b,q0,q1,col,e);if(r0>0)mb.tri(a,p1,p0,col,e);}}
         return mb;}
     const spike=(mb,a,dir,len,r,n,col,e,o)=>seg(mb,a,V3.add(a,V3.mul(V3.norm(dir),len)),r,0,n,col,e,o);
     // Elipsoide facetado.
     function ell(mb,c,rx,ry,rz,col,e,o){o=o||{};const la=o.lat||4,lo=o.lon||8,rot=o.rot||0;
         const P=(i,j)=>{const ph=-Math.PI/2+i/la*Math.PI,th=rot+j/lo*TAU,cp=Math.cos(ph);return [c[0]+Math.cos(th)*cp*rx,c[1]+Math.sin(ph)*ry,c[2]+Math.sin(th)*cp*rz];};
-        for(let i=0;i<la;i++)for(let j=0;j<lo;j++){const a=P(i,j),b=P(i,j+1),cc=P(i+1,j+1),d=P(i+1,j),k=o.col2&&(i+j)%2?o.col2:col;
+        for(let i=0;i<la;i++)for(let j=0;j<lo;j++){const a=P(i,j),b=P(i,j+1),cc=P(i+1,j+1),d=P(i+1,j),k=o.col2&&(i+j)%2&&!mb.solid?o.col2:col;
             if(i===0)mb.tri(a,cc,d,k,e);else if(i===la-1)mb.tri(a,b,d,k,e);else mb.quad(a,b,cc,d,k,e);}
         return mb;}
     // Pedra pequena presa na superfície: mesa apontando para a normal `n`.
     function setStone(mb,caste,o,p,n,s){
+        const k0=mb.count();try{setStone0(mb,caste,o,p,n,s);}finally{(mb.keep=mb.keep||[]).push([k0,mb.count()]);}}
+    function setStone0(mb,caste,o,p,n,s){
         const d=STONES[caste]||STONES.quartz,sink=d.prof==='pearl'?-.4:d.prof==='cabochon'?-.05:.06;const [u,v,w]=basis(n),base=V3.add(p,V3.mul(w,s*sink));
         const xf=q=>V3.add(base,V3.add(V3.mul(u,q[0]*s),V3.add(V3.mul(w,q[1]*s),V3.mul(v,q[2]*s))));
         cutStone(mb,{caste,color:caste==='diamond'?o.color:undefined,alt:o.alt,emit:.12},null,xf);}
@@ -142,7 +144,7 @@
     // ---- superfície de revolução facetada (anéis [y, raio x, raio z]); devolve z(x,y) da frente/costas
     function lathe(mb,rings,n,colOf,o){o=o||{};const rot=o.rot??Math.PI/n;
         const P=(k,i)=>{const [y,rx,rz]=rings[k],t=rot+i/n*TAU;return [Math.cos(t)*rx,y,Math.sin(t)*rz];};
-        for(let k=0;k<rings.length-1;k++){const c=colOf(k);for(let i=0;i<n;i++)mb.quad(P(k,i),P(k,i+1),P(k+1,i+1),P(k+1,i),i%2?shade(c,.04):c,0);}
+        for(let k=0;k<rings.length-1;k++){const c=colOf(k);for(let i=0;i<n;i++)mb.quad(P(k,i),P(k,i+1),P(k+1,i+1),P(k+1,i),i%2&&!mb.solid?shade(c,.04):c,0);}
         const L=rings.length-1;if(o.top!==false)for(let i=0;i<n;i++)mb.tri([0,rings[L][0],0],P(L,i+1),P(L,i),colOf(L-1),0);
         if(o.bottom!==false)for(let i=0;i<n;i++)mb.tri([0,rings[0][0],0],P(0,i),P(0,i+1),colOf(0),0);
         const z=(x,y,back)=>{let k=0;while(k<L-1&&y>rings[k+1][0])k++;const [y0,a0,b0]=rings[k],[y1,a1,b1]=rings[k+1],f=Math.max(0,Math.min(1,(y-y0)/((y1-y0)||1))),rx=a0+(a1-a0)*f,rz=b0+(b1-b0)*f;
@@ -172,14 +174,14 @@
         // tronco: calça (quadril) · cinto · colete em barril · ombros arredondados
         const rings=[[s(.27),X(.15),s(.12)],[s(.35),X(.19),s(.15)],[s(.355),X(.195),s(.155)],[s(.425),X(.21),s(.165)],[s(.43),X(.212),s(.166)],[s(.52),X(.225),s(.178)],[s(.61),X(.226),s(.176)],[s(.68),X(.2),s(.16)],[s(.735),X(.15),s(.13)],[s(.765),X(.09),s(.09)]];
         const segCol=k=>k===0?pants:k===1?pants:k===2?belt:k===3?belt:vest;
-        const T=lathe(mb,rings,12,segCol);
+        const T=lathe(mb,rings,22,segCol);
         // pernas curtas e grossas, pés largos
-        [-1,1].forEach(sd=>{const x=X(.1)*sd;seg(mb,[x,s(.3),0],[sd*X(.115),s(.16),s(.01)],s(.088),s(.078),7,pants,0);seg(mb,[sd*X(.115),s(.16),s(.01)],[sd*X(.12),s(.045),0],s(.078),s(.068),7,pants,0);
-            ell(mb,[sd*X(.125),s(.03),s(.035)],s(.075),s(.035),s(.105),vest2,0,{lat:3,lon:8});});
+        [-1,1].forEach(sd=>{const x=X(.1)*sd;seg(mb,[x,s(.3),0],[sd*X(.115),s(.16),s(.01)],s(.088),s(.078),14,pants,0);seg(mb,[sd*X(.115),s(.16),s(.01)],[sd*X(.12),s(.045),0],s(.078),s(.068),14,pants,0);
+            ell(mb,[sd*X(.125),s(.03),s(.035)],s(.075),s(.035),s(.105),vest2,0,{lat:6,lon:14});});
         // braços: ombro em bola, bíceps enorme, antebraço e punho fechado
         const arm={};[-1,1].forEach(sd=>{const S=[sd*X(.245),s(.665),0],E=[sd*X(.33),s(.47),s(.015)],W=[sd*X(.335),s(.35),s(.04)],F=[sd*X(.335),s(.29),s(.05)];
-            ell(mb,S,s(.115),s(.1),s(.105),skin,0,{lat:4,lon:9});seg(mb,[sd*X(.28),s(.64),0],E,s(.105),s(.085),8,skin,0);seg(mb,E,W,s(.088),s(.072),8,skin2,0);
-            ell(mb,F,s(.072),s(.075),s(.08),skin,0,{lat:4,lon:8});ell(mb,[F[0]-sd*s(.045),F[1]+s(.01),F[2]+s(.045)],s(.025),s(.03),s(.025),skin2,0,{lat:3,lon:6});arm[sd]={S,F};});
+            ell(mb,S,s(.115),s(.1),s(.105),skin,0,{lat:8,lon:16});seg(mb,[sd*X(.28),s(.64),0],E,s(.105),s(.085),14,skin,0);seg(mb,E,W,s(.088),s(.072),14,skin2,0);
+            ell(mb,F,s(.072),s(.075),s(.08),skin,0,{lat:7,lon:14});ell(mb,[F[0]-sd*s(.045),F[1]+s(.01),F[2]+s(.045)],s(.025),s(.03),s(.025),skin2,0,{lat:5,lon:10});arm[sd]={S,F};});
         // decote em V (costuras escuras) e losango da Diamante no decote
         [-1,1].forEach(sd=>decal(mb,T,[[sd*X(.16),s(.735)],[sd*X(.175),s(.72)],[sd*X(.012),s(.6)],[sd*X(-.012),s(.615)]],vest2,s(.004)));
         const cy=s(.695),lh=s(.042),lw=X(.055);
@@ -195,14 +197,14 @@
         [-1,1].forEach(sd=>mb.box(sd>0?X(.085):-X(.105),s(.775),-s(.085),sd>0?X(.105):-X(.085),s(.835),s(.04),mask,0));
         mb.box(-X(.09),s(.765),-s(.1),X(.09),s(.835),-s(.06),mask,0);
         const tY=s(.885),tH=s(hv==='reto'?.095:.085);
-        if(hv==='redondo')ell(mb,[0,tY+tH*.35,bz],X(.118),tH*.85,s(.11),pale,0,{lat:4,lon:8,rot:Math.PI/8,col2:shade(pale,-.05)});
+        if(hv==='redondo')ell(mb,[0,tY+tH*.35,bz],X(.118),tH*.85,s(.11),pale,0,{lat:6,lon:16,rot:Math.PI/8,col2:shade(pale,-.05)});
         else mb.prism(0,tY,bz+s(.008),X(.12),hv==='chanfro'?X(.095):X(.118),tH,8,pale,0,{rot:Math.PI/8,sz:.92,col2:shade(pale,-.06)});
         // rosto: olhos estreitos sobre a máscara, sobrancelhas franzidas, nariz e lábios
         const fz=bz+bandR*Math.cos(Math.PI/8)*.9;
         [-1,1].forEach(sd=>{mb.box(sd*X(.022)-X(.018),s(.851),fz,sd*X(.022)+X(.018),s(.862),fz+s(.006),dark,0);
             mb.quad([sd*X(.006),s(.873),fz+s(.007)],[sd*X(.05),s(.866),fz+s(.007)],[sd*X(.05),s(.874),fz+s(.007)],[sd*X(.006),s(.881),fz+s(.007)],shade(mask,-.45),0);});
         const nz=Hd.z(0,s(.81));mb.prism(0,s(.795),nz,s(.012),s(.006),s(.035),4,skin2,0,{rot:Math.PI/4});
-        ell(mb,[0,s(.768),Hd.z(0,s(.768))+s(.004)],X(.03),s(.013),s(.01),shade(skin,-.32),0,{lat:3,lon:6});mb.box(-X(.024),s(.7665),Hd.z(0,s(.767))+s(.011),X(.024),s(.7695),Hd.z(0,s(.767))+s(.013),dark,0);
+        ell(mb,[0,s(.768),Hd.z(0,s(.768))+s(.004)],X(.03),s(.013),s(.01),shade(skin,-.32),0,{lat:5,lon:10});mb.box(-X(.024),s(.7665),Hd.z(0,s(.767))+s(.011),X(.024),s(.7695),Hd.z(0,s(.767))+s(.013),dark,0);
         // pedra (até 10% da altura): ombro, testa, umbigo ou orelha
         const sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s);let sc=s(.034),P,N;
         switch(gemAt){
@@ -218,7 +220,17 @@
     }
     const BODY={topaz:topazBody};
 
+    // Suaviza o sombreamento: junta as normais de vértices na mesma posição quando o ângulo entre
+    // as faces é menor que `crease` (quinas de verdade continuam marcadas). Trechos em mb.keep (a pedra) ficam facetados.
+    function smoothNormals(mb,crease){const d=mb.data,n=d.length/10,c=Math.cos(crease*Math.PI/180),keep=mb.keep||[],q=v=>Math.round(v*4000),G=new Map();
+        for(let i=0;i<n;i++){if(keep.some(([a,b])=>i>=a&&i<b))continue;const o=i*10,k=q(d[o])+','+q(d[o+1])+','+q(d[o+2]);let g=G.get(k);if(!g)G.set(k,g=[]);g.push(i);}
+        const out=new Float32Array(n*3);
+        G.forEach(g=>g.forEach(i=>{const o=i*10;let x=0,y=0,z=0;for(const j of g){const p=j*10,dt=d[o+3]*d[p+3]+d[o+4]*d[p+4]+d[o+5]*d[p+5];if(Math.abs(dt)>=c){const sg=dt<0?-1:1;x+=d[p+3]*sg;y+=d[p+4]*sg;z+=d[p+5]*sg;}}
+            const l=Math.hypot(x,y,z)||1;out[i*3]=x/l;out[i*3+1]=y/l;out[i*3+2]=z/l;}));
+        G.forEach(g=>g.forEach(i=>{d[i*10+3]=out[i*3];d[i*10+4]=out[i*3+1];d[i*10+5]=out[i*3+2];}));return mb;}
     function gem(mb,o){
+        o=o||{};mb.solid=o.faceted?false:true;gemRaw(mb,o);if(!o.faceted)smoothNormals(mb,BODY[o.caste]&&!o.generic?42:62);return mb;}
+    function gemRaw(mb,o){
         o=o||{};const cid=CASTE[o.caste]?o.caste:'quartz',K=CASTE[cid],R=rng(seedOf(o.seed??0)*7+13);
         if(BODY[cid]&&!o.generic)return BODY[cid](mb,o);
         let H=o.height||heightOf(cid,o.seed);R();// (mesmo sorteio de heightOf)
