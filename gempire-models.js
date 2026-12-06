@@ -516,10 +516,13 @@
             else if(wk==='martelo'){hd(-.13,.62,.017,shade(GC,-.45));grip(-.1,.22);ell(W,[0,wy(-.14),z0],s(.025),s(.025),s(.025),met,0,{lat:5,lon:10});
                 box(W,[0,wy(.6),z0],s(.16),s(.075),s(.075),met);[-1,1].forEach(k=>box(W,[k*s(.165),wy(.6),z0],s(.014),s(.085),s(.085),metD));box(W,[0,wy(.6),z0],s(.035),s(.082),s(.082),trim);
                 tube(W,[[0,wy(.675),z0,s(.022)],[0,wy(.75),z0,s(.003)]],8,()=>metD,{});gemS([0,wy(.6),z0],s(.082));WPT.W=[s(.17),wy(.6),z0];}
-            else if(wk==='clava'){hd(-.13,.24,.02,dk);ell(W,[0,wy(-.14),z0],s(.028),s(.028),s(.028),met,0,{lat:5,lon:10});tube(W,[[0,wy(.2),z0,s(.03)],[0,wy(.22),z0,s(.034)]],10,()=>trim,{});
-                const cb=shade(GC,-.2),rad=y=>y<.35?.03+(y-.2)*.13:y<.55?.05+(y-.35)*.175:.085-(y-.55)*.2;tube(W,[[0,wy(.2),z0,s(.03)],[0,wy(.35),z0,s(.05)],[0,wy(.55),z0,s(.085)],[0,wy(.66),z0,s(.06)]],14,()=>cb,{});
-                for(let i=0;i<18;i++){const y=.33+.3*(i/17),a=i*2.4,r=s(rad(y)),n=[Math.sin(a),0,Math.cos(a)],p=[n[0]*r*.95,wy(y),z0+n[2]*r*.95];tube(W,[[...p,s(.016)],[p[0]+n[0]*s(.045),p[1]+s(.01),p[2]+n[2]*s(.045),s(.002)]],6,()=>met,{round1:false});}
-                gemS([0,wy(.45),z0],s(.068));WPT.W=[0,wy(.6),z0];}
+            else if(wk==='clava'){hd(-.13,.56,.012,shade(GC,-.45));grip(-.1,.2);ell(W,[0,wy(-.14),z0],s(.022),s(.022),s(.022),met,0,{lat:5,lon:10});
+                tube(W,[[0,wy(.2),z0,s(.017)],[0,wy(.215),z0,s(.017)]],10,()=>trim,{});tube(W,[[0,wy(.5),z0,s(.013)],[0,wy(.56),z0,s(.03)]],10,()=>metD,{});
+                const bc=[0,wy(.635),z0],br=s(.075);ell(W,bc,br,br,br,shade(GC,-.12),0,{lat:10,lon:16});
+                tube(W,Array.from({length:25},(_,i)=>{const a=i/24*TAU;return[bc[0]+Math.cos(a)*br*1.005,bc[1],bc[2]+Math.sin(a)*br*1.005,s(.009)];}),8,()=>trim,{round0:false,round1:false});
+                const NS=26;for(let i=0;i<NS;i++){const yy=1-2*(i+.5)/NS,rr=Math.sqrt(1-yy*yy),a=i*2.39996,n=[Math.cos(a)*rr,yy,Math.sin(a)*rr];if(n[1]<-.8)continue;
+                    const p=[bc[0]+n[0]*br*.92,bc[1]+n[1]*br*.92,bc[2]+n[2]*br*.92],L=s(.055);tube(W,[[...p,s(.017)],[p[0]+n[0]*L,p[1]+n[1]*L,p[2]+n[2]*L,s(.0015)]],6,()=>mix(met,[1,1,1],.15),{round1:false});}
+                gemS([0,wy(.635),z0],br);WPT.W=[0,wy(.635),z0];}
             else{hd(-.12,.12,.018,dk);grip(-.1,.1);ell(W,[0,wy(-.135),z0],s(.026),s(.026),s(.026),met,0,{lat:5,lon:10});box(W,[0,wy(.115),z0],s(.12),s(.016),s(.028),met);[-1,1].forEach(k=>ell(W,[k*s(.125),wy(.115),z0],s(.02),s(.02),s(.02),trim,0,{lat:4,lon:8}));gemS([0,wy(.115),z0],s(.028));
                 slab(W,xy([[-.036,.13],[.036,.13],[.032,.78],[0,.88],[-.032,.78]]),z0,s(.016),met);slab(W,xy([[-.009,.17],[.009,.17],[.007,.7],[-.007,.7]]),z0,s(.021),metD);WPT.W=[0,wy(.8),z0];}}
         if(wk==='escudo'){const S=P.shield=mesh();S.solid=true;SHC=[SHA[0]+X(.07),SHA[1],SHA[2]];const r=s(.16),th=s(.03),pt=(a,rr,dx)=>[SHC[0]+dx,SHC[1]+Math.cos(a)*rr,SHC[2]+Math.sin(a)*rr];
