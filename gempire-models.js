@@ -329,8 +329,8 @@
         const B=P.body,Hm=P.head;
         // ---------------- traje e tronco (cintura fina, peito e quadril cheios)
         const outfit=o.outfit||['regata','macacao','short'][Math.floor(R()*3)%3],suit=outfit==='macacao',legC=suit?shade(top,-.18):pants,belt=suit?top:top2;
-        const hip=ag?.198:.176,wa=ag?.118:.124,sh=.2;
-        const rings=[[.388,.06,.05,.05],[.402,.12,.09,.1],[.428,hip*.95,.108,.124],[.46,hip,.114,.13],[.495,hip*.94,.108,.12],[.525,wa*1.1,.1,.104],[.555,wa,.094,.094],[.585,wa*1.05,.1,.094],[.62,sh*.82,.112,.1],[.66,sh*.92,.122,.106],[.7,sh*.98,.125,.11],[.735,sh,.12,.11],[.762,sh*.93,.11,.1],[.784,sh*.72,.09,.085],[.8,.075,.064,.064],[.815,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
+        const hip=ag?.175:.156,wa=ag?.11:.116,sh=.175;
+        const rings=[[.388,.06,.05,.05],[.402,.12,.09,.1],[.428,hip*.95,.108,.124],[.46,hip,.114,.13],[.495,hip*.94,.108,.12],[.525,wa*1.1,.1,.104],[.555,wa,.094,.094],[.585,wa*1.05,.1,.094],[.62,sh*.84,.104,.098],[.66,sh*.93,.11,.102],[.7,sh*.99,.112,.104],[.728,sh,.108,.102],[.752,sh*.88,.1,.096],[.774,sh*.68,.088,.085],[.794,.085,.068,.066],[.812,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
         const T=loft(B,rings,28,y=>y>s(.792)?skin:y>s(.555)?top:y>s(.525)?belt:legC);
         decal(B,T,[[-X(.07),s(.8)],[X(.07),s(.8)],[0,s(.738)],[0,s(.738)]],skin,s(.004));
         const cy=s(.726),lh=s(.03),lw=X(.036);
@@ -345,21 +345,24 @@
             leg[sd]={mb:L,K:[x(.1),s(.245),s(.012)]};});
         // ---------------- braços: deltoide → bíceps → cotovelo → antebraço → punho (Ágata: mão esquerda na cintura)
         const arm={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,hipA=ag&&sd>0,x=v=>sd*X(v);
-            const ctl=hipA?[[x(.13),s(.757),0,s(.074)],[x(.207),s(.75),0,s(.084)],[x(.262),s(.7),-s(.02),s(.07)],[x(.31),s(.64),-s(.035),s(.066)],[x(.332),s(.598),-s(.04),s(.056)],[x(.3),s(.55),-s(.028),s(.056)],[x(.252),s(.517),-s(.01),s(.047)],[x(.222),s(.505),0,s(.042)]]
-                :[[x(.13),s(.757),0,s(.074)],[x(.207),s(.75),0,s(.084)],[x(.236),s(.69),-s(.004),s(.071)],[x(.25),s(.63),-s(.008),s(.069)],[x(.256),s(.575),-s(.01),s(.055)],[x(.262),s(.52),0,s(.058)],[x(.266),s(.455),s(.01),s(.048)],[x(.267),s(.418),s(.015),s(.042)]];
+            // sem ombro marcado: o braço nasce do tronco, numa descida contínua desde o pescoço
+            const ctl=hipA?[[x(.1),s(.715),0,s(.068)],[x(.16),s(.705),0,s(.07)],[x(.21),s(.66),-s(.02),s(.064)],[x(.255),s(.6),-s(.035),s(.06)],[x(.272),s(.565),-s(.04),s(.052)],[x(.245),s(.53),-s(.028),s(.052)],[x(.212),s(.512),-s(.01),s(.045)],[x(.196),s(.507),0,s(.04)]]
+                :[[x(.1),s(.715),0,s(.068)],[x(.16),s(.705),0,s(.07)],[x(.195),s(.665),-s(.004),s(.066)],[x(.212),s(.615),-s(.008),s(.062)],[x(.22),s(.575),-s(.01),s(.052)],[x(.225),s(.53),0,s(.054)],[x(.228),s(.485),s(.01),s(.045)],[x(.229),s(.455),s(.015),s(.04)]];
             const bands=[[.3,.35],[.42,.47],[.62,.67],[.74,.79]];
             tube(A,ctl,16,(p,f)=>mark&&bands.some(([a,b])=>f>a&&f<b)?mark:skin,{round0:false});
-            const F=hipA?[x(.2),s(.5),0]:[x(.268),s(.373),s(.02)];
+            const F=hipA?[x(.186),s(.503),0]:[x(.23),s(.418),s(.02)];
             ell(A,F,X(.05),s(.058),s(.056),skin,0,{lat:8,lon:14});ell(A,[F[0]-sd*X(.03),F[1]+s(.012),F[2]+s(.035)],X(.018),s(.026),s(.02),skin2,0,{lat:5,lon:10});
-            arm[sd]={S:[x(.2),s(.755),0],ctl,F,mb:A};});
+            arm[sd]={S:[x(.16),s(.71),0],ctl,F,mb:A};});
         // ---------------- cabeça com forma: crânio cheio atrás, mandíbula que afina, queixo à frente
         const hc0=[0,s(.905),s(.008)],hrx=X(.066),hry=s(.08),hrz=s(.075);
-        const fxOf=dy=>dy<0?1-.32*Math.pow(-dy,1.5):1-.06*dy*dy,fzOf=(dy,dz)=>dz>=0?1+(dy<0?.1*(-dy):0)-(dy>.4?.08*(dy-.4):0):(dy>-.35?1.1:1.02);
-        const hp=(d,k,lift,zo)=>[hc0[0]+d[0]*hrx*fxOf(d[1])*k,hc0[1]+d[1]*hry*k+(lift||0),hc0[2]+d[2]*hrz*fzOf(d[1],d[2])*k+(zo||0)];
+        const fxOf=dy=>dy<0?1-.13*Math.pow(-dy,1.5):1-.06*dy*dy,fzOf=(dy,dz)=>dz>=0?1+(dy<0?.1*(-dy):0)-(dy>.4?.08*(dy-.4):0):(dy>-.35?1.1:1.02);
+        // queixo quadrado: a metade de baixo da cabeça puxa para uma forma de caixa (superelipse)
+        const sqOf=d=>{if(d[1]>=0)return 1;const b=Math.min(1,-d[1]*1.6),n4=Math.pow(d[0]**4+d[1]**4+d[2]**4,.25)||1;return 1+(1/n4-1)*b*.8;};
+        const hp=(d,k,lift,zo)=>{const q=sqOf(d);return [hc0[0]+d[0]*hrx*fxOf(d[1])*k*q,hc0[1]+d[1]*hry*k*q+(lift||0),hc0[2]+d[2]*hrz*fzOf(d[1],d[2])*k*q+(zo||0)];};
         const headBlob=(k,col,skip,lift,zo)=>{const la=14,lo=24,D=(i,j)=>{const ph=-Math.PI/2+i/la*Math.PI,th=j/lo*TAU,cp=Math.cos(ph);return [Math.sin(th)*cp,Math.sin(ph),Math.cos(th)*cp];};
             for(let i=0;i<la;i++)for(let j=0;j<lo;j++){const a=D(i,j),b=D(i,j+1),c=D(i+1,j+1),d=D(i+1,j);if(skip&&skip([(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2]))continue;
                 const A=hp(a,k,lift,zo),Bq=hp(b,k,lift,zo),Cq=hp(c,k,lift,zo),Dq=hp(d,k,lift,zo);if(i===0)Hm.tri(A,Cq,Dq,col,0);else if(i===la-1)Hm.tri(A,Bq,Dq,col,0);else Hm.quad(A,Bq,Cq,Dq,col,0);}};
-        const hz=(x,y)=>{const dy=Math.max(-1,Math.min(1,(y-hc0[1])/hry)),dx=x/(hrx*fxOf(dy)),dz=Math.sqrt(Math.max(0,1-dx*dx-dy*dy));return hc0[2]+dz*hrz*fzOf(dy,dz);};
+        const hz=(x,y)=>{let dx=x/hrx,dy=(y-hc0[1])/hry,p;for(let it=0;it<24;it++){const l=Math.hypot(dx,dy);if(l>.995){dx*=.995/l;dy*=.995/l;}p=hp([dx,dy,Math.sqrt(Math.max(0,1-dx*dx-dy*dy))],1);dx+=(x-p[0])/hrx*.7;dy+=(y-p[1])/hry*.7;}return p[2];};
         tube(Hm,[[0,s(.78),0,s(.047)],[0,s(.83),s(.002),s(.044)],[0,s(.865),s(.006),s(.04)]],14,()=>skin,{round0:false});
         headBlob(1,skin);[-1,1].forEach(sd=>ell(Hm,[sd*hrx*.97,s(.898),-s(.004)],X(.012),s(.021),s(.017),skin2,0,{lat:5,lon:10}));
         // ---------------- pedra: qualquer ponto do corpo, para qualquer tipo
