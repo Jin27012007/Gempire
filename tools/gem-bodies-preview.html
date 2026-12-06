@@ -19,7 +19,7 @@ button.on{background:#5b44a8}
 <button class="sw on" data-c="#60a5fa" style="background:#60a5fa"></button><button class="sw" data-c="#facc15" style="background:#facc15"></button>
 <button class="sw" data-c="#f9a8d4" style="background:#f9a8d4"></button><button class="sw" data-c="#f8fafc" style="background:#f8fafc"></button>
 <button class="sw" data-c="#4ade80" style="background:#4ade80"></button>
-<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button>
+<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button><button id="anim">Animação: parada</button>
 </header>
 <div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
 <script src="../gempire-models.js"></script>
@@ -35,8 +35,13 @@ let CASTES=['pearl','quartz','topaz','jade','sapphire','lapis','zircon','emerald
 const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only').split(',');
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
-function build(){meshes.forEach(m=>gl.deleteBuffer(m.b));meshes=CASTES.map((c,i)=>{const d=M.build('gem',Object.assign({caste:c,seed:seed*31+i,diamondColor:dcol},q.get('gemAt')?{gemAt:q.get('gemAt').split(',')[i%q.get('gemAt').split(',').length]}:{})).data;const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
-    let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return {b,n:d.length/10,c,h:ym,s:seed*31+i};});}
+let anim=q.get('anim')||'idle';const T0=+(q.get('t')||-1);
+function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
+function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b)));
+    const ga=q.get('gemAt')?q.get('gemAt').split(','):null,va=q.get('variant')?q.get('variant').split(','):null,wa=q.get('weapon')?q.get('weapon').split(','):null;
+    meshes=CASTES.map((c,i)=>{const o={caste:c,seed:seed*31+i,diamondColor:dcol};if(ga)o.gemAt=ga[i%ga.length];if(va)o.variant=va[i%va.length];if(wa)o.weapon=wa[i%wa.length];
+        const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+' · '+rig.weapon};}
+        const d=M.build('gem',o).data,m=buf(d);let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return Object.assign(m,{c,h:ym,s:o.seed});});}
 function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
 function mul(a,b){const r=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r;}
 function look(e,t){const z=norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1];}
@@ -50,14 +55,15 @@ function frame(){
         gl.clearColor(cy%2^cx%2?.13:.15,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         const zoom=+(q.get('zoom')||1),hh=real?maxH:m.h,dist=(hh*1.45+.6)/zoom,ty=+(q.get('ty')||.5);const VP=mul(persp(.7,tw/th,.1,50),look([0,hh*(ty+.05),dist],[0,hh*ty,0]));
         const c=Math.cos(ang),s=Math.sin(ang),Mx=[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1];
-        gl.uniformMatrix4fv(U('uVP'),false,VP);gl.uniformMatrix4fv(U('uM'),false,Mx);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
-        [['aP',3,0],['aN',3,3],['aC',3,6],['aE',1,9]].forEach(([n,k,o])=>{const l=L(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,40,o*4);});
-        gl.drawArrays(gl.TRIANGLES,0,m.n);
-        const K=M.casteOf(m.c);html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-3.2}%">${K.n} · ${(M.heightOf(m.c,m.s)/1.45).toFixed(2)}x</span>`;});
+        gl.uniformMatrix4fv(U('uVP'),false,VP);
+        const draw=(b,MM)=>{gl.uniformMatrix4fv(U('uM'),false,MM);gl.bindBuffer(gl.ARRAY_BUFFER,b.b);[['aP',3,0],['aN',3,3],['aC',3,6],['aE',1,9]].forEach(([n,k,o])=>{const l=L(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,40,o*4);});gl.drawArrays(gl.TRIANGLES,0,b.n);};
+        if(m.rig){const tt=T0>=0?T0:performance.now()/1000+i*.37,PM=M.poseMatrices(m.rig,anim,tt);Object.keys(m.pb).forEach(n=>draw(m.pb[n],mul(Mx,PM[n])));}else draw(m,Mx);
+        const K=M.casteOf(m.c);html+=`<span style="left:${(cx+.5)*100/cols}%;top:${(cy+1)*100/rows-3.2}%">${m.lab||K.n} · ${(M.heightOf(m.c,m.s)/1.45).toFixed(2)}x</span>`;});
     lab.innerHTML=html;requestAnimationFrame(frame);}
 document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));b.classList.add('on');dcol=b.dataset.c;build();});
 document.getElementById('seed').onclick=()=>{seed++;build();};
 document.getElementById('spin').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin);};
 document.getElementById('scale').onclick=e=>{real=!real;e.target.classList.toggle('on',real);};
+document.getElementById('anim').onclick=e=>{anim=anim==='idle'?'walk':'idle';e.target.textContent='Animação: '+(anim==='idle'?'parada':'caminhada');};
 build();frame();
 </script></body></html>

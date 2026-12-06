@@ -218,6 +218,8 @@
 
     // ------------------------------------------------------------ malhas das Gems (cache)
     const meshCache=new Map();
+    // Modelos articulados (rig): uma malha por parte, animadas por GempireModels.poseMatrices.
+    function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));r={rig,b,n:0};meshCache.set(k,r);}return r;}
     function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
     function shipMesh(){const K='ship|'+C.key;let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,C.pillar,.1,{col2:C.pillar2});mb.box(-2.4,-.15,-.6,2.4,.15,.6,C.dais,.05);mb.crystal(0,.1,-2,.3,.4,.4,4,C.glow,.7);
         // girar para ficar deitada (eixo z)
@@ -226,7 +228,7 @@
     function holoMesh(){const K='holo|'+C.key,hc=hsl(C.h,Math.min(.45,C.S),.62),hl=hsl(C.h,Math.min(.3,C.S),.9);let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.quad([-.9,0,0],[.9,0,0],[.9,1.15,0],[-.9,1.15,0],hc,.6);
         for(let k=1;k<5;k++)mb.quad([-.72,k*.21,.01],[.72-k*.14,k*.21,.01],[.72-k*.14,k*.21+.05,.01],[-.72,k*.21+.05,.01],hl,1);
         mb.prism(0,-1.3,0,.08,.08,1.3,5,hc,.5);m=upload(mb.data);meshCache.set(K,m);}return m;}
-    window.addEventListener('gempire-models',()=>{meshCache.forEach(m=>{try{gl&&gl.deleteBuffer(m.b);}catch(e){}});meshCache.clear();if(gl)built=false;});
+    window.addEventListener('gempire-models',()=>{meshCache.forEach(m=>{try{if(m.rig)Object.values(m.b).forEach(x=>gl&&gl.deleteBuffer(x.b));else gl&&gl.deleteBuffer(m.b);}catch(e){}});meshCache.clear();if(gl)built=false;});
 
     // ------------------------------------------------------------ entidades a partir do estado
     const CASTE_WORDS=[['peridot','Peridot'],['ruby','Rubi'],['sapphire','Safira'],['pearl','Pérola'],['lapis','Lápis'],['bismuth','Bismuto'],['jade','Jade'],['emerald','Esmeralda'],['zircon','Zircônia'],['quartz','Quartzo'],['agate','Ágata'],['jasper','Jaspe'],['topaz','Topázio'],['nephrite','Nefrita'],['amethyst','Ametista']];
@@ -247,9 +249,12 @@
         nobles.slice(0,12).forEach((n,i)=>{const s=i%2?1:-1,row=Math.floor(i/2),x=s*(9.6-(row%2)*1.1),z=-23-row*3.2;
             E.push({id:'n:'+n.id,kind:'noble',x,y:0,z,yaw:s>0?-Math.PI/2:Math.PI/2,mesh:gemOpt(n.caste,n.id),name:n.name,sub:casteLabel(n.caste)+' · nobre da Corte',r:.7,top:gemTop(n.caste,n.id),act:()=>{switchScreen('governance');switchGovernanceSection('aristocracy');}});});
         // Guardas: Quartzos do Homeworld (até 6)
-        const cz=homeCensus(),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
+        const cz=homeCensus(),tz=Math.floor(Number(cz.topaz)||0),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
         const GS=[[-4.2,-58],[4.2,-58],[-3.3,-4.6],[3.3,-4.6],[-7.4,-40],[7.4,-40]];
-        for(let i=0;i<q;i++){const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:gemTop('quartz','guard'+i)});}
+        // Topázios (guarda palaciana): ao lado do trono, paradas em guarda; a terceira patrulha o corredor.
+        const used=new Set();[[2,'tz0'],[3,'tz1']].slice(0,Math.min(2,tz)).forEach(([gi,sd])=>{used.add(gi);const [x,z]=GS[gi];E.push({id:'t:'+gi,kind:'guard',x,y:0,z,yaw:Math.PI,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:'Guarda Palaciana',r:.8,top:gemTop('topaz',sd)+.3});});
+        if(tz>=3){if(!S.patrol)S.patrol={z:-30,dir:-1};const pz=S.patrol;E.push({id:'patrol',kind:'guard',x:2.1,y:0,z:pz.z,yaw:pz.dir<0?Math.PI:0,walk:true,speed:1.15,phase:.4,mesh:gemOpt('topaz','tz2'),name:'Topázio',sub:'Guarda Palaciana · patrulha',r:.8,top:gemTop('topaz','tz2')+.3});}
+        for(let i=0,k=0;i<6&&k<q;i++){if(used.has(i))continue;k++;const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld',r:.7,top:gemTop('quartz','guard'+i)});}
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -272,6 +277,7 @@
         const v=S.visitor;if(!v)return;
         E.push({id:'visitor',kind:'visitor',x:0,y:0,z:v.z,yaw:v.state==='leaving'?Math.PI:0,mesh:gemOpt(v.caste,v.name),name:v.name,sub:v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando',r:.8,top:gemTop(v.caste,v.name),walk:v.state!=='waiting',act:()=>audience()});
     }
+    function stepPatrol(dt){const p=S.patrol,e=S.ents.find(x=>x.id==='patrol');if(!p||!e)return;p.z+=p.dir*(e.speed||1.1)*dt;if(p.z<-52){p.z=-52;p.dir=1;}if(p.z>-14){p.z=-14;p.dir=-1;}e.z=p.z;e.yaw=p.dir<0?Math.PI:0;}
     function stepVisitor(dt){
         const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
         if(v.state==='arriving'){v.z=Math.min(HALL.aud,v.z+sp*dt);if(v.z>=HALL.aud){v.state='waiting';if(!v.announced){v.announced=true;announce();}}}
@@ -401,7 +407,7 @@
     function entMatrix(e,t){
         let y=e.y,yaw=e.yaw||0,s=1;const calm=prefs().calm;
         if(e.bob&&!calm)y+=Math.sin(t*1.6)*.03;
-        if(e.walk&&!calm)y+=Math.abs(Math.sin(t*7))*.06;
+        if(e.walk&&!calm&&!(e.mesh&&M().hasRig&&M().hasRig(e.mesh.caste)))y+=Math.abs(Math.sin(t*7))*.06;
         if(e.holo)y+=calm?0:Math.sin(t*1.3)*.08;
         if(e.ship&&!calm)y+=Math.sin(t*.8+e.x)*.25;
         if(e.mesh&&e.kind!=='diamond')s=GEM_SCALE;
@@ -411,7 +417,9 @@
         const u=prog.u,dim=mir?.55:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
         drawMesh(S.hall,I4,dim);
         for(const e of S.ents){let m=null;
-            if(e.mesh)m=gemMesh(e.mesh);else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
+            if(e.mesh){const rg=gemRig(e.mesh);if(rg){const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg),EM=entMatrix(e,t),calm=prefs().calm,L=rg.rig.legLen||.6;
+                const sp=e.speed||6.5,PM=M().poseMatrices(rg.rig,e.walk?'walk':'idle',calm?0:t+(e.phase||0),{freq:Math.min(2.6,sp/(4*L*.41))});
+                for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,hov?[.09,.07,.14]:null,1);continue;}m=gemMesh(e.mesh);}else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
             const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;
             drawMesh(m,entMatrix(e,t),dim,tint,e.holo?.82:1);}
         drawTex(S.winQ,S.tex.win,mir?MIR:I4,mir?.4:1.08,mir?1:0);drawTex(S.hgQ,S.tex.hg,mir?MIR:I4,mir?.4:1,mir?1:0);
@@ -427,7 +435,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.vp=mul(persp(fy,aspect,.1,240),view(S.eye,S.yaw,S.pitch+br));
