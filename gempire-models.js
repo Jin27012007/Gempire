@@ -361,9 +361,9 @@
         const B=P.body,Hm=P.head;
         // ---------------- traje e tronco (cintura fina, peito e quadril cheios)
         const outfit=o.outfit||(rb?'short':['regata','macacao','short'][Math.floor(R()*3)%3]),suit=outfit==='macacao',legC=suit?shade(top,-.18):pants,belt=suit?top:top2;
-        const hip=ag?.148:rb?.135:.13,wa=ag?.106:rb?.1:.11,sh=rb?.188:.18;// triângulo invertido: ombros/peito largos, quadril estreito
+        const hip=ag?.148:rb?.13:.13,wa=ag?.106:rb?.098:.11,sh=rb?.162:.18;// triângulo invertido: ombros/peito largos, quadril estreito
         // quadril (peça própria, gira e balança) e tronco (encaixa por dentro na cintura)
-        const cF=(y,x)=>y>s(.79)?skin:y>s(.555)?(y>s(.62)&&x>.86?skin:top):y>s(.525)?belt:legC;
+        const cF=(y,x)=>y>s(.79)?skin:y>s(.555)?(!rb&&y>s(.62)&&x>.86?skin:top):y>s(.525)?belt:legC;
         loft(P.hips,[[.39,.05,.04,.04],[.405,.095,.075,.085],[.43,hip*.97,.092,.108],[.46,hip,.098,.114],[.495,hip*.96,.098,.108],[.525,wa*1.08,.096,.1],[.545,wa*.96,.09,.092],[.57,wa*.82,.08,.08],[.585,.035,.03,.03]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]),28,cF);
         const rings=[[.515,.04,.03,.03],[.532,wa*1.0,.093,.094],[.555,wa*1.04,.097,.097],[.585,wa*1.06,.101,.095],[.62,sh*.84,.104,.098],[.66,sh*.93,.11,.102],[.7,sh*.99,.112,.104],[.728,sh,.108,.102],[.752,sh*(rb?.9:.88),.1,.096],[.774,sh*(rb?.72:.68),.088,.085],[.794,.085,.068,.066],[.812,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
         // regata com cava: perto do braço o tronco é pele (sem serrilhado onde o braço entra)
@@ -389,7 +389,7 @@
             const aU=rb?s(.034):0,aO=rb?-X(.016):0;if(rb)ctl.forEach(p=>{p[0]+=sd*aO;p[1]+=aU;p[3]*=1.14;});
             const bands=[[.3,.35],[.42,.47],[.62,.67],[.74,.79]];
             // braço (até o cotovelo) e antebraço+punho são peças articuladas
-            const bc=f=>markB&&bands.some(([a,b])=>f>a&&f<b)?markB:skin;tube(A,ctl.slice(0,5),16,(p,f)=>bc(f*.57),{});tube(Fo,ctl.slice(4),16,(p,f)=>bc(.57+f*.43),{});
+            const bc=f=>markB&&bands.some(([a,b])=>f>a&&f<b)?markB:skin;tube(A,ctl.slice(0,5),16,(p,f)=>rb&&f<.3?top:bc(f*.57),{});tube(Fo,ctl.slice(4),16,(p,f)=>bc(.57+f*.43),{});
             const F=hipA?[x(.186),s(.503),0]:[x(.23)+sd*aO,s(.418)+aU,s(.02)];
             ell(Fo,F,X(.05),s(.058),s(.056),skin,0,{lat:8,lon:14});ell(Fo,[F[0]-sd*X(.03),F[1]+s(.012),F[2]+s(.035)],X(.018),s(.026),s(.02),skin2,0,{lat:5,lon:10});
             arm[sd]={S:[x(.16)+sd*aO,s(.71)+aU,0],E:ctl[4].slice(0,3),ctl,F,mb:A,fm:Fo};});
@@ -463,14 +463,17 @@
         const bangs=(n,yE,spread)=>{for(let i=0;i<n;i++){const k=n>1?i/(n-1)*2-1:0,th=k*(spread||.55),r=scalp(th,.5),e=[r[0]*1.15+k*s(.01),yE,hz(r[0]*1.1,yE)+s(.012)];lock([r,[(r[0]+e[0])/2,(r[1]+e[1])/2+s(.006),Math.max(r[2],e[2])+s(.01)],e],s(.022),hc(i),{flat:.55});}};
         if(hsK==='quadrado'){// cabelo em bloco: caixa arredondada (superelipse) em volta da cabeça, franja reta na testa, laterais até a bochecha e nuca reta
             // superelipsoide (expoente alto = faces retas e quinas arredondadas) que envolve a cabeça: bem armado em cima e nas laterais
-            const SE=12,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.15],ba=[hrx*1.62,hry*1.42,hrz*1.55];
+            const SE=12,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.36],ba=[hrx*2.2,hry*1.42,hrz*1.4];
             // malha uniforme em cada face do cubo, projetada na superelipsoide; só a janela do rosto (frente) e a base ficam abertas
-            const fh=gemAt==='forehead'?.82:.55,wy1=(fh-.3)/1.42,wx=.64,NQ=32;
+            const fh=gemAt==='forehead'?.82:.55,wy1=(fh-.3)/1.42,wx=.47,NQ=36;
             const CB=(a,sn,u,v,k)=>{const c=[0,0,0];c[a]=sn;c[(a+1)%3]=u;c[(a+2)%3]=v;const n=Math.pow(Math.abs(c[0])**SE+Math.abs(c[1])**SE+Math.abs(c[2])**SE,1/SE);return [bc[0]+ba[0]*k*c[0]/n,bc[1]+ba[1]*k*c[1]/n,bc[2]+ba[2]*k*c[2]/n];};
             const sbox=(k,col,inv)=>{for(let a=0;a<3;a++)[1,-1].forEach(sn=>{if(a===1&&sn<0)return;for(let i=0;i<NQ;i++)for(let j=0;j<NQ;j++){const u0=-1+2*i/NQ,u1=-1+2*(i+1)/NQ,v0=-1+2*j/NQ,v1=-1+2*(j+1)/NQ;
                 if(a===2&&sn>0){const x=(u0+u1)/2,y=(v0+v1)/2;if(Math.abs(x)<wx&&y<wy1)continue;}// a=2: u→x, v→y
                 let A=CB(a,sn,u0,v0,k),B=CB(a,sn,u1,v0,k),C=CB(a,sn,u1,v1,k),D=CB(a,sn,u0,v1,k);if((sn<0)!==!!inv)Hm.quad(D,C,B,A,col,0);else Hm.quad(A,B,C,D,col,0);}});};
             sbox(1,hc(0));sbox(.965,shade(hc(0),-.3),1);
+            // borda arredondada da janela: liga a frente do cabelo ao rosto, com a franja reta em cima
+            const rim=[];[[-wx,-1],[-wx,wy1],[wx,wy1],[wx,-1]].forEach((q,i,A)=>{if(!i)return;const p0=A[i-1];for(let k=i===1?0:1;k<=10;k++){const f=k/10;rim.push([...CB(2,1,p0[0]+(q[0]-p0[0])*f,p0[1]+(q[1]-p0[1])*f,.983),s(.012)]);}});
+            tube(Hm,rim,8,()=>hc(0),{});
             const acc=['viseira','faixa'].includes(o.acc)?o.acc:o.acc===''?'':R()<.15&&gemAt!=='eye'?'viseira':R()<.18?'faixa':'';
             if(acc==='faixa'){const ty=(hc0[1]+hry*.68-bc[1])/ba[1],kk=Math.pow(1-Math.pow(Math.abs(ty),SE),1/SE)*1.004,pts=[];for(let i=0;i<=56;i++){const th=i/56*TAU;pts.push([bc[0]+ba[0]*kk*sg(Math.sin(th),SE),hc0[1]+hry*.68,bc[2]+ba[2]*kk*sg(Math.cos(th),SE),s(.009)]);}
                 tube(Hm,pts,8,()=>shade(top,.12),{round0:false,round1:false,flat:.6});}
