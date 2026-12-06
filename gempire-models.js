@@ -726,9 +726,10 @@
             let a,lean;if(ph<.38){const e=ease(ph/.38);a=-2.5*e;lean=-.12*e;}else if(ph<.52){const e=(ph-.38)/.14;a=-2.5+2.15*e*e;lean=-.12+.32*e;}else if(ph<.72){a=-.35;lean=.2;}else{const e=ease((ph-.72)/.28);a=-.35*(1-e);lean=.2*(1-e);}
             const st=ph<.72?ease(ph/.3):1-ease((ph-.72)/.28),dip=-L*(1-Math.cos(.32*st))*.9;
             P.armR={rx:a,rz:-.12*Math.min(1,-a)};P.weapon={rx:ph<.38?1.9*ease(ph/.38):ph<.72?1.9-.25*Math.min(1,(ph-.38)/.14):1.65*(1-ease((ph-.72)/.28))};P.armL={rx:.25*st-lean*.8,rz:.15*st};P.body={rx:lean,ry:-.18*st,t:[0,dip,0]};P.head={rx:-lean*.5,ry:.15*st};P.legL={rx:-.32*st};P.legR={rx:.22*st};}
-        else if(TZP[clip]){TZP[clip](P,t,o,{L,H,ez,pul,place,PT});['body','head'].forEach(n=>{if(P[n]&&P[n].rx)P[n].rx=-P[n].rx;});}// no rig do topázio rx>0 inclina para trás: os golpes usam rx>0 = para a frente
+        else if(TZP[clip]){TZP[clip](P,t,o,{L,H,ez,pul,place,PT});['body','head'].forEach(n=>{if(P[n]&&P[n].rx)P[n].rx=-P[n].rx;});}
         else{const b=Math.sin(t*1.7),look=Math.sin(t*.37)*Math.max(0,Math.sin(t*.13))*.45;
             P.body={t:[0,b*H*.004,0],rx:b*.008};P.armL={rx:b*.025};P.armR={rx:-b*.01};P.head={ry:look,rx:b*.01};}
+        if(o.aim&&o.aim.w&&o.aim.dy&&clip!=='walk'&&rig.caste==='topaz'){const dy=o.aim.dy*o.aim.w,l=dy<0?Math.min(.95,Math.acos(Math.max(-1,1+dy/(H*.42)))):-Math.min(.3,dy/(H*.9));P.body=P.body||{};P.body.rx=(P.body.rx||0)-l;P.head=P.head||{};P.head.rx=(P.head.rx||0)+l*.5;}// no rig do topázio rx>0 inclina para trás: os golpes usam rx>0 = para a frente
         return P;}
 
     // ---------------------------------------------------------------------------------------------
@@ -762,10 +763,22 @@
         if(['machado','martelo','clava','espada'].includes(wk)&&!['swingH','swingV','slam'].includes(clip)){const b=clip==='walk'?Math.sin(t*TAU*(o.freq||1.05)*2)*.006:0,c=P._clash||0,hu=clip==='hurt'||clip==='hurtHeavy'?.5:clip==='stun'?.8:0;wield(rig,P,[READY.G[0],READY.G[1]+b+.14*c,READY.G[2]-.12*c-.05*hu],{rx:READY.q.rx-.9*c-.3*hu,rz:READY.q.rz});}
         if(wk==='chicote'&&!['whipH','whipV','whipBind'].includes(clip))whipCoil(P,1);
         if(o.maxZ!=null&&P.hips&&P.hips.t&&P.hips.t[2]>o.maxZ)P.hips.t[2]=o.maxZ;
+        if(o.aim)aimApply(rig,P,o);
         if(o.rag&&o.rag.length)ragApply(rig,P,o);
         return P;}
     // Ragdoll leve: cada impacto {t,back,side,s,tw} vira molas amortecidas nas articulações — o tronco cede para trás,
     // a cabeça chicoteia com atraso, os braços balançam por inércia e o quadril é empurrado e volta.
+    // Trava de alvo → postura: o.aim={dy,w}: dy = quanto o alvo está acima (+) ou abaixo (−) da altura de golpe.
+    // Alvo menor: dobra os joelhos (o quadril desce com os pés no chão) e inclina a cintura para a frente.
+    // Alvo maior: inclina a cintura para trás e ergue os braços.
+    const ez0=x=>x<0?0:x>1?1:x*x*(3-2*x);
+    function aimApply(rig,P,o){const a=o.aim;if(!a||!a.w||!a.dy)return;const H=rig.H,LL=rig.LL||{Lt:.215,Ls:.175},Lt=H*LL.Lt,Ls=H*LL.Ls,dy=a.dy*a.w;
+        const add=(n,k,v)=>{P[n]=P[n]||{};P[n][k]=(P[n][k]||0)+v;};
+        if(dy<0){const c=Math.min(-dy,H*.34),c1=Math.min(c*.5,(Lt+Ls)*.3),q=Math.acos(1-c1/(Lt+Ls));
+            ['L','R'].forEach(sd=>{add('leg'+sd,'rx',-q);add('shin'+sd,'rx',2*q);add('foot'+sd,'rx',-q);});
+            P.hips=P.hips||{};P.hips.t=(P.hips.t||[0,0,0]).slice();P.hips.t[1]-=c1*.97;
+            const l=Math.min(.85,Math.acos(Math.max(-1,1-(c-c1)/(H*.3))));add('body','rx',l);add('head','rx',-l*.55);add('armL','rx',-l*.35);add('armR','rx',-l*.35);}
+        else{const l=Math.min(.32,dy/(H*.9));add('body','rx',-l);add('head','rx',l*.5);add('armL','rx',-l*.9);add('armR','rx',-l*.9);}}
     function ragApply(rig,P,o){const H=rig.H,now=o.now;if(now==null)return;
         const add=(n,k,v)=>{P[n]=P[n]||{};P[n][k]=(P[n][k]||0)+v;},osc=(u,w,z)=>u<0?0:2*Math.exp(-z*u)*Math.sin(w*u);
         o.rag.forEach(I=>{const u=now-I.t;if(u<0||u>2)return;const s=Math.min(1.8,I.s)*.6,b=I.back*s,sd=I.side*s,hi=I.hi==null?.6:I.hi;
@@ -1627,16 +1640,19 @@
         const F=[rA,rB].map((rig,i)=>({rig,i,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(i?1:-1)*gap0/2],yaw:i?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig),cd:{},st:attrOf(rig),k:combatK(attrOf(rig)),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}}));
         const fx=[],ev=[];let started=false,last=0,roundEnd=0;
         const fwd=f=>[Math.sin(f.yaw),Math.cos(f.yaw)],Wm=f=>mul4(tM([f.pos[0],0,f.pos[1]]),rY(f.yaw)),dist=()=>Math.hypot(F[1].pos[0]-F[0].pos[0],F[1].pos[1]-F[0].pos[1]);
-        const len=f=>clipLen(f.clip),Tc=(f,now)=>now-f.t0,noW=f=>f.broken&&f.clip!=='summon',opt=f=>Object.assign(f.o,{noWeapon:noW(f),stunIn:f.clip==='stun'?last-f.t0:null,rag:f.rag,now:last,heat:last<f.heatUntil?Math.min(1,(f.heatUntil-last)/.8):0});
-        const atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
+        const len=f=>clipLen(f.clip),Tc=(f,now)=>now-f.t0,noW=f=>f.broken&&f.clip!=='summon',opt=f=>Object.assign(f.o,{aim:aimOf(f),noWeapon:noW(f),stunIn:f.clip==='stun'?last-f.t0:null,rag:f.rag,now:last,heat:last<f.heatUntil?Math.min(1,(f.heatUntil-last)/.8):0});
+        const AIMX={stomp:1,megastomp:1,heat:1,stun:1,summon:1,bound:1,clash:1,flinch:1,flinchHeavy:1,dodge:1,slide:1,hurt:1,hurtHeavy:1};
+        const aimOf=f=>{const o=F[1-f.i];if(!o||o.state==='poof'||AIMX[f.clip])return null;const dy=(o.rig.H-f.rig.H)*.55,T=Tc(f,last),L=len(f);
+            const w=HITS[f.clip]?.3+.7*Math.min(ez0(T/.3),1-ez0((T-(L-.4))/.4)):.3;return {dy,w};};
+        const bodyR=f=>f.rig.H*.17,atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
         function avail(f){const L=f.broken?UNARMED:f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
         const cool=(f,c,now)=>{if(COOL[c])f.cd[c]=now+COOL[c];};
         // alcance de cada golpe (para frente, no instante do acerto); golpes com investida ajustam a distância
         const RC=new Map();function reach(f,c){const k=f.i+'|'+c+'|'+f.broken;if(RC.has(k))return RC.get(k);const L=HITS[c]?HITS[c](f.rig):[];if(!L.length){RC.set(k,null);return null;}
             const [th,pk,,gr]=L[0],z=d=>fistAt(f.rig,c,th,{dash:d,center:false,noWeapon:f.broken},pk)[2],a=z(H*.5),b=(z(H*1.5)-a)/H,r=H*(gr?.62:HBR[pk]||.08);
-            const R={th,a:a-b*H*.5+(c==='megapunch'?f.rig.H*.25:0),b,dashy:Math.abs(b)>.2,r:c==='megapunch'?f.rig.H*.3:r};RC.set(k,R);return R;}
-        function fits(f,c,d){const R=reach(f,c);if(!R)return c==='dodge'||c==='block';if(R.dashy){const dd=(d-H*.12-R.a)/R.b;return dd>=H*.15&&dd<=H*2.6;}const zh=R.a+R.b*f.o.dash;return zh+R.r>=d-H*.2&&d>=H*.45&&zh-R.r<=d+H*.1;}
-        function start(f,c,now){const d=dist(),R=reach(f,c);cool(f,c,now);f.clip=c;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*.15,Math.min(H*2.6,(d-H*.12-R.a)/R.b));
+            const R={th,x:gr?0:fistAt(f.rig,c,th,{dash:H,center:false,noWeapon:f.broken},pk)[0],a:a-b*H*.5+(c==='megapunch'?f.rig.H*.25:0),b,dashy:Math.abs(b)>.2,r:c==='megapunch'?f.rig.H*.3:r};RC.set(k,R);return R;}
+        function fits(f,c,d){const R=reach(f,c),o=F[1-f.i],tr=bodyR(o);if(!R)return c==='dodge'||c==='block';if(R.dashy){const dd=(d-tr*.7-R.a)/R.b;return dd>=H*.15&&dd<=H*2.6;}const zh=R.a+R.b*f.o.dash;return zh+R.r>=d-tr*1.2&&d>=(bodyR(f)+tr)*1.3&&zh-R.r<=d+H*.1;}
+        function start(f,c,now){const d=dist(),R=reach(f,c);cool(f,c,now);f.clip=c;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*.15,Math.min(H*2.6,(d-bodyR(F[1-f.i])*.7-R.a)/R.b));
             const o=F[1-f.i];if(R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.broken||R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.rig.weapon){react(o,f,c,now,R);}}
         // reação da outra: esquiva, defesa ou contragolpe no mesmo instante (choque)
         function react(o,f,c,now,R){const hitAt=now+R.th/f.k.rate,hv=HEAVY[c],u=rnd()/o.k.skill,L=avail(o),has=x=>L.includes(x);
@@ -1693,7 +1709,7 @@
                 if(pick){start(f,pick,now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
                 if(!vuln)f.next=now+.25+rnd()*.5;}
             // trava de alvo + distância: anda para a frente/para trás até a distância boa
-            const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>Math.max(H*.52,R.a+R.b*f.o.dash))[0]||H*.8):f.pref();
+            const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>Math.max((bodyR(f)+bodyR(o))*1.5,R.a+R.b*f.o.dash))[0]||H*.8):f.pref();
             f.move=d>pref+H*.1?1:d<Math.min(pref-H*.14,H*.62)?-1:0;f.clip=f.move?'walk':'idle';}
         F.forEach(f=>{f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;return w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05:w==='escudo'?H*.85:H*.72;};});
         function resetRound(now){F.forEach((f,i)=>{f.pos=[0,(i?1:-1)*gap0/2];f.yaw=i?Math.PI:0;f.hp=100;f.state='ok';f.broken=wpn(f.rig);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3;f.o.knock=false;});roundEnd=0;}
@@ -1717,9 +1733,12 @@
                 if(o.state==='ok'){o.hp=Math.max(0,o.hp-heatDps(hot.length)*dt*o.k.take);if(o.hp<=0){o.state='stun';o.stunEnd=now+4.5*o.k.stunK;setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}}
                 o.burnT+=dt;if(o.burnT>.28){o.burnT=0;fx.push({k:'burn',p:toW(o,[(rnd()-.5)*o.rig.H*.2,o.rig.H*(.35+.35*rnd()),o.rig.H*.08]),t:now});}});
             // trava de alvo: sempre de frente uma para a outra
-            F.forEach(f=>{const o=F[1-f.i];if(f.state==='poof')return;const ty=Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1]);let dy=ty-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*10);});
+            F.forEach(f=>{const o=F[1-f.i];if(f.state==='poof')return;let ty=Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1]);
+                // no golpe, gira um pouco o corpo para o punho/pé (que sai do lado) chegar no centro do alvo
+                if(f.state==='ok'&&HITS[f.clip]){const Rr=reach(f,f.clip);if(Rr&&Rr.x){const zh=Math.max(f.rig.H*.25,Rr.a+Rr.b*f.o.dash);ty-=Math.atan2(Rr.x,zh)*Math.min(1,Tc(f,now)/.25);}}
+                let dy=ty-f.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));f.yaw+=dy*Math.min(1,dt*10);});
             // corpos não se atravessam: se as duas avançam juntas, cada uma para antes de encostar
-            {const d=dist(),zr=F.map(f=>{if(f.state==='poof'||f.clip==='walk')return 0;const o=Object.assign({},opt(f),{maxZ:null}),P=poseOf(f.rig,f.clip,Tc(f,now),o);return Math.max(0,P.hips&&P.hips.t?P.hips.t[2]:0);}),lim=Math.max(0,d-H*.4),s=zr[0]+zr[1];
+            {const d=dist(),zr=F.map(f=>{if(f.state==='poof'||f.clip==='walk')return 0;const o=Object.assign({},opt(f),{maxZ:null}),P=poseOf(f.rig,f.clip,Tc(f,now),o);return Math.max(0,P.hips&&P.hips.t?P.hips.t[2]:0);}),lim=Math.max(0,d-(bodyR(F[0])+bodyR(F[1]))*1.2),s=zr[0]+zr[1];
                 F.forEach((f,i)=>{f.o.maxZ=s>lim&&s>0?zr[i]*lim/s:null;});}
             if(!roundEnd){const busy=f=>f.state!=='ok'||['flinch','flinchHeavy','bound','clash','summon'].includes(f.clip);
                 const HB=F.map(f=>busy(f)?[]:hitboxes(f.rig,f.clip,Tc(f,now),opt(f)).filter(h=>!f.done[h.id]).map(h=>Object.assign(h,{p:toW(f,h.p)})));
