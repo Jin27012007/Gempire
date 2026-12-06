@@ -431,7 +431,8 @@
                 ell(Hm,[x+e*X(.003),eyeY+s(.004),z0+s(.0028)],X(.0024),s(.0029),s(.0012),[1,1,1],.5,{lat:3,lon:6});
                 tube(Hm,[[x-X(.014),eyeY+s(.008),hz(x-X(.014),eyeY+s(.008))+s(.0006),s(.0022)],[x,eyeY+s(.0148),z0+s(.0006),s(.0027)],[x+X(.014),eyeY+s(.008),hz(x+X(.014),eyeY+s(.008))+s(.0006),s(.0022)]],5,()=>ink,{});}
             const by=s(.922),x0=x-X(.017),x1=x+X(.017),yi=by-e*0;Hm.quad([x0,by-s(.002)*e*-1,hz(x0,by)+s(.003)],[x1,by+s(.002)*e*-1,hz(x1,by)+s(.003)],[x1,by+s(.007),hz(x1,by)+s(.003)],[x0,by+s(.006),hz(x0,by)+s(.003)],shade(hairC[0],-.4),0);});
-        if(gemAt!=='nose')tube(Hm,[[0,s(.902),hz(0,s(.902))-s(.004),s(.008)],[0,s(.882),hz(0,s(.882))+s(.008),s(.011)],[0,s(.874),hz(0,s(.874))+s(.004),s(.008)]],8,()=>skin2,{});
+        if(gemAt!=='nose'){if(rb)tube(Hm,[[0,s(.889),hz(0,s(.889))-s(.004),s(.005)],[0,s(.881),hz(0,s(.881))+s(.0015),s(.0065)],[0,s(.877),hz(0,s(.877)),s(.0055)]],8,()=>skin2,{});
+            else tube(Hm,[[0,s(.902),hz(0,s(.902))-s(.004),s(.008)],[0,s(.882),hz(0,s(.882))+s(.008),s(.011)],[0,s(.874),hz(0,s(.874))+s(.004),s(.008)]],8,()=>skin2,{});}
         tube(Hm,[[-X(.02),s(.854),hz(-X(.02),s(.854))-s(.001),s(.0035)],[0,s(.852),hz(0,s(.852))+s(.0015),s(.0042)],[X(.02),s(.854),hz(X(.02),s(.854))-s(.001),s(.0035)]],6,()=>shade(skin,-.45),{});
         if(mkT==='rosto'||mkT==='listras'){const onF=(x,y,r)=>[x,y,hz(x,y)+s(.0008),r];
             if(mkT==='rosto')tube(Hm,[-.058,-.03,0,.03,.058].map(k=>onF(X(k),s(.884)+Math.abs(k)*s(.06),s(.006))),6,()=>mark,{});
@@ -463,9 +464,9 @@
         const bangs=(n,yE,spread)=>{for(let i=0;i<n;i++){const k=n>1?i/(n-1)*2-1:0,th=k*(spread||.55),r=scalp(th,.5),e=[r[0]*1.15+k*s(.01),yE,hz(r[0]*1.1,yE)+s(.012)];lock([r,[(r[0]+e[0])/2,(r[1]+e[1])/2+s(.006),Math.max(r[2],e[2])+s(.01)],e],s(.022),hc(i),{flat:.55});}};
         if(hsK==='quadrado'){// cabelo em bloco: caixa arredondada (superelipse) em volta da cabeça, franja reta na testa, laterais até a bochecha e nuca reta
             // superelipsoide (expoente alto = faces retas e quinas arredondadas) que envolve a cabeça: bem armado em cima e nas laterais
-            const SE=12,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.36],ba=[hrx*2.2,hry*1.42,hrz*1.4];
+            const SE=12,sg=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),2/e),bc=[0,hc0[1]+hry*.3,hc0[2]-hrz*.36],ba=[hrx*1.76,hry*1.42,hrz*1.4];
             // malha uniforme em cada face do cubo, projetada na superelipsoide; só a janela do rosto (frente) e a base ficam abertas
-            const fh=gemAt==='forehead'?.82:.55,wy1=(fh-.3)/1.42,wx=.47,NQ=36;
+            const fh=gemAt==='forehead'?.82:.55,NQ=36,snap=v=>-1+2*Math.round((1+v)/2*NQ)/NQ,wy1=snap((fh-.3)/1.42),wx=-snap(-.585);
             const CB=(a,sn,u,v,k)=>{const c=[0,0,0];c[a]=sn;c[(a+1)%3]=u;c[(a+2)%3]=v;const n=Math.pow(Math.abs(c[0])**SE+Math.abs(c[1])**SE+Math.abs(c[2])**SE,1/SE);return [bc[0]+ba[0]*k*c[0]/n,bc[1]+ba[1]*k*c[1]/n,bc[2]+ba[2]*k*c[2]/n];};
             const sbox=(k,col,inv)=>{for(let a=0;a<3;a++)[1,-1].forEach(sn=>{if(a===1&&sn<0)return;for(let i=0;i<NQ;i++)for(let j=0;j<NQ;j++){const u0=-1+2*i/NQ,u1=-1+2*(i+1)/NQ,v0=-1+2*j/NQ,v1=-1+2*(j+1)/NQ;
                 if(a===2&&sn>0){const x=(u0+u1)/2,y=(v0+v1)/2;if(Math.abs(x)<wx&&y<wy1)continue;}// a=2: u→x, v→y
@@ -473,8 +474,8 @@
             sbox(1,hc(0));sbox(.965,shade(hc(0),-.3),1);
             // preenche o vão entre a borda da janela e o rosto: parede de cabelo que desce da moldura até a pele (franja em cima, laterais junto às bochechas)
             const wal=[];[[-wx,-1],[-wx,wy1],[wx,wy1],[wx,-1]].forEach((q,i,A)=>{if(!i)return;const p0=A[i-1];for(let k=i===1?0:1;k<=14;k++){const f=k/14;wal.push(CB(2,1,p0[0]+(q[0]-p0[0])*f,p0[1]+(q[1]-p0[1])*f,1));}});
-            const onSkin=q=>{const d=V3.norm([(q[0]-hc0[0])/hrx,(q[1]-hc0[1])/hry,(q[2]-hc0[2])/hrz]);return hp(d,1.01);};
-            for(let k=0;k<wal.length-1;k++){const a=wal[k],b=wal[k+1],c=onSkin(b),d=onSkin(a);Hm.quad(a,b,c,d,hc(0),0);Hm.quad(d,c,b,a,hc(0),0);}
+            const onSkin=q=>{const d=V3.norm([(q[0]-hc0[0])/hrx,(q[1]-hc0[1])/hry,(q[2]-hc0[2])/hrz]);return hp(d,.985);};
+            const WC=[0,hc0[1]-hry*.3,bc[2]+ba[2]];for(let k=0;k<wal.length-1;k++){const a=wal[k],b=wal[k+1],c=onSkin(b),d=onSkin(a),n=V3.cross(V3.sub(b,a),V3.sub(c,a)),m=V3.mul(V3.add(V3.add(a,b),V3.add(c,d)),.25),tc=V3.sub(WC,m);tc[2]=0;(n[0]*tc[0]+n[1]*tc[1]+n[2]*tc[2])>0?Hm.quad(a,b,c,d,hc(0),0):Hm.quad(d,c,b,a,hc(0),0);}
             const acc=['viseira','faixa'].includes(o.acc)?o.acc:o.acc===''?'':R()<.15&&gemAt!=='eye'?'viseira':R()<.18?'faixa':'';
             if(acc==='faixa'){const ty=(hc0[1]+hry*.68-bc[1])/ba[1],kk=Math.pow(1-Math.pow(Math.abs(ty),SE),1/SE)*1.004,pts=[];for(let i=0;i<=56;i++){const th=i/56*TAU;pts.push([bc[0]+ba[0]*kk*sg(Math.sin(th),SE),hc0[1]+hry*.68,bc[2]+ba[2]*kk*sg(Math.cos(th),SE),s(.009)]);}
                 tube(Hm,pts,8,()=>shade(top,.12),{round0:false,round1:false,flat:.6});}
