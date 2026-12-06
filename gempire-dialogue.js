@@ -339,6 +339,7 @@
             return {text:tot?T(m,{harsh:'Traidoras. '+tot+' delas no Império. Esmagaria todas.',gentle:'São Gems que sofreram demais. '+tot+' delas... queria ouvir o que querem.',cerebral:tot+' rebeldes. Um sintoma, não a doença.',grand:tot+' Gems que preferiram a sombra ao brilho. Que desperdício.'}):T(m,{harsh:'Não há rebeldes agora. Que continue assim.',gentle:'Hoje não há rebeldes. Espero que ninguém precise chegar a esse ponto.',cerebral:'Zero rebeldes ativas. Situação ideal, e frágil.',grand:'Nenhuma rebelde. O brilho do Império basta.'})};});
         add('Guerra e ordem','fusionLaw','O que pensa da lei de fusão?',()=>({text:T(m,{harsh:'Só Rubis e Topázios. Correto. Fusão é para guerra, não para capricho.',gentle:'Às vezes acho dura demais. Algumas fusões são por amor...',cerebral:'Funciona para a disciplina. Gera custo emocional mensurável.',grand:'Fusões entre castas são deselegantes. A lei está certa.'})}));
         add('Guerra e ordem','offcolors','E das off-colors?',()=>({text:T(m,{harsh:'Defeitos. Devem ser recicladas.',gentle:'Elas não escolheram nascer assim.',cerebral:'Algumas são úteis. A política atual deveria considerar isso.',grand:'Imperfeitas. Mas até a imperfeição pode ter seu charme.'})}));
+        if(window.GempireTalk)try{GempireTalk.asks(m,add);}catch(e){console.warn(e);}
         return list;
     }
 
@@ -427,6 +428,7 @@
     function freeSpeech(m,raw){
         const s=norm(raw);if(!s)return null;
         const sc=sanctionFromText(m,s);if(sc)return sc;
+        if(window.GempireTalk){const tk=GempireTalk.free(m,s);if(tk)return tk;}
         // Nomes e planetas citados viram perguntas.
         const asks=ASK(m);
         const o=matriarchs().find(x=>x!==m&&s.includes(norm(x.name)));if(o){const q=asks.find(a=>a.id==='dia:'+o.id);if(q)return q.fn();}
@@ -633,7 +635,7 @@
                 const mem=memories(m).slice(0,3);if(mem.length)h+='<details class="dlg-mem"><summary>Lembranças</summary>'+mem.map(x=>'<small>'+esc(x.title)+' — '+esc(x.choice)+'</small>').join('')+'</details>';
             }else if(tb==='ask'){
                 const qs=ASK(m),groups=[...new Set(qs.map(q=>q.group))];
-                h+='<div class="dlg-asks">'+groups.map(g=>'<div class="dlg-group">'+esc(g)+'</div><div class="dlg-qs">'+qs.filter(q=>q.group===g).map(q=>'<button class="dlg-q" onclick="GempireDialogue.ask(\''+esc(q.id)+'\')">'+esc(q.label)+'</button>').join('')+'</div>').join('')+'</div>';
+                session.askOpen=session.askOpen||{};h+='<div class="dlg-asks">'+groups.map((g,gi)=>{const op=session.askOpen[g]??gi<2;return '<details class="dlg-askgroup"'+(op?' open':'')+' ontoggle="GempireDialogue._askToggle(this,\''+esc(g)+'\')"><summary class="dlg-group">'+esc(g)+' <small>('+qs.filter(q=>q.group===g).length+')</small></summary><div class="dlg-qs">'+qs.filter(q=>q.group===g).map(q=>'<button class="dlg-q" onclick="GempireDialogue.ask(\''+esc(q.id)+'\')">'+esc(q.label)+'</button>').join('')+'</div></details>';}).join('')+'</div>';
             }else{
                 h+='<div class="dlg-qs">'+ORDERS(m).map(o=>{const block=o.blocked||can(o.fx);return '<button class="dlg-q dlg-order" '+(block?'disabled title="'+esc(block)+'"':'')+' onclick="GempireDialogue.order(\''+esc(o.id)+'\')">'+esc(o.label)+(block?' <small>('+esc(block)+')</small>':'')+'</button>';}).join('')+'</div><small class="dlg-note" style="color:#bfaee0">Ela obedece conforme a obediência e a lealdade. Pode recusar.</small>';
             }
@@ -655,5 +657,5 @@
     function pendingFor(mid){return D().pending.find(x=>x.mid===mid)||null;}
     function alerts(){return D().pending.map(x=>{const m=byId(x.mid);return m?{id:x.id,mid:x.mid,text:m.name+' quer falar: '+TOPICS[x.kind].title,left:Math.max(0,(x.expires-now())/1000)}:null;}).filter(Boolean);}
     function courtBanner(m){const p=pendingFor(m.id);return p?'<button class="dlg-banner" onclick="GempireDialogue.open(\''+m.id+'\',\''+p.id+'\')">💬 '+esc(m.name)+' quer falar: <b>'+esc(TOPICS[p.kind].title)+'</b> <small>· '+dur(Math.max(0,(p.expires-now())/1000))+'</small></button>':'';}
-    window.GempireDialogue={open,close,choose,back,ask,order,say,tab,present,topic:id=>startTopic(id),update,alerts,pendingFor,courtBanner,trustBonus,request:(mid,kind,data)=>request(byId(mid),kind,data,true),_d:D,TOPICS};
+    window.GempireDialogue={_askToggle:(el,g)=>{if(session){session.askOpen=session.askOpen||{};session.askOpen[g]=el.open;}},open,close,choose,back,ask,order,say,tab,present,topic:id=>startTopic(id),update,alerts,pendingFor,courtBanner,trustBonus,request:(mid,kind,data)=>request(byId(mid),kind,data,true),_d:D,TOPICS};
 })();
