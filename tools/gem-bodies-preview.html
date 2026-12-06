@@ -19,7 +19,7 @@ button.on{background:#5b44a8}
 <button class="sw on" data-c="#60a5fa" style="background:#60a5fa"></button><button class="sw" data-c="#facc15" style="background:#facc15"></button>
 <button class="sw" data-c="#f9a8d4" style="background:#f9a8d4"></button><button class="sw" data-c="#f8fafc" style="background:#f8fafc"></button>
 <button class="sw" data-c="#4ade80" style="background:#4ade80"></button>
-<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button><button id="anim">Animação: parada</button><button id="fuse">Fusão</button><button id="poof">Poof</button><button id="power">Energia</button><button id="duel">Duelo</button><button id="hbx">Caixas</button>
+<button id="seed">Nova fornada</button><button id="spin">Girar</button><button id="scale">Escala real</button><button id="anim">Animação: parada</button><button id="fuse">Fusão</button><button id="offc">Off-colors</button><button id="poof">Poof</button><button id="power">Energia</button><button id="duel">Duelo</button><button id="hbx">Caixas</button>
 </header>
 <div id="wrap"><canvas id="c"></canvas><div id="labels"></div></div>
 <script src="../gempire-models.js"></script>
@@ -38,15 +38,15 @@ let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0'
 let meshes=[];
 let fusOn=Math.max(0,Math.min(5,+(q.get('rfuse')||0))),FUS=null,FZM=null,fusRT0=null;
 let duelOn=q.get('duel')==='1',hbOn=q.get('hb')==='1',duels=[],simNow=0,lastRT=null,DUEL_C=null;const DC0=CASTES.slice();
-let anim=q.get('anim')||'idle',fuse=false,power=q.get('power')==='1';const T0=+(q.get('t')||-1);
+let offOn=!!q.get('off'),anim=q.get('anim')||'idle',fuse=false,power=q.get('power')==='1';const T0=+(q.get('t')||-1);
 function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
 function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b)));CASTES=duelOn&&!q.get('only')?['quartz','jasper','amethyst','agate','quartz','quartz','jasper','agate','ruby','quartz','ruby','ruby','topaz','jasper','topaz','agate']:DC0.slice();if(fusOn>1)CASTES=Array(fusOn).fill('ruby');
     const ga=q.get('gemAt')?q.get('gemAt').split(','):fusOn>1?['palm','chest','eye','navel','shoulder']:null,va=q.get('variant')?q.get('variant').split(','):null,wa=q.get('weapon')?q.get('weapon').split(','):null;
-    poofT0=null;meshes=CASTES.map((c,i)=>{const o={caste:c,seed:seed*31+i,diamondColor:dcol};if(ga)o.gemAt=ga[i%ga.length];if(va)o.variant=va[i%va.length];if(wa)o.weapon=wa[i%wa.length];const ha=q.get('hair')?q.get('hair').split(','):null;if(ha)o.hairVar=ha[i%ha.length];const fr=q.get('fringe');if(fr!=null)o.fringe=fr==='1';const ft=q.get('fringeType')?q.get('fringeType').split(','):null;if(ft)o.fringeType=ft[i%ft.length];const mk=q.get('marks')?q.get('marks').split(','):null;if(mk)o.marks=mk[i%mk.length];const fu=q.get('fusion');if(fuse&&c==='topaz')o.fusedWith=o.seed+1000;else if(fu&&(fu==='1'||fu.split(',')[i%fu.split(',').length]==='1'))o.fusedWith=o.seed+1000;
+    poofT0=null;meshes=CASTES.map((c,i)=>{const o={caste:c,seed:seed*31+i,diamondColor:dcol};if(ga)o.gemAt=ga[i%ga.length];if(va)o.variant=va[i%va.length];if(wa)o.weapon=wa[i%wa.length];const ha=q.get('hair')?q.get('hair').split(','):null;if(ha)o.hairVar=ha[i%ha.length];const fr=q.get('fringe');if(fr!=null)o.fringe=fr==='1';const ft=q.get('fringeType')?q.get('fringeType').split(','):null;if(ft)o.fringeType=ft[i%ft.length];const mk=q.get('marks')?q.get('marks').split(','):null;if(mk)o.marks=mk[i%mk.length];if(offOn&&!(fuse&&c==='topaz')){const ov=q.get('off')||'1',L=ov.split(',');const v=L[i%L.length];o.offcolor=v==='1'||!v?true:v;}const ot=q.get('offTraits');if(ot&&offOn)o.offTraits=ot.split(/[+ ]/);const fu=q.get('fusion');if(fuse&&c==='topaz')o.fusedWith=o.seed+1000;else if(fu&&(fu==='1'||fu.split(',')[i%fu.split(',').length]==='1'))o.fusedWith=o.seed+1000;
         const ac=q.get('acc')?q.get('acc').split(','):null;if(ac)o.acc=ac[i%ac.length]==='-'?'':ac[i%ac.length];
         const g2=q.get('gem2');
         const info=M.poofInfo(Object.assign({},o,{reformAt:q.get('shatter')?0:4.2,shatter:!!q.get('shatter')})),sb=info.stones.map(st=>buf(M.stoneMesh(st).data));
-        const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts).concat(sb),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+(rig.weaponName?' · '+rig.weaponName:rig.weapon&&rig.style!=='quartz'?' · '+rig.weapon:' · '+rig.hair),info,sb};}
+        const rig=M.rig(o);if(rig){const parts={};Object.keys(rig.parts).forEach(n=>parts[n]=buf(rig.parts[n].data));return {rig,pb:parts,parts:Object.values(parts).concat(sb),c,h:rig.H*1.08,s:o.seed,lab:rig.variantName+(rig.offLabel?' · '+rig.offLabel:'')+(rig.weaponName?' · '+rig.weaponName:rig.weapon&&rig.style!=='quartz'?' · '+rig.weapon:' · '+rig.hair),info,sb};}
         const d=M.build('gem',o).data,m=buf(d);let ym=0;for(let k=1;k<d.length;k+=10)ym=Math.max(ym,d[k]);return Object.assign(m,{c,h:ym,s:o.seed,info,sb,parts:[m].concat(sb)});});
     FUS=null;FZM=null;if(fusOn>1){const fo={caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:meshes.map(m=>({H:m.rig.H,variant:m.rig.variant,gemAt:m.rig.gemAt,gemSide:m.rig.gemSide,seed:m.s}))},fr=M.rig(fo),pb={};
         Object.keys(fr.parts).forEach(n=>pb[n]=buf(fr.parts[n].data));FZM={rig:fr,pb,parts:Object.values(pb),info:null,sb:[]};FUS=M.rubyFusion(meshes.map(m=>m.rig),fr);fusRT0=null;}
@@ -64,14 +64,14 @@ function buildCmp(){const L=q.get('cmp').split(','),mk=rig=>{const pb={};Object.
     CMP=L.map((c,i)=>{const n=+(c.match(/^ruby(\d)$/)||[])[1]||0;let rig;
         if(n>1){const cs=[...Array(n)].map((_,j)=>M.rig({caste:'ruby',seed:seed*31+j*7+3,diamondColor:dcol}));rig=M.rig({caste:'ruby',seed:seed*31+77,diamondColor:dcol,fusion:cs.map((r,j)=>({H:r.H,variant:r.variant,gemAt:r.gemAt,gemSide:r.gemSide,seed:seed*31+j*7+3}))});}
         else if(c==='topaz2')rig=M.rig({caste:'topaz',seed:seed*31+i,fusedWith:seed*31+i+1000,diamondColor:dcol});// fusão de Topázios
-        else rig=M.rig({caste:c,seed:seed*31+i,diamondColor:dcol,weapon:'nenhuma'});return mk(rig);});}
+        else{const oc=c.match(/^(\w+)!(.*)$/);rig=M.rig(oc?{caste:oc[1],seed:seed*31+i,diamondColor:dcol,weapon:'nenhuma',offcolor:true,offTraits:oc[2]?oc[2].split(/[+ ]/):undefined}:{caste:c,seed:seed*31+i,diamondColor:dcol,weapon:'nenhuma'});}return mk(rig);});}
 function drawCmp(lab){gl.viewport(0,0,cv.width,cv.height);gl.scissor(0,0,cv.width,cv.height);gl.clearColor(.14,.1,.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     let x=0;const X=CMP.map((m,i)=>{const w=m.rig.H*.62+.25;if(i)x+=w/2;const at=x;x+=w/2;return at;}),W=x,cx=W/2,Hm=Math.max(...CMP.map(m=>m.rig.H)),asp=cv.width/cv.height,fov=.22;
     const need=Math.max(Hm*1.12/2,W*1.04/2/asp),dist=need/Math.tan(fov/2),cy=Hm*.5;const VW=look([cx,cy,dist],[cx,cy,0]),VP=mul(persp(fov,asp,dist*.5,dist*2),VW),I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
     const a=+(q.get('ang')||0),c=Math.cos(a),sn=Math.sin(a);
     CMP.forEach((m,i)=>drawRigAt(m,{clip:'idle',t:.6+i*.4,o:{},W:[c,0,-sn,0,0,1,0,0,sn,0,c,0,X[i],0,0,1]},VP,VW,I));
     const base=1.45;let html='';CMP.forEach((m,i)=>{const p=VP,wx=X[i],v=[p[0]*wx+p[12],p[1]*wx+p[13],p[3]*wx+p[15]],sx=(v[0]/v[2]*.5+.5)*100,vt=[p[0]*wx+p[4]*m.rig.H*1.04+p[12],p[1]*wx+p[5]*m.rig.H*1.04+p[13],p[3]*wx+p[7]*m.rig.H*1.04+p[15]],sy=(1-(vt[1]/vt[2]*.5+.5))*100;
-        html+=`<span style="left:${sx}%;top:${Math.max(4,sy-4)}%;white-space:nowrap;font-size:11px">${m.rig.variantName}<br><b>${(m.rig.H/base).toFixed(2)}×</b></span>`;});
+        html+=`<span style="left:${sx}%;top:${Math.max(4,sy-4)}%;white-space:nowrap;font-size:11px">${m.rig.variantName}${m.rig.offLabel?'<br><i style="color:#f0abfc;font-size:10px">'+m.rig.offLabel+'</i>':''}<br><b>${((m.rig.Hv||m.rig.H)/base).toFixed(2)}×</b></span>`;});
     lab.innerHTML=html;}
 // ---- Duelo: pares de quartzos lutando com hitbox/hurtbox, dano, bloqueio e choque de armas
 function drawRigAt(m,pa,VP,VW,Mx){const MW=mul(Mx,pa.W);let PS=null;
@@ -166,6 +166,7 @@ document.getElementById('duel').onclick=e=>{duelOn=!duelOn;e.target.classList.to
 document.getElementById('hbx').onclick=e=>{hbOn=!hbOn;e.target.classList.toggle('on',hbOn);};if(hbOn)document.getElementById('hbx').classList.add('on');
 document.getElementById('power').onclick=e=>{power=!power;e.target.classList.toggle('on',power);};
 document.getElementById('poof').onclick=()=>{poofT0=performance.now()/1000;};
+document.getElementById('offc').onclick=e=>{offOn=!offOn;e.target.classList.toggle('on',offOn);build();};if(offOn)document.getElementById('offc').classList.add('on');
 document.getElementById('fuse').onclick=e=>{fuse=!fuse;e.target.classList.toggle('on',fuse);build();};
 build();frame();
 </script></body></html>

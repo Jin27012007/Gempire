@@ -178,7 +178,8 @@
     };
     function pickVar(R,tbl){const ks=Object.keys(tbl),tot=ks.reduce((a,k)=>a+(tbl[k].w||1),0);let x=R()*tot;for(const k of ks){x-=tbl[k].w||1;if(x<=0)return k;}return ks[0];}
     function topazRig(o){
-        const K=CASTE.topaz,R=rng(seedOf(o.seed??0)*7+13);let H=o.height||heightOf('topaz',o.seed);R();if(o.overcooked)H*=.75;
+        const OC=offOf(o,'topaz');if(OC&&(OC.color||OC.gemAt))o=Object.assign({},o,OC.color?{color:OC.color}:{},OC.gemAt?{gemAt:OC.gemAt}:{});
+        const K=CASTE.topaz,R=rng(seedOf(o.seed??0)*7+13);let H=o.height||heightOf('topaz',o.seed);R();if(o.overcooked)H*=.75;if(OC)H*=OC.h;
         // Fusão (o.fusedWith = seed da parceira): mesma Gem um pouco maior, com as duas pedras e a arma de duas pontas.
         const fz2=o.fusedWith!=null?topazRig({seed:o.fusedWith,variant:o.variant2,diamondColor:o.diamondColor,_meta:1}):null;if(fz2)H=Math.max(H,fz2.H)*1.18;
         const w=1+(R()-.5)*.1,lum=(R()-.5)*.12,vk=TOPAZ_VAR[o.variant]?o.variant:pickVar(R,TOPAZ_VAR),V0=TOPAZ_VAR[vk];
@@ -261,10 +262,10 @@
         const par={body:null,head:'body',legL:null,legR:null,armL:'body',armR:'body',weapon:'armR'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
         if(parts.shield){parts.shield.alpha=.5;const c4=arm[1].ctl[4],c6=arm[1].ctl[6],d=[c6[0]-c4[0],c6[1]-c4[1],c6[2]-c4[2]],l=Math.hypot(...d);parts.shield.axis=d.map(v=>v/l);}
-        return {caste:'topaz',smoke:hex(V.skin),H,variant:vk,variantName:fz2?'Fusão de Topázios':V0.n,weapon:wk,gemAt,gemSide:sd,gem2,fused:!!fz2,fuseSrc:fz2?[{caste:'topaz',seed:o.seed,variant:vk,diamondColor:o.diamondColor},{caste:'topaz',seed:o.fusedWith,variant:fz2.variant,diamondColor:o.diamondColor}]:null,legLen:Y(.3),armLen:Y(.665)-Y(.405),parts,
+        return offify({caste:'topaz',smoke:hex(V.skin),H,variant:vk,variantName:fz2?'Fusão de Topázios':V0.n,weapon:wk,gemAt,gemSide:sd,gem2,fused:!!fz2,fuseSrc:fz2?[{caste:'topaz',seed:o.seed,variant:vk,diamondColor:o.diamondColor},{caste:'topaz',seed:o.fusedWith,variant:fz2.variant,diamondColor:o.diamondColor}]:null,legLen:Y(.3),armLen:Y(.665)-Y(.405),parts,
             pts:{L:['armL',[X(.26),Y(.4),s(.03)]],R:['armR',[-X(.26),Y(.4),s(.03)]],S:['armR',[-X(.2),Y(.4),s(.06)]],C:['body',[0,Y(.6),s(.1)]],SHD:['body',[-X(.24),Y(.64),s(.08)]],FL:['legL',[-X(.1),Y(.02),s(.05)]],FR:['legR',[X(.1),Y(.02),s(.05)]],H:['head',[0,Y(.86),s(.06)]]},
             armRest:{L:{S:piv.armL,E:[X(.255),Y(.535),0],F:[X(.26),Y(.4),s(.03)]},R:{S:piv.armR,E:[-X(.255),Y(.535),0],F:[-X(.26),Y(.4),s(.03)]}},
-            clips:['idle','walk','attack','tzpunch','tzsmash','tzcharge','tzhug','hurt','hurtHeavy','bound','clash','stun']};
+            clips:['idle','walk','attack','tzpunch','tzsmash','tzcharge','tzhug','hurt','hurtHeavy','bound','clash','stun']},P,OC);
     }
     // =====================================================================
     // FAMÍLIA QUARTZO (Quartzo, Ametista, Jaspe, Ágata) — referências enviadas:
@@ -394,9 +395,57 @@
         rg.fist={L:AL.p(rg.fist.L),R:AR.p(rg.fist.R)};Object.keys(rg.pts).forEach(k=>{const [n,q]=rg.pts[k];rg.pts[k]=[n,mp(n,q)];});
         rg.anch=rg.anch.map(([n,q])=>[n,mp(n,q)]);if(rg.gemSpot){const [n,q,nn]=rg.gemSpot;rg.gemSpot=[n,mp(n,q),V3.norm(TF(n).n(nn,q))];}
         rg.summon=rg.summon.map(([n,q])=>[n,mp(n,q)]);rg.wG0=G.p(rg.wG0);rg.legLen=H*.33;rg.armLen*=AK;rg.LL={Lt:.215*K,Ls:.175*K,Fh:.07*K};return rg;}
+    // ---------------- Off-colors: defeitos de corte no corpo (baixinha, magrinha, membros desproporcionais, cabeça fora de escala...)
+    // o.offcolor: true (sorteia), ou o defeito do jogo ('size','color','gem','power'); o.offTraits força a lista de traços.
+    const OFF_T={baixinha:{g:'alt',h:.7,lab:'baixinha',m:{str:-4,spd:2,dex:3}},grandalhona:{g:'alt',h:1.2,lab:'grandalhona',m:{str:4,spd:-3,dex:-2}},
+        magrinha:{g:'lar',tw:.68,lab:'magrinha',m:{str:-5,spd:4,res:-1}},larga:{g:'lar',tw:1.32,lab:'larga',m:{str:3,spd:-3}},
+        pernasCurtas:{g:'per',kL:.6,lab:'pernas curtas',m:{spd:-4}},pernasLongas:{g:'per',kL:1.32,lab:'pernas compridas',m:{spd:4,dex:-2}},
+        bracosLongos:{g:'bra',aL:1.32,aR:1.32,lab:'braços compridos',m:{cmb:2}},bracosCurtos:{g:'bra',aL:.7,aR:.7,lab:'braços curtinhos',m:{cmb:-3}},
+        bracosDesiguais:{g:'bra',asym:1,lab:'braços desiguais',m:{dex:-3}},cabecona:{g:'cab',S:1.45,lab:'cabeçona',m:{cun:3}},cabecinha:{g:'cab',S:.66,lab:'cabeça miúda',m:{cun:-2}},
+        corErrada:{g:'cor',lab:'cor errada'},gemaTorta:{g:'gem',lab:'gema fora do lugar',m:{res:-1}}};
+    const OFF_TINT=['#a855f7','#64748b','#ec4899','#84cc16','#f97316','#14b8a6','#38bdf8','#f5f5f4'];
+    function offOf(o,caste){if(!o||!o.offcolor||Array.isArray(o.fusion)&&o.fusion.length>1||o.fusedWith!=null)return null;
+        const R=rng(seedOf(o.seed??0)*11+5),pk=a=>a[Math.floor(R()*a.length)%a.length],body=['alt','lar','per','bra','cab'],G={};
+        Object.keys(OFF_T).forEach(k=>(G[OFF_T[k].g]=G[OFF_T[k].g]||[]).push(k));
+        let L=Array.isArray(o.offTraits)?o.offTraits.filter(k=>OFF_T[k]):null;
+        if(!L){L=[];const df=o.offcolor;
+            if(df==='size')L.push(R()<.8?'baixinha':'grandalhona');else if(df==='color')L.push('corErrada');else if(df==='gem')L.push('gemaTorta');else if(df==='power')L.push('bracosDesiguais');
+            const n=(df===true||!['size','color','gem','power'].includes(df)?2:1)+(R()<.4?1:0);
+            for(let i=0;i<20&&L.length<n+(L.length&&df!==true?1:0);i++){const g=pk(body);if(L.some(k=>OFF_T[k].g===g))continue;L.push(g==='alt'&&R()<.75?'baixinha':pk(G[g]));}}
+        const D={traits:L,h:1,tw:1,kL:1,S:1,aL:1,aR:1,m:{}};
+        L.forEach(k=>{const t=OFF_T[k];['h','tw','kL','S','aL','aR'].forEach(q=>{if(t[q]!=null)D[q]*=t[q];});
+            if(t.asym){const sd=R()<.5,a=1.28+R()*.12,b=.72-R()*.08;D.aL*=sd?a:b;D.aR*=sd?b:a;}
+            Object.entries(t.m||{}).forEach(([q,v])=>D.m[q]=(D.m[q]||0)+v);});
+        if(L.includes('corErrada'))D.color=pk(OFF_TINT);
+        if(L.includes('gemaTorta'))D.gemAt=caste==='topaz'?pk(['ear','back','forehead']):pk(['eye','knee','palm','nose','cheek','thigh','handback']);
+        return D;}
+    // aplica as proporções no rig já montado: pernas (abaixo do quadril), largura do corpo, cabeça (em torno do pescoço) e cada braço (em torno do ombro)
+    function offify(rg,P,D){if(!D)return rg;const hipY=rg.parts.legL.pivot[1],kL=D.kL,tw=D.tw,N0=rg.parts.head.pivot.slice();
+        const Yf=y=>y<hipY?y*kL:y-hipY*(1-kL),ky=y=>y<hipY?kL:1;
+        const G={p:q=>[q[0]*tw,Yf(q[1]),q[2]*tw],n:(n,q)=>V3.norm([n[0]/tw,n[1]/ky(q[1]),n[2]/tw]),u:Math.cbrt(tw*tw*kL)};
+        const N1=G.p(N0),HD={p:q=>V3.add(N1,V3.mul(V3.sub(q,N0),D.S)),n:n=>n,u:D.S};
+        const am=(sd,a)=>{const S0=rg.armRest[sd].S.slice(),S1=G.p(S0),tx=tw;return {p:q=>[S1[0]+(q[0]-S0[0])*a*tx,S1[1]+(q[1]-S0[1])*a,S1[2]+(q[2]-S0[2])*a*tx],n:n=>V3.norm([n[0]/tx,n[1],n[2]/tx]),u:a};},AL=am('L',D.aL),AR=am('R',D.aR);
+        const chain=n=>{const c=[];for(let k=n,i=0;k&&i<9;k=rg.parts[k]&&rg.parts[k].parent,i++)c.push(k);return c;};
+        const RIGID=n=>/^(weapon|shield|whip\d|w[A-Z])/.test(n)&&rg.parts[n]&&rg.parts[n].pivot,rig1=(T,pv)=>{const d=V3.sub(T.p(pv),pv);return {p:q=>V3.add(q,d),n:n=>n,u:1};};// armas e acessórios: só acompanham a mão/corpo
+        const TF0=n=>{const c=chain(n);return c.includes('head')?HD:c.some(k=>k==='armL'||k==='foreL')?AL:c.some(k=>k==='armR'||k==='foreR')?AR:G;};const RC={};const TF=n=>RC[n]||(RC[n]=RIGID(n)?rig1(TF0(n),rg.parts[n].pivot):TF0(n));
+        Object.keys(rg.parts).forEach(n=>{if(n==='ball')return;const pt=rg.parts[n],T=TF(n),d=pt.data,cnt=d.length/10,inK=new Uint8Array(cnt);
+            ((P[n]&&P[n].keep)||[]).forEach(([a,b])=>{if(b<=a)return;const c=[0,0,0];for(let i=a;i<b;i++){for(let k=0;k<3;k++)c[k]+=d[i*10+k]/(b-a);inK[i]=1;}const c1=T.p(c);
+                for(let i=a;i<b;i++)for(let k=0;k<3;k++)d[i*10+k]=c1[k]+(d[i*10+k]-c[k])*T.u;});
+            for(let i=0;i<cnt;i++){if(inK[i])continue;const o=i*10,q=[d[o],d[o+1],d[o+2]],p=T.p(q),nn=T.n([d[o+3],d[o+4],d[o+5]],q);for(let k=0;k<3;k++){d[o+k]=p[k];d[o+3+k]=nn[k];}}
+            if(pt.pivot)pt.pivot=T.p(pt.pivot);(pt.stones||[]).forEach(st=>{st.n=V3.norm(T.n(st.n,st.p));st.p=T.p(st.p);st.s*=T.u;});});
+        const mp=(n,q)=>TF(n).p(q);
+        ['L','R'].forEach(sd=>{const A=rg.armRest[sd],T=sd==='L'?AL:AR;rg.armRest[sd]={S:T.p(A.S),E:T.p(A.E),F:T.p(A.F)};});
+        if(rg.fist)rg.fist={L:AL.p(rg.fist.L),R:AR.p(rg.fist.R)};Object.keys(rg.pts).forEach(k=>{const [n,q]=rg.pts[k];rg.pts[k]=[n,mp(n,q)];});
+        if(rg.wpt)Object.keys(rg.wpt).forEach(k=>{const pk={W:'W',SH:'SH',WT:'WT'}[k];if(pk&&rg.pts[pk])rg.wpt[k]=rg.pts[pk][1].slice();});
+        if(rg.anch)rg.anch=rg.anch.map(([n,q])=>[n,mp(n,q)]);if(rg.gemSpot){const [n,q,nn]=rg.gemSpot;rg.gemSpot=[n,mp(n,q),V3.norm(TF(n).n(nn,q))];}
+        if(rg.summon)rg.summon=rg.summon.map(([n,q])=>[n,mp(n,q)]);if(rg.wG0)rg.wG0=G.p(rg.wG0);if(rg.shieldC)rg.shieldC=mp('shield',rg.shieldC);
+        rg.legLen*=kL;const LL=rg.LL||{Lt:.215,Ls:.175,Fh:.07};if(rg.style==='quartz')rg.LL={Lt:LL.Lt*kL,Ls:LL.Ls*kL,Fh:LL.Fh*kL};rg.armLen*=(D.aL+D.aR)/2;
+        let top=0;Object.keys(rg.parts).forEach(n=>{if(n==='ball'||/^(weapon|shield|whip)/.test(n))return;const d=rg.parts[n].data;for(let i=1;i<d.length;i+=10)if(d[i]>top)top=d[i];});rg.Hv=top;
+        rg.wMap=G.p;rg.offcolor=true;rg.offTraits=D.traits.slice();rg.offMods=D.m;rg.offLabel=D.traits.map(k=>OFF_T[k].lab).join(', ');rg.variantName+=' off-color';return rg;}
     function quartzRig(o){
         const cid=QZ_VAR[o.caste]?o.caste:'quartz',R=rng(seedOf(o.seed??0)*7+13),TV=QZ_VAR[cid];
-        let H=o.height||heightOf(cid,o.seed);R();if(o.overcooked)H*=.75;const ag=cid==='agate',rb=cid==='ruby',FU=rb&&Array.isArray(o.fusion)&&o.fusion.length>1?o.fusion.slice(0,5):null;
+        const OC=offOf(o,cid);if(OC&&(OC.color||OC.gemAt))o=Object.assign({},o,OC.color?{color:OC.color}:{},OC.gemAt?{gemAt:OC.gemAt}:{});
+        let H=o.height||heightOf(cid,o.seed);R();if(o.overcooked)H*=.75;if(OC)H*=OC.h;const ag=cid==='agate',rb=cid==='ruby',FU=rb&&Array.isArray(o.fusion)&&o.fusion.length>1?o.fusion.slice(0,5):null;
         const cH=c=>c.H||heightOf('ruby',c.seed);if(FU)H=fusedH(FU.reduce((a,c)=>a+cH(c),0)/FU.length,FU.length);
         const vk=FU?(TV[FU[0].variant]?FU[0].variant:'carmim'):TV[o.variant]?o.variant:pickVar(R,TV),V=FU?fusedVar(TV,FU):TV[vk],w=(1+(R()-.5)*.12)*(rb?1.22:1),lum=(R()-.5)*.1;
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),skin2=shade(skin,-.06),top=hex(V.top),top2=shade(top,-.25),pants=hex(V.pants),boots=hex(V.boots);
@@ -700,7 +749,7 @@
         if(parts.shield){parts.shield.alpha=.5;const c4=arm[1].ctl[4],c6=arm[1].ctl[6],d=[c6[0]-c4[0],c6[1]-c4[1],c6[2]-c4[2]],l=Math.hypot(...d);parts.shield.axis=d.map(v=>v/l);}
         const RG={caste:cid,style:'quartz',hip:ag,smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hsK+(fr!=='nenhuma'?' · franja '+fr:'')+(mkT?' · '+mkT:''),outfit,weapon:wk,weaponName:WNAME[wk]||'',wG0:WG0,shieldC:SHC,summon:SUM,gemSpot:GSP,wpt:WPT,armRest:{L:{S:arm[1].S,E:arm[1].E,F:arm[1].F},R:{S:arm[-1].S,E:arm[-1].E,F:arm[-1].F}},boost:{fist:wk==='manoplas'?1.6:wk==='socoingles'?1.45:1,foot:wk==='botas'?1.6:1,head:wk==='capacete'?1.6:1},gemAt,gemSide:sd,legLen:s(.45),armLen:s(.38),parts,ball:{R:bR,col:hairC.slice()},fist:{L:arm[1].F.slice(),R:arm[-1].F.slice()},gemCol:hex(V.gem),pts:{L:['foreL',arm[1].F.slice()],R:['foreR',arm[-1].F.slice()],W:['weapon',WPT.W||WG0],SH:['shield',WPT.SH||SHA],WT:['whip'+WN,WPT.WT||arm[-1].F],FL:['footL',[X(.076),s(.03),s(.11)]],FR:['footR',[-X(.076),s(.03),s(.11)]],H:['head',[0,s(.895),s(.085)]],C:['body',[0,s(.66),s(.1)]]},anch:[['body',[0,s(.68),0]],['body',[0,s(.6),0]],['hips',[0,s(.48),0]],['head',[0,s(.9),0]],['armL',arm[1].ctl[3].slice(0,3)],['armR',arm[-1].ctl[3].slice(0,3)],['foreL',arm[1].F.slice()],['foreR',arm[-1].F.slice()],['legL',[X(.07),s(.35),0]],['legR',[-X(.07),s(.35),0]],['shinL',[X(.076),s(.16),0]],['shinR',[-X(.076),s(.16),0]]],clips:(TWO?['idle','walk','swingH','swingV','slam','kick','headbutt','dodge','powerup']:wk==='escudo'?['idle','walk','block','shieldbash','shieldthrow','attack','kick','leappunch','stomp','dodge','powerup']:wk==='chicote'?['idle','walk','whipH','whipV','whipBind','kick','leappunch','stomp','dodge','powerup']:['idle','walk','attack','runpunch','leappunch','kick','flykick','stomp','headbutt','dodge','slide','powerup'].concat(ag?[]:['spindash'])).concat(wk?['summon']:[],['hurt','hurtHeavy','bound','clash','stun'])};
         if(HB.acc)RG.hair+=' · '+HB.acc;if(rb&&!wk)RG.clips=FU?['idle','walk','megapunch','runpunch','megastomp','heat','dodge','slide','hurt','hurtHeavy','bound','clash','stun']:['idle','walk','attack','runpunch','flykick','grab','heat','dodge','slide','hurt','hurtHeavy','bound','clash','stun'];
-        if(FU){RG.variantName=FUSE_N[FU.length];RG.fusion=FU.length;RG.fuseSrc=FU.map((c,j)=>({caste:'ruby',seed:c.seed??(seedOf(o.seed??0)*7+j*13+1),variant:c.variant,gemAt:c.gemAt,gemSide:c.gemSide,height:c.H,diamondColor:o.diamondColor}));RG.hair='quadrado · fusão de '+FU.length;}return rb?rubyfy(RG,P):RG;
+        if(FU){RG.variantName=FUSE_N[FU.length];RG.fusion=FU.length;RG.fuseSrc=FU.map((c,j)=>({caste:'ruby',seed:c.seed??(seedOf(o.seed??0)*7+j*13+1),variant:c.variant,gemAt:c.gemAt,gemSide:c.gemSide,height:c.H,diamondColor:o.diamondColor}));RG.hair='quadrado · fusão de '+FU.length;}if(OC)RG.off=OC;return offify(rb?rubyfy(RG,P):RG,P,OC);
     }
     // Pose de um rig num instante: {parte:{rx,ry,rz,t:[dx,dy,dz]}} (rotações em torno do pivô da parte).
     // Golpes do Topázio (pesado e lento, mas aguenta pancada): soco, pancada dupla, investida de ombro e abraço que prende.
@@ -750,7 +799,7 @@
         const yp=a*Math.sin(rz)+bb*Math.cos(rz),rx=Math.atan2(dz,dy)-Math.atan2(c,yp);P[sd==='L'?'armL':'armR']={rx:wrap(rx),rz};P[sd==='L'?'foreL':'foreR']={rx:-b};}
     const wDir=(rx,ry,rz)=>{const sx=Math.sin(rx),cx=Math.cos(rx),sy=Math.sin(ry),cy=Math.cos(ry),sz=Math.sin(rz),cz=Math.cos(rz);return [-cy*sz+sy*sx*cz,cx*cz,sy*sz+cy*sx*cz];};
     // Arma de duas mãos: empunhadura em G (em unidades de altura, espaço do tronco) e rotação; as duas mãos seguram o cabo.
-    function wield(rig,P,G,q){const H=rig.H,G0=rig.wG0,g=[G[0]*H,G[1]*H,G[2]*H],d=wDir(q.rx||0,q.ry||0,q.rz||0);P.weapon=Object.assign({},q,{t:[g[0]-G0[0],g[1]-G0[1],g[2]-G0[2]]});
+    function wield(rig,P,G,q){const H=rig.H,G0=rig.wG0,g0=[G[0]*H,G[1]*H,G[2]*H],g=rig.wMap?rig.wMap(g0):g0,d=wDir(q.rx||0,q.ry||0,q.rz||0);P.weapon=Object.assign({},q,{t:[g[0]-G0[0],g[1]-G0[1],g[2]-G0[2]]});
         reach(rig,P,'R',[g[0]+d[0]*H*.035,g[1]+d[1]*H*.035,g[2]+d[2]*H*.035]);reach(rig,P,'L',[g[0]-d[0]*H*.07,g[1]-d[1]*H*.07,g[2]-d[2]*H*.07]);}
     const READY={G:[-.04,.52,.22],q:{rx:.42,rz:.8}};
     // Chicote: dobra que corre do cabo até a ponta (u 0→1); 'ax' = eixo da dobra
@@ -1630,9 +1679,10 @@
     const ATTR_MID={quartz:{str:37,spd:24,dex:19,cun:7.5,cmb:22,res:4},amethyst:{str:39,spd:26,dex:19,cun:7.5,cmb:23,res:4},jasper:{str:42,spd:21,dex:16,cun:6.5,cmb:27,res:4},
         agate:{str:34,spd:21,dex:26,cun:24,cmb:36,res:4},ruby:{str:26,spd:27,dex:21,cun:7.5,cmb:17,res:2},topaz:{str:44,spd:10.5,dex:10.5,cun:5,cmb:24,res:5}};
     const QV_ATTR={rosa:'rose',citrino:'citrine',cornalina:'carnelian'};
-    function attrOf(rig){if(rig.stats)return rig.stats;const A=typeof window!=='undefined'&&window.GempireAttributes,c=rig.caste;let s=ATTR_MID[c]||ATTR_MID.quartz;
-        if(A){const r=(c==='amethyst'||c==='jasper')?A.QUARTZ_VARIANT[c]:(c==='quartz'&&A.QUARTZ_VARIANT[QV_ATTR[rig.variant]])||A.RANGE[c];if(r){const m=x=>(x[0]+x[1])/2;s={str:m(r.str),spd:m(r.spd),dex:m(r.dex),cun:m(r.cun),cmb:m(r.cmb),res:r.res};}}
+    function attrOf(rig){if(rig.stats&&!rig.offMods)return rig.stats;const A=typeof window!=='undefined'&&window.GempireAttributes,c=rig.caste;let s=rig.stats||ATTR_MID[c]||ATTR_MID.quartz;
+        if(A&&!rig.stats){const r=(c==='amethyst'||c==='jasper')?A.QUARTZ_VARIANT[c]:(c==='quartz'&&A.QUARTZ_VARIANT[QV_ATTR[rig.variant]])||A.RANGE[c];if(r){const m=x=>(x[0]+x[1])/2;s={str:m(r.str),spd:m(r.spd),dex:m(r.dex),cun:m(r.cun),cmb:m(r.cmb),res:r.res};}}
         const n=rig.fusion||(rig.fused?2:1);if(n>1)s={fus:n,str:s.str*(1+.38*(n-1)),spd:s.spd*(1-.06*(n-1)),dex:s.dex,cun:s.cun,cmb:s.cmb+3*(n-1),res:Math.min(5,s.res+n-1)};// fusão: mais forte e resistente, um pouco mais lenta
+        if(rig.offMods){s=Object.assign({},s);Object.entries(rig.offMods).forEach(([k,v])=>{if(s[k]!=null)s[k]=k==='res'?Math.max(0,Math.min(5,s[k]+v)):Math.max(1,s[k]+v);});}// off-color: o corpo fora do padrão muda o jeito de lutar
         return s;}
     function combatK(s){return {dmg:Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90),take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
