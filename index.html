@@ -910,7 +910,7 @@
             {id:'bubble_room',name:'Sala das Bolhas',category:'Defesa Planetária',desc:'Quando uma Gem sofre um ferimento, sua forma de luz se desfaz (poof) e a gema cai, vulnerável até se reformar. A Sala das Bolhas guarda gemas embolhadas, que não se reformam: prisioneiras rebeldes, líderes capturadas e off-colors sob a lei de Embolhamento. Cada sala guarda 40 bolhas.',cost:{minerals:80,tech:30},buildTime:35,prerequisites:['workshop'],workers:{},interaction:'Guarda até 40 gemas embolhadas. As decisões sobre as bolhas ficam na aba Ordem Pública.',maxCount:5},
             {id:'zoo',name:'Zoológico Orbital',category:'Corte e Residências',desc:'Estação de habitats selados onde casais de espécies alienígenas vivem a salvo da extinção. Cada Zoológico tem 4 recintos. Espécimes rendem estudos contínuos e prestígio imperial e podem ser reintroduzidos no mundo de origem. As Diamantes Grandiosas adoram; prender seres pensantes revolta as Gentis.',cost:{minerals:220,tech:80},buildTime:70,prerequisites:['research_center'],workers:{},interaction:'Recintos para espécimes alienígenas (aba Governo · Xenobiologia).',maxCount:3},
             {id:'shield_generator',name:'Gerador de Escudo',category:'Defesa Planetária',desc:'Barreira automática contra tempestades solares. Quando operacional e abastecido pelo Reator, o escudo protege a rede elétrica planetária e evita apagões durante eventos solares.',cost:{minerals:70,tech:25},buildTime:34,prerequisites:['reactor','defense_tower'],workers:{ruby:1,peridot:1},interaction:'Proteção automática da rede elétrica contra tempestades solares.',maxCount:2},
-            {id:'red_eye',name:'Olho Vermelho',category:'Transporte e Exploração',desc:'Sonda orbital autônoma, visível como um planeta anão. Cada mundo pode abrigar até três Olhos Vermelhos em órbitas independentes. Pode ser enviada a mundos desconhecidos para retornar com dados de tamanho, distância, temperatura e composição; também rastreia Gems fugitivas e Off-Colors em colônias antigas.',cost:{minerals:150,tech:80},buildTime:60,prerequisites:['shipyard','galaxy_warp','reactor'],workers:{peridot:2,bismuth:1},interaction:'Envia sondas de reconhecimento e varreduras de rastreamento.',maxCount:3},
+            {id:'red_eye',name:'Olho Vermelho',category:'Transporte e Exploração',desc:'Sonda orbital autônoma, visível como um planeta anão. Cada mundo pode abrigar até três Olhos Vermelhos em órbitas independentes. Varre sistemas inteiros numa só viagem, transmitindo na hora os dados de distância, temperatura e composição de cada mundo, e pode explorar sozinha; também rastreia Gems fugitivas e Off-Colors em colônias antigas.',cost:{minerals:150,tech:80},buildTime:60,prerequisites:['shipyard','galaxy_warp','reactor'],workers:{},interaction:'Envia sondas de reconhecimento e varreduras de rastreamento.',maxCount:3},
             {id:'royal_palace',name:'Palácio Real',category:'Corte e Residências',desc:'Construção exclusiva de Homeworld. Sua conclusão desbloqueia a janela do Palácio Real na aba Trono Diamante. Não exige Gems designadas para funcionar.',cost:{minerals:250,tech:150},buildTime:90,prerequisites:['red_eye','research_center'],workers:{},interaction:'Desbloqueia a janela do Palácio Real na aba Trono Diamante.',maxCount:1},
             {id:'lunar_base',name:'Base Lunar',category:'Corte e Residências',desc:'Habitat de uma Diamante ou elite em uma lua natural. Consolida relatórios resumidos, alertas e informações da colônia. Só pode ser construída em planetas com ao menos uma lua.',cost:{minerals:120,tech:40},buildTime:45,prerequisites:['mineral_extractor'],workers:{peridot:1},interaction:'Fornece residência avançada e relatórios resumidos da colônia.',maxCount:3}
         ];
@@ -3141,6 +3141,21 @@
         function injectorPeridotsNeeded(){return Math.ceil(structureCount('injector')/INJECTORS_PER_PERIDOT);}
         function injectorsRunning(){return Math.min(structureCount('injector'),Math.max(0,Math.floor(Number(state.structureAssignments?.injector?.peridot)||0))*INJECTORS_PER_PERIDOT);}
         function freeGemWorkers(gemType) { return Math.max(0, (Number(state.census && state.census[gemType]) || 0) - totalAssignedWorkers(gemType)); }
+        // Equipes de obra: cada obra tem uma Bismuto fixa; as Bismutos livres ajudam as obras em andamento,
+        // divididas por igual (até 6 por obra). Uma obra nova puxa uma ajudante para si na hora.
+        // As ajudantes continuam contando como livres para qualquer outra tarefa.
+        const BUILD_CREW_MAX=6;
+        function constructionCrews(){
+            const jobs=(Array.isArray(state.constructionQueue)?state.constructionQueue:[]).filter(j=>j&&j.active),crews=new Map();
+            jobs.forEach(j=>crews.set(j,1));if(!jobs.length)return crews;
+            let helpers=freeGemWorkers('bismuth');
+            while(helpers>0){let moved=false;for(const j of jobs){if(helpers<=0)break;if(crews.get(j)<BUILD_CREW_MAX){crews.set(j,crews.get(j)+1);helpers--;moved=true;}}if(!moved)break;}
+            return crews;
+        }
+        // Cada Bismuto a mais rende 55% de uma a mais (6 Bismutos ≈ 3,75× mais rápido).
+        function buildCrewSpeed(n){return 1+.55*(Math.max(1,n)-1);}
+        function constructionDuration(job,crew){const def=structureDefinition(job.id);return Math.max(1,def?def.buildTime:20)*2.5*(Number(state.census.morganite||0)>0?.8:1)/buildCrewSpeed(crew||1);}
+        function constructionHelpers(){let n=0;constructionCrews().forEach(c=>n+=c-1);return n;}
         function structureIsOperational(id) {
             const def = structureDefinition(id);
             if (!def || (id==='galaxy_warp' ? !PLANETS[state.activeColonyPlanetId]?.galaxyWarpBuilt : id==='red_eye' ? getTotalRedEyeCount()<1 : structureCount(id)<1) || (id!=='red_eye'&&!hasStructurePrerequisites(def))) return false;
@@ -3294,7 +3309,7 @@
                 }
                 // Só a primeira de cada tipo entra nas Crônicas; as demais ficam na notificação.
                 if(structureCount(def.id)<=1)addChronicle('Estrutura concluída', def.name + ' foi concluída em '+(PLANETS[state.activeColonyPlanetId||'homeworld']?.shortName||'Homeworld')+'. ' + def.interaction, Object.keys(def.workers||{}).length?'Aguardando operadores':'Instalação autônoma');
-                setStatusTicker(def.id==='workshop'?'Centro de Logística concluído. Requer apenas um Reator operacional para funcionar.':def.name + ' concluída.'+(Object.keys(def.workers||{}).length?' Designe Gems com a função adequada para operá-la.':''));
+                setStatusTicker(def.id==='workshop'?'Centro de Logística concluído. Requer apenas um Reator operacional para funcionar.':def.name + ' concluída.'+(def.id==='red_eye'?' A sonda já está em órbita: envie-a pelo Mapa Estelar ou ligue a exploração automática.':Object.keys(def.workers||{}).length?' Designe Gems com a função adequada para operá-la.':''));
             }
             state.constructionQueue=(Array.isArray(state.constructionQueue)?state.constructionQueue:[]).filter(item=>item!==job);
             state.construction=state.constructionQueue[0]||null;
@@ -4196,8 +4211,7 @@
                     setStatusTicker('Galaxy Warp sincronizado. O teletransporte interplanetário exige outra instalação no planeta de destino.');
                     break;
                 case 'red_eye':
-                    state.redEyeMission={planetId:state.activeColonyPlanetId,progress:0,active:true,returning:false,missionType:'survey'};
-                    setStatusTicker('Olho Vermelho enviado para reconhecimento orbital.');
+                    setStatusTicker('Olhos Vermelhos são enviados pelo Mapa Estelar: varra um sistema inteiro ou ligue a exploração automática.');
                     break;
                 case 'royal_palace':
                     state.founding.royalPalaceLevel=(state.founding.royalPalaceLevel||0)+1;
@@ -4349,13 +4363,11 @@
                 if(state.morganitePlanTimer>=5){state.morganitePlanTimer=0;const next=pickMorganiteAutoBuild();if(next){buildStructure(next.id);setStatusTicker('A Morganita ordenou a obra: '+next.name+'.');}}
             }
             if(!Array.isArray(state.constructionQueue))state.constructionQueue=state.construction&&state.construction.active?[state.construction]:[];
-            const activeJobs=state.constructionQueue.slice();
+            const activeJobs=state.constructionQueue.slice(),crews=constructionCrews();
             for(const job of activeJobs){
                 if(!job||!job.active)continue;
-                const def=structureDefinition(job.id),bismuthCount=Math.max(1,Number(state.census.bismuth)||1);
-                const bismuthBuildFactor=Math.max(0.85,1-Math.min(5,bismuthCount)*0.03),morganiteFactor=Number(state.census.morganite||0)>0?0.8:1;
-                const constructionTime=Math.max(1,def?def.buildTime:20)*2.5;
-                job.progress=Math.min(100,(Number(job.progress)||0)+dt*100/(constructionTime*bismuthBuildFactor*morganiteFactor));
+                const crew=crews.get(job)||1;job.crew=crew;
+                job.progress=Math.min(100,(Number(job.progress)||0)+dt*100/constructionDuration(job,crew));
                 if(job.progress>=100)finishStructureConstruction(job);
             }
             state.construction=state.constructionQueue[0]||null;
@@ -4437,11 +4449,11 @@
         function updateConstructionProgressUI(){
             if(!state.drawerOpen||state.drawerTab!=='structures')return;
             const jobs=Array.isArray(state.constructionQueue)?state.constructionQueue:(state.construction?[state.construction]:[]);
-            const bismuthCount=Math.max(1,Number(state.census.bismuth)||1),factor=Math.max(.85,1-Math.min(5,bismuthCount)*.03),morganiteFactor=Number(state.census.morganite||0)>0?.8:1;
+            const crews=constructionCrews();
             jobs.forEach((job,index)=>{
-                const def=structureDefinition(job.id),duration=Math.max(1,def?def.buildTime:20)*2.5*factor*morganiteFactor,progress=Math.min(100,Math.max(0,Number(job.progress)||0)),remaining=Math.max(0,Math.ceil(duration*(1-progress/100)));
+                const crew=crews.get(job)||1,duration=constructionDuration(job,crew),progress=Math.min(100,Math.max(0,Number(job.progress)||0)),remaining=Math.max(0,Math.ceil(duration*(1-progress/100)));
                 const bar=document.getElementById('structure-build-progress-'+index),label=document.getElementById('structure-build-label-'+index);
-                if(bar)bar.style.width=progress+'%';if(label)label.textContent=Math.floor(progress)+'% · '+remaining+'s restantes';
+                if(bar)bar.style.width=progress+'%';const txt=Math.floor(progress)+'% · '+remaining+'s restantes · '+crew+' Bismuto'+(crew>1?'s':'');if(label&&label.textContent!==txt)label.textContent=txt;
             });
         }
 
@@ -4470,10 +4482,11 @@
                 '<div class="grid-2"><div class="stat-box">Minerais: <b>' + Math.floor(state.minerals) + '</b></div><div class="stat-box">Tecnologia: <b>' + Math.floor(state.tech) + '</b></div><div class="stat-box">Refinados: <b>' + Math.floor(state.refinedMaterials || 0) + '</b></div><div class="stat-box">Energia: <b>' + (state.energy || 0).toFixed(0) + '</b></div></div>';
             const jobs=Array.isArray(state.constructionQueue)?state.constructionQueue:(construction?[state.construction]:[]);
             if(jobs.length){
-                html+='<div class="stat-box"><b>Obras em andamento: '+jobs.length+'</b>';
+                const crews=constructionCrews();
+                html+='<div class="stat-box"><b>Obras em andamento: '+jobs.length+'</b><small class="governance-muted" style="display:block">Bismutos livres ajudam as obras e as aceleram; uma obra nova chama uma delas.</small>';
                 jobs.forEach((job,index)=>{
-                    const def=structureDefinition(job.id),bismuthCount=Math.max(1,Number(state.census.bismuth)||1),factor=Math.max(.85,1-Math.min(5,bismuthCount)*.03),duration=Math.max(1,def?def.buildTime:20)*2.5*factor*(Number(state.census.morganite||0)>0?.8:1),progress=Math.max(0,Number(job.progress)||0),remaining=Math.max(0,Math.ceil(duration*(1-progress/100)));
-                    html+='<div style="margin-top:9px"><b>'+(index+1)+'. '+(def?def.name:job.id)+'</b><div class="founding-progress"><div id="structure-build-progress-'+index+'" style="width:'+progress+'%"></div></div><small id="structure-build-label-'+index+'">'+Math.floor(progress)+'% · '+remaining+'s restantes</small></div>';
+                    const def=structureDefinition(job.id),crew=crews.get(job)||1,duration=constructionDuration(job,crew),progress=Math.max(0,Number(job.progress)||0),remaining=Math.max(0,Math.ceil(duration*(1-progress/100)));
+                    html+='<div style="margin-top:9px"><b>'+(index+1)+'. '+(def?def.name:job.id)+'</b><div class="founding-progress"><div id="structure-build-progress-'+index+'" style="width:'+progress+'%"></div></div><small id="structure-build-label-'+index+'">'+Math.floor(progress)+'% · '+remaining+'s restantes · '+crew+' Bismuto'+(crew>1?'s':'')+'</small></div>';
                 });
                 html+='</div>';
             }else html+='<small class="governance-muted">Nenhuma obra em andamento.</small>';
@@ -4550,7 +4563,7 @@
                             html+=renderGalaxyWarpMobilization();
                             html+=renderMineralSupplyPanel();
                         } else if(def.id==='red_eye'){
-                            html+='<div class="founding-note">Olho Vermelho instalado: '+redEyeCountForPlanet(state.activeColonyPlanetId||'homeworld')+'. Suas missões e relatórios são acessados pelo Mapa Estelar.</div>';
+                            html+='<div class="founding-note">Olhos Vermelhos neste mundo: '+redEyeCountForPlanet(state.activeColonyPlanetId||'homeworld')+'/3. Escolha alvos no Mapa Estelar (um planeta ou o sistema inteiro).</div>'+(window.GempireRedEye?GempireRedEye.panel():'');
                         } else if(def.id==='shipyard'){
                             html+='<div class="founding-note">Frota construída: '+(state.shipFleet||[]).length+' nave(s). O Estaleiro operacional já libera a fabricação das classes disponíveis; não exige pesquisa.</div>';
                             (state.shipFleet||[]).slice().reverse().forEach(ship=>{html+='<div class="stat-box ship-entry"><canvas class="ship-preview" data-ship="'+escapeHTML(ship.type)+'" width="120" height="72"></canvas><div><b>'+escapeHTML(ship.name)+'</b><small style="display:block;color:var(--text-muted)">'+(ship.ownerName?escapeHTML(ship.ownerName)+' · ':'')+escapeHTML(ship.speed)+' · Capacidade '+getShipGemCapacity(ship)+' Gems · '+escapeHTML(PLANETS[ship.planetId]?.shortName||'Órbita desconhecida')+'</small></div></div>';});
@@ -4600,13 +4613,13 @@
                 html+='<p class="structure-desc">Homeworld é um sistema isolado com um único planeta. Esta galáxia tem '+(getGalaxySystems().length-1)+' outros sistemas, espalhados em braços espirais'+(state.galaxy?.seed?' · semente '+state.galaxy.seed:'')+'. Selecione uma estrela para explorar seus mundos.</p>';
                 html+='<div class="stat-box"><b>☀ Sistema '+escapeHTML(getStarSystemName('home_system'))+'</b><small style="display:block;color:var(--text-muted)">1 planeta · estrela moribunda · sistema inicial</small><button class="btn btn-emerald btn-block" onclick="selectStarSystem(\'home_system\')">Entrar no sistema</button></div>';
                 const homeSys=getStarSystem('home_system')||{x:0,y:0};
-                getGalaxySystems().filter(sys=>!sys.home).slice().sort((a,b)=>Math.hypot(a.x-homeSys.x,a.y-homeSys.y)-Math.hypot(b.x-homeSys.x,b.y-homeSys.y)).forEach(sys=>{const ws=getPlanetsInStarSystem(sys.id),colonies=ws.filter(w=>w.colonized).length;html+='<div class="stat-box"><b>✦ '+escapeHTML(sys.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(sys.starLabel||'Estrela')+' · '+ws.length+' planeta(s) · '+ws.filter(w=>w.scouted).length+' reconhecido(s)'+(colonies?' · '+colonies+' colônia(s)':'')+' · '+(Math.hypot(sys.x-homeSys.x,sys.y-homeSys.y)*12).toFixed(1).replace('.',',')+' anos-luz</small><div class="court-actions"><button class="btn" onclick="galaxyLocate(\''+sys.id+'\')">Localizar no mapa</button><button class="btn" onclick="selectStarSystem(\''+sys.id+'\')">Viajar até a estrela</button></div></div>';});
+                getGalaxySystems().filter(sys=>!sys.home).slice().sort((a,b)=>Math.hypot(a.x-homeSys.x,a.y-homeSys.y)-Math.hypot(b.x-homeSys.x,b.y-homeSys.y)).forEach(sys=>{const ws=getPlanetsInStarSystem(sys.id),colonies=ws.filter(w=>w.colonized).length;html+='<div class="stat-box"><b>✦ '+escapeHTML(sys.name)+'</b><small style="display:block;color:var(--text-muted)">'+escapeHTML(sys.starLabel||'Estrela')+' · '+ws.length+' planeta(s) · '+ws.filter(w=>w.scouted).length+' reconhecido(s)'+(colonies?' · '+colonies+' colônia(s)':'')+' · '+(Math.hypot(sys.x-homeSys.x,sys.y-homeSys.y)*12).toFixed(1).replace('.',',')+' anos-luz</small><div class="court-actions"><button class="btn" onclick="galaxyLocate(\''+sys.id+'\')">Localizar no mapa</button><button class="btn" onclick="selectStarSystem(\''+sys.id+'\')">Viajar até a estrela</button>'+(window.GempireRedEye?GempireRedEye.sweepButton(sys.id):'')+'</div></div>';});
             }else{
-                html+='<button class="btn" onclick="returnToGalaxyMap()">← Voltar ao mapa galáctico</button><div class="stat-box"><label class="stat-label">Nome da estrela</label><input id="star-system-name" type="text" maxlength="32" value="'+escapeHTML(getStarSystemName(systemId))+'"><button class="btn btn-block" onclick="renameStarSystem(\''+systemId+'\',document.getElementById(\'star-system-name\').value)">Renomear estrela</button></div><p class="structure-desc">Escolha um planeta deste sistema. Cada Olho Vermelho parte do planeta onde foi construído e retorna a ele.</p>';
+                html+='<button class="btn" onclick="returnToGalaxyMap()">← Voltar ao mapa galáctico</button><div class="stat-box"><label class="stat-label">Nome da estrela</label><input id="star-system-name" type="text" maxlength="32" value="'+escapeHTML(getStarSystemName(systemId))+'"><button class="btn btn-block" onclick="renameStarSystem(\''+systemId+'\',document.getElementById(\'star-system-name\').value)">Renomear estrela</button></div><p class="structure-desc">Escolha um planeta deste sistema. Cada Olho Vermelho parte do planeta onde foi construído e retorna a ele.</p>'+(()=>{const b=window.GempireRedEye?GempireRedEye.sweepButton(systemId):'';return b?'<div class="court-actions">'+b.replace('👁 Varrer','👁 Varrer o sistema inteiro').replace(/\((\d+)\)/,'($1 mundos)')+'</div>':'';})();
                 worlds.forEach(w=>html+='<button class="btn btn-block '+(w.id===p.id?'active':'')+'" onclick="selectStarMapPlanet(\''+w.id+'\')">'+(w.scouted?'◈ ':'? ')+escapeHTML(w.shortName)+(w.scouted?' · Reconhecido':' · Não reconhecido')+'</button>');
                 html+='<div class="stat-box"><div class="card-header"><b>'+escapeHTML(p.shortName)+'</b><span class="badge">'+(p.scouted?'Reconhecido':'Não reconhecido')+'</span></div>';
                 if(!p.scouted){
-                    html+='<p class="structure-desc">'+escapeHTML(p.biomeTag||'Dados geológicos desconhecidos')+'</p><p class="structure-desc">Olhos Vermelhos livres: <b>'+getAvailableRedEyeCount()+'</b> / '+getTotalRedEyeCount()+'</p>'+(()=>{const origins=getRedEyeOrigins(),best=pickRedEyeOrigin(p.id);if(!origins.length)return '';return '<label class="stat-label">Partir de<select id="red-eye-origin">'+origins.map(id=>'<option value="'+id+'"'+(id===best?' selected':'')+'>'+escapeHTML(PLANETS[id].shortName)+' · '+getAvailableRedEyeCountAt(id)+' livre(s) · '+formatDuration(getSpaceTravelSeconds(id,p.id))+'</option>').join('')+'</select></label>';})()+'<button class="btn btn-emerald btn-block" onclick="startRedEyeMission(\''+p.id+'\',document.getElementById(\'red-eye-origin\')?.value)" '+(getAvailableRedEyeCount()<1?'disabled':'')+'>🔴 Enviar Olho Vermelho</button>';
+                    html+='<p class="structure-desc">'+escapeHTML(p.biomeTag||'Dados geológicos desconhecidos')+'</p><p class="structure-desc">Olhos Vermelhos livres: <b>'+getAvailableRedEyeCount()+'</b> / '+getTotalRedEyeCount()+'</p>'+(()=>{const origins=getRedEyeOrigins(),best=pickRedEyeOrigin(p.id);if(!origins.length)return '';return '<label class="stat-label">Partir de<select id="red-eye-origin">'+origins.map(id=>'<option value="'+id+'"'+(id===best?' selected':'')+'>'+escapeHTML(PLANETS[id].shortName)+' · '+getAvailableRedEyeCountAt(id)+' livre(s) · '+formatDuration(getSpaceTravelSeconds(id,p.id))+'</option>').join('')+'</select></label>';})()+'<button class="btn btn-emerald btn-block" onclick="startRedEyeMission(\''+p.id+'\',document.getElementById(\'red-eye-origin\')?.value)" '+(getAvailableRedEyeCount()<1?'disabled':'')+'>👁 Enviar Olho Vermelho a este mundo</button>';
                 }else{
                     html+='<p class="structure-desc">'+escapeHTML(p.lore||'Planeta catalogado.')+'</p><div class="grid-2"><div class="stat-box">Temperatura <b>'+report.temperatureC+' °C</b></div><div class="stat-box">Pressão <b>'+report.pressureAtm+' atm</b></div><div class="stat-box">Distância <b>'+report.distanceAU+' UA</b></div><div class="stat-box">Luas <b>'+report.moons+'</b></div><div class="stat-box">Água <b>'+(report.water?'Detectada':'Não detectada')+'</b></div><div class="stat-box">Vida <b>'+(report.organicLifePresent?'Detectada':report.organicLifePopulation===null?'Indeterminada':'Não detectada')+'</b></div></div><div class="stat-box"><b>Materiais</b>'+(report.composition||[]).map(x=>'<small style="display:block">'+escapeHTML(x.type)+' · '+Number(x.amount).toLocaleString('pt-BR')+'</small>').join('')+'</div><div class="stat-box">Habitabilidade: <b>'+escapeHTML(report.habitability)+'</b></div><label class="stat-label">Nome do planeta</label><input id="scouted-planet-name" type="text" maxlength="32" value="'+escapeHTML(p.shortName)+'"><button class="btn btn-block" onclick="renameScoutedPlanet(\''+p.id+'\',document.getElementById(\'scouted-planet-name\').value)">Salvar nome</button><button class="btn btn-emerald btn-block" onclick="executeStarMapPrimaryAction()">'+(p.colonized?'Entrar na colônia':'Iniciar colonização')+'</button>';
                     (state.shipFleet||[]).filter(ship=>ship.status==='orbital'&&ship.planetId!==p.id).forEach(ship=>{
@@ -4621,7 +4634,7 @@
                 }
                 html+='</div>';
             }
-            if(activeMissions.length)html+='<div class="card"><div class="card-header"><b class="card-title">Olhos Vermelhos em missão</b><span class="badge">'+activeMissions.length+' ativos</span></div>'+activeMissions.map(m=>'<div class="stat-box"><b>'+escapeHTML(PLANETS[m.originId||'homeworld']?.shortName||'Homeworld')+' → '+escapeHTML(PLANETS[m.planetId]?.shortName||m.planetId)+' · '+escapeHTML(m.phase)+'</b><div class="founding-progress"><div style="width:'+m.progress+'%"></div></div></div>').join('')+'</div>';
+            html+=window.GempireRedEye?GempireRedEye.panel():'';
             html+='</div>';container.innerHTML=html;
         }
 
@@ -5069,7 +5082,9 @@
             // por conta própria; Bismutos só fabricam quando não estão presos a uma estrutura.
             const eco=planet.id===(state.activeColonyPlanetId||'homeworld')?state:ensurePlanetEconomy(planet,false);
             const assignedOf=t=>Object.values(eco.structureAssignments||{}).reduce((a,j)=>a+Math.max(0,Number(j&&j[t])||0),0);
-            const freeBismuth=Math.max(0,(Number(localCensus.bismuth)||0)-assignedOf('bismuth'));
+            const jobsN=(eco.constructionQueue||[]).filter(j=>j&&j.active).length;
+            // Bismutos em obras (fixas e ajudantes) não fabricam minerais.
+            const freeBismuth=Math.max(0,(Number(localCensus.bismuth)||0)-assignedOf('bismuth')-jobsN*BUILD_CREW_MAX);
             const qf=c=>window.GempireQuality?GempireQuality.factor(planet,c):1;
             result.min += freeBismuth*ECONOMY.bismuthFreeMin*qf('bismuth');
             result.tech += Math.max(0,Number(localCensus.peridot)||0)*ECONOMY.peridotTech*qf('peridot');
@@ -6844,7 +6859,7 @@ function drawColony(time){
             }
 
             // Animações dos desastres presas à superfície (meteoros, terremotos, vulcões, tsunamis, tempestades...).
-            if(window.GempireDisasterFX)GempireDisasterFX.draw(ctx,planet,{cx,cy,radius,rot:cam.rotation,pitch:Number(cam.pitch)||0,use3d,time,surface:getPlanetArtSurface(planet)});
+            if(window.GempireDisasterFX)GempireDisasterFX.draw(ctx,planet,{cx,cy,radius,rot:cam.rotation,pitch:Number(cam.pitch)||0,use3d,time,surface:getPlanetArtSurface(planet),damage:getPlanetDamage(planet,stats)});
             // A Crosta mostra só o planeta: estruturas não aparecem mais aqui (as naves continuam em órbita).
             ctx.save();
             drawFleetShips(planet,cx,cy,radius,time);
@@ -8226,6 +8241,7 @@ function drawColony(time){
     <script src="gempire-perfection.js"></script>
     <script src="gempire-guide.js"></script>
     <script src="gempire-scroll.js"></script>
+    <script src="gempire-redeye.js"></script>
     <script src="gempire-rejuvenator.js"></script>
     <script src="gempire-treasury.js"></script>
     <script src="gempire-dialogue.js"></script>

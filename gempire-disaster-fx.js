@@ -348,11 +348,17 @@
         ctx.save();
         try{
             const h=planet.hazards;
-            if(h&&h.lava)drawLavaActive(ctx,planet.id,g,now,h.lava,g.surface);
+            // Mundo estilhaçado ou muito consumido: a superfície do globo já não existe inteira, então
+            // efeitos presos ao chão (fendas, lava, ondas, combates) ficariam flutuando no ar.
+            // Nesses mundos só o tremor da câmera e um aviso acompanham o desastre.
+            const dmg=g.damage||{},broken=!!(dmg.shattered||dmg.depleted||Number(dmg.stage)>=3);
+            if(h&&h.lava&&!broken)drawLavaActive(ctx,planet.id,g,now,h.lava,g.surface);
             const nowGame=typeof gameNow==='function'?gameNow():Date.now();
             if(h&&Number(h.blackoutUntil)>nowGame)aurora(ctx,g,now/1000,.35);
+            let slot=0;
             active(planet.id,now).forEach(e=>{
                 resolve(e,g,g.surface);const t=(now-e.t0)/1000;
+                if(broken&&!['meteor','intercept','storm','shield'].includes(e.kind)){if(brokenLabel(ctx,e,g,t,slot))slot++;return;}
                 ctx.save();
                 switch(e.kind){
                     case 'meteor':drawMeteor(ctx,e,g,t);break;
@@ -369,6 +375,8 @@
         }catch(err){if(!draw._warned){draw._warned=true;console.warn('DisasterFX',err);}}
         ctx.restore();
     }
+    // Aviso acima do planeta (em vez de desenhar na superfície que não existe mais).
+    function brokenLabel(ctx,e,g,t,slot){const txt=e.data&&e.data.label;if(!txt)return false;label(ctx,{x:g.cx,y:g.cy+g.radius*1.08+slot*22},txt,t,e.kind==='quake'?'#ffcf8a':'#fff1d6');return true;}
     function busy(pid){const n=performance.now();return EV.some(e=>e.pid===pid&&n<e.t0+e.dur);}
     function clearLava(pid){LAVA_SITE.delete(pid);}
 
