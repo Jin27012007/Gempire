@@ -292,8 +292,16 @@
         if(rg){H=rg.H;smoke=rg.smoke;Object.keys(rg.parts).forEach(n=>(rg.parts[n].stones||[]).forEach(st=>stones.push(st)));}
         else{const mb=mesh();gem(mb,o);H=mb.H||1.7;smoke=mb.baseColor||[.8,.7,.9];stones=mb.stones||[];}
         const R=rng(seedOf(o.seed??0)*3+101);
-        return {H,smoke:mix(smoke,[1,1,1],.12),stones,seed:R,rnd:Array.from({length:120},R),reformAt:o.reformAt||0};}
-    function stoneMesh(st){const mb=mesh();cutStone(mb,{caste:st.caste,color:st.color,alt:st.alt,emit:.3},null,xform({s:st.s}));return mb;}
+        return {H,smoke:mix(smoke,[1,1,1],.12),stones,seed:R,rnd:Array.from({length:120},R),reformAt:o.reformAt||0,shatter:!!o.shatter};}
+    function stoneMesh(st,state){const mb=mesh();if(state==='shattered'){stone(mb,{caste:st.caste,color:st.color,alt:st.alt,state:'shattered',seed:7});const d=mb.data;for(let i=0;i<d.length;i+=10){d[i]*=st.s;d[i+1]*=st.s;d[i+2]*=st.s;}return mb;}
+        cutStone(mb,{caste:st.caste,color:st.color,alt:st.alt,emit:.3},null,xform({s:st.s}));return mb;}
+    // Shader da fumaça (sprite): borda suave, ruído de valor em duas oitavas e leve sombreamento de volume.
+    const SMOKE_VS='attribute vec2 aQ;uniform mat4 uVP;uniform vec3 uC;uniform float uS;uniform vec3 uRt;uniform vec3 uUp;varying vec2 vQ;void main(){vQ=aQ;gl_Position=uVP*vec4(uC+(uRt*aQ.x+uUp*aQ.y)*uS,1.0);}';
+    const SMOKE_FS='precision mediump float;varying vec2 vQ;uniform vec3 uCol;uniform float uA;uniform float uSeed;'+
+        'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
+        'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.0,0.0)),f.x),mix(h(i+vec2(0.0,1.0)),h(i+vec2(1.0,1.0)),f.x),f.y);}'+
+        'void main(){float d=length(vQ);if(d>1.0)discard;vec2 q=vQ*1.8+vec2(uSeed,uSeed*.7);float z=n(q)*.62+n(q*2.7+5.0)*.38;'+
+        'float a=smoothstep(1.0,0.25,d+(z-.5)*.45)*uA;vec3 c=uCol*(.78+.32*(vQ.y*.5+.5))*(.86+.24*z);gl_FragColor=vec4(min(c,vec3(1.0)),a);}';
     function puffMesh(){const mb=mesh();ell(mb,[0,0,0],1,1,1,[1,1,1],0,{lat:9,lon:14});return smoothNormals(mb,80);}
     const m4={T:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],S:k=>[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]};
     function basisMat(n,up){const [u,v,w]=basis(n);return [u[0],u[1],u[2],0,w[0],w[1],w[2],0,v[0],v[1],v[2],0,0,0,0,1];}// eixo y da pedra = normal
@@ -305,13 +313,13 @@
             // a pedra sobe e some dentro da forma
             I.stones.forEach((st,i)=>{const g=Math.min(1,f*2.2);const p=[st.p[0],st.s*.6+(st.p[1]-st.s*.6)*g,st.p[2]];out.stones.push(mul4(m4.T(p[0],p[1],p[2]),basisMat(st.n)));});if(f>.5)out.stones=[];return out;}
         out.body.show=false;
-        // fumaça: bolhas que nascem pelo volume do corpo, crescem, sobem e somem
-        const N=18;for(let i=0;i<N;i++){const t0=T0-.02+i*.012,life=1.1+r[i]*.6,f=(t-t0)/life;if(f<0||f>1)continue;
-            const a=r[i+20]*TAU,d=H*(.05+.14*r[i+40]),y=H*(.12+.8*r[i+60]),out1=1+f*.9;
-            const p=[Math.cos(a)*d*out1,y+H*.22*f*(.6+r[i+80]),Math.sin(a)*d*out1],rad=H*(.07+.06*r[i+100])*(.6+1.6*Math.sqrt(f));
-            const al=(f<.08?f/.08:1)*.8*Math.pow(1-f,1.4),lt=(r[i]-.5)*.3;out.puffs.push({p,r:rad,a:al,c:shade(I.smoke,lt)});}
-        // núcleo de luz no instante do poof
-        const fc=(t-T0)/.3;if(fc<1)out.puffs.push({p:[0,H*.5,0],r:H*(.18+.25*fc),a:.55*(1-fc),c:mix(I.smoke,[1,1,1],.7)});
+        // fumaça: sprites macios que nascem pelo volume do corpo, se expandem, sobem e se desfazem
+        const N=30;for(let i=0;i<N;i++){const t0=T0-.03+i*.008,life=1.0+r[i]*.9,f=(t-t0)/life;if(f<0||f>1)continue;
+            const a=r[i+30]*TAU,d=H*(.04+.13*r[i+60]),y=H*(.08+.85*r[i+90]),ex=1+f*1.1,ease=1-Math.pow(1-f,2);
+            const p=[Math.cos(a)*d*ex,y+H*(.12+.18*r[i+5])*ease,Math.sin(a)*d*ex],rad=H*(.11+.08*r[i+15])*(.55+1.25*Math.sqrt(f));
+            const al=(f<.1?f/.1:1)*.62*Math.pow(1-f,1.6),lt=(r[i+45]-.5)*.22;out.puffs.push({p,r:rad,a:al,c:shade(I.smoke,lt),sd:r[i+75]*40});}
+        // clarão central no instante do poof
+        const fc=(t-T0)/.32;if(fc<1)out.puffs.push({p:[0,H*.5,0],r:H*(.3+.35*fc),a:.7*(1-fc)*(1-fc),c:mix(I.smoke,[1,1,1],.75),sd:3});
         // pedras: caem do ponto do corpo, quicam uma vez e ficam deitadas
         I.stones.forEach((st,i)=>{const g=11,y0=st.p[1],yG=st.s*.55,tf=Math.sqrt(2*Math.max(.01,y0-yG)/g),dt=t-T0;
             const drift=[st.n[0]*.25*H*.2,0,st.n[2]*.25*H*.2+(st.n[2]<0?-.02:.02)];let y,k;
@@ -321,7 +329,9 @@
             const Rs=basisMat(st.n),e=Math.min(1,dt/Math.max(tf,.05)),Rm=Rs.map((v,j)=>v*(1-e)+Rend[j]*e);
             // re-ortonormaliza (Gram-Schmidt) as colunas da rotação misturada
             const c0=V3.norm([Rm[0],Rm[1],Rm[2]]),c1t=[Rm[4],Rm[5],Rm[6]],d01=c0[0]*c1t[0]+c0[1]*c1t[1]+c0[2]*c1t[2],c1=V3.norm(V3.sub(c1t,V3.mul(c0,d01))),c2=V3.cross(c0,c1);
-            out.stones.push([c0[0],c0[1],c0[2],0,c1[0],c1[1],c1[2],0,c2[0],c2[1],c2[2],0,x,y,z,1]);});
+            out.stones.push([c0[0],c0[1],c0[2],0,c1[0],c1[1],c1[2],0,c2[0],c2[1],c2[2],0,x,y,z,1]);
+            // estilhaçada (morte): ao assentar no chão, a pedra se parte em pedaços
+            if(I.shatter&&dt>tf+.3){out.stones[out.stones.length-1]=null;(out.shards=out.shards||[]).push({i,M:m4.T(x,0,z)});}});
         out.done=t>T0+2;return out;}
     const RIG={topaz:topazRig};
     function topazBody(mb,o){const r=topazRig(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
@@ -705,7 +715,7 @@
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
         rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
-        poofInfo,poofAt,stoneMesh,puffMesh,
+        poofInfo,poofAt,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
         register(kind,fn){if(typeof fn==='function'){REG[kind]=fn;try{window.dispatchEvent(new CustomEvent('gempire-models',{detail:kind}));}catch(e){}}},
         has:k=>!!REG[k],

@@ -322,7 +322,7 @@
     // viagem o inimigo se reorganiza e prepara uma emboscada para o desembarque.
     const setCensusOf=(p,c)=>{if(p.id===activeId())state.census=c;else ensurePlanetEconomy(p,false).census=c;};
     function addGems(p,caste,n){const c=Object.assign({},censusOf(p));c[caste]=Math.max(0,(Number(c[caste])||0)+n);setCensusOf(p,c);}
-    function shatterGems(p,caste,n){n=Math.min(n,Math.floor(Number(censusOf(p)[caste])||0));if(n<=0)return 0;addGems(p,caste,-n);if(window.GempireGemFate)GempireGemFate.stats().shattered+=n;if(window.GempireOffColors)GempireOffColors.sync(p);return n;}
+    function shatterGems(p,caste,n){n=Math.min(n,Math.floor(Number(censusOf(p)[caste])||0));if(n<=0)return 0;addGems(p,caste,-n);if(window.GempireGemFate)GempireGemFate.stats().shattered+=n;if(window.GempireOffColors)GempireOffColors.sync(p);try{window.dispatchEvent(new CustomEvent('gempire-gem-fate',{detail:{planet:p.id,caste:caste,n:n,kind:'shatter'}}));}catch(e){}return n;}
     const freeQuartz=p=>Math.max(0,(Number(censusOf(p).quartz)||0)-(p.id==='homeworld'?20:8));
     function warShipsIdleAt(p){return (state.shipFleet||[]).filter(s=>s&&s.type==='war'&&s.status==='orbital'&&s.planetId===p.id);}
     function routes(war){

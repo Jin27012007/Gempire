@@ -220,17 +220,6 @@
     const meshCache=new Map();
     // Modelos articulados (rig): uma malha por parte, animadas por GempireModels.poseMatrices.
     function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));r={rig,b,n:0};meshCache.set(k,r);}return r;}
-    // Poof: S.poofs[id] = {t0, info}; a forma vira fumaça, a pedra cai e, depois de REFORM s, a Gem se reforma.
-    const REFORM=7;
-    function poofEnt(id){const e=S.ents.find(x=>x.id===id);if(!e||!e.mesh||!M().poofInfo)return false;S.poofs=S.poofs||{};
-        S.poofs[id]={t0:performance.now()/1000,info:M().poofInfo(Object.assign({},e.mesh,{reformAt:REFORM}))};return true;}
-    function poofState(e,t){const P=S.poofs&&S.poofs[e.id];if(!P)return null;const st=M().poofAt(P.info,t-P.t0);if(st.phase==='reform'&&st.done){delete S.poofs[e.id];return null;}return {P,st};}
-    function stoneBuf(P,i){P.sb=P.sb||[];if(!P.sb[i])P.sb[i]=upload(M().stoneMesh(P.info.stones[i]).data);return P.sb[i];}
-    function puffBuf(c){const k='puff|'+c.map(v=>Math.round(v*12)).join();let m=meshCache.get(k);if(!m){const mb=M().puffMesh(),d=mb.data;for(let i=0;i<d.length;i+=10){d[i+6]=c[0];d[i+7]=c[1];d[i+8]=c[2];d[i+9]=.35;}m=upload(d);meshCache.set(k,m);}return m;}
-    function drawPuffs(t){if(!S.poofs)return;gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
-        for(const e of S.ents){const ps=poofState(e,t);if(!ps)continue;const EM=entMatrix(e,t);
-            for(const p of ps.st.puffs)drawMesh(puffBuf(p.c),mul(EM,[p.r,0,0,0,0,p.r,0,0,0,0,p.r,0,p.p[0],p.p[1],p.p[2],1]),1,null,p.a);}
-        gl.disable(gl.CULL_FACE);}
     function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
     function shipMesh(){const K='ship|'+C.key;let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,C.pillar,.1,{col2:C.pillar2});mb.box(-2.4,-.15,-.6,2.4,.15,.6,C.dais,.05);mb.crystal(0,.1,-2,.3,.4,.4,4,C.glow,.7);
         // girar para ficar deitada (eixo z)
@@ -424,20 +413,49 @@
         if(e.mesh&&e.kind!=='diamond')s=GEM_SCALE;
         return model(e.x,y,e.z,yaw,s);
     }
+    // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
+    function drawEnt(e,t,mir,dim,BS,flash){let m=null;const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
+        if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;
+                const sp=e.speed||6.5,at=S.atk&&S.atk[e.id],atk=at!=null&&t-at<1.5,PM=M().poseMatrices(rg.rig,atk?'attack':e.walk?'walk':'idle',atk?t-at:calm?0:t+(e.phase||0),{freq:Math.min(2.6,sp/(4*L*.41))});
+                for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,flash?[flash,flash,flash]:hov?[.09,.07,.14]:null,1);return;}
+            m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)return;
+        const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     function scene(t,mir){
         const u=prog.u,dim=mir?.55:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
         drawMesh(S.hall,I4,dim);
-        for(const e of S.ents){let m=null;
-            const ps=e.mesh?poofState(e,t):null;
-            if(ps){const EM0=entMatrix(e,t);ps.st.stones.forEach((SM,i)=>drawMesh(stoneBuf(ps.P,i),mul(EM0,SM),dim,null,1));if(!ps.st.body.show)continue;}
-            const bodyK=ps?ps.st.body.scale:1,flash=ps?ps.st.body.flash:0,hgt=ps?ps.P.info.H*.5:0,BS=[bodyK,0,0,0,0,bodyK,0,0,0,0,bodyK,0,0,hgt*(1-bodyK),0,1];
-            if(e.mesh){const rg=gemRig(e.mesh);if(rg){const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg),EM=mul(entMatrix(e,t),BS),calm=prefs().calm,L=rg.rig.legLen||.6;
-                const sp=e.speed||6.5,at=S.atk&&S.atk[e.id],atk=at!=null&&t-at<1.5,PM=M().poseMatrices(rg.rig,atk?'attack':e.walk?'walk':'idle',atk?t-at:calm?0:t+(e.phase||0),{freq:Math.min(2.6,sp/(4*L*.41))});
-                for(const n in rg.b)drawMesh(rg.b[n],mul(EM,PM[n]),dim,flash?[flash,flash,flash]:hov?[.09,.07,.14]:null,1);continue;}m=gemMesh(e.mesh);}else if(e.holo){if(!mir)continue;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)continue;
-            const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;
-            drawMesh(m,ps?mul(entMatrix(e,t),BS):entMatrix(e,t),dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
+        const L=poofList(t),busy=new Set(L.map(P=>P.src));
+        for(const e of S.ents){if(busy.has(e.id))continue;drawEnt(e,t,mir,dim);}
+        // Gems poofando: desenhadas pela "foto" tirada no instante do poof (a entidade pode já ter saído do censo)
+        for(const P of L){const e=P.ent,st=P.st,EM0=entMatrix(e,t);
+            st.stones.forEach((SM,i)=>{if(SM)drawMesh(stoneBuf(P,i),mul(EM0,SM),dim,null,1);});
+            (st.shards||[]).forEach(sh=>drawMesh(stoneBuf(P,sh.i,'shattered'),mul(EM0,sh.M),dim,null,1));
+            if(st.body.show){const k=st.body.scale,h=P.info.H*.5;drawEnt(e,t,mir,dim,[k,0,0,0,0,k,0,0,0,0,k,0,0,h*(1-k),0,1],st.body.flash);}}
         drawTex(S.winQ,S.tex.win,mir?MIR:I4,mir?.4:1.08,mir?1:0);drawTex(S.hgQ,S.tex.hg,mir?MIR:I4,mir?.4:1,mir?1:0);
     }
+    // Poof: S.poofs[chave] = {t0, info, ent (foto), src}. Poof de teste (API) se reforma em REFORM s; poof vindo do
+    // jogo (Gem derrotada, ferida ou estilhaçada) deixa a pedra no chão por STAY s — a Gem saiu do censo.
+    const REFORM=7,STAY=25;
+    function poofEnt(id,opts){opts=opts||{};const e=typeof id==='object'?id:S.ents.find(x=>x.id===id);if(!e||!e.mesh||!M().poofInfo)return false;S.poofs=S.poofs||{};
+        if(Object.values(S.poofs).some(P=>P.src===e.id))return false;const key=e.id+'#'+Math.round(performance.now()*1000)%1e9;
+        S.poofs[key]={t0:performance.now()/1000,src:e.id,ent:Object.assign({},e,{walk:false}),stay:opts.stay||0,info:M().poofInfo(Object.assign({},e.mesh,{reformAt:opts.stay?0:REFORM,shatter:!!opts.shatter}))};return true;}
+    function poofList(t){if(!S.poofs)return [];const out=[];for(const k in S.poofs){const P=S.poofs[k],dt=t-P.t0;P.st=M().poofAt(P.info,dt);
+            if((P.st.phase==='reform'&&P.st.done)||(P.stay&&dt>P.stay)){if(P.sb&&gl)Object.values(P.sb).forEach(b=>{try{gl.deleteBuffer(b.b);}catch(e){}});delete S.poofs[k];continue;}
+            out.push(P);}return out;}
+    function stoneBuf(P,i,state){const k=(state||'s')+i;P.sb=P.sb||{};if(!P.sb[k])P.sb[k]=upload(M().stoneMesh(P.info.stones[i],state).data);return P.sb[k];}
+    // Fumaça: sprites virados para a câmera, borda suave e textura de ruído (shader próprio).
+    let sprog=null,squad=null;
+    function drawSmoke(t){const L=poofList(t);if(!L.length||!M().SMOKE_VS)return;
+        if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
+        const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);
+        gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.enableVertexAttribArray(a.aQ);gl.vertexAttribPointer(a.aQ,2,gl.FLOAT,false,8,0);
+        for(const P of L){const EM=entMatrix(P.ent,t);for(const p of P.st.puffs){const q=p.p,w=[EM[0]*q[0]+EM[4]*q[1]+EM[8]*q[2]+EM[12],EM[1]*q[0]+EM[5]*q[1]+EM[9]*q[2]+EM[13],EM[2]*q[0]+EM[6]*q[1]+EM[10]*q[2]+EM[14]];
+            gl.uniform3fv(u.uC,w);gl.uniform1f(u.uS,p.r);gl.uniform3fv(u.uCol,p.c);gl.uniform1f(u.uA,p.a);gl.uniform1f(u.uSeed,p.sd||0);gl.drawArrays(gl.TRIANGLES,0,6);}}
+        gl.disableVertexAttribArray(a.aQ);}
+    // Gems que o jogo poofa ou estilhaça no Homeworld: a Gem certa do salão faz o poof.
+    window.addEventListener('gempire-gem-fate',ev=>{try{const d=ev.detail||{};if(d.planet!=='homeworld'||!active())return;
+        let n=Math.max(1,Math.min(4,d.n|0));const cand=S.ents.filter(e=>e.mesh&&e.mesh.caste===d.caste).reverse();
+        for(const e of cand){if(n<=0)break;if(poofEnt(e,{stay:STAY,shatter:d.kind==='shatter'}))n--;}
+    }catch(e){}});
     function frame(now){
         raf=0;if(!active()){sync();return;}
         const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
@@ -452,7 +470,7 @@
         if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
-        S.vp=mul(persp(fy,aspect,.1,240),view(S.eye,S.yaw,S.pitch+br));
+        S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
         gl.viewport(0,0,canvas.width,canvas.height);
         const fog=C.fog;gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
@@ -465,7 +483,7 @@
         // o piso volta a escrever profundidade para o resto da cena
         gl.colorMask(false,false,false,false);drawMesh(S.floor,I4,1,null,1);gl.colorMask(true,true,true,true);
         scene(t,false);
-        gl.enable(gl.BLEND);gl.depthMask(false);drawPuffs(t);const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
+        gl.enable(gl.BLEND);gl.depthMask(false);drawSmoke(t);gl.useProgram(prog.p);S.cur=prog.p;const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
         tagUpdate();
         raf=requestAnimationFrame(frame);
     }

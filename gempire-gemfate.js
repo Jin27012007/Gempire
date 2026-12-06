@@ -61,6 +61,8 @@
         if(q.dropped)notify(q.dropped+' prótese(s) caíram com as Gems poofadas em '+p.shortName+'.');
         stats().poofed+=n;
         if(offApi())offApi().sync(p);
+        // Aviso para quem desenha (salas 3D): estas Gems acabaram de poofar.
+        try{window.dispatchEvent(new CustomEvent('gempire-gem-fate',{detail:{planet:p.id,caste:caste,n:n,kind:'poof'}}));}catch(e){}
         return n;
     }
     // Rebeldes poofados numa vitória imperial: aguardam decisão.
