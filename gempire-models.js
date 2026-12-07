@@ -280,12 +280,12 @@
         gelo:{n:'Safira Gelo',w:1.5,skin:'#73a9e8',dress:'#4c87d6',panel:'#cfe2f8',sleeve:'#f3f8ff',hair:'#f6fbff',gem:'#8ab4f2'},
         anil:{n:'Safira Anil',w:1.5,skin:'#5050c6',dress:'#2c2c94',panel:'#9a9cf0',sleeve:'#d7d9ff',hair:'#cdd3ff',gem:'#3b3fc8'},
         oceano:{n:'Safira Oceano',w:1.5,skin:'#3f93d2',dress:'#1f69ad',panel:'#8fd0f0',sleeve:'#dff4ff',hair:'#d2f1ff',gem:'#2a7fd0'}};
-    const SAP_HAIR=['liso','ondas','nuvem','cachos'],SAP_FR=['reta','lateral'];
+    const SAP_HAIR=['liso','ondas','nuvem','cachos','leque','repicado','tranca','duas','parafuso'],SAP_FR=['reta','lateral','pontas'];
     function sapphireRig(o){const R=rng(seedOf(o.seed??0)*7+13);let H=o.height||heightOf('sapphire',o.seed);R();
         const vk=SAP_VAR[o.variant]?o.variant:pickVar(R,SAP_VAR),V=SAP_VAR[vk],lum=(R()-.5)*.1;
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),skin2=shade(skin,-.14),dress=shade(hex(V.dress),lum*.6),dressD=shade(dress,-.22),panel=hex(V.panel),sleeve=hex(V.sleeve),hairC=shade(hex(V.hair),lum*.4),dark=shade(skin,-.55);
         const s=v=>v*H,P={skirt:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh()};Object.values(P).forEach(m=>m.solid=true);const B=P.body,Sk=P.skirt,Hm=P.head;
-        const hv=SAP_HAIR.includes(o.hairVar)?o.hairVar:SAP_HAIR[Math.floor(R()*SAP_HAIR.length)%SAP_HAIR.length],fr=SAP_FR.includes(o.fringe)?o.fringe:SAP_FR[Math.floor(R()*2)%2];
+        const hv=SAP_HAIR.includes(o.hairVar)?o.hairVar:SAP_HAIR[Math.floor(R()*SAP_HAIR.length)%SAP_HAIR.length],fr=SAP_FR.includes(o.fringe)?o.fringe:SAP_FR[Math.floor(R()*SAP_FR.length)%SAP_FR.length];
         const wd=1+(R()-.5)*.12;// volume do vestido
         // saia em sino até o chão, barra mais escura; faixa clara na frente
         const SRn=[[0,.33,.315],[.018,.345,.33],[.06,.342,.327],[.13,.322,.308],[.2,.287,.274],[.27,.237,.227],[.33,.185,.177],[.38,.14,.134],[.41,.112,.106],[.43,.095,.09]];
@@ -296,45 +296,71 @@
         const BR=[[.42,.096,.088],[.47,.1,.086],[.53,.108,.088],[.575,.1,.08],[.6,.074,.06],[.612,.04,.035]].map(([y,a,b])=>[s(y),s(a),s(b)]);
         const BT=lathe(B,BR,22,()=>dress);decal(B,BT,[[-s(.03),s(.565)],[s(.03),s(.565)],[s(.034),s(.425)],[-s(.034),s(.425)]],panel,s(.004));
         seg(B,[0,s(.595),0],[0,s(.66),0],s(.03),s(.029),12,skin,0);
+        // losango da Diamante no peito do traje (cor da Diamante)
+        {const dc=hex(o.diamondColor||'#f1f5f9'),ins=mix(dc,[1,1,1],.35),insB=shade(dc,-.35),cy=s(.562),lh=s(.027),lw=s(.02);
+            decal(B,BT,[[0,cy+lh*1.3],[lw*1.3,cy],[0,cy-lh*1.3],[-lw*1.3,cy]],insB,s(.006),.15);decal(B,BT,[[0,cy+lh],[lw,cy],[0,cy-lh],[-lw,cy]],ins,s(.009),.25);}
         // braços: mangas bufantes nos ombros; antebraços dobrados e as mãos juntas no peito, dedos entrelaçados
-        const arm={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,S=[sd*s(.112),s(.578),0],E=[sd*s(.138),s(.468),s(.03)],W=[sd*s(.03),s(.518),s(.105)];
+        const arm={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,S=[sd*s(.112),s(.578),0],E=[sd*s(.14),s(.45),s(.035)],W=[sd*s(.03),s(.488),s(.105)];
             ell(A,[sd*s(.118),s(.575),0],s(.068),s(.062),s(.064),sleeve,0,{lat:8,lon:14});tube(A,[[sd*s(.123),s(.552),s(.01),s(.024)],[sd*s(.132),s(.51),s(.02),s(.026)],[...E,s(.026)]],10,()=>skin,{});
-            tube(A,[[...E,s(.026)],[sd*s(.1),s(.485),s(.075),s(.024)],[...W,s(.022)]],10,()=>skin,{});
-            ell(A,[sd*s(.016),s(.527),s(.122)],s(.03),s(.036),s(.026),skin,0,{lat:6,lon:12});arm[sd]={S,E,W,mb:A};});
+            tube(A,[[...E,s(.026)],[sd*s(.1),s(.46),s(.078),s(.024)],[...W,s(.022)]],10,()=>skin,{});
+            ell(A,[sd*s(.016),s(.495),s(.122)],s(.03),s(.036),s(.026),skin,0,{lat:6,lon:12});arm[sd]={S,E,W,mb:A};});
         for(let i=0;i<8;i++){const x=s(-.03+i*.0086),own=i%2?P.armL:P.armR,zf=s(.122)+(i%2?s(.012):s(.02));// dedos alternados de cada mão
-            tube(own,[[x,s(.548),s(.128),s(.0072)],[x,s(.556),zf,s(.0072)],[x,s(.545),zf+s(.012),s(.0065)]],6,()=>i%2?skin:skin2,{});}
+            tube(own,[[x,s(.516),s(.128),s(.0072)],[x,s(.524),zf,s(.0072)],[x,s(.513),zf+s(.012),s(.0065)]],6,()=>i%2?skin:skin2,{});}
         // cabeça grande e redonda
         const hc=[0,s(.755),0],hr=[s(.125),s(.13),s(.12)],fz=(x,y)=>hr[2]*Math.sqrt(Math.max(0,1-(x/hr[0])**2-((y-hc[1])/hr[1])**2));
         ell(Hm,hc,hr[0],hr[1],hr[2],skin,0,{lat:12,lon:20});ell(Hm,[0,s(.716),fz(0,s(.716))-s(.004)],s(.012),s(.009),s(.01),skin2,0,{lat:4,lon:8});
         tube(Hm,[[-s(.016),s(.674),fz(-s(.016),s(.674))+s(.002),s(.0035)],[0,s(.671),fz(0,s(.671))+s(.003),s(.0035)],[s(.014),s(.673),fz(s(.014),s(.673))+s(.002),s(.0035)]],5,()=>dark,{});
         // cabelo: calota, franja que cobre os olhos e o comprimento (varia)
         const hcol=()=>shade(hairC,(R()-.5)*.08);ell(Hm,[0,s(.778),-s(.014)],s(.14),s(.135),s(.13),hairC,0,{lat:10,lon:18});
-        const NB=13;for(let i=0;i<NB;i++){const u=i/(NB-1)*2-1,lat=fr==='lateral'?.35*(u+1)/2:0,x=s(.122)*u,L=s(.72-.012*Math.abs(u)+(R()-.5)*.012)+(fr==='lateral'?s(.02)*u:0);
+        const NB=13;for(let i=0;i<NB;i++){const u=i/(NB-1)*2-1,lat=fr==='lateral'?.35*(u+1)/2:0,x=s(.122)*u,L=s(.72-.012*Math.abs(u)+(R()-.5)*.012)+(fr==='lateral'?s(.02)*u:0)+(fr==='pontas'?(i%2?-s(.022):s(.004)):0);
             const pt=(y,dx,off)=>{const xx=x*dx+s(lat*.12);return [xx,y,fz(Math.max(-hr[0]*.98,Math.min(hr[0]*.98,xx)),y)+off];};
             tube(Hm,[[...pt(s(.885),.5,s(.03)),s(.022)],[...pt(s(.85),.92,s(.014)),s(.022)],[...pt(s(.79),1,s(.016)),s(.02)],[...pt(L,1.03,s(.018)),s(.012)]],8,()=>hcol(),{});}
-        const yE={liso:.36,ondas:.42,nuvem:.47,cachos:.42}[hv],rad={liso:.03,ondas:.036,nuvem:.05,cachos:.026}[hv],spread={liso:1.12,ondas:1.3,nuvem:1.7,cachos:1.3}[hv];
+        const yE={liso:.36,ondas:.42,nuvem:.47,cachos:.42,leque:.38,repicado:.4,tranca:.64,duas:.63,parafuso:.52}[hv],rad={liso:.03,ondas:.036,nuvem:.05,cachos:.026,leque:.034,repicado:.028,tranca:.03,duas:.03,parafuso:.03}[hv],
+            spread={liso:1.12,ondas:1.3,nuvem:1.7,cachos:1.3,leque:1.95,repicado:1.25,tranca:1,duas:1,parafuso:1.15}[hv],tip=(hv==='leque'||hv==='repicado')?.8:.45;
+        // nada de cabelo atravessando a saia: empurra para fora da superfície do sino
+        const offSk=p=>{const yy=p[1]/H;if(yy>.44)return p;const r=Math.hypot(p[0],p[2]),need=s(rAt(Math.max(0,yy))*wd+.025);if(r>=need||r<1e-6)return p;const k=need/r;return [p[0]*k,p[1],p[2]*k,p[3]];};
         // mechas longas: nascem no alto da cabeça, acompanham a curva do crânio e só então caem, abrindo aos poucos
-        const cC=[0,s(.778),-s(.014)],cR=[s(.141),s(.136),s(.131)],sm=x=>x*x*(3-2*x);
-        for(let a=50;a<=310;a+=hv==='cachos'?16:11){const th=(a+(R()-.5)*6)*Math.PI/180,sx=Math.sin(th),cz=Math.cos(th),side=Math.abs(cz)<.6?1:0,ph=R()*TAU,rr=s(rad)*(.85+R()*.3);
-            const len=yE+(side?.03:0)+(R()-.5)*.03,surf=(phi,off)=>[sx*Math.sin(phi)*(cR[0]+off),cC[1]+Math.cos(phi)*(cR[1]+off),cC[2]+cz*Math.sin(phi)*(cR[2]+off)];
+        const cC=[0,s(.778),-s(.014)],cR=[s(.141),s(.136),s(.131)],sm=x=>x*x*(3-2*x);let si=0;
+        for(let a=50;a<=310;a+=hv==='cachos'?16:11,si++){const th=(a+(R()-.5)*6)*Math.PI/180,sx=Math.sin(th),cz=Math.cos(th),side=Math.abs(cz)<.6?1:0,ph=R()*TAU,rr=s(rad)*(.85+R()*.3);
+            const len=yE+(side?.03:0)+(R()-.5)*.03+(hv==='repicado'?[0,-.07,-.035][si%3]:0),surf=(phi,off)=>[sx*Math.sin(phi)*(cR[0]+off),cC[1]+Math.cos(phi)*(cR[1]+off),cC[2]+cz*Math.sin(phi)*(cR[2]+off)];
             const C=[];[.3,.62,.95,1.25,1.5].forEach((phi,i)=>C.push([...surf(phi,s(.003+.002*i)),rr*(.6+.1*i)]));
-            const top=C[C.length-1],y0=top[1],fall=f=>{const g=sm(Math.min(1,f*1.15)),k=1+(spread-1)*g,dr=Math.sin(f*2.6+ph)*s(.009)*f,w=hv==='ondas'?Math.sin(f*7+ph)*s(.016)*f:0;
-                return [top[0]*k+(dr+w)*cz,y0-(y0-s(len))*f,cC[2]+(top[2]-cC[2])*k-(dr+w)*sx];};
-            for(let j=1;j<=8;j++){const f=j/8;C.push([...fall(f),rr*(1-.45*f*f)]);}
+            const top=C[C.length-1],y0=top[1];
+            // presos (trança / duas mechas): a mecha curva até o ponto onde o cabelo é amarrado
+            const G=hv==='tranca'?[0,s(.64),-s(.17)]:hv==='duas'?[(sx<0?-1:1)*s(.135),s(.635),-s(.075)]:null;
+            const fall=G?(f=>{const M=[top[0]*1.12,(y0+G[1])/2,cC[2]+(top[2]-cC[2])*1.12],u=1-f;return [u*u*top[0]+2*u*f*M[0]+f*f*G[0],u*u*y0+2*u*f*M[1]+f*f*G[1],u*u*top[2]+2*u*f*M[2]+f*f*G[2]];})
+                :(f=>{const g=sm(Math.min(1,f*1.15)),k=1+(spread-1)*g,dr=Math.sin(f*2.6+ph)*s(.009)*f,w=hv==='ondas'?Math.sin(f*7+ph)*s(.016)*f:0;
+                return [top[0]*k+(dr+w)*cz,y0-(y0-s(len))*f,cC[2]+(top[2]-cC[2])*k-(dr+w)*sx];});
+            for(let j=1;j<=8;j++){const f=j/8;C.push(offSk([...fall(f),rr*(G?1-.4*f:1-tip*f*f)]));}
             if(hv==='cachos'){const e=C[C.length-1];C.pop();for(let j=0;j<10;j++){const b=j/10*TAU*2+ph,yy=e[1]+s(.06)*(1-j/10);C.push([e[0]+Math.cos(b)*s(.022),yy,e[2]+Math.sin(b)*s(.022),s(.016)]);}}
             tube(Hm,C,8,()=>hcol(),{});
             if(hv==='nuvem')for(let j=0;j<3;j++){const q=fall(.3+j*.3+(R()-.5)*.14),z=.8+R()*.4;ell(Hm,q,s(.05)*z,s(.046)*z,s(.05)*z,hcol(),0,{lat:6,lon:10});}}
+        const tie=mix(panel,dress,.5);
+        if(hv==='tranca'){// trança grossa descendo pelas costas e apoiada na saia
+            ell(Hm,[0,s(.64),-s(.17)],s(.034),s(.026),s(.03),tie,0,{lat:6,lon:10});
+            for(let k=0;k<3;k++){const C=[];for(let j=0;j<=16;j++){const f=j/16,y=s(.63-.33*f),ph=k*TAU/3+f*TAU*3.2,w=s(.024)*(1-.35*f);
+                C.push(offSk([Math.sin(ph)*w,y,-s(.17)-Math.cos(ph)*w*.5-s(.03)*f,s(.02)*(1-.3*f)]));}tube(Hm,C,7,()=>hcol(),{});}
+            const e=offSk([0,s(.29),-s(.2)]);ell(Hm,e,s(.02),s(.016),s(.02),tie,0,{lat:5,lon:8});
+            for(let j=0;j<5;j++){const ang=(j-2)*.35;tube(Hm,[[e[0],e[1],e[2],s(.014)],offSk([e[0]+Math.sin(ang)*s(.03),e[1]-s(.05),e[2]-s(.01),s(.006)])],6,()=>hcol(),{});}}
+        if(hv==='duas')[-1,1].forEach(c=>{// duas mechas presas na altura dos ombros
+            const G=[c*s(.135),s(.635),-s(.075)];ell(Hm,G,s(.026),s(.024),s(.026),tie,0,{lat:6,lon:10});
+            for(let k=0;k<6;k++){const an=k/6*TAU,C=[[G[0]+Math.cos(an)*s(.012),G[1]-s(.01),G[2]+Math.sin(an)*s(.012),s(.024)]];
+                for(let j=1;j<=7;j++){const f=j/7;C.push(offSk([c*s(.135+.07*Math.sqrt(f))+Math.cos(an)*s(.02)*(1+f),s(.625-.29*f),-s(.075)+Math.sin(an)*s(.02)*(1+f)+Math.sin(f*4+k)*s(.008),s(.024)*(1-.75*f*f)]));}
+                tube(Hm,C,7,()=>hcol(),{});}});
+        if(hv==='parafuso')[[-1,0],[1,0],[-1,1],[1,1]].forEach(([c,b])=>{// cachos em espiral (canudos) caindo dos ombros
+            const ax=c*s(b?.11:.17),az=b?-s(.13):-s(.02),C=[];for(let j=0;j<=30;j++){const f=j/30,an=f*TAU*4.2+(b?1:0),r=s(.032)*(1-.35*f);
+                C.push(offSk([ax*(1+.25*f)+Math.cos(an)*r,s(.6-.27*f),az*(1+.2*f)+Math.sin(an)*r,s(.022)*(1-.45*f)]));}
+            C.unshift([ax,s(.66),az,s(.03)]);tube(Hm,C,8,()=>hcol(),{});});
         // pedra: palma / costas da mão (primárias), peito ou testa
         const K=CASTE.sapphire,sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s),so={stoneColor:V.gem},gs=s(.026);
-        if(gemAt==='palm')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.045),s(.53),s(.118)],V3.norm([sd*.9,.1,.4]),gs*.9);
-        else if(gemAt==='handback')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.04),s(.522),s(.13)],V3.norm([sd*.5,.1,.85]),gs);
+        if(gemAt==='palm')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.045),s(.498),s(.118)],V3.norm([sd*.9,.1,.4]),gs*.9);
+        else if(gemAt==='handback')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.04),s(.49),s(.13)],V3.norm([sd*.5,.1,.85]),gs);
         else if(gemAt==='forehead')setStone(Hm,'sapphire',so,[0,s(.875),fz(0,s(.875))+s(.03)],[0,.4,1],gs);
-        else setStone(B,'sapphire',so,[0,s(.585),BT.z(0,s(.585))+s(.004)],[0,.15,1],gs);
+        else setStone(B,'sapphire',so,[0,s(.568),BT.z(0,s(.568))+s(.011)],[0,.15,1],gs*.85);
         Object.values(P).forEach(m=>smoothNormals(m,42));
         const piv={skirt:[0,s(.42),0],body:[0,s(.42),0],head:[0,s(.63),0],armL:[s(.112),s(.578),0],armR:[-s(.112),s(.578),0]},par={skirt:'body',body:null,head:'body',armL:'body',armR:'body'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
         return {caste:'sapphire',style:'sapphire',smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hv+' · franja '+fr,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
-            pts:{L:['armL',[s(.016),s(.527),s(.122)]],R:['armR',[-s(.016),s(.527),s(.122)]],H:['head',[0,s(.8),s(.12)]],C:['body',[0,s(.55),s(.1)]]},
+            pts:{L:['armL',[s(.016),s(.495),s(.122)]],R:['armR',[-s(.016),s(.495),s(.122)]],H:['head',[0,s(.8),s(.12)]],C:['body',[0,s(.55),s(.1)]]},
             clips:['idle','walk','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
     // poses da Safira: o vestido desliza (sem passos); o corpo balança de leve e a saia acompanha com atraso
     function sapPose(rig,clip,t,o){o=o||{};const P={},H=rig.H,ez=x=>x<0?0:x>1?1:x*x*(3-2*x),pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
