@@ -265,7 +265,7 @@
                 P.rb.forEach((r,k)=>{const rs='escort'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3:1.4,phase:k*.7,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda da Safira',r:.55,top:gemTop('ruby',rs)});});}}
         // Jades (até 6): aristocratas espalhadas pelo salão, em pares conversando; às vezes passeiam perto do seu lugar
         {const nj=Math.min(6,Math.floor(Number(cz.jade)||0));S.jades=S.jades||{};
-            Object.keys(S.jades).forEach(k=>{if(+k.split(':')[1]>=nj)delete S.jades[k];});
+            Object.keys(S.jades).forEach(k=>{if(+k.split(':')[1]>=nj)delete S.jades[k];});if(S.ball&&S.ball.ids.some(k=>!S.jades[k]))endBall();
             for(let i=0;i<nj;i++){const id='jd:'+i,[hx,hz]=JADE_SPOTS[i],fy=JADE_FACE(i);let P=S.jades[id];if(!P)P=S.jades[id]={hx,hz,x:hx,z:hz,yaw:fy,mode:'idle',until:performance.now()/1000+6+Math.random()*10,tx:null,tz:null};
                 const [vk,vn]=JADE_KINDS[i];E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.7,mesh:gemOpt('jade','jade'+i,{variant:vk}),name:vn,sub:jadeSub(P),r:.6,top:gemTop('jade','jade'+i),act:()=>jadeTalk(vn)});}}
         // Console holográfico (abre o painel)
@@ -315,15 +315,52 @@
     const JADE_KINDS=[['cone','Jade Cone'],['estrela','Jade Estrela'],['engrenagem','Jade Engrenagem'],['verde','Jade Verde'],['rosa','Jade Rosa'],['limao','Jade Limão']];
     function jadeSub(P){return P.mode==='walk'?'Jade · passeando pelo salão':'Jade · aristocrata da Corte';}
     const JADE_LINES=['Que salão adorável hoje. Quase digno de mim.','Você reparou na minha saia? Claro que reparou.','Uma Jade nunca se apressa. As coisas é que se apressam até ela.','Ouvi dizer que uma Pérola derrubou um vaso. Que horror delicioso.','Ah, a Corte… tanta gente, tão pouca elegância.','Se a Diamante perguntar, eu estava aqui o tempo todo. Graciosamente.','Lutar? Querida, eu tenho Quartzos para isso.'];
-    function jadeTalk(n){say({who:n,text:esc(JADE_LINES[Math.floor(Math.random()*JADE_LINES.length)])+'<small>Aristocrata da Corte: leve, pomposa e nada interessada em lutar.</small>',btns:[['Fechar',closeDlg]]});}
+    function jadeTalk(n){const nj=Object.keys(S.jades||{}).length,bl=S.ball;
+        say({who:n,text:esc(bl?'Shh! Estamos no meio do baile, querida. Olhe as saias girando.':JADE_LINES[Math.floor(Math.random()*JADE_LINES.length)])+'<small>Aristocrata da Corte: leve, pomposa e nada interessada em lutar.'+(nj<2?' Para um baile são precisas ao menos duas Jades.':'')+'</small>',
+            btns:(!bl&&nj>=2?[['Pedir um baile',()=>{closeDlg();startBall();}]]:[]).concat([['Fechar',closeDlg]])});}
+    // ------------------------------------------------------------ Baile das Jades
+    // As saias são engrenagens: em fila, cada Jade encosta a saia na da vizinha e gira no sentido contrário dela,
+    // com os dentes (Estrela, Engrenagem) encaixados nos vãos; a fila inteira ainda roda devagar em volta do centro.
+    const BALL_C=[0,-49],BALL_SPIN=26;
+    function jadeGear(i){const g=gemRig(gemOpt('jade','jade'+i,{variant:JADE_KINDS[i][0]}));return (g&&g.rig.gear)||{Rp:.25,Rt:.26,n:0,off:0};}
+    function startBall(){const ids=Object.keys(S.jades||{}).sort((a,b)=>+a.split(':')[1]-+b.split(':')[1]);if(ids.length<2||S.ball)return;
+        const G=ids.map(id=>jadeGear(+id.split(':')[1])),q=[[0,0]],ph=[];
+        for(let k=1;k<ids.length;k++){const a=G[k-1],b=G[k],d=a.n&&b.n?a.Rp+b.Rp:a.Rt+b.Rt+.012,ang=Math.PI/2+(k%2?.55:-.55);// fila em zigue-zague ao longo de x
+            q.push([q[k-1][0]+Math.sin(ang)*d,q[k-1][1]+Math.cos(ang)*d]);}
+        const mx=q.reduce((s,v)=>s+v[0],0)/q.length,mz=q.reduce((s,v)=>s+v[1],0)/q.length;q.forEach(v=>{v[0]-=mx;v[1]-=mz;});
+        // ângulo inicial de cada uma: o mais perto possível de olhar para o trono (+z), respeitando o encaixe dos dentes com a vizinha
+        const y0=[0];for(let k=1;k<ids.length;k++){const a=G[k-1],b=G[k],phi=Math.atan2(q[k][0]-q[k-1][0],q[k][1]-q[k-1][1]);
+            if(a.n&&b.n){const p=(Math.PI/4),Ai=phi-y0[k-1]-a.off,base=phi+Math.PI-b.off-(p/2-Ai);y0.push(base+Math.round(-base/p)*p);}else y0.push(0);}
+        const now=performance.now()/1000;S.ball={ids,q,y0,G,stage:'gather',t0:now,car:0,sig:0,v:0};
+        ids.forEach((id,k)=>{const P=S.jades[id],w=ballPos(k);P.mode='ball';P.tx=w[0];P.tz=w[1];P.pause=0;});}
+    function ballPos(k){const B=S.ball,[x,z]=B.q[k],c=Math.cos(B.car),s=Math.sin(B.car);return [BALL_C[0]+x*c+z*s,BALL_C[1]+z*c-x*s];}
+    function stepBall(dt,now){const B=S.ball;if(!B)return;const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k),T=now-B.t0;
+        if(B.ids.some(id=>!S.jades[id])){endBall();return;}
+        const Ps=B.ids.map(id=>S.jades[id]);
+        if(B.stage==='gather'){let ok=true;Ps.forEach((P,k)=>{const w=ballPos(k),dx=w[0]-P.x,dz=w[1]-P.z,d=Math.hypot(dx,dz);
+                if(d>.04){ok=false;P.walk=true;const st=Math.min(d,.9*dt);P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*3);P.x+=dx/d*st;P.z+=dz/d*st;}else{P.walk=false;P.x=w[0];P.z=w[1];P.yaw=turn(P.yaw,0,dt*2);}});
+            if(ok&&Ps.every(P=>Math.abs(wrap(P.yaw))<.05)||T>16){Ps.forEach((P,k)=>{const w=ballPos(k);P.x=w[0];P.z=w[1];P.walk=false;P.yaw=0;});B.stage='bow';B.t0=now;}}
+        else if(B.stage==='bow'){if(T>3.1){B.stage='set';B.t0=now;}}
+        else if(B.stage==='set'){const k=Math.min(1,T/1.2),e=k*k*(3-2*k);Ps.forEach((P,i)=>{P.yaw=B.y0[i]*e;});if(k>=1){B.stage='spin';B.t0=now;}}
+        else if(B.stage==='spin'){// velocidade: acelera, troca de sentido a cada ~7 s (todas juntas, então os dentes seguem encaixados) e freia no fim
+            const up=Math.min(1,T/2.5),dn=Math.min(1,Math.max(0,(BALL_SPIN-T)/2.5)),v=1.7*up*dn*Math.tanh(3*Math.cos(Math.PI*T/7));
+            B.sig+=v*dt;B.car+=.22*up*dn*dt;
+            Ps.forEach((P,i)=>{const w=ballPos(i);P.x=w[0];P.z=w[1];P.yaw=B.y0[i]+(i%2?-1:1)*B.sig+B.car;});
+            if(T>BALL_SPIN){B.stage='bow2';B.t0=now;}}
+        else if(B.stage==='bow2'){if(T>3.1)endBall();}}
+    function endBall(){const B=S.ball;S.ball=null;S.ballNext=performance.now()/1000+60+Math.random()*40;if(!B)return;
+        B.ids.forEach(id=>{const P=S.jades[id];if(!P)return;P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=performance.now()/1000+.8+Math.random()*1.5;});}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
+        const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
+        stepBall(dt,now);const B=S.ball;
         for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];
+            if(P.mode==='ball'){const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;const st=B&&B.stage;e.walk=st==='gather'&&P.walk;e.clip=st==='bow'||st==='bow2'?'bow':st==='spin'||st==='set'?'dance':null;e.phase=st==='bow'||st==='bow2'?-B.t0:0;e.sub='Jade · dançando no baile';}continue;}
             if(P.mode==='idle'&&now>P.until){if(Math.random()<.5){const a=Math.random()*(Math.PI*2),r=1.2+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*r;P.tz=P.hz+Math.cos(a)*r;P.mode='walk';P.back=false;}else P.until=now+6+Math.random()*10;}
             if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
                 if(d<.15){if(!P.back){P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+2+Math.random()*3;}else{P.mode='idle';P.until=now+8+Math.random()*12;}}
                 else if(!(P.pause>now)){P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*2);const f=Math.max(0,Math.cos(wrap(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.7*f*dt;P.z+=Math.cos(P.yaw)*.7*f*dt;}}
             if(P.mode==='idle'){const j=S.jades['jd:'+(i^1)],ty=j?Math.atan2(j.x-P.x,j.z-P.z):JADE_FACE(i);P.yaw=turn(P.yaw,ty,dt*1.5);}
-            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'&&!(P.pause>now);e.sub=jadeSub(P);}}}
+            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'&&!(P.pause>now);e.clip=null;e.phase=0;e.sub=jadeSub(P);}}}
     function stepPatrol(dt){const p=S.patrol,e=S.ents.find(x=>x.id==='patrol');if(!p||!e)return;p.z+=p.dir*(e.speed||1.1)*dt;if(p.z<-52){p.z=-52;p.dir=1;}if(p.z>-14){p.z=-14;p.dir=-1;}e.z=p.z;e.yaw=p.dir<0?Math.PI:0;}
     function stepVisitor(dt){
         const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;

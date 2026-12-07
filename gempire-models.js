@@ -513,10 +513,20 @@
         Sk!==null&&smoothNormals(Sk,shape==='estrela'||shape==='engrenagem'?20:42);[B,Hm,P.armL,P.armR].forEach(m=>smoothNormals(m,42));
         const piv={skirt:[0,s(WY),0],body:[0,s(WY),0],head:[0,s(.66),0],armL:[s(.1),s(.6),0],armR:[-s(.1),s(.6),0]},par={skirt:'body',body:null,head:'body',armL:'body',armR:'body'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
-        return {caste:'jade',style:'jade',armRest:AR,smoke:hex(V.skin),H,variant:vk,variantName:V.n,shape,hair:hv+' · '+shK,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
-            pts:{L:['armL',AR.L.F],R:['armR',AR.R.F],H:['head',[0,s(.8),s(.07)]],C:['body',[0,s(.55),s(.09)]]},clips:['idle','walk','run','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+        // engrenagem da saia (para o baile): raio primitivo, raio externo, nº de dentes e o ângulo de um dente
+        const GR={cone:[.235,.245,0,0],sino:[.255,.26,0,0],coluna:[.15,.155,0,0],estrela:[.175,.205,8,0],engrenagem:[.19,.212,8,Math.PI/8]}[shape];
+        return {caste:'jade',style:'jade',armRest:AR,smoke:hex(V.skin),H,gear:{Rp:s(GR[0]),Rt:s(GR[1]),n:GR[2],off:GR[3]},variant:vk,variantName:V.n,shape,hair:hv+' · '+shK,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
+            pts:{L:['armL',AR.L.F],R:['armR',AR.R.F],H:['head',[0,s(.8),s(.07)]],C:['body',[0,s(.55),s(.09)]]},clips:['idle','walk','run','dance','bow','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
     // pose das Jades: o mesmo deslizar das Safiras, com o queixo erguido e um balanço lento e pomposo
-    function jadePose(rig,clip,t,o){const P=sapPose(rig,clip,t,o),hd=P.head=P.head||{};
+    function jadePose(rig,clip,t,o){
+        // baile: a saia fica sempre nivelada e presa ao giro do corpo (é a engrenagem); o tronco ondula por cima dela
+        if(clip==='dance'){const H=rig.H,w=t*TAU*.45,s1=Math.sin(w),c1=Math.cos(w*.5);
+            const b={t:[0,H*.006*(1-Math.cos(w*2)),0],rx:-.03+s1*.02,rz:.05*c1};
+            return {body:b,skirt:{rx:-b.rx,rz:-b.rz},head:{rx:-.2+Math.sin(w*2)*.03,rz:-.06*c1,ry:s1*.06},armL:{rx:-.14+s1*.04},armR:{rx:-.14-s1*.04}};}
+        // reverência: inclina o tronco com o queixo ainda altivo; a saia não se mexe
+        if(clip==='bow'){const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),T=t%3.2,k=ez(T/.7)*(1-ez((T-2)/.9));
+            return {body:{rx:.36*k,t:[0,-rig.H*.012*k,0]},skirt:{rx:-.36*k},head:{rx:.12*k-.13*(1-k)},armL:{rx:-.12*k},armR:{rx:-.12*k}};}
+        const P=sapPose(rig,clip,t,o),hd=P.head=P.head||{};
         if(!['hurt','hurtHeavy','flinch','flinchHeavy','stun'].includes(clip)){hd.rx=(hd.rx||0)-.13;const b=P.body=P.body||{};b.ry=(b.ry||0)+Math.sin(t*.6)*.05;b.rz=(b.rz||0)+Math.sin(t*.6+1)*.012;}
         return P;}
     // =====================================================================
