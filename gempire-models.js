@@ -451,7 +451,7 @@
         const vk=JADE_VAR[o.variant]?o.variant:pickVar(R,JADE_VAR),V=JADE_VAR[vk],lum=(R()-.5)*.08,pk=a=>Array.isArray(a)?a[Math.floor(R()*a.length)%a.length]:a;
         const shape=JADE_SHAPES.includes(o.shape)?o.shape:pk(V.shape),hv=JADE_HAIR.includes(o.hairVar)?o.hairVar:pk(V.hs),shK=pk(V.sh);
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),skin2=shade(skin,-.12),dress=shade(hex(V.dress),lum*.5),dress2=hex(V.dress2),dressD=shade(dress,-.2),top=hex(V.top),sleeve=hex(V.sleeve),hairC=shade(hex(V.hair),lum*.4),dark=shade(skin,-.55);
-        const s=v=>v*H,P={skirt:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh()};P.skirt.solid=P.body.solid=P.head.solid=P.armL.solid=P.armR.solid=true;const Sk=P.skirt,B=P.body,Hm=P.head,WY=.44;
+        const s=v=>v*H,P={skirt:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh()};Object.values(P).forEach(m=>m.solid=true);const Sk=P.skirt,B=P.body,Hm=P.head,WY=.44;
         // ---------------- saia
         const bands=(surf,yTop,w0,w1,col)=>{for(let j=0;j<10;j++){const y0=yTop-j*yTop/10,y1=Math.max(.015,y0-yTop/10),w=y=>w0+(w1-w0)*(yTop-y)/yTop;decal(Sk,surf,[[-s(w(y0)),s(y0)],[s(w(y0)),s(y0)],[s(w(y1)),s(y1)],[-s(w(y1)),s(y1)]],col,s(.004));}};
         if(shape==='cone'||shape==='sino'||shape==='coluna'){
@@ -480,8 +480,9 @@
         // braços cruzados: cada antebraço cruza para o lado oposto e as mãos sobem junto ao peito
         const AR={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,S=[sd*s(.1),s(.6),0],E=[sd*s(.125),s(.5),s(.05)],zf=sd<0?s(.125):s(.112),W=[-sd*s(.035),s(.585),zf];
             tube(A,[[S[0],S[1]-s(.02),S[2],s(.022)],[sd*s(.118),s(.55),s(.02),s(.022)],[...E,s(.021)]],10,()=>skin,{});
-            tube(A,[[...E,s(.021)],[sd*s(.04),s(.545),zf-s(.01),s(.019)],[...W,s(.017)]],10,()=>skin,{});
-            ell(A,[W[0]-sd*s(.008),W[1]+s(.03),W[2]],s(.017),s(.036),s(.011),skin2,0,{lat:6,lon:10});AR[sd<0?'R':'L']={S,E,F:[W[0],W[1]+s(.02),W[2]]};});
+            const Fm=sd<0?P.foreR:P.foreL;ell(Fm,E,s(.021),s(.021),s(.021),skin,0,{lat:6,lon:8});// cotovelo (o antebraço é uma peça própria, para o baile)
+            tube(Fm,[[...E,s(.021)],[sd*s(.04),s(.545),zf-s(.01),s(.019)],[...W,s(.017)]],10,()=>skin,{});
+            ell(Fm,[W[0]-sd*s(.008),W[1]+s(.03),W[2]],s(.017),s(.036),s(.011),skin2,0,{lat:6,lon:10});AR[sd<0?'R':'L']={S,E,F:[W[0],W[1]+s(.02),W[2]]};});
         // ---------------- cabeça: olhos fechados, queixo erguido (na pose)
         const cyl=hv==='cilindro',hc=[0,s(.745),cyl?s(.018):0],hr=[s(.072),s(.08),s(.07)],fz=(x,y)=>hc[2]+hr[2]*Math.sqrt(Math.max(0,1-(x/hr[0])**2-((y-hc[1])/hr[1])**2));
         ell(Hm,hc,hr[0],hr[1],hr[2],skin,0,{lat:12,lon:18});ell(Hm,[0,s(.738),fz(0,s(.738))-s(.002)],s(.008),s(.012),s(.009),skin2,0,{lat:4,lon:8});
@@ -510,19 +511,27 @@
         else if(gemAt==='shoulder')setStone(B,'jade',so,[sd*s(.085),s(.615),s(.03)],V3.norm([sd*.4,.6,.6]),gs*.8);
         else if(gemAt==='navel')setStone(B,'jade',so,[0,s(.475),BT.z(0,s(.475))+s(.004)],[0,0,1],gs);
         else setStone(B,'jade',so,[0,s(.6),BT.z(0,s(.6))+s(.004)],[0,.2,1],gs);
-        Sk!==null&&smoothNormals(Sk,shape==='estrela'||shape==='engrenagem'?20:42);[B,Hm,P.armL,P.armR].forEach(m=>smoothNormals(m,42));
-        const piv={skirt:[0,s(WY),0],body:[0,s(WY),0],head:[0,s(.66),0],armL:[s(.1),s(.6),0],armR:[-s(.1),s(.6),0]},par={skirt:'body',body:null,head:'body',armL:'body',armR:'body'};
+        Sk!==null&&smoothNormals(Sk,shape==='estrela'||shape==='engrenagem'?20:42);[B,Hm,P.armL,P.armR,P.foreL,P.foreR].forEach(m=>smoothNormals(m,42));
+        const piv={skirt:[0,s(WY),0],body:[0,s(WY),0],head:[0,s(.66),0],armL:[s(.1),s(.6),0],armR:[-s(.1),s(.6),0],foreL:[s(.125),s(.5),s(.05)],foreR:[-s(.125),s(.5),s(.05)]},par={skirt:'body',body:null,head:'body',armL:'body',armR:'body',foreL:'armL',foreR:'armR'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
         // engrenagem da saia (para o baile): raio primitivo, raio externo, nº de dentes e o ângulo de um dente
         const GR={cone:[.235,.245,0,0],sino:[.255,.26,0,0],coluna:[.15,.155,0,0],estrela:[.175,.205,8,0],engrenagem:[.19,.212,8,Math.PI/8]}[shape];
         return {caste:'jade',style:'jade',armRest:AR,smoke:hex(V.skin),H,gear:{Rp:s(GR[0]),Rt:s(GR[1]),n:GR[2],off:GR[3]},variant:vk,variantName:V.n,shape,hair:hv+' · '+shK,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
-            pts:{L:['armL',AR.L.F],R:['armR',AR.R.F],H:['head',[0,s(.8),s(.07)]],C:['body',[0,s(.55),s(.09)]]},clips:['idle','walk','run','dance','bow','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+            pts:{L:['foreL',AR.L.F],R:['foreR',AR.R.F],H:['head',[0,s(.8),s(.07)]],C:['body',[0,s(.55),s(.09)]]},clips:['idle','walk','run','dance','ball','grace','bow','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
     // pose das Jades: o mesmo deslizar das Safiras, com o queixo erguido e um balanço lento e pomposo
+    const ARM_UP=[.25,2.35,0],FORE_UP=[0,-3.55,0];// braços em arco acima da cabeça (en haut)
     function jadePose(rig,clip,t,o){
         // baile: a saia fica sempre nivelada e presa ao giro do corpo (é a engrenagem); o tronco ondula por cima dela
         if(clip==='dance'){const H=rig.H,w=t*TAU*.45,s1=Math.sin(w),c1=Math.cos(w*.5);
             const b={t:[0,H*.006*(1-Math.cos(w*2)),0],rx:-.03+s1*.02,rz:.05*c1};
             return {body:b,skirt:{rx:-b.rx,rz:-b.rz},head:{rx:-.2+Math.sin(w*2)*.03,rz:-.06*c1,ry:s1*.06},armL:{rx:-.14+s1*.04},armR:{rx:-.14-s1*.04}};}
+        // coreografia do baile (ciclo de 6,8 s, o mesmo do salão): 0–2,2 s os braços sobem com graça (e elas se afastam),
+        // 2,2–4,2 s descem (e se aproximam da parceira), 4,2–6,8 s giram rolando como engrenagens para o lado
+        if(clip==='ball'||clip==='grace'){const H=rig.H,ez=x=>x<0?0:x>1?1:x*x*(3-2*x),T=clip==='grace'?1.9:((t%6.8)+6.8)%6.8;
+            const k=T<2.2?ez(T/1.5):T<4.2?1-ez((T-2.2)/1.6):0,rl=T>=4.2?Math.sin((T-4.2)/2.6*Math.PI):0,w=t*TAU*.45;
+            const b={t:[0,H*(.018*k+.006*rl),0],rx:-.03*k+.03*rl,rz:.02*Math.sin(w)*(1-k)};
+            return {body:b,skirt:{rx:-b.rx,rz:-b.rz},head:{rx:-.2-.12*k,ry:.05*Math.sin(w*.5)*(1-k),rz:.04*k},
+                armL:{rx:-ARM_UP[0]*k,rz:ARM_UP[1]*k,ry:ARM_UP[2]*k},armR:{rx:-ARM_UP[0]*k,rz:-ARM_UP[1]*k,ry:-ARM_UP[2]*k},foreL:{rx:-FORE_UP[0]*k,rz:FORE_UP[1]*k,ry:FORE_UP[2]*k},foreR:{rx:-FORE_UP[0]*k,rz:-FORE_UP[1]*k,ry:-FORE_UP[2]*k}};}
         // reverência: inclina o tronco com o queixo ainda altivo; a saia não se mexe
         if(clip==='bow'){const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),T=t%3.2,k=ez(T/.7)*(1-ez((T-2)/.9));
             return {body:{rx:.36*k,t:[0,-rig.H*.012*k,0]},skirt:{rx:-.36*k},head:{rx:.12*k-.13*(1-k)},armL:{rx:-.12*k},armR:{rx:-.12*k}};}

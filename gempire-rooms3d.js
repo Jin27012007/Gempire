@@ -326,36 +326,47 @@
     // ------------------------------------------------------------ Baile das Jades
     // As saias são engrenagens: em fila, cada Jade encosta a saia na da vizinha e gira no sentido contrário dela,
     // com os dentes (Estrela, Engrenagem) encaixados nos vãos.
-    // cada tipo dança só com as suas: duas fileiras (até 5 em cada), formando uma grade; vizinhas na fileira e de uma fileira
-    // para a outra giram em sentidos opostos (xadrez), e os dentes casam em todas as direções porque o passo é π/4
+    // Coreografia (cada tipo só com as suas, em duas fileiras de até 5), em ciclos de 6,8 s — o mesmo ciclo da pose 'ball':
+    //  0–2,2 s  braços sobem com graça e as fileiras se afastam um pouco;
+    //  2,2–4,2  braços descem e cada uma volta a encostar a saia na parceira da outra fileira;
+    //  4,2–6,8  as fileiras rolam uma sobre a outra como engrenagens: a da frente anda para a direita delas (−x) e a de trás
+    //           para a esquerda (+x), cada uma ocupando o lugar da anterior; na ponta direita a primeira da frente desce
+    //           para a fileira de trás e na ponta esquerda a primeira de trás sobe para a frente — e o loop fecha.
+    // Rolando sem escorregar, todas giram o mesmo ângulo (passo/raio); o passo é 3 dentes, então os dentes das duas
+    // fileiras seguem encaixados entre si o tempo todo.
+    const BALL_CYC=6.8,BALL_NC=6,ez=x=>x<0?0:x>1?1:x*x*(3-2*x);
     // os grupos se alinham diante do trono, entre os estrados das Diamantes da Corte: até 3 lado a lado por linha, as demais numa linha logo atrás
-    const BALL_SPIN=26,BALL_Z=-9.4,BALL_DX=3.3,BALL_DZ=3.8;
+    const BALL_Z=-9.4,BALL_DX=4,BALL_DZ=3.8;
     function ballCen(g,K){const L=Math.floor(g/3),c=Math.min(3,K-3*L),j=g-3*L;return [(j-(c-1)/2)*BALL_DX,BALL_Z-L*BALL_DZ];}
     function jadeGear(i,n){const g=gemRig(jadeMesh(i,n));return (g&&g.rig.gear)||{Rp:.25,Rt:.26,n:0,off:0};}
     function startBall(){const all=Object.keys(S.jades||{}).sort((a,b)=>+a.split(':')[1]-+b.split(':')[1]),nj=all.length;if(nj<2||S.ball)return;
         const grp={};all.forEach(id=>{const i=+id.split(':')[1],g=jadeKind(i,nj).g;(grp[g]=grp[g]||[]).push(id);});
-        const GK=Object.keys(grp).filter(g=>grp[g].length>=2).sort((a,b)=>a-b),B={ids:[],q:[],cen:[],y0:[],dir:[],nj,stage:'gather',t0:performance.now()/1000,car:0,sig:0};let gi=0;
-        GK.forEach(g=>{const ids=grp[g].slice(0,10);// sozinha não dança
-            const G=jadeGear(+ids[0].split(':')[1],nj),d=G.n?2*G.Rp:2*G.Rt+.012,n=ids.length,nA=Math.ceil(n/2),cen=ballCen(gi++,GK.length);
-            // ângulo da cor 0 = 0 (de frente para o trono); cor 1 resolve o encaixe y0+y1 ≡ π−2·off−p/2 (mod p)
-            const p=Math.PI/4,c1=G.n?(()=>{const c=Math.PI-2*G.off-p/2;return c-Math.round(c/p)*p;})():0;
-            ids.forEach((id,k)=>{const row=k<nA?0:1,col=row?k-nA:k,cnt=row?n-nA:nA;B.ids.push(id);B.cen.push(cen);
-                B.q.push([(col-(cnt-1)/2)*d-(row&&cnt<nA?0:0),(row?-.5:.5)*d]);const par=(row+col)%2;B.dir.push(par?-1:1);B.y0.push(par?c1:0);});});
-        if(!B.ids.length)return;S.ball=B;B.ids.forEach((id,k)=>{const P=S.jades[id],w=ballPos(k);P.mode='ball';P.tx=w[0];P.tz=w[1];P.pause=0;});}
-    function ballPos(k){const B=S.ball,[x,z]=B.q[k],c=Math.cos(B.car),s=Math.sin(B.car),C=B.cen[k];return [C[0]+x*c+z*s,C[1]+z*c-x*s];}
+        const GK=Object.keys(grp).filter(g=>grp[g].length>=2).sort((a,b)=>a-b),B={ids:[],gr:[],r0:[],groups:[],nj,stage:'gather',t0:performance.now()/1000};
+        GK.forEach((g,gi)=>{const ids=grp[g].slice(0,10),G=jadeGear(+ids[0].split(':')[1],nj),p=Math.PI/4,n=ids.length,nA=Math.ceil(n/2);
+            const R=G.n?G.Rp:G.Rt,d=G.n?2*G.Rp:2*G.Rt+.012,gs=G.n?3*G.Rp*p:2*G.Rt*1.05;
+            // ângulo comum: com a parceira logo atrás (contato em −z), o encaixe pede 2y ≡ π−2·off−p/2 (mod p)
+            let ys=0;if(G.n){const c=Math.PI-2*G.off-p/2;ys=c/2;ys-=Math.round(ys/(p/2))*(p/2);}
+            const GR={n,nA,L:2*nA,R,d,gs,ys,cen:ballCen(gi,GK.length)};B.groups.push(GR);
+            ids.forEach((id,k)=>{B.ids.push(id);B.gr.push(GR);B.r0.push(k<nA?k:nA+(k-nA));});});
+        if(!B.ids.length)return;S.ball=B;B.ids.forEach((id,k)=>{const P=S.jades[id],w=ballPos(k,0,0);P.mode='ball';P.tx=w[0];P.tz=w[1];P.pause=0;});}
+    // posição na esteira: r = lugar no loop (frente: da direita do salão +x para −x; trás: de −x para +x); sp = quanto se afastaram
+    function ringXZ(G,r,sp){r=((r%G.L)+G.L)%G.L;const gs=G.gs*(1+.12*sp),h=G.d/2*(1+.6*sp),c=(G.nA-1)/2;
+        return r<G.nA?[G.cen[0]+(c-r)*gs,G.cen[1]+h]:[G.cen[0]+(-c+(r-G.nA))*gs,G.cen[1]-h];}
+    function ballPos(k,step,sp){const B=S.ball,G=B.gr[k],r=B.r0[k]+Math.floor(step),u=step-Math.floor(step),a=ringXZ(G,r,sp);if(!u)return a;
+        const b=ringXZ(G,r+1,sp),rr=((r%G.L)+G.L)%G.L,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,bul=Math.sin(Math.PI*u)*G.gs*.55;
+        // troca de fileira nas pontas: contorna por fora, num arco
+        return rr===G.nA-1?[x-bul,z]:rr===G.L-1?[x+bul,z]:[x,z];}
     function stepBall(dt,now){const B=S.ball;if(!B)return;const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k),T=now-B.t0;
         if(B.ids.some(id=>!S.jades[id])){endBall();return;}
         const Ps=B.ids.map(id=>S.jades[id]);
-        if(B.stage==='gather'){let ok=true;Ps.forEach((P,k)=>{const w=ballPos(k),dx=w[0]-P.x,dz=w[1]-P.z,d=Math.hypot(dx,dz);
+        if(B.stage==='gather'){let ok=true;Ps.forEach((P,k)=>{const w=ballPos(k,0,0),dx=w[0]-P.x,dz=w[1]-P.z,d=Math.hypot(dx,dz);
                 if(d>.04){ok=false;P.walk=true;const st=Math.min(d,1.8*dt);P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*3);P.x+=dx/d*st;P.z+=dz/d*st;}else{P.walk=false;P.x=w[0];P.z=w[1];P.yaw=turn(P.yaw,0,dt*2);}});
-            if(ok&&Ps.every(P=>Math.abs(wrap(P.yaw))<.05)||T>30){Ps.forEach((P,k)=>{const w=ballPos(k);P.x=w[0];P.z=w[1];P.walk=false;P.yaw=0;});B.stage='bow';B.t0=now;}}
+            if(ok&&Ps.every(P=>Math.abs(wrap(P.yaw))<.05)||T>30){Ps.forEach((P,k)=>{const w=ballPos(k,0,0);P.x=w[0];P.z=w[1];P.walk=false;P.yaw=0;});B.stage='bow';B.t0=now;}}
         else if(B.stage==='bow'){if(T>3.1){B.stage='set';B.t0=now;}}
-        else if(B.stage==='set'){const k=Math.min(1,T/1.2),e=k*k*(3-2*k);Ps.forEach((P,i)=>{P.yaw=B.y0[i]*e;});if(k>=1){B.stage='spin';B.t0=now;}}
-        else if(B.stage==='spin'){// velocidade: acelera, troca de sentido a cada ~7 s (todas juntas, então os dentes seguem encaixados) e freia no fim
-            const up=Math.min(1,T/2.5),dn=Math.min(1,Math.max(0,(BALL_SPIN-T)/2.5)),v=1.7*up*dn*Math.tanh(3*Math.cos(Math.PI*T/7));
-            B.sig+=v*dt;// o grupo fica parado no lugar, alinhado; só as saias giram
-            Ps.forEach((P,i)=>{const w=ballPos(i);P.x=w[0];P.z=w[1];P.yaw=B.y0[i]+B.dir[i]*B.sig+B.car;});
-            if(T>BALL_SPIN){B.stage='bow2';B.t0=now;}}
+        else if(B.stage==='set'){const e=ez(T/1);Ps.forEach((P,i)=>{P.yaw=B.gr[i].ys*e;});if(T>=1){B.stage='chor';B.t0=now;}}
+        else if(B.stage==='chor'){const c=Math.floor(T/BALL_CYC),Tc=T-c*BALL_CYC,sp=Tc<2.2?ez(Tc/1.5):Tc<4.2?1-ez((Tc-2.2)/1.6):0,u=Tc>4.2?ez((Tc-4.2)/2.6):0;
+            if(c>=BALL_NC){Ps.forEach((P,i)=>{const w=ballPos(i,BALL_NC,0);P.x=w[0];P.z=w[1];});B.stage='bow2';B.t0=now;return;}
+            Ps.forEach((P,i)=>{const G=B.gr[i],w=ballPos(i,c+u,sp);P.x=w[0];P.z=w[1];P.yaw=G.ys-(G.gs/G.R)*(c+u);});}
         else if(B.stage==='bow2'){if(T>3.1)endBall();}}
     function endBall(){const B=S.ball;S.ball=null;S.ballNext=performance.now()/1000+60+Math.random()*40;if(!B)return;
         B.ids.forEach(id=>{const P=S.jades[id];if(!P)return;P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=performance.now()/1000+.8+Math.random()*1.5;});}
@@ -363,7 +374,7 @@
         const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
         stepBall(dt,now);const B=S.ball;
         for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];
-            if(P.mode==='ball'){const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;const st=B&&B.stage;e.walk=st==='gather'&&P.walk;e.speed=1.8;e.clip=st==='bow'||st==='bow2'?'bow':st==='spin'||st==='set'?'dance':null;e.phase=st==='bow'||st==='bow2'?-B.t0:0;e.sub='Jade · dançando no baile';}continue;}
+            if(P.mode==='ball'){const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;const st=B&&B.stage;e.walk=st==='gather'&&P.walk;e.speed=1.8;e.clip=st==='bow'||st==='bow2'?'bow':st==='chor'?'ball':st==='set'?'dance':null;e.phase=st==='bow'||st==='bow2'||st==='chor'?-B.t0:0;e.sub='Jade · dançando no baile';}continue;}
             if(P.mode==='idle'&&now>P.until){if(Math.random()<.5){const a=Math.random()*(Math.PI*2),r=1.2+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*r;P.tz=P.hz+Math.cos(a)*r;P.mode='walk';P.back=false;}else P.until=now+6+Math.random()*10;}
             if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
                 if(d<.15){if(!P.back){P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+2+Math.random()*3;}else{P.mode='idle';P.until=now+8+Math.random()*12;}}
