@@ -263,6 +263,11 @@
                 const nr=Math.min(5,rl);rl-=nr;while(P.rb.length<nr){const o=sapSlot(P,P.rb.length,0);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
                 const so='imp'+i;E.push({id,kind:'sapphire',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.9,clip:P.mode==='vision'?'vision':null,vision:P.mode==='vision',mesh:gemOpt('sapphire',so),name:'Safira',sub:sapSub(P),r:.6,top:gemTop('sapphire',so),act:()=>sapTalk(P)});
                 P.rb.forEach((r,k)=>{const rs='escort'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3:1.4,phase:k*.7,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda da Safira',r:.55,top:gemTop('ruby',rs)});});}}
+        // Jades (até 6): aristocratas espalhadas pelo salão, em pares conversando; às vezes passeiam perto do seu lugar
+        {const nj=Math.min(6,Math.floor(Number(cz.jade)||0));S.jades=S.jades||{};
+            Object.keys(S.jades).forEach(k=>{if(+k.split(':')[1]>=nj)delete S.jades[k];});
+            for(let i=0;i<nj;i++){const id='jd:'+i,[hx,hz]=JADE_SPOTS[i],fy=JADE_FACE(i);let P=S.jades[id];if(!P)P=S.jades[id]={hx,hz,x:hx,z:hz,yaw:fy,mode:'idle',until:performance.now()/1000+6+Math.random()*10,tx:null,tz:null};
+                const [vk,vn]=JADE_KINDS[i];E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.7,mesh:gemOpt('jade','jade'+i,{variant:vk}),name:vn,sub:jadeSub(P),r:.6,top:gemTop('jade','jade'+i),act:()=>jadeTalk(vn)});}}
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -304,6 +309,21 @@
                 else{r.walk=false;r.run=false;const lk=SAP_SLOTS[k%5],out=P.mode==='vision'?P.yaw+Math.atan2(lk[0],lk[1]):P.yaw;r.yaw=turn(r.yaw,out,dt*3);}});// parada: viradas para fora, vigiando
             const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk';e.vision=P.mode==='vision';e.clip=e.vision?'vision':null;e.sub=sapSub(P);}
             P.rb.forEach((r,k)=>{const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3:1.4;}});}}
+    // ------------------------------------------------------------ Jades da Corte
+    const JADE_SPOTS=[[-5.5,-44],[-4.3,-45.7],[5.8,-47],[4.6,-48.6],[-6.2,-52],[-4.9,-53.6]];
+    const JADE_FACE=i=>{const j=i^1,[ax,az]=JADE_SPOTS[i],[bx,bz]=JADE_SPOTS[j];return Math.atan2(bx-ax,bz-az);};// cada par fica virado uma para a outra
+    const JADE_KINDS=[['cone','Jade Cone'],['estrela','Jade Estrela'],['engrenagem','Jade Engrenagem'],['verde','Jade Verde'],['rosa','Jade Rosa'],['limao','Jade Limão']];
+    function jadeSub(P){return P.mode==='walk'?'Jade · passeando pelo salão':'Jade · aristocrata da Corte';}
+    const JADE_LINES=['Que salão adorável hoje. Quase digno de mim.','Você reparou na minha saia? Claro que reparou.','Uma Jade nunca se apressa. As coisas é que se apressam até ela.','Ouvi dizer que uma Pérola derrubou um vaso. Que horror delicioso.','Ah, a Corte… tanta gente, tão pouca elegância.','Se a Diamante perguntar, eu estava aqui o tempo todo. Graciosamente.','Lutar? Querida, eu tenho Quartzos para isso.'];
+    function jadeTalk(n){say({who:n,text:esc(JADE_LINES[Math.floor(Math.random()*JADE_LINES.length)])+'<small>Aristocrata da Corte: leve, pomposa e nada interessada em lutar.</small>',btns:[['Fechar',closeDlg]]});}
+    function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
+        for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];
+            if(P.mode==='idle'&&now>P.until){if(Math.random()<.5){const a=Math.random()*(Math.PI*2),r=1.2+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*r;P.tz=P.hz+Math.cos(a)*r;P.mode='walk';P.back=false;}else P.until=now+6+Math.random()*10;}
+            if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
+                if(d<.15){if(!P.back){P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+2+Math.random()*3;}else{P.mode='idle';P.until=now+8+Math.random()*12;}}
+                else if(!(P.pause>now)){P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*2);const f=Math.max(0,Math.cos(wrap(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.7*f*dt;P.z+=Math.cos(P.yaw)*.7*f*dt;}}
+            if(P.mode==='idle'){const j=S.jades['jd:'+(i^1)],ty=j?Math.atan2(j.x-P.x,j.z-P.z):JADE_FACE(i);P.yaw=turn(P.yaw,ty,dt*1.5);}
+            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'&&!(P.pause>now);e.sub=jadeSub(P);}}}
     function stepPatrol(dt){const p=S.patrol,e=S.ents.find(x=>x.id==='patrol');if(!p||!e)return;p.z+=p.dir*(e.speed||1.1)*dt;if(p.z<-52){p.z=-52;p.dir=1;}if(p.z>-14){p.z=-14;p.dir=-1;}e.z=p.z;e.yaw=p.dir<0?Math.PI:0;}
     function stepVisitor(dt){
         const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
@@ -500,7 +520,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepSaph(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepSaph(dt);stepJades(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
