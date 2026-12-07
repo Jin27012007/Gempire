@@ -361,15 +361,30 @@
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
         return {caste:'sapphire',style:'sapphire',smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hv+' · franja '+fr,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
             pts:{L:['armL',[s(.016),s(.495),s(.122)]],R:['armR',[-s(.016),s(.495),s(.122)]],H:['head',[0,s(.8),s(.12)]],C:['body',[0,s(.55),s(.1)]]},
-            clips:['idle','walk','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+            clips:['idle','walk','run','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
     // poses da Safira: o vestido desliza (sem passos); o corpo balança de leve e a saia acompanha com atraso
     function sapPose(rig,clip,t,o){o=o||{};const P={},H=rig.H,ez=x=>x<0?0:x>1?1:x*x*(3-2*x),pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
-        if(clip==='walk'){const ph=t*TAU*(o.freq||1.05)*.8;P.body={t:[0,Math.abs(Math.sin(ph))*H*.007,0],rz:Math.sin(ph)*.025,rx:.03};P.skirt={rx:Math.sin(ph*2-.6)*.025-.02,rz:-Math.sin(ph-.5)*.03};P.head={ry:-Math.sin(ph)*.05,rx:.05};}
+        // caminhada: desliza; os passos escondidos empurram a frente da saia a cada passo, o quadril gira de leve e a cabeça compensa
+        if(clip==='walk'){const ph=t*TAU*(o.freq||1.05)*.8,s1=Math.sin(ph),s2=Math.sin(ph*2),lag=Math.sin(ph-.7);
+            P.body={t:[0,(1-Math.cos(ph*2))*H*.0045,0],rx:.04+s2*.008,rz:s1*.022,ry:s1*.045};
+            P.skirt={rx:-Math.sin(ph*2-.5)*.03-.025,rz:-lag*.035,ry:-Math.sin(ph-.4)*.03};
+            P.head={ry:-s1*.05,rz:-s1*.02,rx:.04-s2*.012};
+            const ar=Math.sin(ph*2-.9)*.025;P.armL={rx:ar};P.armR={rx:ar};}
+        // corrida: inclina para frente, pequenos saltos, a saia vai para trás e ondula; mãos apertadas junto ao peito
+        else if(clip==='run'){const ph=t*TAU*(o.freq||1.3)*.9,s1=Math.sin(ph),s2=Math.sin(ph*2),hop=Math.abs(Math.sin(ph));
+            P.body={t:[0,H*(.012+hop*.022),0],rx:.17+s2*.02,rz:s1*.045,ry:s1*.07};
+            P.skirt={rx:-.08+Math.sin(ph*2-1.1)*.05,rz:-Math.sin(ph-1)*.07,ry:-Math.sin(ph-.6)*.05};
+            P.head={rx:-.13-s2*.03,ry:-s1*.08,rz:-s1*.03};
+            const ar=-.16+Math.sin(ph*2-1.2)*.05;P.armL={rx:ar};P.armR={rx:ar};}
         else if(clip==='hurt'||clip==='flinch'){const k=pul(t%1.4,0,.1,.25,.9);P.body={rx:-.22*k};P.head={rx:-.25*k};P.skirt={rx:.12*k};}
         else if(clip==='hurtHeavy'||clip==='flinchHeavy'){const k=pul(t%1.6,0,.12,.45,1.3);P.body={rx:-.42*k,t:[0,0,-H*.12*k]};P.head={rx:-.35*k};P.skirt={rx:.25*k};}
         else if(clip==='stun'){const w=Math.sin(t*2.6);P.body={rz:w*.08,rx:.1};P.head={rx:.3,rz:-w*.14};P.skirt={rz:-w*.05};}
         else if(clip==='bound'){const w=Math.sin(t*14)*.05;P.body={rz:w};P.head={rz:-w*1.5};}
-        else{const b=Math.sin(t*1.5),sw=Math.sin(t*.45),look=Math.sin(t*.37)*Math.max(0,Math.sin(t*.13))*.4;P.body={t:[0,b*H*.002,0],rx:b*.008,rz:sw*.012};P.skirt={rz:-sw*.01};P.head={ry:look,rx:.05+b*.01};}
+        // parada: respira (peito sobe, mãos acompanham), troca o peso de tempos em tempos, olha em volta com pausas e inclina a cabeça
+        else{const b=Math.sin(t*TAU/3.6),sh=ez((Math.sin(t*TAU/7.5)+1)/2)*2-1,seg=Math.floor(t/2.8),fr=(t/2.8)-seg,h1=Math.sin(seg*12.9898)*43758.5453,h0=Math.sin((seg-1)*12.9898)*43758.5453,
+                tg=k=>(k-Math.floor(k))*2-1,look=tg(h0)+(tg(h1)-tg(h0))*ez(fr/.35),tilt=Math.sin(t*.31)*Math.max(0,Math.sin(t*.17));
+            P.body={t:[0,b*H*.0025,0],rx:.01+b*.008,rz:sh*.018,ry:sh*.02};P.skirt={rz:-sh*.012+Math.sin(t*.9-.8)*.004,rx:-b*.004};
+            P.head={ry:look*.35,rx:.06+b*.012-Math.abs(look)*.02,rz:-sh*.015+tilt*.08};const ar=-b*.02;P.armL={rx:ar};P.armR={rx:ar};}
         return P;}
     // =====================================================================
     // FAMÍLIA QUARTZO (Quartzo, Ametista, Jaspe, Ágata) — referências enviadas:
