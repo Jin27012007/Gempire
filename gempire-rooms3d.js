@@ -255,6 +255,14 @@
         const used=new Set();[[2,'tz0'],[3,'tz1']].slice(0,Math.min(2,tz)).forEach(([gi,sd])=>{used.add(gi);const [x,z]=GS[gi];E.push({id:'t:'+gi,kind:'guard',x,y:0,z,yaw:Math.PI,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:'Guarda Palaciana · tocar: demonstrar golpe',r:.8,top:gemTop('topaz',sd)+.3,act:()=>{S.atk=S.atk||{};S.atk['t:'+gi]=performance.now()/1000;}});});
         if(tz>=3){if(!S.patrol)S.patrol={z:-30,dir:-1};const pz=S.patrol;E.push({id:'patrol',kind:'guard',x:2.1,y:0,z:pz.z,yaw:pz.dir<0?Math.PI:0,walk:true,speed:1.15,phase:.4,mesh:gemOpt('topaz','tz2'),name:'Topázio',sub:'Guarda Palaciana · patrulha',r:.8,top:gemTop('topaz','tz2')+.3});}
         for(let i=0,k=0;i<6&&k<q;i++){if(used.has(i))continue;k++;const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld · tocar: golpes',r:.7,top:gemTop('quartz','guard'+i),act:()=>{S.atk=S.atk||{};S.atkC=S.atkC||{};const id='g:'+i;const rg=gemRig(gemOpt('quartz','guard'+i)),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!['idle','walk','hurt','hurtHeavy','bound','clash'].includes(c));S.atkC[id]=CY[(CY.indexOf(S.atkC[id])+1)%CY.length];if(S.atkC[id]==='powerup'){S.pow=S.pow||{};S.pow[id]=performance.now()/1000+12;}S.atk[id]=performance.now()/1000;}});}
+        // Safiras do Império (até 3): passeiam pelo salão e às vezes param à espera de uma visão; não lutam,
+        // cada uma anda sempre com a sua guarda de Rubis (até 5 por Safira, enquanto houver Rubis no censo)
+        {const ns=Math.min(3,Math.floor(Number(cz.sapphire)||0));let rl=Math.floor(Number(cz.ruby)||0);S.saph=S.saph||{};
+            Object.keys(S.saph).forEach(k=>{if(+k.split(':')[1]>=ns)delete S.saph[k];});
+            for(let i=0;i<ns;i++){const id='sp:'+i;let P=S.saph[id];if(!P)P=S.saph[id]={x:(i-1)*3.2,z:-30-i*7,yaw:Math.PI*(i%2),mode:'walk',until:0,tx:null,tz:null,rb:[]};
+                const nr=Math.min(5,rl);rl-=nr;while(P.rb.length<nr){const o=sapSlot(P,P.rb.length,0);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
+                const so='imp'+i;E.push({id,kind:'sapphire',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.9,clip:P.mode==='vision'?'vision':null,vision:P.mode==='vision',mesh:gemOpt('sapphire',so),name:'Safira',sub:sapSub(P),r:.6,top:gemTop('sapphire',so),act:()=>sapTalk(P)});
+                P.rb.forEach((r,k)=>{const rs='escort'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3:1.4,phase:k*.7,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda da Safira',r:.55,top:gemTop('ruby',rs)});});}}
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -277,6 +285,25 @@
         const v=S.visitor;if(!v)return;
         E.push({id:'visitor',kind:'visitor',x:0,y:0,z:v.z,yaw:v.state==='leaving'?Math.PI:0,mesh:gemOpt(v.caste,v.name),name:v.name,sub:v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando',r:.8,top:gemTop(v.caste,v.name),walk:v.state!=='waiting',act:()=>audience()});
     }
+    // ------------------------------------------------------------ Safiras e as suas Rubis
+    const SAP_SLOTS=[[-.85,.75],[.85,.75],[-1.15,-.3],[1.15,-.3],[0,-1.15]];// lugares das Rubis em volta da Safira (x para o lado, z para a frente)
+    function sapSlot(P,k,out){const [lx,lz]=SAP_SLOTS[k%5],c=Math.cos(P.yaw),s=Math.sin(P.yaw);return [P.x+lx*c+lz*s,P.z-lx*s+lz*c];}
+    function sapSub(P){const n=P.rb.length;return P.mode==='vision'?'Esperando uma visão…':'Safira do Império · '+(n?n+' Rubi'+(n>1?'s':'')+' de guarda':'sem guarda');}
+    const SAP_LINES=['Eu já vi isso acontecer… e também vi não acontecer.','Uma frota vai chegar. Ou não. As linhas ainda não se decidiram.','Minhas Rubis estarão aqui. Elas sempre estão.','A Diamante vai tomar uma decisão difícil hoje. Eu vi as duas versões.','Não se preocupe. Ainda não é a hora de se preocupar.','Alguém neste salão vai mudar de ideia. Não vou dizer quem.'];
+    function sapTalk(P){say({who:'Safira',text:esc(SAP_LINES[Math.floor(Math.random()*SAP_LINES.length)])+(P.rb.length?'<small>'+P.rb.length+' Rubi'+(P.rb.length>1?'s':'')+' de guarda. Safiras do Império não lutam: dependem só da guarda.</small>':'<small>Está sem guarda: Safiras do Império não lutam.</small>'),btns:[['Fechar',closeDlg]]});}
+    function stepSaph(dt){if(!S.saph)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
+        for(const id in S.saph){const P=S.saph[id];
+            if(P.mode==='vision'){if(now>P.until){P.mode='walk';P.tx=null;}}
+            if(P.mode==='walk'){if(P.tx==null){for(let k=0;k<8;k++){P.tx=-6+Math.random()*12;P.tz=-54+Math.random()*36;if(Math.hypot(P.tx-P.x,P.tz-P.z)>4)break;}}
+                const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
+                if(d<.3){if(Math.random()<.45){P.mode='vision';P.until=now+5+Math.random()*4;}P.tx=null;}
+                else{const lag=P.rb.reduce((m,r,k)=>{const o=sapSlot(P,k);return Math.max(m,Math.hypot(o[0]-r.x,o[1]-r.z));},0),sp=.9*(lag>2.5?.4:1);// espera a guarda alcançar
+                    P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*2.5);const f=Math.max(0,Math.cos(wrap(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*sp*f*dt;P.z+=Math.cos(P.yaw)*sp*f*dt;}}
+            P.rb.forEach((r,k)=>{const o=sapSlot(P,k),dx=o[0]-r.x,dz=o[1]-r.z,d=Math.hypot(dx,dz);
+                if(d>.12){const sp=Math.min(d*2.5,d>2.5?3:1.4);r.x+=dx/d*Math.min(d,sp*dt);r.z+=dz/d*Math.min(d,sp*dt);r.walk=true;r.run=d>2.5;r.yaw=turn(r.yaw,Math.atan2(dx,dz),dt*6);}
+                else{r.walk=false;r.run=false;const lk=SAP_SLOTS[k%5],out=P.mode==='vision'?P.yaw+Math.atan2(lk[0],lk[1]):P.yaw;r.yaw=turn(r.yaw,out,dt*3);}});// parada: viradas para fora, vigiando
+            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk';e.vision=P.mode==='vision';e.clip=e.vision?'vision':null;e.sub=sapSub(P);}
+            P.rb.forEach((r,k)=>{const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3:1.4;}});}}
     function stepPatrol(dt){const p=S.patrol,e=S.ents.find(x=>x.id==='patrol');if(!p||!e)return;p.z+=p.dir*(e.speed||1.1)*dt;if(p.z<-52){p.z=-52;p.dir=1;}if(p.z>-14){p.z=-14;p.dir=-1;}e.z=p.z;e.yaw=p.dir<0?Math.PI:0;}
     function stepVisitor(dt){
         const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
@@ -416,9 +443,9 @@
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
     function drawEnt(e,t,mir,dim,BS,flash){let m=null;const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
-                const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,PO={freq:Math.min(2.6,sp/(4*L*.41)),dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.walk?(e.run&&rg.rig.clips&&rg.rig.clips.includes('run')?'run':'walk'):'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0),PM=M().poseMatrices(rg.rig,cl,ct,PO);
+                const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,PO={freq:Math.min(2.6,sp/(4*L*.41)),dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?(e.run&&rg.rig.clips&&rg.rig.clips.includes('run')?'run':'walk'):'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0),PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
-                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,1);}
+                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,1);}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
             m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
@@ -473,7 +500,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepSaph(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
