@@ -369,6 +369,14 @@
         return {caste:'sapphire',style:'sapphire',smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hv+' · franja '+fr,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
             pts:{L:['armL',[s(.016),s(.495),s(.122)]],R:['armR',[-s(.016),s(.495),s(.122)]],H:['head',[0,s(.8),s(.12)]],C:['body',[0,s(.55),s(.1)]]},
             clips:['idle','walk','run','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+    // parede de gelo espinhosa (local: +z para a frente, base no chão, largura ±.85H)
+    function iceWallMesh(H){const m=mesh(),R=rng(9173),W=H*.85,ice=hex('#a9dcf5'),iceD=hex('#5fa8d8'),tip=[.95,.99,1];
+        ell(m,[0,0,0],W*1.05,H*.12,H*.16,iceD,.1,{lat:6,lon:18});
+        const N=15;for(let i=0;i<N;i++){const x=-W+2*W*(i+.5)/N+(R()-.5)*W*.08,e=1-.45*Math.pow(Math.abs(x)/W,2),h=H*(.4+.32*R())*e,z=(R()-.5)*H*.08,dx=(R()-.5)*H*.12+x*.08,dz=(R()-.5)*H*.1,r0=H*(.055+.03*R());
+            tube(m,[[x,-H*.02,z,r0],[x+dx*.55,h*.55,z+dz*.55,r0*.85],[x+dx*.9,h*.9,z+dz*.9,r0*.45],[x+dx,h,z+dz,H*.002]],6,(p,f)=>mix(i%3?ice:iceD,tip,Math.min(1,(f||0)*.9)),{round1:false});}
+        for(let i=0;i<22;i++){const x=(R()*2-1)*W*.92,y=H*(.08+.42*R())*(1-.4*Math.pow(Math.abs(x)/W,2)),s=i%2?1:-1,L=H*(.16+.14*R());// espinhos para fora (frente e trás)
+            tube(m,[[x,y,0,H*.03],[x+(R()-.5)*H*.08,y+H*(.04+.08*R()),s*L,H*.002]],5,(p,f)=>mix(ice,tip,(f||0)*.8),{round1:false});}
+        smoothNormals(m,40);return m.data;}
     // Safira rebelde: o rig da rubi rebelde dá ossos, arma, pontos de golpe e golpes; as malhas visíveis passam a ser as da safira
     function sapRebel(RB,P,c){const {H,s}=c,mv=(mb,f)=>{const d=mb.data;for(let i=0;i<d.length;i+=10){const q=f([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}(mb.stones||[]).forEach(st=>st.p=f(st.p));};
         const hp=RB.parts.head.pivot,dy=hp[1]+s(.11)-s(.755);mv(P.head,q=>[q[0],q[1]+dy,q[2]]);// cabeça grande sobre o pescoço da rubi
@@ -380,9 +388,16 @@
         parts.skirt={data:P.skirt.data,pivot:[0,s(.42),0],parent:null,stones:[]};
         let GSP=null;['body','head','foreL','foreR'].some(n=>{const st=parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
         return Object.assign(RB,{caste:'sapphire',sapReb:true,smoke:hex(c.V.skin),variant:c.vk,variantName:c.V.n+' rebelde',hair:c.hv+' · franja '+c.fr,gemAt:c.gemAt,gemSide:c.sd,gemCol:hex(c.V.gem),gemSpot:GSP,
-            unarmed:['attack','headbutt','stomp','dodge'],pts:Object.assign({},RB.pts,{BALL:RB.pts.C}),clips:RB.clips.filter(k=>!['kick','leappunch','spindash','runpunch','flykick'].includes(k)).concat(['run'])});}
+            unarmed:['attack','headbutt','leappunch','icewall','dodge'],pts:Object.assign({},RB.pts,{BALL:RB.pts.C}),clips:RB.clips.filter(k=>!['kick','leappunch','spindash','runpunch','flykick','stomp'].includes(k)).concat(['leappunch','icewall','run'])});}
     // a rebelde usa os golpes das quartzo/rubis; a saia acompanha o quadril (sem afundar no chão) e desliza
-    function sapRebPose(rig,clip,t,o){const H=rig.H,run=clip==='run',P=quartzPose(rig,run?'walk':clip,t,run?Object.assign({},o,{freq:(o.freq||1.3)*1.2}):o),h=P.hips||{},ht=h.t||[0,0,0];
+    function sapRebPose(rig,clip,t,o){const H=rig.H,run=clip==='run';
+        if(clip==='icewall'){// ergue a mão livre, desce num gesto firme e o gelo brota do chão à frente; a saia se abre com o impulso
+            const P=quartzPose(rig,'idle',t,o),T=PT0(t,PER.icewall),ez=x=>x<0?0:x>1?1:x*x*(3-2*x),up=ez(T/.42)*(T<.5?1:0),dn=T>=.42?ez((T-.42)/.13):0,back=T>1?ez((T-1)/.5):0,k=1-back;
+            const wk=rig.weaponKind,fr=wk==='r_lanca'||wk==='r_martelo'?null:wk==='r_arco'||wk==='r_escudo'?'R':'L';
+            const lean=(-.12*up+.24*dn)*k;P.body=Object.assign({},P.body,{rx:((P.body&&P.body.rx)||0)+lean,t:[0,-H*.03*dn*k,0]});P.head=Object.assign({},P.head,{rx:((P.head&&P.head.rx)||0)-lean*.6+.12*dn*k});
+            if(fr){P['arm'+fr]={rx:T<.42?-2.5*up:(-2.5+1.3*dn)*k,rz:(fr==='L'?.15:-.15)*(up+dn)*k};P['fore'+fr]={rx:-.35*up*(1-dn)};}
+            P.skirt={t:[0,0,0],rx:-.06*dn*k,rz:0};return P;}
+        const P=quartzPose(rig,run?'walk':clip,t,run?Object.assign({},o,{freq:(o.freq||1.3)*1.2}):o),h=P.hips||{},ht=h.t||[0,0,0];
         P.skirt={t:[ht[0],Math.max(ht[1],-H*.015),ht[2]],ry:h.ry||0,rx:(h.rx||0)*.35,rz:(h.rz||0)*.35};
         if(clip==='walk'||run){const ph=t*TAU*(o.freq||1.05)*(run?1:.8);P.skirt.rx+=-Math.sin(ph*2-.5)*(run?.05:.03)-(run?.06:.025);P.skirt.rz+=-Math.sin(ph-.7)*(run?.06:.035);
             if(run){const b=P.body=P.body||{};b.rx=(b.rx||0)+.12;const hd=P.head=P.head||{};hd.rx=(hd.rx||0)-.1;}}
@@ -1312,7 +1327,7 @@
         else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
         if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
     // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
-    const PER={chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
+    const PER={icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
     const clipLen=c=>c==='spindash'?SD.un:PER[c]||1.5;
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
     const HITS={chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
@@ -1943,7 +1958,7 @@
     function forgeK(rig,k){k.dmg0=k.dmg;if(rig.forged)k.dmg=Math.max(k.dmg,.55);if(rig.caste==='sapphire')k.read=.97;return k;}
     function combatK(s){return {dmg:Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90),take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
-    const COOL={chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
+    const COOL={icewall:14,chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
     const PIERCE={thrust:1,stab1:1};
     const HEAVY={chargeH:1,tzsmash:1,megapunch:1,swingH:1,swingV:1,slam:1,leappunch:1,stomp:1,flykick:1};
     // ---- arma forjada caída: geometria (centro e eixos principais) de cada grupo de peças externas
@@ -1967,7 +1982,7 @@
         const alive=f=>f.state!=='poof',dF=(a,b)=>Math.hypot(b.pos[0]-a.pos[0],b.pos[1]-a.pos[1]);
         function foe(f){let o=F[f.tg];const E=F.filter(x=>x.team!==f.team&&alive(x));if(!E.length)return o&&o.team!==f.team?o:F.find(x=>x.team!==f.team);
             const n=E.reduce((a,x)=>dF(f,x)<dF(f,a)?x:a);if(!o||!alive(o)||o.team===f.team||dF(f,n)<dF(f,o)*.7)o=n;f.tg=o.i;return o;}
-        const fx=[],ev=[];let started=false,last=0,roundEnd=0;
+        const fx=[],ev=[],WL=[];let started=false,last=0,roundEnd=0;
         const fwd=f=>[Math.sin(f.yaw),Math.cos(f.yaw)],Wm=f=>mul4(tM([f.pos[0],0,f.pos[1]]),rY(f.yaw));
         const len=f=>clipLen(f.clip),Tc=(f,now)=>now-f.t0,noW=f=>f.broken&&f.clip!=='summon',opt=f=>Object.assign(f.o,{aim:aimOf(f),noWeapon:noW(f),stunIn:f.clip==='stun'?last-f.t0:null,rag:f.rag,now:last,heat:last<f.heatUntil?Math.min(1,(f.heatUntil-last)/.8):0});
         const AIMX={stomp:1,megastomp:1,heat:1,stun:1,summon:1,bound:1,clash:1,flinch:1,flinchHeavy:1,dodge:1,slide:1,hurt:1,hurtHeavy:1};
@@ -1978,7 +1993,7 @@
             view=(o,f)=>{const dx=f.pos[0]-o.pos[0],dz=f.pos[1]-o.pos[1],l=Math.hypot(dx,dz)||1,v=fwd(o);return (dx*v[0]+dz*v[1])/l;},
             facing=f=>{const o=foe(f);return Math.abs(wrapA(Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1])-f.yaw))<.5;},
             bodyR=f=>f.rig.H*.17,atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
-        function avail(f){const L=f.broken?(f.rig.unarmed||UNARMED):f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
+        function avail(f){const L=f.broken?(f.rig.unarmed||UNARMED):f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat'||c==='icewall')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
         const cool=(f,c,now)=>{if(COOL[c])f.cd[c]=now+COOL[c];};
         // alcance de cada golpe (para frente, no instante do acerto); golpes com investida ajustam a distância
         const RC=new Map();function reach(f,c){const k=f.i+'|'+c+'|'+f.broken;if(RC.has(k))return RC.get(k);const L=HITS[c]?HITS[c](f.rig):[];if(!L.length){RC.set(k,null);return null;}
@@ -2027,7 +2042,8 @@
             S.forEach(([Ma,s0,Mf,e0,f0])=>{const s=toW(o,xf(Ma,s0)),e=toW(o,xf(Mf,e0)),h=toW(o,xf(Mf,f0));out.push([s,e],[e,h]);});
             if(!noW(o)){if(R.pts.W&&M.weapon)out.push([toW(o,xf(M.weapon,R.wG0)),toW(o,xf(M.weapon,R.pts.W[1]))]);if(M.shield){const c=toW(o,xf(M.shield,R.pts.SH[1]));out.push([c,c,H*.24]);}}
             return out;}
-        function hurt(f,o,h,now,i){const wm=h.weapon&&f.rig.forged?.85:1;
+        function iceBetween(a,b){return WL.some(w=>{const n=w.n,tg=[n[1],-n[0]],da=(a[0]-w.c[0])*n[0]+(a[1]-w.c[1])*n[1],db=(b[0]-w.c[0])*n[0]+(b[1]-w.c[1])*n[1];if(da*db>0)return false;const u=da/((da-db)||1e-9),px=a[0]+(b[0]-a[0])*u,pz=a[1]+(b[1]-a[1])*u;return Math.abs((px-w.c[0])*tg[0]+(pz-w.c[1])*tg[1])<w.w;});}
+        function hurt(f,o,h,now,i){const wm=h.weapon&&f.rig.forged?.85:1;if(f.team!==o.team&&iceBetween(f.pos,o.pos)){f.done[h.id]=1;fx.push({k:'block',p:h.p,t:now,c:[.7,.9,1]});ev.push({type:'block',who:o.i,p:h.p,ice:1});return;}// a parede de gelo segura o golpe
             if(h.p2){const To0=Tc(o,now),hb0=hurtbox(o.rig,o.clip,To0,opt(o)),A0=toW(o,hb0.a),B0=toW(o,hb0.b);let bp=h.p,bd=1e9;for(let u=0;u<=6;u++){const q=V3.add(h.p,V3.mul(V3.sub(h.p2,h.p),u/6)),dd=segD(q,A0,B0);if(dd<bd){bd=dd;bp=q;}}h=Object.assign({},h,{p:bp});}// ferro forjado bate um pouco mais fraco que arma de gema
             // f acerta o com h
             const To=Tc(o,now),hb=hurtbox(o.rig,o.clip,To,opt(o)),A=toW(o,hb.a),B=toW(o,hb.b),dB=segD(h.p,A,B)-hb.r,LM=limbs(o,now),dL=Math.min(...LM.map(([a,b,r])=>segD(h.p,a,b)-(r||H*.055)));
@@ -2082,6 +2098,8 @@
             // arqueira: atira de longe (recua para manter distância); colada no alvo, briga com socos e chutes
             if(f.rig.weapon==='arco'&&!f.broken&&now>=f.next&&o.state!=='poof'&&!(f.cd.shoot>now)&&d>H*1.1&&facing(f)){f.cd.shoot=now+COOL.shoot;setClip(f,'shoot',now);f.next=now+len(f)/f.k.rate+.2+rnd()*.5;return;}
             if(now>=f.next&&o.state!=='poof'){
+                // Safira: parede de gelo espinhosa entre ela e quem se aproxima (não repete enquanto a dela estiver de pé)
+                if(L.includes('icewall')&&!vuln&&facing(f)&&d>bodyR(f)+bodyR(o)+H*.2&&d<H*3.2&&rnd()<.3&&!WL.some(w=>w.by===f.i)){start(f,'icewall',now);f.next=now+len(f)/f.k.rate+.3+rnd()*.6;return;}
                 // atordoada ou presa: vai para a finalização com golpe pesado
                 if(L.includes('heat')&&now>f.heatUntil-.5&&!vuln&&rnd()<.3){cool(f,'heat',now);setClip(f,'heat',now);f.next=now+len(f)+.2;return;}
                 const fc=facing(f),oDash=!!(reach(o,o.clip)&&reach(o,o.clip).dashy),C=L.filter(c=>atk(c)&&fc&&fits(f,c,d)&&!(oDash&&reach(f,c)&&reach(f,c).dashy)),hv=C.filter(c=>HEAVY[c]),lt=C.filter(c=>!HEAVY[c]);
@@ -2103,7 +2121,7 @@
                     mx=o.pos[0]+Math.sin(tn)*Rr-f.pos[0];mz=o.pos[1]+Math.cos(tn)*Rr-f.pos[1];run=d>pref+H*.4;}}
             const rr=Math.hypot(f.pos[0],f.pos[1]);if(rr>RA*.8){const w=(rr-RA*.8)/(RA*.2)*1.5;mx-=f.pos[0]/rr*w;mz-=f.pos[1]/rr*w;}// parede da arena
             const ml=Math.hypot(mx,mz);f.mv=ml>.15?[mx/ml,mz/ml]:[0,0];f.run=run&&ml>.15?Math.atan2(f.mv[0],f.mv[1]):null;f.move=ml>.15?1:0;f.clip=f.move?'walk':'idle';}
-        function resetRound(now){F.length=NB;AR.length=0;lineUp();F.forEach((f,i)=>{f.gone=false;f.drops=null;f.chg=null;f.firmUntil=0;f.stg=0;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig)&&!f.rig.forged;if(f.rig.forged)f.k.dmg=Math.max(f.k.dmg0,.55);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3+(f.rig.forged?PER.summon*.9:0);f.o.knock=false;});roundEnd=0;}// arma forjada: a gem se prepara enquanto a outra invoca
+        function resetRound(now){F.length=NB;AR.length=0;WL.length=0;lineUp();F.forEach((f,i)=>{f.gone=false;f.drops=null;f.chg=null;f.firmUntil=0;f.stg=0;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig)&&!f.rig.forged;if(f.rig.forged)f.k.dmg=Math.max(f.k.dmg0,.55);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3+(f.rig.forged?PER.summon*.9:0);f.o.knock=false;});roundEnd=0;}// arma forjada: a gem se prepara enquanto a outra invoca
         function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
             if(roundEnd&&now>=roundEnd)resetRound(now);
             F.forEach(f=>{if(f.state==='poof')return;
@@ -2115,6 +2133,7 @@
                 if(f.clip!=='idle'&&f.clip!=='walk'&&Tc(f,now)>=len(f)){if(f.clip==='summon')f.broken=false;setClip(f,'idle',now);}
                 if(f.clip==='idle'||f.clip==='walk')think(f,now);
                 if(f.clip==='shoot'&&f.shotT!==f.t0&&Tc(f,now)>=.88&&f.state==='ok'){f.shotT=f.t0;shootArrow(f,now);}
+                if(f.clip==='icewall'&&!f.done.wall&&Tc(f,now)>=.55&&f.state==='ok'){f.done.wall=1;const v=fwd(f),dd=bodyR(f)+H*.38;WL.push({by:f.i,team:f.team,c:[f.pos[0]+v[0]*dd,f.pos[1]+v[1]*dd],n:v.slice(),w:H*.85,th:H*.1,h:H*.72,t:now,until:now+10,hitT:{}});ev.push({type:'icewall',who:f.i});}
                 if(f.slide){const u=now-f.slide.t,v=fwd(f),sp=f.slide.v*Math.exp(-5*u);f.pos[0]-=v[0]*sp*dt;f.pos[1]-=v[1]*sp*dt;if(u>1.2)f.slide=null;}
                 if(f.clip==='walk'&&f.mv){const v=fwd(f),sp=H*.75*f.k.walk*slowRate(f.grabbers.length)*(f.run!=null?1.8:1),fw=f.mv[0]*v[0]+f.mv[1]*v[1];f.pos[0]+=f.mv[0]*sp*dt;f.pos[1]+=f.mv[1]*sp*dt;f.wph+=dt*(fw<-.3?-1:1);}});
             // esquiva: passo lateral em relação à outra (sai da linha do golpe e fica de lado para ela)
@@ -2122,6 +2141,13 @@
             // arena: ninguém sai do círculo; corpos não se sobrepõem
             F.forEach(f=>{const r=Math.hypot(f.pos[0],f.pos[1]);if(r>RA){f.pos[0]*=RA/r;f.pos[1]*=RA/r;}});
             for(let a=0;a<F.length;a++)for(let b=a+1;b<F.length;b++){const A=F[a],B=F[b];if(!alive(A)||!alive(B))continue;const d=dF(A,B),m=(bodyR(A)+bodyR(B))*1.05;if(d<m&&d>1e-6){const k=(m-d)/2/d,dx=(B.pos[0]-A.pos[0])*k,dz=(B.pos[1]-A.pos[1])*k;A.pos[0]-=dx;A.pos[1]-=dz;B.pos[0]+=dx;B.pos[1]+=dz;}}
+            // parede de gelo: inimigas não atravessam; quem encosta leva espinhos, é empurrada e escorrega para a ponta da parede
+            for(let k=WL.length-1;k>=0;k--){const w=WL[k];if(now>w.until){WL.splice(k,1);continue;}const n=w.n,tg=[n[1],-n[0]],gr=Math.min(1,(now-w.t)/.35);if(gr<.5)continue;
+                F.forEach(e=>{if(e.team===w.team||!alive(e)||e.gone)return;const rx=e.pos[0]-w.c[0],rz=e.pos[1]-w.c[1],dn=rx*n[0]+rz*n[1],du=rx*tg[0]+rz*tg[1],r=bodyR(e);
+                    if(Math.abs(du)>w.w+r*.6||Math.abs(dn)>w.th+r)return;const sd=dn>=0?1:-1,push=sd*(w.th+r)-dn,su=Math.sign(du)||1;
+                    e.pos[0]+=n[0]*push+tg[0]*su*H*.7*dt;e.pos[1]+=n[1]*push+tg[1]*su*H*.7*dt;
+                    if(!roundEnd&&e.state==='ok'&&!(w.hitT[e.i]>now)){w.hitT[e.i]=now+1.6;const p=[w.c[0]+tg[0]*du,H*(.25+.3*rnd()),w.c[1]+tg[1]*du];e.hp=Math.max(0,e.hp-5*e.k.take);fx.push({k:'block',p,t:now,c:[.7,.9,1]});ev.push({type:'iceSpike',who:e.i,by:w.by,p});
+                        if(e.hp<=0)down(e,now);else if(!['flinch','flinchHeavy','bound','clash','summon','stun'].includes(e.clip)){hitReact(e,F[w.by],'flinch',now,{p,str:.8});e.slide={t:now,v:H*2.2};}}});}
             // agarrões: soltam quando a Rubi sai do abraço (ou apanha); quem agarra acompanha o alvo
             F.forEach(o=>{o.grabbers=o.grabbers.filter(g=>{const r=F[g];return o.state!=='poof'&&r.state==='ok'&&r.clip==='grab'&&Tc(r,now)<2.6;});});
             F.forEach(f=>{if(f.grabbing==null)return;const o=F[f.grabbing];if(!o.grabbers.includes(f.i)){f.grabbing=null;return;}f.pos[0]+=o.pos[0]-f.grabRef[0];f.pos[1]+=o.pos[1]-f.grabRef[1];f.grabRef=o.pos.slice();});
@@ -2154,6 +2180,7 @@
             for(let k=AR.length-1;k>=0;k--){const a=AR[k];if(a.stuck){if(now-a.stuck>4)AR.splice(k,1);continue;}a.v[1]-=ARG*dt;const q=V3.add(a.p,V3.mul(a.v,dt));let hit=null;
                 if(!roundEnd)for(const e of F){if(e.team===a.team||e.state==='poof'||e.gone)continue;const hb=hurtbox(e.rig,e.clip==='walk'?'walk':e.clip,e.clip==='walk'?e.wph:Tc(e,now),opt(e)),A=toW(e,hb.a),B=toW(e,hb.b);
                     let md=1e9;for(let u=0;u<=4;u++){const pp=V3.add(a.p,V3.mul(V3.sub(q,a.p),u/4));md=Math.min(md,ptSeg(pp,A,B));}if(md<hb.r+H*.015){hit=e;break;}}
+                if(!hit&&WL.some(w=>{if(w.team===a.team||q[1]>w.h)return false;const n=w.n,da=(a.p[0]-w.c[0])*n[0]+(a.p[2]-w.c[1])*n[1],db=(q[0]-w.c[0])*n[0]+(q[2]-w.c[1])*n[1];if(da*db>0&&Math.abs(db)>w.th)return false;return Math.abs((q[0]-w.c[0])*n[1]-(q[2]-w.c[1])*n[0])<w.w;})){a.stuck=now;fx.push({k:'block',p:q.slice(),t:now,c:[.7,.9,1]});ev.push({type:'block',arrow:1,ice:1,p:q.slice()});continue;}// flecha crava no gelo
                 if(hit){AR.splice(k,1);arrowHit(F[a.by],hit,q,now,a);continue;}
                 if(q[1]<=0){const u=a.p[1]/Math.max(1e-6,a.p[1]-q[1]),dd=V3.norm(a.v);a.p=V3.add(V3.add(a.p,V3.mul(V3.sub(q,a.p),u)),V3.mul(dd,H*.05));a.stuck=now;ev.push({type:'arrowGround',p:a.p.slice()});continue;}// cai e fica cravada no chão
                 a.p=q;if(now-a.t>3||Math.hypot(q[0],q[2])>RA*1.6)AR.splice(k,1);}
@@ -2183,14 +2210,14 @@
                     out.push({add:1,p:[e.p[0]+v[0]/l*sp*a,e.p[1]+v[1]/l*sp*a+H*.35*a*a,e.p[2]+v[2]/l*sp*a],r:H*(.012+.03*hr(i+5))*(1-.6*f),a:.9*(1-f),c:mix(e.c,[1,1,1],.5*(1-f)),sd:i});}}
             else if(a<.35){const f=a/.35;out.push({add:1,p:e.p,r:H*(.06+.16*(e.s||1)*.5)*(.5+f),a:.8*(1-f),c:mix(e.c,[1,1,1],.5*(1-f)),sd:3});out.push({p:e.p,r:H*.1*(.5+1.4*f),a:.5*(1-f)*(1-f),c:[1,1,1],sd:5});}});return out;}
         const shake=now=>fx.reduce((a,e)=>e.k==='quake'&&now>=e.t&&now-e.t<.9?Math.max(a,(e.s||H)*.06*(1-(now-e.t)/.9)):a,0);
-        return {F,step,poseAt,puffs,shake,drops:now=>dropsAt(now),arrows:()=>AR.map(a=>({p:a.p.slice(),d:V3.norm(a.v),stuck:!!a.stuck})),reach:(i,c)=>reach(F[i],c),hurtW:(i,now)=>{const f=F[i],hb=hurtbox(f.rig,f.clip==='walk'?'walk':f.clip,f.clip==='walk'?f.wph:Tc(f,now),opt(f));return {a:toW(f,hb.a),b:toW(f,hb.b),r:hb.r};},
+        return {F,step,poseAt,puffs,shake,walls:now=>WL.map(w=>({p:[w.c[0],0,w.c[1]],yaw:Math.atan2(w.n[0],w.n[1]),grow:Math.min(1,(now-w.t)/.35),melt:Math.max(0,(now-(w.until-.8))/.8),by:w.by})),drops:now=>dropsAt(now),arrows:()=>AR.map(a=>({p:a.p.slice(),d:V3.norm(a.v),stuck:!!a.stuck})),reach:(i,c)=>reach(F[i],c),hurtW:(i,now)=>{const f=F[i],hb=hurtbox(f.rig,f.clip==='walk'?'walk':f.clip,f.clip==='walk'?f.wph:Tc(f,now),opt(f));return {a:toW(f,hb.a),b:toW(f,hb.b),r:hb.r};},
             hitW:(i,now)=>{const f=F[i];if(f.clip==='walk'||f.state!=='ok')return [];return hitboxes(f.rig,f.clip,Tc(f,now),opt(f)).map(h=>Object.assign(h,{p:toW(f,h.p)}));},
             limbsW:(i,now)=>limbs(F[i],now)};}
     window.GempireModels={
         version:'anatomia-1',
         mesh,hex,mix,shade,CASTE,casteOf,heightOf,seedOf,TOPAZ_VAR,QZ_VAR,
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
-        rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
+        iceWallMesh,rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
         poofInfo,poofAt,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
