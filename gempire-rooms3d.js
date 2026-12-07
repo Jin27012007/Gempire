@@ -261,13 +261,15 @@
             Object.keys(S.saph).forEach(k=>{if(+k.split(':')[1]>=ns)delete S.saph[k];});
             for(let i=0;i<ns;i++){const id='sp:'+i;let P=S.saph[id];if(!P)P=S.saph[id]={x:(i-1)*3.2,z:-30-i*7,yaw:Math.PI*(i%2),mode:'walk',until:0,tx:null,tz:null,rb:[]};
                 const nr=Math.min(5,rl);rl-=nr;while(P.rb.length<nr){const o=sapSlot(P,P.rb.length,0);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
-                const so='imp'+i;E.push({id,kind:'sapphire',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.9,clip:P.mode==='vision'?'vision':null,vision:P.mode==='vision',mesh:gemOpt('sapphire',so),name:'Safira',sub:sapSub(P),r:.6,top:gemTop('sapphire',so),act:()=>sapTalk(P)});
+                const so='imp'+i;E.push({id,kind:'sapphire',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk'||P.mode==='flee',run:P.mode==='flee',speed:P.mode==='flee'?2.6:.9,clip:P.mode==='vision'?'vision':null,vision:P.mode==='vision',mesh:gemOpt('sapphire',so),name:'Safira',sub:sapSub(P),r:.6,top:gemTop('sapphire',so),act:()=>sapTalk(P)});
                 P.rb.forEach((r,k)=>{const rs='escort'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3:1.4,phase:k*.7,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda da Safira',r:.55,top:gemTop('ruby',rs)});});}}
         // Jades (até 60): aristocratas espalhadas pelo salão, em pares do mesmo tipo conversando; às vezes passeiam perto do seu lugar
         {const nj=Math.min(60,Math.floor(Number(cz.jade)||0));S.jades=S.jades||{};
             Object.keys(S.jades).forEach(k=>{if(+k.split(':')[1]>=nj)delete S.jades[k];});if(S.ball&&(S.ball.ids.some(k=>!S.jades[k])||S.ball.nj!==nj))endBall();
             for(let i=0;i<nj;i++){const id='jd:'+i,[hx,hz]=jadeSpot(i),fy=jadeFace(i);let P=S.jades[id];if(!P)P=S.jades[id]={hx,hz,x:hx,z:hz,yaw:fy,mode:'idle',until:performance.now()/1000+6+Math.random()*10,tx:null,tz:null};
-                P.hx=hx;P.hz=hz;const K=jadeKind(i,nj);P.kind=K.v;E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk'||P.mode==='flee',run:P.mode==='flee',clip:P.mode==='panic'||P.mode==='cower'?'panic':null,phase:i*.37,speed:P.mode==='flee'?3.2:.7,mesh:jadeMesh(i,nj),name:K.n,sub:jadeSub(P),r:.6,top:gemTop('jade','jade'+i),act:()=>jadeTalk(K.n)});}}
+                P.hx=hx;P.hz=hz;const K=jadeKind(i,nj);P.kind=K.v;E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk'||P.mode==='flee',run:P.mode==='flee',clip:P.mode==='recoil'||P.mode==='cower'?'panic':null,phase:i*.37,speed:P.mode==='flee'?3.2:.7,mesh:jadeMesh(i,nj),name:K.n,sub:jadeSub(P),r:.6,top:gemTop('jade','jade'+i),act:()=>jadeTalk(K.n)});}}
+        // rebeldes invadindo o salão
+        if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const mo=gemOpt(r.caste,r.seed,{weapon:r.w});E.push({id:r.id,kind:'rebel',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.mode!=='menace',run:r.mode!=='menace',speed:3,mesh:mo,name:'Rebelde',sub:'Invasora armada',r:.7,top:gemTop(r.caste,r.seed)});});
         // Console holográfico (abre o painel)
         E.push({id:'holo',kind:'holo',x:4.6,y:3.6,z:-3.2,yaw:-.5,holo:1,name:'Painel holográfico',sub:'Abrir ou fechar o painel',r:1.1,top:1.7,act:()=>{toggleDrawer();}});
         // Pontos do cenário
@@ -298,6 +300,8 @@
     function sapTalk(P){say({who:'Safira',text:esc(SAP_LINES[Math.floor(Math.random()*SAP_LINES.length)])+(P.rb.length?'<small>'+P.rb.length+' Rubi'+(P.rb.length>1?'s':'')+' de guarda. Safiras do Império não lutam: dependem só da guarda.</small>':'<small>Está sem guarda: Safiras do Império não lutam.</small>'),btns:[['Fechar',closeDlg]]});}
     function stepSaph(dt){if(!S.saph)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
         for(const id in S.saph){const P=S.saph[id];
+            if(!FEAR.includes(P.mode)){const r=seesRebel(P.x,P.z,P.yaw)||frightNear(P);if(r)startFear(P,r,now);}
+            if(FEAR.includes(P.mode)&&!fearStep(P,dt,now,2.6)){P.mode='walk';P.tx=null;}
             if(P.mode==='vision'){if(now>P.until){P.mode='walk';P.tx=null;}}
             if(P.mode==='walk'){if(P.tx==null){for(let k=0;k<8;k++){P.tx=-6+Math.random()*12;P.tz=-54+Math.random()*36;if(Math.hypot(P.tx-P.x,P.tz-P.z)>4)break;}}
                 const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
@@ -307,7 +311,7 @@
             P.rb.forEach((r,k)=>{const o=sapSlot(P,k),dx=o[0]-r.x,dz=o[1]-r.z,d=Math.hypot(dx,dz);
                 if(d>.12){const sp=Math.min(d*2.5,d>2.5?3:1.4);r.x+=dx/d*Math.min(d,sp*dt);r.z+=dz/d*Math.min(d,sp*dt);r.walk=true;r.run=d>2.5;r.yaw=turn(r.yaw,Math.atan2(dx,dz),dt*6);}
                 else{r.walk=false;r.run=false;const lk=SAP_SLOTS[k%5],out=P.mode==='vision'?P.yaw+Math.atan2(lk[0],lk[1]):P.yaw;r.yaw=turn(r.yaw,out,dt*3);}});// parada: viradas para fora, vigiando
-            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk';e.vision=P.mode==='vision';e.clip=e.vision?'vision':null;e.sub=sapSub(P);}
+            const e=S.ents.find(x=>x.id===id);if(e){const fl=P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'||fl;e.run=fl;e.speed=fl?2.6:.9;e.vision=P.mode==='vision';e.clip=e.vision?'vision':null;e.sub=fl?'Safira · fugindo para a guarda!':P.mode==='recoil'?'Safira · recuando':P.mode==='cower'?'Safira · protegida pela guarda':sapSub(P);}
             P.rb.forEach((r,k)=>{const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3:1.4;}});}}
     // ------------------------------------------------------------ Jades da Corte
     // lugares no salão: pares (i, i^1) dos dois lados, em duas colunas e várias filas
@@ -370,30 +374,53 @@
         else if(B.stage==='bow2'){if(T>3.1)endBall();}}
     function endBall(){const B=S.ball;S.ball=null;S.ballNext=performance.now()/1000+60+Math.random()*40;if(!B)return;
         B.ids.forEach(id=>{const P=S.jades[id];if(!P)return;P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=performance.now()/1000+.8+Math.random()*1.5;});}
-    // Alarme rebelde: as Jades entram em desespero, depois correm pedindo socorro até a guarda mais próxima
-    // e ficam encolhidas atrás dela (do lado oposto à ameaça) até o perigo passar; então voltam a seus lugares.
-    function jadeAlarm(o){o=o||{};if(!S.jades)return;const now=performance.now()/1000;if(S.ball)endBall();
-        S.alarm={t0:now,until:now+(o.dur||24),x:o.x!=null?o.x:0,z:o.z!=null?o.z:HALL.zf+3};
-        for(const id in S.jades){const P=S.jades[id];P.mode='panic';P.until=now+.5+Math.random()*1.4;P.pause=0;}
-        S.ballNext=Math.max(S.ballNext||0,S.alarm.until+40);}
-    // escolhe a guarda parada mais próxima que não esteja mais perto da ameaça do que a própria Jade, e um lugar em fileiras atrás dela
-    function fleeSpot(P,A){const G=S.ents.filter(e=>e.kind==='guard'&&e.id!=='patrol'&&!e.walk),dA=Math.hypot(P.x-A.x,P.z-A.z);let g=null,bs=1e9;
-        G.forEach(e=>{const d=Math.hypot(e.x-P.x,e.z-P.z),sc=d+2.5*Math.max(0,dA-Math.hypot(e.x-A.x,e.z-A.z));if(sc<bs){bs=sc;g=e;}});
-        const gx=g?g.x:0,gz=g?g.z:1.5,key=g?g.id:'throne';A.cnt=A.cnt||{};const k=A.cnt[key]=(A.cnt[key]||0)+1,row=Math.floor((k-1)/5),col=(k-1)%5-2;
-        let ux=gx-A.x,uz=gz-A.z;const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const back=1.2+row*.95,side=col*.85+(row%2?.42:0);
+    // ------------------------------------------------------------ ataque rebelde no salão
+    // Rebeldes armadas entram pelo portão, avançam e ameaçam; a guarda se vira para elas e, passado o tempo, elas recuam e somem.
+    // As aristocratas (Jades e Safiras) reagem ao que VEEM: ao avistar uma rebelde (ou perceber uma vizinha apavorada),
+    // recuam, depois fogem para trás da guarda mais próxima; sem rebelde à vista por alguns segundos, voltam ao seu lugar.
+    const RAID_GEMS=[['quartz','r_espada'],['jasper','r_lanca'],['amethyst','r_machado'],['ruby','r_maca'],['peridot','r_martelo'],['quartz','r_escudo'],['agate','r_maca']];
+    const FEAR=['recoil','flee','cower'];
+    function startRaid(o){o=o||{};const now=performance.now()/1000;if(S.raid)return false;const n=o.n||3+Math.floor(Math.random()*3),seed=Math.floor(Math.random()*1e6);
+        S.raid={t0:now,until:now+(o.dur||22),reb:[]};S.fcnt={};
+        for(let k=0;k<n;k++){const [c,w]=RAID_GEMS[(seed+k)%RAID_GEMS.length],x=(k-(n-1)/2)*1.6;S.raid.reb.push({id:'rb:'+k,caste:c,w,seed:'reb'+seed+'_'+k,x,z:HALL.zf+.5,yaw:0,tx:x*1.5+(Math.random()-.5),tz:-50+Math.random()*4,mode:'enter',next:now+4+Math.random()*3});}
+        S.stamp=0;return true;}
+    const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),turnA=(a,b,k)=>a+wrapA(b-a)*Math.min(1,k);
+    // rebelde à vista: perto (ouve) ou dentro do campo de visão, até 22 m
+    function seesRebel(x,z,yaw){const R=S.raid;if(!R)return null;let best=null,bd=1e9;for(const r of R.reb){if(r.mode==='gone')continue;const dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz);if(d>22)continue;if(d<6||Math.abs(wrapA(Math.atan2(dx,dz)-yaw))<1.75){if(d<bd){bd=d;best=r;}}}return best;}
+    // pânico contagia: uma vizinha (até 5 m) recuando ou fugindo
+    function frightNear(P){const L=[].concat(Object.values(S.jades||{}),Object.values(S.saph||{}));for(const Q of L){if(Q===P||!Q.thr||(Q.mode!=='recoil'&&Q.mode!=='flee'))continue;if(Math.hypot(Q.x-P.x,Q.z-P.z)<5)return {x:Q.thr[0],z:Q.thr[1]};}return null;}
+    function startFear(P,r,now){P.mode='recoil';P.thr=[r.x,r.z];P.seen=now;P.until=now+.6+Math.random()*.6;}
+    // a guarda parada mais próxima que não esteja mais perto da ameaça do que a própria aristocrata; lugar em fileiras atrás dela
+    function fleeSpot(P,A){const G=S.ents.filter(e=>e.kind==='guard'&&e.id!=='patrol'&&!e.walk),dA=Math.hypot(P.x-A[0],P.z-A[1]);let g=null,bs=1e9;
+        G.forEach(e=>{const d=Math.hypot(e.x-P.x,e.z-P.z),sc=d+2.5*Math.max(0,dA-Math.hypot(e.x-A[0],e.z-A[1]));if(sc<bs){bs=sc;g=e;}});
+        const gx=g?g.x:0,gz=g?g.z:1.5,key=g?g.id:'throne';S.fcnt=S.fcnt||{};const k=S.fcnt[key]=(S.fcnt[key]||0)+1,row=Math.floor((k-1)/5),col=(k-1)%5-2;
+        let ux=gx-A[0],uz=gz-A[1];const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const back=1.2+row*.95,side=col*.85+(row%2?.42:0);
         return [Math.max(-HALL.x+1,Math.min(HALL.x-1,gx+ux*back-uz*side)),Math.max(HALL.zf+1,Math.min(HALL.zb-1,gz+uz*back+ux*side))];}
-    function stepAlarm(dt,now,wrap,turn){const A=S.alarm;if(!A)return;
-        if(now>A.until){S.alarm=null;for(const id in S.jades){const P=S.jades[id];if(['panic','flee','cower'].includes(P.mode)){P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+.4+Math.random()*1.6;}}return;}
-        for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];if(!['panic','flee','cower'].includes(P.mode))continue;const ty=Math.atan2(A.x-P.x,A.z-P.z);
-            if(P.mode==='panic'){P.yaw=turn(P.yaw,ty,dt*3);if(now>P.until){const w=fleeSpot(P,A);P.tx=w[0];P.tz=w[1];P.mode='flee';}}
-            else if(P.mode==='flee'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);if(d<.2)P.mode='cower';else{P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*6);const f=Math.max(0,Math.cos(wrap(Math.atan2(dx,dz)-P.yaw))),v=Math.min(3.2,d*4);P.x+=Math.sin(P.yaw)*v*f*dt;P.z+=Math.cos(P.yaw)*v*f*dt;}}
-            else P.yaw=turn(P.yaw,ty,dt*2.5);
-            const e=S.ents.find(x=>x.id===id);if(e){const fl=P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=fl;e.run=fl;e.speed=fl?3.2:.7;e.clip=fl?null:'panic';e.phase=i*.37;e.sub=fl?'Jade · fugindo para a guarda!':P.mode==='panic'?'Jade · em desespero':'Jade · escondida atrás da guarda';}}}
+    // um passo do medo; devolve false quando a aristocrata se acalmou (sem rebelde à vista há 4 s)
+    function fearStep(P,dt,now,sp){const r=seesRebel(P.x,P.z,P.yaw);if(r){P.thr=[r.x,r.z];P.seen=now;}const ty=Math.atan2(P.thr[0]-P.x,P.thr[1]-P.z),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+        if(P.mode==='recoil'){P.yaw=turnA(P.yaw,ty,dt*5);P.x=cl(P.x-Math.sin(ty)*.9*dt,-HALL.x+1,HALL.x-1);P.z=cl(P.z-Math.cos(ty)*.9*dt,HALL.zf+1,HALL.zb-1);if(now>P.until){const w=fleeSpot(P,P.thr);P.tx=w[0];P.tz=w[1];P.mode='flee';}}
+        else if(P.mode==='flee'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);if(d<.2)P.mode='cower';else{P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*6);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw))),v=Math.min(sp,d*4);P.x+=Math.sin(P.yaw)*v*f*dt;P.z+=Math.cos(P.yaw)*v*f*dt;}}
+        else{P.yaw=turnA(P.yaw,ty,dt*2.5);if(now-(P.seen||0)>4)return false;}
+        return true;}
+    function stepRaid(dt){const R=S.raid;if(!R)return;const now=performance.now()/1000;
+        R.reb.forEach(r=>{if(r.mode==='gone')return;const go=(sp)=>{const dx=r.tx-r.x,dz=r.tz-r.z,d=Math.hypot(dx,dz);if(d<.25)return true;r.yaw=turnA(r.yaw,Math.atan2(dx,dz),dt*6);r.x+=dx/d*Math.min(d,sp*dt);r.z+=dz/d*Math.min(d,sp*dt);return false;};
+            if(r.mode==='enter'){if(go(3))r.mode='menace';}
+            else if(r.mode==='menace'){r.yaw=turnA(r.yaw,0,dt*3);if(now>r.next){const rg=gemRig(gemOpt(r.caste,r.seed,{weapon:r.w})),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!['idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','metalpull','flinch','flinchHeavy','screen','salute'].includes(c));
+                    S.atk=S.atk||{};S.atkC=S.atkC||{};S.atkC[r.id]=CY[Math.floor(Math.random()*CY.length)]||'attack';S.atk[r.id]=now;r.next=now+3+Math.random()*3;}
+                if(now>R.until){r.mode='leave';r.tx=r.x;r.tz=HALL.zf+.3;}}
+            else if(r.mode==='leave'){if(go(3.4))r.mode='gone';}
+            const e=S.ents.find(x=>x.id===r.id);if(e){e.x=r.x;e.z=r.z;e.yaw=r.yaw;e.walk=r.mode!=='menace';e.run=e.walk;e.speed=3;}});
+        if(R.reb.every(r=>r.mode==='gone')){S.raid=null;S.stamp=0;}
+        // a guarda parada vira para a rebelde mais próxima (e volta à posição quando elas somem)
+        S.gy=S.gy||{};S.ents.forEach(e=>{if(e.kind!=='guard'||e.id==='patrol'||e.walk)return;let tg=null,bd=26;if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const d=Math.hypot(r.x-e.x,r.z-e.z);if(d<bd){bd=d;tg=r;}});
+            const cur=S.gy[e.id]!=null?S.gy[e.id]:e.yaw,to=tg?Math.atan2(tg.x-e.x,tg.z-e.z):e.yaw,ny=turnA(cur,to,dt*4);if(!tg&&Math.abs(wrapA(ny-e.yaw))<.02)delete S.gy[e.id];else{S.gy[e.id]=ny;e.yaw=ny;}});}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
-        stepAlarm(dt,now,wrap,turn);
-        const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.alarm&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
+        const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.raid&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
         stepBall(dt,now);const B=S.ball;
-        for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];if(['panic','flee','cower'].includes(P.mode))continue;
+        for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];
+            if(!FEAR.includes(P.mode)){const r=seesRebel(P.x,P.z,P.yaw)||frightNear(P);if(r){if(P.mode==='ball')endBall();startFear(P,r,now);}}
+            if(FEAR.includes(P.mode)){if(!fearStep(P,dt,now,3.2)){P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+.4+Math.random()*1.4;}
+                else{const e=S.ents.find(x=>x.id===id);if(e){const fl=P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=fl;e.run=fl;e.speed=fl?3.2:.7;e.clip=fl?null:'panic';e.phase=i*.37;e.sub=fl?'Jade · fugindo para a guarda!':P.mode==='recoil'?'Jade · recuando, apavorada':'Jade · escondida atrás da guarda';}continue;}}
             if(P.mode==='ball'){const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;const st=B&&B.stage;e.walk=st==='gather'&&P.walk;e.run=false;e.speed=1.8;e.clip=st==='bow'||st==='bow2'?'bow':st==='chor'?'ball':st==='set'?'dance':null;e.phase=st==='bow'||st==='bow2'||st==='chor'?-B.t0:0;e.sub='Jade · dançando no baile';}continue;}
             if(P.mode==='idle'&&now>P.until){if(Math.random()<.5){const a=Math.random()*(Math.PI*2),r=1.2+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*r;P.tz=P.hz+Math.cos(a)*r;P.mode='walk';P.back=false;}else P.until=now+6+Math.random()*10;}
             if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
@@ -597,7 +624,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepSaph(dt);stepJades(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
@@ -633,8 +660,8 @@
         const orig=window.drawDiamondAuthorityScene;if(typeof orig==='function'&&!orig._r3){const f=function(){if(active())return;return orig.apply(this,arguments);};f._r3=1;window.drawDiamondAuthorityScene=f;}
         const sw=window.switchScreen;if(typeof sw==='function'&&!sw._r3){const f=function(){const r=sw.apply(this,arguments);try{sync();}catch(e){}return r;};f._r3=1;window.switchScreen=f;}
     }
-    window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')jadeAlarm({});}catch(e){}});
+    window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')startRaid({});}catch(e){}});
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,jadeAlarm};
+    window.GempireRooms3D={poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
 })();
