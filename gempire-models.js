@@ -562,6 +562,8 @@
         const s=v=>v*H,pv=n=>RB.parts[n].pivot,hipY=pv('hips')[1],bodyY=pv('body')[1],neckY=pv('head')[1],S0=pv('armL'),sw=S0[0];
         const P={hips:mesh(),body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),shinL:mesh(),shinR:mesh(),footL:mesh(),footR:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh()};Object.values(P).forEach(m=>m.solid=true);
         const B=P.body,Hm=P.head;
+        // recalcula a normal de cada triângulo (depois de deformar)
+        const renorm=(mb,i0)=>{const d=mb.data;for(let i=i0;i<d.length;i+=30){const ux=d[i+10]-d[i],uy=d[i+11]-d[i+1],uz=d[i+12]-d[i+2],vx=d[i+20]-d[i],vy=d[i+21]-d[i+1],vz=d[i+22]-d[i+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;for(let v=0;v<3;v++){d[i+v*10+3]=nx/l;d[i+v*10+4]=ny/l;d[i+v*10+5]=nz/l;}}};
         // repinta os triângulos (a partir de um índice) cujo centro cai numa região
         const recol=(mb,i0,fn)=>{const d=mb.data;for(let i=i0;i<d.length;i+=30){const c=[(d[i]+d[i+10]+d[i+20])/3,(d[i+1]+d[i+11]+d[i+21])/3,(d[i+2]+d[i+12]+d[i+22])/3],k=fn(c);if(k)for(let v=0;v<3;v++){d[i+v*10+6]=k[0];d[i+v*10+7]=k[1];d[i+v*10+8]=k[2];}}};
         // face com a orientação de sempre (normal do produto vetorial para dentro), olhando para fora a partir de C
@@ -573,13 +575,14 @@
         lathe(P.hips,[[hipY-s(.045),s(.07),s(.048)],[hipY-s(.02),s(.09),s(.062)],[hipY+s(.01),s(.094),s(.066)],[bodyY-s(.02),s(.084),s(.06)]],28,()=>suit);
         // colete cropped de ombros pontudos (ou, sem colete, o próprio collant de duas cores)
         let VS=TS;
-        if(vest){const yb=SY-s(.13);VS=lathe(B,[[yb,sw*1.12,s(.088)],[SY-s(.02),sw*1.2,s(.09)],[SY+s(.022),sw*.98,s(.074)],[SY+s(.038),s(.06),s(.045)]],16,k=>k===0?shade(top,.02):top,{bottom:true});
-            [-1,1].forEach(sd=>{const b=[sd*sw*1.08,SY+s(.0),0],tip=[sd*sw*1.16,SY+s(.075),0];
-                [[s(.05),0],[0,s(.045)],[-s(.05),0],[0,-s(.045)]].forEach(([dx,dz],i,A)=>{const [ex,ez]=A[(i+1)%4];face(B,[b[0],b[1]+s(.02),0],[[b[0]+dx*.9,b[1],b[2]+dz],[b[0]+ex*.9,b[1],b[2]+ez],tip],shade(top,i%2?-.06:.04));});});}
+        if(vest){const yb=SY-s(.13),v0=B.data.length;VS=lathe(B,[[yb,sw*1.12,s(.088)],[SY-s(.02),sw*1.2,s(.09)],[SY+s(.022),sw*.98,s(.074)],[SY+s(.038),s(.06),s(.045)]],32,k=>k===0?shade(top,.02):top,{bottom:true});
+            // as pontas dos ombros saem do próprio colete: os cantos de cima sobem em bico
+            const d=B.data;for(let i=v0;i<d.length;i+=10){const ax=Math.abs(d[i]),k=Math.max(0,(ax-sw*.62)/(sw*.58)),w=Math.max(0,Math.min(1,(d[i+1]-(SY-s(.06)))/s(.09)));if(k>0&&w>0){d[i+1]+=s(.075)*Math.pow(k,1.6)*w;d[i]*=1+.04*k*w;}}
+            renorm(B,v0);}
         // decote em V escuro com o losango da Diamante
         const vy=SY+s(vest?.03:.02),vb=SY-s(vest?.1:.085);decal(B,VS,[[-s(.05),vy],[s(.05),vy],[s(.002),vb],[-s(.002),vb]],suit,s(.005));
         const ly=(vy+vb)/2-s(.012);decal(B,VS,[[0,ly+s(.03)],[s(.02),ly],[0,ly-s(.03)],[-s(.02),ly]],dc,s(.009),.12);
-        if(!vest)[-1,1].forEach(sd=>ell(B,[sd*sw*.9,SY+s(.008),0],s(.042),s(.03),s(.045),top,0,{lat:5,lon:10}));// ombreiras pequenas
+        if(!vest)[-1,1].forEach(sd=>ell(B,[sd*sw*.8,SY+s(.004),0],s(.05),s(.026),s(.05),top,0,{lat:6,lon:12}));// ombreiras assentadas no tronco// ombreiras pequenas
         // ---------------- pernas: legging, botas (altas ou curtas), faixa clara no cano
         [-1,1].forEach(sd=>{const L=sd>0?'L':'R',Hp=pv('leg'+L),K=pv('shin'+L),A=pv('foot'+L);
             const l0=P['leg'+L].data.length;tube(P['leg'+L],[[Hp[0],Hp[1]+s(.03),Hp[2],s(.05)],[(Hp[0]+K[0])/2,(Hp[1]+K[1])/2,(Hp[2]+K[2])/2,s(.047)],[K[0],K[1],K[2],s(.036)]],36,()=>legs,{sub:14});
@@ -601,8 +604,13 @@
         // visor: cobre os olhos e sobe até a testa; a borda de baixo desce em V até o nariz
         const ey=hy+s(.008),vt=hy+s(.078);[-1,1].forEach(sd=>decal(Hm,HS,sd<0?[[-s(.072),vt],[0,vt+s(.004)],[0,ey-s(.04)],[-s(.08),ey-s(.006)]]:[[0,vt+s(.004)],[s(.072),vt],[s(.08),ey-s(.006)],[0,ey-s(.04)]],visor,s(.005),.35));
         // olhos grandes e redondos (brancos por trás do visor) com pupilas pequenas e escuras
-        [-1,1].forEach(sd=>{const ex=sd*s(.031),z=HS.z(ex,ey);ell(Hm,[ex,ey,z+s(.006)],s(.021),s(.023),s(.004),mix(visor,[1,1,1],.7),.1,{lat:4,lon:14});
-            ell(Hm,[ex+sd*s(.002),ey-s(.002),z+s(.0105)],s(.0065),s(.0075),s(.002),ink,0,{lat:3,lon:10});
+        [-1,1].forEach(sd=>{const ex=sd*s(.031),z=HS.z(ex,ey),yb=ey-s(.008),r=s(.02),cy=ey+s(.001),eye=[];// olho: arco em cima, base reta embaixo (olhar sereno, sem espanto)
+            for(let k=0;k<=12;k++){const a=k/12*Math.PI,y=Math.max(yb,cy+Math.sin(a)*r);eye.push([ex+Math.cos(a)*r*Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,yb-cy)/r,2)))*(Math.abs(Math.cos(a))>.01?1:1),y]);}
+            const ew=Math.sqrt(r*r-Math.pow(cy-yb,2));eye[0]=[ex+ew,yb];eye[12]=[ex-ew,yb];const ec=[ex,(cy+yb)/2+s(.004)],EW=mix(visor,[1,1,1],.7),zz=(x,y)=>HS.z(x,y)+s(.007);
+            for(let k=0;k<12;k++){const A=eye[k],Bq=eye[k+1];face(Hm,[0,hy,0],[[ec[0],ec[1],zz(ec[0],ec[1])],[A[0],A[1],zz(A[0],A[1])],[Bq[0],Bq[1],zz(Bq[0],Bq[1])]],EW,.1);}
+            face(Hm,[0,hy,0],[[ec[0],ec[1],zz(ec[0],ec[1])],[eye[12][0],yb,zz(eye[12][0],yb)],[eye[0][0],yb,zz(eye[0][0],yb)]],EW,.1);
+            ell(Hm,[ex+sd*s(.002),yb+s(.007),z+s(.0105)],s(.0062),s(.0062),s(.002),ink,0,{lat:3,lon:10});
+            decal(Hm,HS,[[ex-s(.021),yb+s(.0015)],[ex+s(.021),yb+s(.0015)],[ex+s(.021),yb-s(.001)],[ex-s(.021),yb-s(.001)]],ink,s(.0085));// risco da base
             decal(Hm,HS,[[ex-s(.02),ey+s(.04)+sd*s(.003)],[ex+s(.02),ey+s(.04)-sd*s(.003)],[ex+s(.02),ey+s(.033)-sd*s(.003)],[ex-s(.02),ey+s(.033)+sd*s(.003)]],ink,s(.009));});// sobrancelhas franzidas
         decal(Hm,HS,[[-s(.011),hy-s(.062)],[s(.011),hy-s(.062)],[s(.008),hy-s(.067)],[-s(.008),hy-s(.067)]],ink,s(.003));
         // ---------------- cabelo armado em forma geométrica (atrás do rosto, emoldurando-o)
@@ -612,19 +620,28 @@
             for(let i=0;i<n;i++){const j=(i+1)%n;face(Hm,C3,[F[i],F[j],M[j],M[i]],shade(hairC,.03));face(Hm,C3,[M[i],M[j],Bk[j],Bk[i]],shade(hairC,-.05));
                 face(Hm,C3,[[c[0],c[1],zf],F[i],F[j]],shade(hairC,.07));face(Hm,C3,[[c[0],c[1],zb],Bk[j],Bk[i]],shade(hairC,-.1));}};
         const Y=v=>hy+s(v),X=s;
-        if(hv==='losango'){const T=[0,Y(.38),-s(.05)],Bt=[0,Y(-.08),-s(.07)],Lf=[-s(.21),Y(.08),-s(.05)],Rt=[s(.21),Y(.08),-s(.05)],Fr=[0,Y(.12),s(.06)],Bk=[0,Y(.1),-s(.2)],C3=[0,Y(.11),-s(.06)];
+        if(hv==='losango'){const T=[0,Y(.31),-s(.08)],Bt=[0,Y(-.07),-s(.09)],Lf=[-s(.17),Y(.08),-s(.07)],Rt=[s(.17),Y(.08),-s(.07)],Fr=[0,Y(.11),s(.06)],Bk=[0,Y(.09),-s(.3)],C3=[0,Y(.1),-s(.09)];
             [[T,Lf,Fr],[T,Fr,Rt],[T,Rt,Bk],[T,Bk,Lf],[Bt,Fr,Lf],[Bt,Rt,Fr],[Bt,Bk,Rt],[Bt,Lf,Bk]].forEach((f,i)=>face(Hm,C3,f,shade(hairC,[.06,.02,-.06,-.02,0,-.04,-.1,-.06][i])));}
-        else if(hv==='triangulo')slab([[0,Y(.32)],[s(.28),Y(.0)],[s(.17),Y(-.03)],[-s(.17),Y(-.03)],[-s(.28),Y(.0)]],s(.05),-s(.035),-s(.17),.84,.78);
-        else if(hv==='redondo'){ell(Hm,[0,Y(.1),-s(.085)],s(.215),s(.215),s(.15),hairC,0,{lat:10,lon:18});}
-        else if(hv==='trapezio')slab([[-s(.23),Y(.29)],[s(.23),Y(.29)],[s(.13),Y(-.05)],[-s(.13),Y(-.05)]],s(.05),-s(.035),-s(.17),.86,.8);
-        else slab(Array.from({length:6},(_,i)=>{const a=i/6*TAU;return [Math.sin(a)*s(.19),Y(.11)+Math.cos(a)*s(.22)];}),s(.05),-s(.035),-s(.17),.85,.78);
+        else if(hv==='triangulo')slab([[0,Y(.27)],[s(.23),Y(.0)],[s(.15),Y(-.03)],[-s(.15),Y(-.03)],[-s(.23),Y(.0)]],s(.05),-s(.07),-s(.29),.84,.72);
+        else if(hv==='redondo'){ell(Hm,[0,Y(.09),-s(.13)],s(.18),s(.18),s(.2),hairC,0,{lat:10,lon:18});}
+        else if(hv==='trapezio')slab([[-s(.19),Y(.25)],[s(.19),Y(.25)],[s(.12),Y(-.05)],[-s(.12),Y(-.05)]],s(.05),-s(.07),-s(.29),.86,.74);
+        else slab(Array.from({length:6},(_,i)=>{const a=i/6*TAU;return [Math.sin(a)*s(.16),Y(.1)+Math.cos(a)*s(.19)];}),s(.05),-s(.07),-s(.29),.85,.72);
         // ---------------- pedra
-        const K=CASTE.peridot,sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s),so={stoneColor:V.gem},gs=s(.026);
+        // a pedra cai num lugar sorteado entre todos os possíveis do corpo
+        const GEMS=['forehead','cheek','nape','chest','back','navel','shoulder','arm','forearm','handback','palm','thigh','knee'];
+        const sd=R()<.5?-1:1,gemAt=GEMS.includes(o.gemAt)?o.gemAt:GEMS[Math.floor(R()*GEMS.length)%GEMS.length],so={stoneColor:V.gem},gs=s(.026),Sd=sd>0?'L':'R',Ar=AR[Sd],mid=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
         if(gemAt==='forehead')setStone(Hm,'peridot',so,[0,ey+s(.05),HS.z(0,ey+s(.05))+s(.009)],[0,.35,1],gs*.85);
+        else if(gemAt==='cheek')setStone(Hm,'peridot',so,[sd*s(.045),hy-s(.035),HS.z(sd*s(.045),hy-s(.035))+s(.004)],V3.norm([sd*.5,0,1]),gs*.7);
+        else if(gemAt==='nape')setStone(B,'peridot',so,[0,neckY+s(.02),-s(.03)],[0,.2,-1],gs*.75);
         else if(gemAt==='chest')setStone(B,'peridot',so,[0,ly-s(.05),VS.z(0,ly-s(.05))+s(.006)],[0,.1,1],gs);
+        else if(gemAt==='back')setStone(B,'peridot',so,[0,SY-s(.07),(vest?VS:TS).z(0,SY-s(.07),true)-s(.006)],[0,.1,-1],gs);
         else if(gemAt==='navel')setStone(B,'peridot',so,[0,bodyY+s(.02),TS.z(0,bodyY+s(.02))+s(.004)],[0,0,1],gs);
-        else if(gemAt==='shoulder'){const S=AR[sd>0?'L':'R'].S;setStone(P['arm'+(sd>0?'L':'R')],'peridot',so,[S[0]+sd*s(.03),S[1]+s(.005),S[2]+s(.01)],V3.norm([sd,.3,.3]),gs*.8);}
-        else {const F=AR[sd>0?'L':'R'].F;setStone(P['fore'+(sd>0?'L':'R')],'peridot',so,[F[0]+sd*s(.018),F[1],F[2]+s(.005)],V3.norm([sd,0,.3]),gs*.7);}
+        else if(gemAt==='shoulder')setStone(P['arm'+Sd],'peridot',so,[Ar.S[0]+sd*s(.03),Ar.S[1]+s(.01),Ar.S[2]+s(.01)],V3.norm([sd,.3,.3]),gs*.8);
+        else if(gemAt==='arm'){const q=mid(Ar.S,Ar.E,.55);setStone(P['arm'+Sd],'peridot',so,[q[0]+sd*s(.027),q[1],q[2]],[sd,0,0],gs*.75);}
+        else if(gemAt==='forearm'){const q=mid(Ar.E,Ar.F,.5);setStone(P['fore'+Sd],'peridot',so,[q[0]+sd*s(.023),q[1],q[2]+s(.006)],V3.norm([sd,0,.3]),gs*.7);}
+        else if(gemAt==='palm')setStone(P['fore'+Sd],'peridot',so,[Ar.F[0]-sd*s(.022),Ar.F[1]-s(.005),Ar.F[2]],[-sd,0,0],gs*.65);
+        else if(gemAt==='thigh'||gemAt==='knee'){const Hp=pv('leg'+Sd),Kn=pv('shin'+Sd);const q=gemAt==='knee'?Kn:mid(Hp,Kn,.5),r=gemAt==='knee'?s(.04):s(.045);setStone(P[(gemAt==='knee'?'shin':'leg')+Sd],'peridot',so,[q[0],q[1]+(gemAt==='knee'?s(.005):0),q[2]+r],[0,0,1],gs*.8);}
+        else setStone(P['fore'+Sd],'peridot',so,[Ar.F[0]+sd*s(.02),Ar.F[1],Ar.F[2]+s(.005)],V3.norm([sd,0,.3]),gs*.7);
         Object.values(P).forEach(m=>smoothNormals(m,38));
         // monta sobre o esqueleto: troca as peças visíveis, descarta arma e bola
         const parts=RB.parts;Object.keys(parts).forEach(n=>{if(!P[n])delete parts[n];else{parts[n].data=P[n].data;parts[n].stones=P[n].stones||[];}});
