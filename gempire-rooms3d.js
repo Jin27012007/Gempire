@@ -378,7 +378,7 @@
     // Rebeldes armadas entram pelo portão, avançam e ameaçam; a guarda se vira para elas e, passado o tempo, elas recuam e somem.
     // As aristocratas (Jades e Safiras) reagem ao que VEEM: ao avistar uma rebelde (ou perceber uma vizinha apavorada),
     // recuam, depois fogem para trás da guarda mais próxima; sem rebelde à vista por alguns segundos, voltam ao seu lugar.
-    const RAID_GEMS=[['quartz','r_espada'],['jasper','r_lanca'],['amethyst','r_machado'],['ruby','r_maca'],['peridot','r_martelo'],['jade','r_espada'],['jade','r_lanca'],['quartz','r_escudo'],['agate','r_maca'],['bismuth','b_martelo'],['bismuth','b_machado'],['bismuth','b_maca'],['bismuth','b_barricada']];
+    const RAID_GEMS=[['quartz','r_espada'],['jasper','r_lanca'],['amethyst','r_machado'],['ruby','r_maca'],['peridot','r_martelo'],['jade','r_espada'],['jade','r_lanca'],['quartz','r_escudo'],['agate','r_maca'],['bismuth','b_martelo'],['bismuth','b_machado'],['bismuth','b_maca'],['bismuth','b_barricada'],['aquamarine','r_lanca'],['aquamarine','r_arco'],['aquamarine','r_espada']];
     const FEAR=['recoil','flee','cower'];
     function startRaid(o){o=o||{};const now=performance.now()/1000;if(S.raid)return false;const n=o.n||3+Math.floor(Math.random()*3),seed=Math.floor(Math.random()*1e6);
         S.raid={t0:now,until:now+(o.dur||22),reb:[]};S.fcnt={};
