@@ -280,11 +280,13 @@
         gelo:{n:'Safira Gelo',w:1.5,skin:'#73a9e8',dress:'#4c87d6',panel:'#cfe2f8',sleeve:'#f3f8ff',hair:'#f6fbff',gem:'#8ab4f2'},
         anil:{n:'Safira Anil',w:1.5,skin:'#5050c6',dress:'#2c2c94',panel:'#9a9cf0',sleeve:'#d7d9ff',hair:'#cdd3ff',gem:'#3b3fc8'},
         oceano:{n:'Safira Oceano',w:1.5,skin:'#3f93d2',dress:'#1f69ad',panel:'#8fd0f0',sleeve:'#dff4ff',hair:'#d2f1ff',gem:'#2a7fd0'}};
-    const SAP_HAIR=['liso','ondas','nuvem','cachos','leque','repicado','tranca','duas','parafuso'],SAP_FR=['reta','lateral','pontas'];
+    const SAP_REB=['r_espada','r_lanca','r_machado','r_martelo','r_maca','r_escudo','r_arco'],SAP_HAIR=['liso','ondas','nuvem','cachos','leque','repicado','tranca','duas','parafuso'],SAP_FR=['reta','lateral','pontas'];
     function sapphireRig(o){const R=rng(seedOf(o.seed??0)*7+13);let H=o.height||heightOf('sapphire',o.seed);R();
         const vk=SAP_VAR[o.variant]?o.variant:pickVar(R,SAP_VAR),V=SAP_VAR[vk],lum=(R()-.5)*.1;
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),skin2=shade(skin,-.14),dress=shade(hex(V.dress),lum*.6),dressD=shade(dress,-.22),panel=hex(V.panel),sleeve=hex(V.sleeve),hairC=shade(hex(V.hair),lum*.4),dark=shade(skin,-.55);
-        const s=v=>v*H,P={skirt:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh()};Object.values(P).forEach(m=>m.solid=true);const B=P.body,Sk=P.skirt,Hm=P.head;
+        // rebelde armada: usa o esqueleto de combate da rubi rebelde (mesma altura) e troca o que é visível pelo corpo da safira
+        const RB=SAP_REB.includes(o.weapon)?quartzRig({caste:'ruby',seed:o.seed,weapon:o.weapon,swordVar:o.swordVar,height:H,diamondColor:o.diamondColor,gemAt:'chest'}):null;
+        const s=v=>v*H,P={skirt:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh()};if(RB){P.foreL=mesh();P.foreR=mesh();}Object.values(P).forEach(m=>m.solid=true);const B=P.body,Sk=P.skirt,Hm=P.head;
         const hv=SAP_HAIR.includes(o.hairVar)?o.hairVar:SAP_HAIR[Math.floor(R()*SAP_HAIR.length)%SAP_HAIR.length],fr=SAP_FR.includes(o.fringe)?o.fringe:SAP_FR[Math.floor(R()*SAP_FR.length)%SAP_FR.length];
         const wd=1+(R()-.5)*.12;// volume do vestido
         // saia em sino até o chão, barra mais escura; faixa clara na frente
@@ -300,11 +302,14 @@
         {const dc=hex(o.diamondColor||'#f1f5f9'),ins=mix(dc,[1,1,1],.35),insB=shade(dc,-.35),cy=s(.562),lh=s(.027),lw=s(.02);
             decal(B,BT,[[0,cy+lh*1.3],[lw*1.3,cy],[0,cy-lh*1.3],[-lw*1.3,cy]],insB,s(.006),.15);decal(B,BT,[[0,cy+lh],[lw,cy],[0,cy-lh],[-lw,cy]],ins,s(.009),.25);}
         // braços: mangas bufantes nos ombros; antebraços dobrados e as mãos juntas no peito, dedos entrelaçados
-        const arm={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,S=[sd*s(.112),s(.578),0],E=[sd*s(.14),s(.45),s(.035)],W=[sd*s(.03),s(.488),s(.105)];
+        if(RB)[-1,1].forEach(sd=>{const A=RB.armRest[sd<0?'R':'L'],U=sd<0?P.armR:P.armL,Fm=sd<0?P.foreR:P.foreL,{S,E,F}=A;// braços livres: manga bufante, antebraço e punho
+            ell(U,[S[0]-sd*s(.006),S[1]-s(.01),S[2]],s(.068),s(.062),s(.064),sleeve,0,{lat:8,lon:14});tube(U,[[S[0],S[1]-s(.03),S[2],s(.025)],[(S[0]+E[0])/2,(S[1]+E[1])/2,(S[2]+E[2])/2,s(.026)],[...E,s(.026)]],10,()=>skin,{});
+            tube(Fm,[[...E,s(.026)],[(E[0]+F[0])/2,(E[1]+F[1])/2,(E[2]+F[2])/2,s(.024)],[F[0],F[1]+s(.02),F[2],s(.022)]],10,()=>skin,{});ell(Fm,F,s(.03),s(.034),s(.03),skin,0,{lat:6,lon:12});});
+        const arm={};if(!RB)[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,S=[sd*s(.112),s(.578),0],E=[sd*s(.14),s(.45),s(.035)],W=[sd*s(.03),s(.488),s(.105)];
             ell(A,[sd*s(.118),s(.575),0],s(.068),s(.062),s(.064),sleeve,0,{lat:8,lon:14});tube(A,[[sd*s(.123),s(.552),s(.01),s(.024)],[sd*s(.132),s(.51),s(.02),s(.026)],[...E,s(.026)]],10,()=>skin,{});
             tube(A,[[...E,s(.026)],[sd*s(.1),s(.46),s(.078),s(.024)],[...W,s(.022)]],10,()=>skin,{});
             ell(A,[sd*s(.016),s(.495),s(.122)],s(.03),s(.036),s(.026),skin,0,{lat:6,lon:12});arm[sd]={S,E,W,mb:A};});
-        for(let i=0;i<8;i++){const x=s(-.03+i*.0086),own=i%2?P.armL:P.armR,zf=s(.122)+(i%2?s(.012):s(.02));// dedos alternados de cada mão
+        if(!RB)for(let i=0;i<8;i++){const x=s(-.03+i*.0086),own=i%2?P.armL:P.armR,zf=s(.122)+(i%2?s(.012):s(.02));// dedos alternados de cada mão
             tube(own,[[x,s(.516),s(.128),s(.0072)],[x,s(.524),zf,s(.0072)],[x,s(.513),zf+s(.012),s(.0065)]],6,()=>i%2?skin:skin2,{});}
         // cabeça grande e redonda
         const hc=[0,s(.755),0],hr=[s(.125),s(.13),s(.12)],fz=(x,y)=>hr[2]*Math.sqrt(Math.max(0,1-(x/hr[0])**2-((y-hc[1])/hr[1])**2));
@@ -352,16 +357,36 @@
             C.unshift([ax,s(.66),az,s(.03)]);tube(Hm,C,8,()=>hcol(),{});});
         // pedra: palma / costas da mão (primárias), peito ou testa
         const K=CASTE.sapphire,sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s),so={stoneColor:V.gem},gs=s(.026);
-        if(gemAt==='palm')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.045),s(.498),s(.118)],V3.norm([sd*.9,.1,.4]),gs*.9);
+        if(RB&&(gemAt==='palm'||gemAt==='handback')){const F=RB.armRest[sd<0?'R':'L'].F;setStone(sd<0?P.foreR:P.foreL,'sapphire',so,gemAt==='palm'?[F[0]-sd*s(.028),F[1],F[2]]:[F[0]+sd*s(.028),F[1],F[2]],V3.norm(gemAt==='palm'?[-sd,0,.25]:[sd,0,.25]),gs*.9);}
+        else if(gemAt==='palm')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.045),s(.498),s(.118)],V3.norm([sd*.9,.1,.4]),gs*.9);
         else if(gemAt==='handback')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.04),s(.49),s(.13)],V3.norm([sd*.5,.1,.85]),gs);
         else if(gemAt==='forehead')setStone(Hm,'sapphire',so,[0,s(.875),fz(0,s(.875))+s(.03)],[0,.4,1],gs);
         else setStone(B,'sapphire',so,[0,s(.568),BT.z(0,s(.568))+s(.011)],[0,.15,1],gs*.85);
         Object.values(P).forEach(m=>smoothNormals(m,42));
+        if(RB)return sapRebel(RB,P,{H,s,vk,V,hv,fr,gemAt,sd,skin,hairC});
         const piv={skirt:[0,s(.42),0],body:[0,s(.42),0],head:[0,s(.63),0],armL:[s(.112),s(.578),0],armR:[-s(.112),s(.578),0]},par={skirt:'body',body:null,head:'body',armL:'body',armR:'body'};
         const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
         return {caste:'sapphire',style:'sapphire',smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hv+' · franja '+fr,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
             pts:{L:['armL',[s(.016),s(.495),s(.122)]],R:['armR',[-s(.016),s(.495),s(.122)]],H:['head',[0,s(.8),s(.12)]],C:['body',[0,s(.55),s(.1)]]},
             clips:['idle','walk','run','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+    // Safira rebelde: o rig da rubi rebelde dá ossos, arma, pontos de golpe e golpes; as malhas visíveis passam a ser as da safira
+    function sapRebel(RB,P,c){const {H,s}=c,mv=(mb,f)=>{const d=mb.data;for(let i=0;i<d.length;i+=10){const q=f([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}(mb.stones||[]).forEach(st=>st.p=f(st.p));};
+        const hp=RB.parts.head.pivot,dy=hp[1]+s(.11)-s(.755);mv(P.head,q=>[q[0],q[1]+dy,q[2]]);// cabeça grande sobre o pescoço da rubi
+        mv(P.body,q=>q[1]>s(.42)?[q[0],s(.42)+(q[1]-s(.42))*1.15,q[2]]:q);// corpete um pouco mais alto, até os ombros
+        const parts=RB.parts,keep=['weapon','shield','shieldF','bow','bstr','arrowN','quiver'];
+        Object.keys(parts).forEach(n=>{if(!keep.includes(n))parts[n].stones=[];});
+        ['hips','legL','legR','shinL','shinR','footL','footR'].forEach(n=>{parts[n].data=[];});delete parts.ball;
+        ['body','head','armL','armR','foreL','foreR'].forEach(n=>{parts[n].data=P[n].data;parts[n].stones=P[n].stones||[];});
+        parts.skirt={data:P.skirt.data,pivot:[0,s(.42),0],parent:null,stones:[]};
+        let GSP=null;['body','head','foreL','foreR'].some(n=>{const st=parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
+        return Object.assign(RB,{caste:'sapphire',sapReb:true,smoke:hex(c.V.skin),variant:c.vk,variantName:c.V.n+' rebelde',hair:c.hv+' · franja '+c.fr,gemAt:c.gemAt,gemSide:c.sd,gemCol:hex(c.V.gem),gemSpot:GSP,
+            unarmed:['attack','headbutt','stomp','dodge'],pts:Object.assign({},RB.pts,{BALL:RB.pts.C}),clips:RB.clips.filter(k=>!['kick','leappunch','spindash','runpunch','flykick'].includes(k)).concat(['run'])});}
+    // a rebelde usa os golpes das quartzo/rubis; a saia acompanha o quadril (sem afundar no chão) e desliza
+    function sapRebPose(rig,clip,t,o){const H=rig.H,run=clip==='run',P=quartzPose(rig,run?'walk':clip,t,run?Object.assign({},o,{freq:(o.freq||1.3)*1.2}):o),h=P.hips||{},ht=h.t||[0,0,0];
+        P.skirt={t:[ht[0],Math.max(ht[1],-H*.015),ht[2]],ry:h.ry||0,rx:(h.rx||0)*.35,rz:(h.rz||0)*.35};
+        if(clip==='walk'||run){const ph=t*TAU*(o.freq||1.05)*(run?1:.8);P.skirt.rx+=-Math.sin(ph*2-.5)*(run?.05:.03)-(run?.06:.025);P.skirt.rz+=-Math.sin(ph-.7)*(run?.06:.035);
+            if(run){const b=P.body=P.body||{};b.rx=(b.rx||0)+.12;const hd=P.head=P.head||{};hd.rx=(hd.rx||0)-.1;}}
+        return P;}
     // poses da Safira: o vestido desliza (sem passos); o corpo balança de leve e a saia acompanha com atraso
     function sapPose(rig,clip,t,o){o=o||{};const P={},H=rig.H,ez=x=>x<0?0:x>1?1:x*x*(3-2*x),pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         // caminhada: desliza; os passos escondidos empurram a frente da saia a cada passo, o quadril gira de leve e a cabeça compensa
@@ -963,7 +988,7 @@
         bound(P,t){const w=Math.sin(t*14)*.06;P.body={rz:w,rx:-.05};P.armL={rz:-.08};P.armR={rz:.08};P.head={rz:-w*1.5};},
         clash(P,t,o,{pul}){const k=pul(t,0,.1,.25,.8);P.armR={rx:.4*k};P.body={rx:-.15*k};}};
     TZP.flinch=TZP.hurt;TZP.flinchHeavy=TZP.hurtHeavy;
-    function poseOf(rig,clip,t,o){o=o||{};if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    function poseOf(rig,clip,t,o){o=o||{};if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -1914,6 +1939,8 @@
         const n=rig.fusion||(rig.fused?2:1);if(n>1)s={fus:n,str:s.str*(1+.38*(n-1)),spd:s.spd*(1-.06*(n-1)),dex:s.dex,cun:s.cun,cmb:s.cmb+3*(n-1),res:Math.min(5,s.res+n-1)};// fusão: mais forte e resistente, um pouco mais lenta
         if(rig.offMods){s=Object.assign({},s);Object.entries(rig.offMods).forEach(([k,v])=>{if(s[k]!=null)s[k]=k==='res'?Math.max(0,Math.min(5,s[k]+v)):Math.max(1,s[k]+v);});}// off-color: o corpo fora do padrão muda o jeito de lutar
         return s;}
+    // arma forjada: o ferro corta mesmo nas mãos de quem tem pouca força; visão do futuro (Safira): lê quase tudo
+    function forgeK(rig,k){k.dmg0=k.dmg;if(rig.forged)k.dmg=Math.max(k.dmg,.55);if(rig.caste==='sapphire')k.read=.97;return k;}
     function combatK(s){return {dmg:Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90),take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
     const COOL={chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
@@ -1933,7 +1960,7 @@
         slerp=(a,b,u)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d;}if(d>.9995){const r=a.map((v,i)=>v+(b[i]-v)*u),l=Math.hypot(...r);return r.map(v=>v/l);}const th=Math.acos(d),s0=Math.sin((1-u)*th)/Math.sin(th),s1=Math.sin(u*th)/Math.sin(th);return a.map((v,i)=>v*s0+b[i]*s1);};
     function duel(rA,rB,op){const ARV=11,ARG0=3.5,DMIN=.9,DMAX=3.6,DMN={shieldbash:.5};/* investida: só com espaço de verdade para correr */const wpn=r=>r.style==='quartz'&&!!r.weapon;op=op||{};const H=Math.max(rA.H,rB.H),gap0=op.gap||H*(op.gapH||4),ARG=H*ARG0;/* começam afastadas: campo aberto */let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
         const AR=[];// flechas em voo
-        const F=[],mkF=(rig,team)=>{const f={rig,i:F.length,team,tg:null,gone:false,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(team?1:-1)*gap0/2],yaw:team?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig)&&!rig.forged,cd:{},st:attrOf(rig),k:combatK(attrOf(rig)),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}};F.push(f);f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;if(w==='lanca'||ONEH.includes(w)){const R=reach(f,w==='lanca'?'thrust':'slash1');if(R)return Math.max(H*.7,R.a2!=null?(R.a+R.a2)/2:R.a-H*.12);}return w==='arco'?H*2.8:w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05*(f.rig.wReach||1):w==='escudo'?H*.85:H*.72;};return f;};
+        const F=[],mkF=(rig,team)=>{const f={rig,i:F.length,team,tg:null,gone:false,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(team?1:-1)*gap0/2],yaw:team?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig)&&!rig.forged,cd:{},st:attrOf(rig),k:forgeK(rig,combatK(attrOf(rig))),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}};F.push(f);f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;if(w==='lanca'||ONEH.includes(w)){const R=reach(f,w==='lanca'?'thrust':'slash1');if(R)return Math.max(H*.7,R.a2!=null?(R.a+R.a2)/2:R.a-H*.12);}return w==='arco'?H*2.8:w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05*(f.rig.wReach||1):w==='escudo'?H*.85:H*.72;};return f;};
         mkF(rA,0);mkF(rB,1);(op.teamA||[]).forEach(r=>mkF(r,0));(op.teamB||[]).forEach(r=>mkF(r,1));const NB=F.length;// equipes: lado A e lado B podem ter várias gems
         const lineUp=()=>[0,1].forEach(t=>{const T=F.filter(f=>f.team===t);T.forEach((f,j)=>{const x=(j-(T.length-1)/2)*H*.9*(t?-1:1);f.pos=[x,(t?1:-1)*(gap0/2+(T.length>1?H*.15:0))];f.yaw=t?Math.PI:0;});});lineUp();
         // alvo: a inimiga viva mais próxima (troca só se outra estiver bem mais perto)
@@ -1951,7 +1978,7 @@
             view=(o,f)=>{const dx=f.pos[0]-o.pos[0],dz=f.pos[1]-o.pos[1],l=Math.hypot(dx,dz)||1,v=fwd(o);return (dx*v[0]+dz*v[1])/l;},
             facing=f=>{const o=foe(f);return Math.abs(wrapA(Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1])-f.yaw))<.5;},
             bodyR=f=>f.rig.H*.17,atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
-        function avail(f){const L=f.broken?UNARMED:f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
+        function avail(f){const L=f.broken?(f.rig.unarmed||UNARMED):f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
         const cool=(f,c,now)=>{if(COOL[c])f.cd[c]=now+COOL[c];};
         // alcance de cada golpe (para frente, no instante do acerto); golpes com investida ajustam a distância
         const RC=new Map();function reach(f,c){const k=f.i+'|'+c+'|'+f.broken;if(RC.has(k))return RC.get(k);const L=HITS[c]?HITS[c](f.rig):[];if(!L.length){RC.set(k,null);return null;}
@@ -1966,6 +1993,7 @@
             if(R.dashy&&c!=='shieldbash'&&(armd||big)&&rnd()<.55+.4*o.k.read){// golpe de parada: a arma (ou o braço da gigante) alcança antes do punho de quem vem correndo
                 const C=L.filter(x=>atk(x)&&reach(o,x)&&!reach(o,x).dashy&&(armd?HITS[x](o.rig).some(h=>['W','SH','WT'].includes(h[1])):!HITS[x](o.rig).some(h=>h[3])));if(C.length){const x=C[Math.floor(rnd()*C.length)];o.plan={c:x,at:Math.max(now,hitAt-reach(o,x).th/o.k.rate-.08),stop:1};ev.push({type:'stopPlan',who:o.i});return;}}
             if(hv&&has('dodge')&&rnd()<o.k.read){o.plan={c:'dodge',at:Math.max(now,hitAt-.35)};return;}// astúcia: lê o golpe pesado e sai da frente
+            if(o.rig.caste==='sapphire'&&has('dodge')&&rnd()<.5){o.plan={c:'dodge',at:Math.max(now,hitAt-.3)};return;}// visão do futuro: a safira já viu o golpe
             if(u<(hv?.2:.3)&&has('dodge'))o.plan={c:'dodge',at:Math.max(now,hitAt-.35)};
             else if(!hv&&u<.6&&has('block')&&!o.broken)o.plan={c:'block',at:Math.max(now,hitAt-.4)};
             else if(u<(hv?.8:.55)){const C=L.filter(x=>atk(x)&&!!HEAVY[x]===!!hv&&reach(o,x)&&!(R.dashy&&reach(o,x).dashy)&&fits(o,x,dF(o,foe(o))));const x=C[Math.floor(rnd()*C.length)];if(x){const at=hitAt-reach(o,x).th/o.k.rate;if(at>=now-.02)o.plan={c:x,at:Math.max(now,at)};}}}
@@ -1984,7 +2012,7 @@
             const r=qm3(slerp(D.q0,D.qf,ez(u))),p=[D.p0[0]+(D.pf[0]-D.p0[0])*ez(u),y,D.p0[2]+(D.pf[2]-D.p0[2])*ez(u)];
             const Rm=[r[0],r[3],r[6],0,r[1],r[4],r[7],0,r[2],r[5],r[8],0,0,0,0,1],c=D.c,rc=[Rm[0]*c[0]+Rm[4]*c[1]+Rm[8]*c[2],Rm[1]*c[0]+Rm[5]*c[1]+Rm[9]*c[2],Rm[2]*c[0]+Rm[6]*c[1]+Rm[10]*c[2]];
             Rm[12]=p[0]-rc[0];Rm[13]=p[1]-rc[1];Rm[14]=p[2]-rc[2];D.ns.forEach(n=>out.push({i,part:n,M:Rm}));});});return out;}
-        function breakWeapon(f,now,p){if(f.broken||!wpn(f.rig))return false;if(f.rig.forged){dropArms(f,now);f.broken=true;fx.push({k:'clash',p:p||toW(f,[0,H*.5,0]),t:now});ev.push({type:'disarm',who:f.i,p});f.next=now+.9+rnd()*.8;return true;}f.broken=true;const R=f.rig,M=poseMatrices(R,f.clip,Tc(f,now),f.o),pk=M.weapon?'W':M.shield?'SH':M.whip1?'WT':'R';
+        function breakWeapon(f,now,p){if(f.broken||!wpn(f.rig))return false;if(f.rig.forged){f.k.dmg=f.k.dmg0;dropArms(f,now);f.broken=true;fx.push({k:'clash',p:p||toW(f,[0,H*.5,0]),t:now});ev.push({type:'disarm',who:f.i,p});f.next=now+.9+rnd()*.8;return true;}f.broken=true;const R=f.rig,M=poseMatrices(R,f.clip,Tc(f,now),f.o),pk=M.weapon?'W':M.shield?'SH':M.whip1?'WT':'R';
             const q=p||toW(f,xf(M[R.pts[pk][0]],R.pts[pk][1]));fx.push({k:'break',p:q,t:now,c:R.gemCol||[1,1,1]});ev.push({type:'break',who:f.i,p:q});f.next=now+.9+rnd()*.8;return true;}
         // Fusão com vida 0 (ou golpe que a desfaria em poof): desfunde e solta as Gems que a compõem, atordoadas
         function unfuse(f,now){const src=f.rig.fuseSrc;if(!src||!src.length)return false;f.state='poof';f.gone=true;f.plan=null;f.poofT=now;f.grabbers=[];
@@ -2075,7 +2103,7 @@
                     mx=o.pos[0]+Math.sin(tn)*Rr-f.pos[0];mz=o.pos[1]+Math.cos(tn)*Rr-f.pos[1];run=d>pref+H*.4;}}
             const rr=Math.hypot(f.pos[0],f.pos[1]);if(rr>RA*.8){const w=(rr-RA*.8)/(RA*.2)*1.5;mx-=f.pos[0]/rr*w;mz-=f.pos[1]/rr*w;}// parede da arena
             const ml=Math.hypot(mx,mz);f.mv=ml>.15?[mx/ml,mz/ml]:[0,0];f.run=run&&ml>.15?Math.atan2(f.mv[0],f.mv[1]):null;f.move=ml>.15?1:0;f.clip=f.move?'walk':'idle';}
-        function resetRound(now){F.length=NB;AR.length=0;lineUp();F.forEach((f,i)=>{f.gone=false;f.drops=null;f.chg=null;f.firmUntil=0;f.stg=0;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig)&&!f.rig.forged;f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3+(f.rig.forged?PER.summon*.9:0);f.o.knock=false;});roundEnd=0;}// arma forjada: a gem se prepara enquanto a outra invoca
+        function resetRound(now){F.length=NB;AR.length=0;lineUp();F.forEach((f,i)=>{f.gone=false;f.drops=null;f.chg=null;f.firmUntil=0;f.stg=0;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig)&&!f.rig.forged;if(f.rig.forged)f.k.dmg=Math.max(f.k.dmg0,.55);f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3+(f.rig.forged?PER.summon*.9:0);f.o.knock=false;});roundEnd=0;}// arma forjada: a gem se prepara enquanto a outra invoca
         function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
             if(roundEnd&&now>=roundEnd)resetRound(now);
             F.forEach(f=>{if(f.state==='poof')return;
