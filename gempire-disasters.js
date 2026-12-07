@@ -146,6 +146,7 @@
         const r=p.resistance;if(!r)return;
         if(r.forewarned&&Math.random()<.7){r.forewarned=false;log(p,'ambush','Uma emboscada rebelde prevista pelas Safiras foi frustrada.','Sem dano');return;}
         ballInterrupt('rebels','emboscada em '+p.shortName);
+        try{window.dispatchEvent(new CustomEvent('gempire-rebel-attack',{detail:{planet:p.id}}));}catch(e){}// no salão do trono, as Jades fogem para a guarda
         const census=censusOf(p),escort=(Number(census.ruby)||0)+(Number(census.topaz)||0)*2,fusion=(window.GempireResistance&&GempireResistance.fusions(p).length>0&&Math.random()<.6)||(r.members>=6&&Math.random()<.2);
         const power=(r.strength/10+r.members*.4)*(fusion?1.6:1)*(1+(window.GempireArmory?GempireArmory.armedShare(p)*.35:0)),guard=Math.max(1,escort);
         // Diamante com pouca escolta pode ser emboscada.

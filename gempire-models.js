@@ -517,9 +517,10 @@
         // engrenagem da saia (para o baile): raio primitivo, raio externo, nº de dentes e o ângulo de um dente
         const GR={cone:[.235,.245,0,0],sino:[.255,.26,0,0],coluna:[.15,.155,0,0],estrela:[.175,.205,8,0],engrenagem:[.19,.212,8,Math.PI/8]}[shape];
         return {caste:'jade',style:'jade',armRest:AR,smoke:hex(V.skin),H,gear:{Rp:s(GR[0]),Rt:s(GR[1]),n:GR[2],off:GR[3]},variant:vk,variantName:V.n,shape,hair:hv+' · '+shK,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
-            pts:{L:['foreL',AR.L.F],R:['foreR',AR.R.F],H:['head',[0,s(.8),s(.07)]],C:['body',[0,s(.55),s(.09)]]},clips:['idle','walk','run','dance','ball','grace','bow','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+            pts:{L:['foreL',AR.L.F],R:['foreR',AR.R.F],H:['head',[0,s(.8),s(.07)]],C:['body',[0,s(.55),s(.09)]]},clips:['idle','walk','run','panic','dance','ball','grace','bow','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
     // pose das Jades: o mesmo deslizar das Safiras, com o queixo erguido e um balanço lento e pomposo
     const ARM_UP=[.25,2.35,0],FORE_UP=[0,-3.55,0];// braços em arco acima da cabeça (en haut)
+    const JADE_Q={cheek:[-.89,-1.264,.917,.319],front:[.206,-2.002,.006,.917],wave:[-.113,-2.85,0,1.99]};// [rx,rz,ry,antebraço] do braço esquerdo
     function jadePose(rig,clip,t,o){
         // baile: a saia fica sempre nivelada e presa ao giro do corpo (é a engrenagem); o tronco ondula por cima dela
         if(clip==='dance'){const H=rig.H,w=t*TAU*.45,s1=Math.sin(w),c1=Math.cos(w*.5);
@@ -535,6 +536,15 @@
         // reverência: inclina o tronco com o queixo ainda altivo; a saia não se mexe
         if(clip==='bow'){const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),T=t%3.2,k=ez(T/.7)*(1-ez((T-2)/.9));
             return {body:{rx:.36*k,t:[0,-rig.H*.012*k,0]},skirt:{rx:-.36*k},head:{rx:.12*k-.13*(1-k)},armL:{rx:-.12*k},armR:{rx:-.12*k}};}
+        // desespero: mãos no rosto, tremendo, olhando para os lados; joelhos cedem e o corpo se encolhe
+        if(clip==='panic'){const H=rig.H,w=t*TAU/1.6,tr=Math.sin(t*47)*.025,look=Math.sin(w)*.55,sob=.5+.5*Math.sin(w*2),C=JADE_Q.cheek,F=JADE_Q.front,k=.75+.25*Math.sin(w*.5);
+            const arm=(sd,ph)=>{const m=sd==='L'?1:-1,u=k+.15*Math.sin(w*2+ph),q=C.map((v,i)=>F[i]+(v-F[i])*u);return [{rx:q[0]+tr,rz:q[1]*m,ry:q[2]*m},{rx:q[3]+tr*2}];};
+            const [aL,fL]=arm('L',0),[aR,fR]=arm('R',1.3),b={t:[0,-H*(.012+.006*sob),0],rx:.12+.03*sob,rz:tr*.6,ry:look*.25};
+            return {body:b,skirt:{rx:-b.rx*.6,rz:-b.rz,ry:-b.ry},head:{rx:-.05+.08*sob,ry:look*.7,rz:tr},armL:aL,foreL:fL,armR:aR,foreR:fR};}
+        // fuga: corre inclinada pedindo socorro, braços erguidos se debatendo, olhando para trás de vez em quando
+        if(clip==='run'){const P=sapPose(rig,'run',t,o),ph=t*TAU*(o.freq||1.3)*.9,W=JADE_Q.wave,F=JADE_Q.front,back=Math.pow(Math.max(0,Math.sin(t*1.7)),6);
+            const arm=(sd,s0)=>{const m=sd==='L'?1:-1,u=.5+.5*Math.sin(ph*1.5+s0),q=F.map((v,i)=>v+(W[i]-v)*u);P['arm'+sd]={rx:q[0],rz:q[1]*m,ry:q[2]*m};P['fore'+sd]={rx:q[3]};};
+            arm('L',0);arm('R',Math.PI);P.body=Object.assign({},P.body,{rx:((P.body&&P.body.rx)||0)+.06});P.skirt=Object.assign({},P.skirt,{rx:-P.body.rx+.07});P.head=Object.assign({},P.head,{rx:-.25,ry:1.1*back*(Math.sin(t*.9)>0?1:-1)});return P;}
         const P=sapPose(rig,clip,t,o),hd=P.head=P.head||{};
         if(!['hurt','hurtHeavy','flinch','flinchHeavy','stun'].includes(clip)){hd.rx=(hd.rx||0)-.13;const b=P.body=P.body||{};b.ry=(b.ry||0)+Math.sin(t*.6)*.05;b.rz=(b.rz||0)+Math.sin(t*.6+1)*.012;}
         return P;}
@@ -1294,7 +1304,7 @@
         bound(P,t){const w=Math.sin(t*14)*.06;P.body={rz:w,rx:-.05};P.armL={rz:-.08};P.armR={rz:.08};P.head={rz:-w*1.5};},
         clash(P,t,o,{pul}){const k=pul(t,0,.1,.25,.8);P.armR={rx:.4*k};P.body={rx:-.15*k};}};
     TZP.flinch=TZP.hurt;TZP.flinchHeavy=TZP.hurtHeavy;
-    function poseOf(rig,clip,t,o){o=o||{};if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    function poseOf(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -1618,7 +1628,7 @@
         else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
         if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
     // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
-    const PER={salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
+    const PER={panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
     const clipLen=c=>c==='spindash'?SD.un:PER[c]||1.5;
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
     const HITS={chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
