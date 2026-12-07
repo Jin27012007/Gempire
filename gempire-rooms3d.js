@@ -181,7 +181,7 @@
     const gemOpt=(caste,seed,extra)=>Object.assign({caste,seed:String(seed),diamondColor:ownerHex()},extra||{});
     const gemTop=(caste,seed)=>{try{return M().heightOf(caste,String(seed))+.25;}catch(e){return 2;}};
     const topOf=e=>(e.top||0)*(e.mesh&&e.kind!=='diamond'?GEM_SCALE:1);
-    const DIAMOND_SLOTS=[[-5,-6.5],[5,-6.5],[-6.8,-12.5],[6.8,-12.5],[-7.6,-19],[7.6,-19]];
+    const DIAMOND_SLOTS=[[-6.8,-6.5],[6.8,-6.5],[-8.8,-12.5],[8.8,-12.5],[-9.4,-19],[9.4,-19]];// corredor central largo, para o baile das Jades
     // Chão espelhado (desenhado translúcido sobre o reflexo)
     function buildFloor(){const mb=M().mesh(),H=HALL;mb.quad([-H.x,0,H.zb],[H.x,0,H.zb],[H.x,0,H.zf],[-H.x,0,H.zf],C.floor,0);return mb.data;}
 
@@ -335,9 +335,8 @@
     // Rolando sem escorregar, todas giram o mesmo ângulo (passo/raio); o passo é 3 dentes, então os dentes das duas
     // fileiras seguem encaixados entre si o tempo todo.
     const BALL_CYC=6.8,BALL_NC=6,ez=x=>x<0?0:x>1?1:x*x*(3-2*x);
-    // os grupos se alinham diante do trono, entre os estrados das Diamantes da Corte: 3 lado a lado na linha da frente e 3 na de trás,
-    // que fica no vão livre entre os estrados, logo depois do losango das audiências
-    const BALL_Z=-9.4,BALL_DX=4,BALL_DZ=7;
+    // os grupos se alinham diante do trono, no corredor central entre os estrados das Diamantes da Corte: 3 lado a lado na linha da frente e 3 na de trás
+    const BALL_Z=-9.4,BALL_DX=4,BALL_DZ=4.2;
     function ballCen(g,K){const L=Math.floor(g/3),c=Math.min(3,K-3*L),j=g-3*L;return [(j-(c-1)/2)*BALL_DX,BALL_Z-L*BALL_DZ];}
     function jadeGear(i,n){const g=gemRig(jadeMesh(i,n));return (g&&g.rig.gear)||{Rp:.25,Rt:.26,n:0,off:0};}
     function startBall(){const all=Object.keys(S.jades||{}).sort((a,b)=>+a.split(':')[1]-+b.split(':')[1]),nj=all.length;if(nj<2||S.ball)return;
