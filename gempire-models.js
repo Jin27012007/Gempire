@@ -288,9 +288,10 @@
         const hv=SAP_HAIR.includes(o.hairVar)?o.hairVar:SAP_HAIR[Math.floor(R()*SAP_HAIR.length)%SAP_HAIR.length],fr=SAP_FR.includes(o.fringe)?o.fringe:SAP_FR[Math.floor(R()*2)%2];
         const wd=1+(R()-.5)*.12;// volume do vestido
         // saia em sino até o chão, barra mais escura; faixa clara na frente
-        const SR=[[0,.25,.24],[.018,.262,.252],[.08,.256,.246],[.16,.232,.222],[.24,.196,.186],[.31,.158,.15],[.37,.125,.118],[.41,.103,.097],[.43,.095,.09]].map(([y,a,b])=>[s(y),s(a)*wd,s(b)*wd]);
-        const ST=lathe(Sk,SR,26,k=>k===0?dressD:dress);
-        for(let j=0;j<8;j++){const y0=.425-j*.05,y1=Math.max(.022,y0-.05),w=y=>.034+(.12*wd-.034)*(.425-y)/.4;decal(Sk,ST,[[-s(w(y0)),s(y0)],[s(w(y0)),s(y0)],[s(w(y1)),s(y1)],[-s(w(y1)),s(y1)]],panel,s(.005));}// faixa em pedaços: acompanha a curva do sino
+        const SRn=[[0,.33,.315],[.018,.345,.33],[.06,.342,.327],[.13,.322,.308],[.2,.287,.274],[.27,.237,.227],[.33,.185,.177],[.38,.14,.134],[.41,.112,.106],[.43,.095,.09]];
+        const SR=SRn.map(([y,a,b])=>[s(y),s(a)*wd,s(b)*wd]),rAt=y=>{for(let i=1;i<SRn.length;i++)if(y<=SRn[i][0]){const[a0,r0]=SRn[i-1],[a1,r1]=SRn[i];return r0+(r1-r0)*(y-a0)/(a1-a0);}return SRn[SRn.length-1][1];};
+        const ST=lathe(Sk,SR,32,k=>k===0?dressD:dress);
+        for(let j=0;j<12;j++){const y0=.425-j*.034,y1=Math.max(.022,y0-.034),w=y=>rAt(y)*wd*(.36+.12*(.425-y)/.4);decal(Sk,ST,[[-s(w(y0)),s(y0)],[s(w(y0)),s(y0)],[s(w(y1)),s(y1)],[-s(w(y1)),s(y1)]],panel,s(.005));}// faixa em pedaços: acompanha a curva do sino
         // corpete com a faixa clara subindo até o peito; pescoço
         const BR=[[.42,.096,.088],[.47,.1,.086],[.53,.108,.088],[.575,.1,.08],[.6,.074,.06],[.612,.04,.035]].map(([y,a,b])=>[s(y),s(a),s(b)]);
         const BT=lathe(B,BR,22,()=>dress);decal(B,BT,[[-s(.03),s(.565)],[s(.03),s(.565)],[s(.034),s(.425)],[-s(.034),s(.425)]],panel,s(.004));
@@ -312,12 +313,17 @@
             const pt=(y,dx,off)=>{const xx=x*dx+s(lat*.12);return [xx,y,fz(Math.max(-hr[0]*.98,Math.min(hr[0]*.98,xx)),y)+off];};
             tube(Hm,[[...pt(s(.885),.5,s(.03)),s(.022)],[...pt(s(.85),.92,s(.014)),s(.022)],[...pt(s(.79),1,s(.016)),s(.02)],[...pt(L,1.03,s(.018)),s(.012)]],8,()=>hcol(),{});}
         const yE={liso:.36,ondas:.42,nuvem:.47,cachos:.42}[hv],rad={liso:.03,ondas:.036,nuvem:.05,cachos:.026}[hv],spread={liso:1.12,ondas:1.3,nuvem:1.7,cachos:1.3}[hv];
-        for(let a=50;a<=310;a+=hv==='cachos'?16:11){const th=a*Math.PI/180,sx=Math.sin(th),cz=Math.cos(th),side=Math.abs(cz)<.6?1:0,root=[sx*s(.13),s(.84),cz*s(.122)-s(.012)];
-            const out=k=>[sx*s(.15)*k,cz*s(.15)*k],len=yE+(side?.03:0)+(R()-.5)*.03,C=[[...root,s(rad)]];
-            for(let j=1;j<=6;j++){const f=j/6,y=s(.84-(.84-len)*f),k=1+(spread-1)*Math.pow(f,.8),w=hv==='ondas'?Math.sin(f*7+a*.05)*s(.014)*f:0,[ox,oz]=out(k);C.push([ox+w*cz,y,oz-s(.012)-w*sx,s(rad)*(1-.45*f*f)]);}
-            if(hv==='cachos'){const e=C[C.length-1];C.pop();for(let j=0;j<10;j++){const b=j/10*TAU*2,yy=e[1]+s(.06)*(1-j/10);C.push([e[0]+Math.cos(b)*s(.022),yy,e[2]+Math.sin(b)*s(.022),s(.016)]);}}
+        // mechas longas: nascem no alto da cabeça, acompanham a curva do crânio e só então caem, abrindo aos poucos
+        const cC=[0,s(.778),-s(.014)],cR=[s(.141),s(.136),s(.131)],sm=x=>x*x*(3-2*x);
+        for(let a=50;a<=310;a+=hv==='cachos'?16:11){const th=(a+(R()-.5)*6)*Math.PI/180,sx=Math.sin(th),cz=Math.cos(th),side=Math.abs(cz)<.6?1:0,ph=R()*TAU,rr=s(rad)*(.85+R()*.3);
+            const len=yE+(side?.03:0)+(R()-.5)*.03,surf=(phi,off)=>[sx*Math.sin(phi)*(cR[0]+off),cC[1]+Math.cos(phi)*(cR[1]+off),cC[2]+cz*Math.sin(phi)*(cR[2]+off)];
+            const C=[];[.3,.62,.95,1.25,1.5].forEach((phi,i)=>C.push([...surf(phi,s(.003+.002*i)),rr*(.6+.1*i)]));
+            const top=C[C.length-1],y0=top[1],fall=f=>{const g=sm(Math.min(1,f*1.15)),k=1+(spread-1)*g,dr=Math.sin(f*2.6+ph)*s(.009)*f,w=hv==='ondas'?Math.sin(f*7+ph)*s(.016)*f:0;
+                return [top[0]*k+(dr+w)*cz,y0-(y0-s(len))*f,cC[2]+(top[2]-cC[2])*k-(dr+w)*sx];};
+            for(let j=1;j<=8;j++){const f=j/8;C.push([...fall(f),rr*(1-.45*f*f)]);}
+            if(hv==='cachos'){const e=C[C.length-1];C.pop();for(let j=0;j<10;j++){const b=j/10*TAU*2+ph,yy=e[1]+s(.06)*(1-j/10);C.push([e[0]+Math.cos(b)*s(.022),yy,e[2]+Math.sin(b)*s(.022),s(.016)]);}}
             tube(Hm,C,8,()=>hcol(),{});
-            if(hv==='nuvem')for(let j=0;j<3;j++){const f=.35+j*.3,k=1+(spread-1)*f,[ox,oz]=out(k);ell(Hm,[ox,s(.84-(.84-len)*f),oz-s(.012)],s(.055),s(.05),s(.055),hcol(),0,{lat:6,lon:10});}}
+            if(hv==='nuvem')for(let j=0;j<3;j++){const q=fall(.3+j*.3+(R()-.5)*.14),z=.8+R()*.4;ell(Hm,q,s(.05)*z,s(.046)*z,s(.05)*z,hcol(),0,{lat:6,lon:10});}}
         // pedra: palma / costas da mão (primárias), peito ou testa
         const K=CASTE.sapphire,sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s),so={stoneColor:V.gem},gs=s(.026);
         if(gemAt==='palm')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.045),s(.53),s(.118)],V3.norm([sd*.9,.1,.4]),gs*.9);
