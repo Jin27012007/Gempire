@@ -263,8 +263,8 @@
                 const nr=Math.min(5,rl);rl-=nr;while(P.rb.length<nr){const o=sapSlot(P,P.rb.length,0);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
                 const so='imp'+i;E.push({id,kind:'sapphire',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.9,clip:P.mode==='vision'?'vision':null,vision:P.mode==='vision',mesh:gemOpt('sapphire',so),name:'Safira',sub:sapSub(P),r:.6,top:gemTop('sapphire',so),act:()=>sapTalk(P)});
                 P.rb.forEach((r,k)=>{const rs='escort'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3:1.4,phase:k*.7,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda da Safira',r:.55,top:gemTop('ruby',rs)});});}}
-        // Jades (até 30): aristocratas espalhadas pelo salão, em pares do mesmo tipo conversando; às vezes passeiam perto do seu lugar
-        {const nj=Math.min(30,Math.floor(Number(cz.jade)||0));S.jades=S.jades||{};
+        // Jades (até 50): aristocratas espalhadas pelo salão, em pares do mesmo tipo conversando; às vezes passeiam perto do seu lugar
+        {const nj=Math.min(50,Math.floor(Number(cz.jade)||0));S.jades=S.jades||{};
             Object.keys(S.jades).forEach(k=>{if(+k.split(':')[1]>=nj)delete S.jades[k];});if(S.ball&&(S.ball.ids.some(k=>!S.jades[k])||S.ball.nj!==nj))endBall();
             for(let i=0;i<nj;i++){const id='jd:'+i,[hx,hz]=jadeSpot(i),fy=jadeFace(i);let P=S.jades[id];if(!P)P=S.jades[id]={hx,hz,x:hx,z:hz,yaw:fy,mode:'idle',until:performance.now()/1000+6+Math.random()*10,tx:null,tz:null};
                 P.hx=hx;P.hz=hz;const K=jadeKind(i,nj);P.kind=K.v;E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk',speed:.7,mesh:jadeMesh(i,nj),name:K.n,sub:jadeSub(P),r:.6,top:gemTop('jade','jade'+i),act:()=>jadeTalk(K.n)});}}
@@ -311,12 +311,12 @@
             P.rb.forEach((r,k)=>{const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3:1.4;}});}}
     // ------------------------------------------------------------ Jades da Corte
     // lugares no salão: pares (i, i^1) dos dois lados, em duas colunas e várias filas
-    function jadeSpot(i){const p=i>>1,sd=p%2?1:-1,k=p>>1,col=k%2,row=k>>1,x=sd*(6-col*2.5),z=-42-row*3.5-(col?1.7:0);return i%2?[x-sd*1.2,z-1.7]:[x,z];}
+    function jadeSpot(i){const p=i>>1,sd=p%2?1:-1,k=p>>1,col=k%2,row=k>>1,x=sd*(6-col*2.5),z=-34-row*4-(col?2:0);return i%2?[x-sd*1.2,z-1.7]:[x,z];}
     const jadeFace=i=>{const [ax,az]=jadeSpot(i),[bx,bz]=jadeSpot(i^1);return Math.atan2(bx-ax,bz-az);};// cada par fica virado uma para a outra
     // tipos: primeiro as padrão (Cone, Estrela, Engrenagem), depois as coloridas; cada tipo tem uma saia só, para encaixar no baile
     const JADE_TYPES=[['cone','Jade Cone','cone'],['estrela','Jade Estrela','estrela'],['engrenagem','Jade Engrenagem','engrenagem'],['verde','Jade Verde','coluna'],['rosa','Jade Rosa','sino'],['limao','Jade Limão','sino'],['ambar','Jade Âmbar','estrela'],['celeste','Jade Celeste','estrela'],['lavanda','Jade Lavanda','sino'],['menta','Jade Menta','coluna'],['oliva','Jade Oliva','cone']];
-    // os pares são distribuídos em rodízio entre os tipos; quanto mais Jades, mais tipos (até 10 de cada, para caber em duas fileiras de 5)
-    function jadeKind(i,n){const K=Math.min(JADE_TYPES.length,Math.max(3,Math.ceil(n/6))),pairs=Math.ceil(n/2),p=i>>1,g=p%K;const [v,nm,sh]=JADE_TYPES[g];return {v,n:nm,shape:sh,g,K,pairs};}
+    // os pares são distribuídos em rodízio entre os tipos; os grupos crescem primeiro (até 10, duas fileiras de 5) e só então entra um tipo novo
+    function jadeKind(i,n){const K=Math.min(JADE_TYPES.length,Math.max(3,Math.ceil(n/10))),pairs=Math.ceil(n/2),p=i>>1,g=p%K;const [v,nm,sh]=JADE_TYPES[g];return {v,n:nm,shape:sh,g,K,pairs};}
     const jadeMesh=(i,n)=>{const K=jadeKind(i,n);return gemOpt('jade','jade'+i,{variant:K.v,shape:K.shape});};
     function jadeSub(P){return P.mode==='walk'?'Jade · passeando pelo salão':'Jade · aristocrata da Corte';}
     const JADE_LINES=['Que salão adorável hoje. Quase digno de mim.','Você reparou na minha saia? Claro que reparou.','Uma Jade nunca se apressa. As coisas é que se apressam até ela.','Ouvi dizer que uma Pérola derrubou um vaso. Que horror delicioso.','Ah, a Corte… tanta gente, tão pouca elegância.','Se a Diamante perguntar, eu estava aqui o tempo todo. Graciosamente.','Lutar? Querida, eu tenho Quartzos para isso.'];
