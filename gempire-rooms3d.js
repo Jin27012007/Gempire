@@ -268,6 +268,10 @@
             Object.keys(S.jades).forEach(k=>{if(+k.split(':')[1]>=nj)delete S.jades[k];});if(S.ball&&(S.ball.ids.some(k=>!S.jades[k])||S.ball.nj!==nj))endBall();
             for(let i=0;i<nj;i++){const id='jd:'+i,[hx,hz]=jadeSpot(i),fy=jadeFace(i);let P=S.jades[id];if(!P)P=S.jades[id]={hx,hz,x:hx,z:hz,yaw:fy,mode:'idle',until:performance.now()/1000+6+Math.random()*10,tx:null,tz:null};
                 P.hx=hx;P.hz=hz;const K=jadeKind(i,nj);P.kind=K.v;E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:P.mode==='walk'||P.mode==='flee',run:P.mode==='flee',clip:P.mode==='recoil'||P.mode==='cower'?'panic':null,phase:i*.37,speed:P.mode==='flee'?3.2:.7,mesh:jadeMesh(i,nj),name:K.n,sub:jadeSub(P),r:.6,top:gemTop('jade','jade'+i),act:()=>jadeTalk(K.n)});}}
+        // Água-marinhas do Império (até 4): flutuam perto do trono; a varinha é o laço de cabelo — atiram uma rajada nas rebeldes e fogem para trás da guarda
+        {const na=Math.min(4,Math.floor(Number(cz.aquamarine)||0));S.aquas=S.aquas||{};Object.keys(S.aquas).forEach(k=>{if(+k.split(':')[1]>=na)delete S.aquas[k];});
+            for(let i=0;i<na;i++){const id='aq:'+i,[hx,hz]=aquaSpot(i);let P=S.aquas[id];if(!P)P=S.aquas[id]={hx,hz,x:hx,z:hz,yaw:Math.PI,mode:'idle',until:performance.now()/1000+4+Math.random()*8,tx:null,tz:null,cd:0};
+                const fl=P.mode==='flee'||P.mode==='walk';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:fl,run:P.mode==='flee',speed:P.mode==='flee'?3.4:.8,phase:i*.61,dash:P.dash,mesh:gemOpt('aquamarine','aq'+i),name:'Água-marinha',sub:aquaSub(P),r:.5,top:gemTop('aquamarine','aq'+i)});}}
         // rebeldes invadindo o salão
         if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const mo=gemOpt(r.caste,r.seed,{weapon:r.w});E.push({id:r.id,kind:'rebel',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.mode!=='menace',run:r.mode!=='menace',speed:3,mesh:mo,name:'Rebelde',sub:'Invasora armada',r:.7,top:gemTop(r.caste,r.seed)});});
         // Console holográfico (abre o painel)
@@ -414,6 +418,20 @@
         // a guarda parada vira para a rebelde mais próxima (e volta à posição quando elas somem)
         S.gy=S.gy||{};S.ents.forEach(e=>{if(e.kind!=='guard'||e.id==='patrol'||e.walk)return;let tg=null,bd=26;if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const d=Math.hypot(r.x-e.x,r.z-e.z);if(d<bd){bd=d;tg=r;}});
             const cur=S.gy[e.id]!=null?S.gy[e.id]:e.yaw,to=tg?Math.atan2(tg.x-e.x,tg.z-e.z):e.yaw,ny=turnA(cur,to,dt*4);if(!tg&&Math.abs(wrapA(ny-e.yaw))<.02)delete S.gy[e.id];else{S.gy[e.id]=ny;e.yaw=ny;}});}
+    function aquaSpot(i){const sd=i%2?1:-1,k=i>>1;return [sd*(3.6+k*1.6),-24-k*3.2];}
+    function aquaSub(P){return P.mode==='wand'?'Água-marinha · varinha em punho!':P.mode==='flee'?'Água-marinha · fugindo para a guarda!':P.mode==='recoil'?'Água-marinha · recuando':P.mode==='cower'?'Água-marinha · escondida atrás da guarda':'Água-marinha · Corte Imperial';}
+    function stepAquas(dt){if(!S.aquas)return;const now=performance.now()/1000;
+        for(const id in S.aquas){const P=S.aquas[id],e=S.ents.find(x=>x.id===id);
+            const near=()=>{const R=S.raid;if(!R)return null;let b=null,bd=30;for(const q of R.reb){if(q.mode==='gone')continue;const d=Math.hypot(q.x-P.x,q.z-P.z);if(d<bd){bd=d;b=q;}}return b;};// não entra no pânico das outras: procura a rebelde mais próxima (até 30 m)
+            if(P.mode!=='wand'){const r=near(),fr=r;
+                if(r&&!(P.cd>now)&&P.mode!=='flee'){// ataca primeiro: rajada da varinha, depois foge como as outras aristocratas
+                    P.mode='wand';P.thr=[r.x,r.z];P.seen=now;P.until=now+2.5;P.cd=now+16;S.atk=S.atk||{};S.atkC=S.atkC||{};S.atk[id]=now;S.atkC[id]='aqWand';P.dash=Math.max(1,Math.min(30,Math.hypot(r.x-P.x,r.z-P.z)-.4));}
+                else if(fr&&!FEAR.includes(P.mode))startFear(P,fr,now);}
+            if(P.mode==='wand'){const r=near();if(r)P.thr=[r.x,r.z];P.yaw=turnA(P.yaw,Math.atan2(P.thr[0]-P.x,P.thr[1]-P.z),dt*8);if(now>P.until)startFear(P,{x:P.thr[0],z:P.thr[1]},now);}
+            else if(FEAR.includes(P.mode)){if(!fearStep(P,dt,now,3.4)){P.mode='walk';P.tx=P.hx;P.tz=P.hz;}}
+            else if(P.mode==='idle'){P.yaw=turnA(P.yaw,Math.PI,dt*1.5);if(now>P.until){const a=Math.random()*Math.PI*2,rr=.8+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*rr;P.tz=P.hz+Math.cos(a)*rr;P.mode='walk';}}
+            else if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);if(d<.15){P.mode='idle';P.until=now+5+Math.random()*9;}else{P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*3);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.8*f*dt;P.z+=Math.cos(P.yaw)*.8*f*dt;}}
+            if(e){const fl=P.mode==='flee'||P.mode==='walk';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=fl;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3.4:.8;e.sub=aquaSub(P);e.dash=P.dash;}}}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
         const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.raid&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
         stepBall(dt,now);const B=S.ball;
@@ -567,7 +585,7 @@
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
     function drawEnt(e,t,mir,dim,BS,flash){let m=null;const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
-                const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,PO={freq:Math.min(2.6,sp/(4*L*.41)),dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?(e.run&&rg.rig.clips&&rg.rig.clips.includes('run')?'run':'walk'):'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0),PM=M().poseMatrices(rg.rig,cl,ct,PO);
+                const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,PO={freq:Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?(e.run&&rg.rig.clips&&rg.rig.clips.includes('run')?'run':'walk'):'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0),PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
                 const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,1);}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
@@ -624,7 +642,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);

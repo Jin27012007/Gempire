@@ -984,6 +984,16 @@
             lobe(m,[p[0]+sd*s(.11),p[1]-s(.075),p[2]-s(.03)],s(.095),s(.058),s(.011),-sd*.55,wc,.35);
             lobe(m,[p[0]+sd*s(.17),p[1]+s(.12),p[2]-s(.02)],s(.045),s(.018),s(.004),sd*.5,hex('#ffffff'),.8);
             ell(m,[p[0]+sd*s(.32),p[1]+s(.19),p[2]-s(.03)],s(.012),s(.016),s(.01),wc,.4,{lat:4,lon:8});});
+        // ---------------- imperiais: o laço de cabelo é uma varinha disfarçada; projéteis de energia azulada
+        const WM={};if(!reb){const bc=hex('#1b2f86'),bk=hex('#4fb4ff'),bx=-s(.178),by=hy+s(.095),bz=s(.035);WM.hairBow={m:mesh(),pv:[bx,by,bz],par:'head'};const hb=WM.hairBow.m;
+            [-1,1].forEach(e=>ell(hb,[bx-s(.01),by+e*s(.006),bz+e*s(.036)],s(.014),s(.026),s(.036),bc,.06,{lat:6,lon:12}));ell(hb,[bx-s(.018),by,bz],s(.012),s(.015),s(.015),bk,.35,{lat:5,lon:10});
+            [-1,1].forEach(e=>tube(hb,[[bx-s(.012),by,bz+e*s(.008),s(.007)],[bx-s(.01),by-s(.05),bz+e*s(.024),s(.005)]],6,()=>bc,{}));
+            const F=AR.R.F;WM.wand={m:mesh(),pv:F.slice(),par:'foreR'};const wd=WM.wand.m,L=s(.2);
+            tube(wd,[[F[0],F[1],F[2]-s(.03),s(.007)],[F[0],F[1],F[2]+L,s(.005)]],8,(p,u)=>u>.9?bk:hex('#eef9ff'),{});
+            [-1,1].forEach(e=>ell(wd,[F[0]+e*s(.02),F[1],F[2]+L],s(.022),s(.015),s(.008),bc,.08,{lat:5,lon:10}));ell(wd,[F[0],F[1],F[2]+L+s(.006)],s(.012),s(.012),s(.012),bk,.7,{lat:5,lon:10});
+            const S=AR.R.S,B0=[S[0],S[1],S[2]+Math.hypot(...V3.sub(F,S))+L];RB.boltP=B0;
+            for(let i=0;i<8;i++){const m=mesh();ell(m,B0,s(.024),s(.024),s(.03),hex('#7fd4ff'),.9,{lat:5,lon:10});ell(m,[B0[0],B0[1],B0[2]+s(.006)],s(.013),s(.013),s(.016),hex('#ffffff'),1,{lat:4,lon:8});
+                ell(m,[B0[0],B0[1],B0[2]-s(.04)],s(.013),s(.013),s(.03),hex('#4fb4ff'),.8,{lat:4,lon:8});ell(m,[B0[0],B0[1],B0[2]-s(.08)],s(.007),s(.007),s(.022),hex('#4fb4ff'),.7,{lat:3,lon:6});WM['bolt'+i]={m,pv:B0.slice(),par:'hips'};}}
         // ---------------- pedra (gota facetada): lugar sorteado
         const so={stoneColor:V.gem},gs=s(.03),Sd=sd>0?'L':'R',fg=(x,y,sc,nx,ny)=>setStone(Hm,'aquamarine',so,[x,y,HS.z(x,y)+s(.004)],V3.norm([nx||0,ny||0,1]),gs*sc);
         if(gemAt==='undereye')fg(sd*s(.064),ey-s(.058),.6,sd*.2,-.05);// logo abaixo do olho, como uma lágrima
@@ -1000,10 +1010,11 @@
         Object.keys(P).forEach(k=>{if(!/^wing/.test(k))smoothNormals(P[k],38);else smoothNormals(P[k],60);});
         const parts=RB.parts;Object.keys(parts).forEach(n=>{if(WX[n])return;if(!P[n])delete parts[n];else{parts[n].data=P[n].data;parts[n].stones=P[n].stones||[];}});
         ['L','R'].forEach(L=>{parts['wing'+L]={data:P['wing'+L].data,pivot:WP[L],parent:'body',stones:[],alpha:.5};});
+        for(const n in WM){smoothNormals(WM[n].m,40);parts[n]={data:WM[n].m.data,pivot:WM[n].pv,parent:WM[n].par,stones:[]};}
         let GSP=null;Object.keys(P).some(n=>{const st=parts[n]&&parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
-        const PTS=RB.pts;['W','W2','SH','WT','BALL'].forEach(k=>{if(!(PTS[k]&&WX[PTS[k][0]]))delete PTS[k];});PTS.H=['head',[0,hy,s(.16)]];PTS.C=['body',[0,SY-s(.04),s(.06)]];for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
+        const PTS=RB.pts;['W','W2','SH','WT','BALL'].forEach(k=>{if(!(PTS[k]&&WX[PTS[k][0]]))delete PTS[k];});PTS.H=['head',[0,hy,s(.16)]];PTS.C=['body',[0,SY-s(.04),s(.06)]];if(WM.bolt0)for(let i=0;i<8;i++)PTS['B'+i]=['bolt'+i,WM['bolt'+i].pv.slice()];for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
         return Object.assign(RB,{caste:'aquamarine',aqua:true,variantName:V.n,smoke:hex(V.skin),variant:vk,hair:'chanel'+(tuft?' · topete':'')+' · '+{gravata:'gola em V',laco:'laço',gola:'gola branca'}[topV]+(bootHi?' · botas':' · sapatilhas')+(hem?' · barra clara':''),
-            gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,clips:RB.clips.filter(k=>!['leappunch','stomp','spindash','slide','powerup','summon','runpunch','slash1','chop1','stab1'].includes(k)).concat(['run','wave','land'],aw==='r_espada'?['aqDashSlash','aqDashStab','aqDiveCut']:aw==='r_arco'?['aqDashKick']:[])});}
+            gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,clips:RB.clips.filter(k=>!['leappunch','stomp','spindash','slide','powerup','summon','runpunch','slash1','chop1','stab1'].includes(k)).concat(['run','wave','land'],aw==='r_espada'?['aqDashSlash','aqDashStab','aqDiveCut']:aw==='r_arco'?['aqDashKick']:['aqWand']),wandOn:!reb,weaponName:reb?RB.weaponName:'Varinha (laço de cabelo)'});}
     // voo: sempre flutuando, pernas soltas, asas batendo; andar = voar inclinada para a frente
     // golpes armados (rebeldes) adaptados ao voo: giros no ar, mergulhos, cambalhota; e de vez em quando ela pousa com os pés no chão
     const AQ_HOLD=[0,0,0,0,-.55,-.15,-1.75,-1.25,.15,.6,-.4,0];// [quadril rx, quadril ry, subida, avanço, braçoD rx, braçoD rz, antebraçoD rx, inclinação da arma, braçoE rx, braçoE rz, antebraçoE rx, tronco rx]
@@ -1018,7 +1029,7 @@
         if(rig.clips&&!rig.clips.includes(clip)&&!nw&&!['hurt','hurtHeavy','flinch','flinchHeavy'].includes(clip))clip='idle';
         // pouso ocasional: fora dos duelos, o ócio às vezes vira pousar no chão por alguns segundos
         let land=-1;if(clip==='land')land=PT0(t,o.period||PER.land);else if(clip==='idle'&&o.noWeapon===undefined&&!o.noLand){const c=(t+(rig.H*997)%19)%19;if(c>12)land=(c-12)/7*PER.land;}
-        const fly=['idle','walk','run','wave'].includes(clip),T=PT0(t,o.period||PER[clip]||1.5),K=AQ_KEYS[clip]&&(wk==='lanca'||wk==='martelo')?aqKeys(AQ_KEYS[clip],T):null;
+        const fly=['idle','walk','run','wave','aqWand'].includes(clip),T=PT0(t,o.period||PER[clip]||1.5),K=AQ_KEYS[clip]&&(wk==='lanca'||wk==='martelo')?aqKeys(AQ_KEYS[clip],T):null;
         const P=quartzPose(rig,fly||K||land>=0||(['aqDashSlash','aqDashStab','aqDiveCut','aqDashKick'].includes(clip)&&!nw)?'idle':clip,t,o),pul=(a,b,c,d)=>T<a?0:T<b?ez0((T-a)/(b-a)):T<c?1:T<d?1-ez0((T-c)/(d-c)):0;
         // g: quanto está pousada (0 = voando, 1 = pés no chão)
         const g=land>=0?ez0(land/.9)*(1-ez0((land-5.25)/.45)):['stun','bound'].includes(clip)?1:0;
@@ -1046,7 +1057,7 @@
             tilt=Math.max(0,Math.min(.6,hrx%TAU));f=2.8;if(clip==='slam'&&T>.9&&T<1.6){const c=pul(.9,.98,1.3,1.6);lift-=H*.0;P.legL={rx:-.9*c+.3*(1-c)};P.shinL={rx:1.3*c+.3*(1-c)};P.footL={rx:-.4*c};P.legR={rx:-.7*c+.3*(1-c)};P.shinR={rx:1.1*c+.3*(1-c)};P.footR={rx:-.4*c};}
             else legsDangle(1,tilt);}
         else if(fly&&land<0){const tl=clip==='run'?.55:clip==='walk'?.28:0;tilt=tl;P.hips=Object.assign({},P.hips,{rx:(P.hips&&P.hips.rx||0)+tl});legsDangle(1,tl);P.body={rx:-tl*.3};P.head={rx:-tl*.4-.04};
-            if(clip==='idle'){P.armL={rz:.6,rx:.15};P.foreL={rz:-1.7,rx:-.3};P.armR={rx:-.55,rz:-.15};P.foreR={rx:-1.75};}// mão na cintura e punho erguido
+            if(clip==='idle'||clip==='aqWand'){P.armL={rz:.6,rx:.15};P.foreL={rz:-1.7,rx:-.3};P.armR={rx:-.55,rz:-.15};P.foreR={rx:-1.75};}// mão na cintura e punho erguido
             else if(clip==='wave'){const w=Math.sin(t*9);P.armR={rz:-.6,rx:.15};P.foreR={rz:1.7,rx:-.3};P.armL={rz:1.95,rx:-.2};P.foreL={rz:.55+.45*w};P.head={rx:.05,rz:.08};}
             else{const k=clip==='run'?1:.6;P.armL={rx:.5*k,rz:.25};P.armR={rx:.5*k,rz:-.25};P.foreL={rx:-.2};P.foreR={rx:-.2};}}
         else if(land>=0){// pousada: pés no chão, asas recolhidas; espreguiça, depois mãos para trás olhando em volta; agacha e decola de novo
@@ -1069,6 +1080,14 @@
         if(ONEH.includes(wk)&&clip==='idle'&&land<0){P.armR={rx:-.35,rz:-.3};P.foreR={rx:-1.05};P.weapon={rx:.1};}// lâmina erguida ao lado, à frente do corpo
         if(wk==='escudo'&&(fly||land>=0)&&land<1){P.armL={rx:-.35,rz:.15};P.foreL={rx:-1.3};}
         if(wk==='arco'&&(fly||land>=0)&&land<1){P.armL={rx:-.28,rz:.06};P.foreL={rx:-.6};}
+        if(rig.wandOn){const n=8;if(clip==='aqWand'){// tira o laço do cabelo, ele vira varinha; rajada de mini projéteis e guarda de volta
+                const a=ez0(T/.3),pt=ez0((T-.38)/.3),bk=ez0((T-1.62)/.35),rl=ez0((T-2.05)/.4),hair=a*(1-pt)+bk*(1-rl),aim=pt*(1-bk),fl=T>.85&&T<1.55?Math.abs(Math.sin((T-.85)/.085*Math.PI))*.14:0;
+                P.armR={rx:-.55*(1-hair-aim)-2.5*hair-1.5*aim,rz:-.15*(1-hair-aim)-.55*hair-.05*aim};P.foreR={rx:-1.75*(1-hair-aim)-1.9*hair-.05*aim-fl,rz:.3*hair};P.head=Object.assign({},P.head,{rz:-.12*hair});
+                const ws=T<.3||T>2.1?.001:Math.max(.001,ez0((T-.3)/.12)*(1-ez0((T-1.98)/.12)));P.wand={s:ws,rx:1.55*aim+.2*hair};P.hairBow={s:T>.3&&T<2.1?.001:1};
+                P.hips=Object.assign({},P.hips,{rx:(P.hips&&P.hips.rx||0)-.08*fl});const D=o.dash!=null?o.dash:H*2.2;
+                for(let i=0;i<n;i++){const ti=.85+i*.085,u=(T-ti)/.3,sx=[.0,.12,-.1,.06,-.14,.1,-.05,.03][i],sy=[.06,-.04,.1,-.08,.02,.12,-.1,.0][i];
+                    P['bolt'+i]=u<0||u>1?{s:.001}:{t:[H*sx*Math.sin(Math.PI*u),H*sy*Math.sin(Math.PI*u),D*u],s:1.2+.35*Math.sin(t*40+i)};}}
+            else{P.wand={s:.001};P.hairBow={};for(let i=0;i<n;i++)P['bolt'+i]={s:.001};}}
         P.hips=Object.assign({},P.hips);P.hips.t=(P.hips.t||[0,0,0]).map((v,i)=>i===1?v+lift:v);
         const wf=Math.sin(t*TAU*f);if(!P.wingL)P.wingL={ry:(.3+.38*wf)*(1-g)+(1.05+.04*wf)*g};if(!P.wingR)P.wingR={ry:-((.3+.38*wf)*(1-g)+(1.05+.04*wf)*g)};
         return P;}
@@ -2068,10 +2087,10 @@
         else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
         if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
     // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
-    const PER={wave:2.4,land:6,aqDashSlash:1.4,aqDashStab:1.3,aqDiveCut:1.8,aqDashKick:1.3,workhammer:4.2,workscrew:4.2,worksaw:4.2,bladeH:1.5,bladeV:1.5,hammer3:2.7,gearspin:1.6,panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
+    const PER={wave:2.4,land:6,aqWand:2.5,aqDashSlash:1.4,aqDashStab:1.3,aqDiveCut:1.8,aqDashKick:1.3,workhammer:4.2,workscrew:4.2,worksaw:4.2,bladeH:1.5,bladeV:1.5,hammer3:2.7,gearspin:1.6,panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
     const clipLen=c=>c==='spindash'?SD.un:PER[c]||1.5;
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
-    const HITS={aqDashSlash:()=>[[.55,'W',.95]],aqDashStab:()=>[[.5,'W',.85]],aqDiveCut:()=>[[.75,'W',1.3]],aqDashKick:()=>[[.5,'FR',.9]],bladeH:()=>[[.63,'W',1.4]],bladeV:()=>[[.5,'W',1.6]],hammer3:()=>[[.55,'HR',1.3],[1.2,'HL',1.3],[2,'HR',1.7],[2,'HL',1.7]],gearspin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.55,k,1],[.9,k,1.1]];},chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
+    const HITS={aqWand:()=>[0,1,2,3,4,5,6,7].map(i=>[.85+i*.085+.3,'B'+i,.32]),aqDashSlash:()=>[[.55,'W',.95]],aqDashStab:()=>[[.5,'W',.85]],aqDiveCut:()=>[[.75,'W',1.3]],aqDashKick:()=>[[.5,'FR',.9]],bladeH:()=>[[.63,'W',1.4]],bladeV:()=>[[.5,'W',1.6]],hammer3:()=>[[.55,'HR',1.3],[1.2,'HL',1.3],[2,'HR',1.7],[2,'HL',1.7]],gearspin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.55,k,1],[.9,k,1.1]];},chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
     const xf=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
     function fistAt(rig,clip,t,o,sd){const pt=rig.pts[sd],M=poseMatrices(rig,clip,t,o)[pt[0]],p=pt[1];return [M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];}
     // Efeitos de um clipe + energia liberada (o.power): aura flamejante da cor da gem, brilho no corpo
@@ -2679,7 +2698,7 @@
     // ================= combate: hitbox (golpe), hurtbox (corpo), dano e choque de armas =================
     // hitboxes(rig,clip,t,o) → esferas de golpe ativas agora (modelo); hurtbox(...) → cápsula do corpo.
     // duel(rigA,rigB,op) → luta entre duas gems: step(agora) resolve colisões; poseOf(i,agora) e fx(agora) para desenhar.
-    const HBR={HR:.12,HL:.12,BALL:.2,S:.2,SHD:.2,L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05,HWIN={chargeH:[.09,.09],aqDashSlash:[.09,.08],aqDashStab:[.08,.06],aqDiveCut:[.09,.07],aqDashKick:[.08,.06]};// avanço com golpe: vale o arco inteiro
+    const HBR={B0:.1,B1:.1,B2:.1,B3:.1,B4:.1,B5:.1,B6:.1,B7:.1,HR:.12,HL:.12,BALL:.2,S:.2,SHD:.2,L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05,HWIN={aqWand:[.05,.05],chargeH:[.09,.09],aqDashSlash:[.09,.08],aqDashStab:[.08,.06],aqDiveCut:[.09,.07],aqDashKick:[.08,.06]};// avanço com golpe: vale o arco inteiro
     function hitboxes(rig,clip,t,o){o=o||{};const L=rig.pts&&HITS[clip]?HITS[clip](rig):[];if(!L.length)return [];const per=o.period||PER[clip],T=PT0(t,per),bo=o.noWeapon?{}:rig.boost||{},out=[];
         L.forEach(([th,pk,k,gr],j)=>{const hw=HWIN[clip];if(T<th-(hw?hw[0]:HIT_PRE)||T>th+(hw?hw[1]:HIT_POST))return;const bk=pk==='L'||pk==='R'?bo.fist||1:pk==='FL'||pk==='FR'?bo.foot||1:pk==='H'?bo.head||1:1,p=fistAt(rig,clip,t,o,pk);
             if(clip==='megapunch'){p[2]+=rig.H*.25;}const p2=PIERCE[clip]&&pk==='W'&&rig.pts.W2&&!o.noWeapon?fistAt(rig,clip,t,o,'W2'):null;// lança: a haste inteira (da ponta para trás) atravessa
@@ -2711,7 +2730,7 @@
     function forgeK(rig,k){k.dmg0=k.dmg;if(rig.forged)k.dmg=Math.max(k.dmg,.55);if(rig.caste==='sapphire')k.read=.97;return k;}
     function combatK(s){return {dmg:Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90),take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
-    const COOL={aqDiveCut:3.2,icewall:14,chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
+    const COOL={aqWand:12,aqDiveCut:3.2,icewall:14,chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
     const PIERCE={thrust:1,stab1:1};
     const HEAVY={aqDiveCut:1,bladeV:1,hammer3:1,chargeH:1,tzsmash:1,megapunch:1,swingH:1,swingV:1,slam:1,leappunch:1,stomp:1,flykick:1};
     // ---- arma forjada caída: geometria (centro e eixos principais) de cada grupo de peças externas
@@ -2857,6 +2876,9 @@
             if(!f.chg&&!vuln&&now>=f.next&&rnd()<.35){const DS=L.filter(c=>atk(c)&&reach(f,c)&&reach(f,c).dashy);if(DS.length){const c=DS[Math.floor(rnd()*DS.length)],R=reach(f,c);f.chg={c,until:now+3.5,at:R.a+bodyR(o)*.7+R.b*H*(1.4+rnd()*1.2)};}}
             // arqueira: atira de longe (recua para manter distância); colada no alvo, briga com socos e chutes
             if(f.rig.weapon==='arco'&&!f.broken&&now>=f.next&&o.state!=='poof'&&!(f.cd.shoot>now)&&d>H*1.1&&facing(f)){f.cd.shoot=now+COOL.shoot;setClip(f,'shoot',now);f.next=now+len(f)/f.k.rate+.2+rnd()*.5;return;}
+            // Água-marinha imperial: rajada da varinha de longe (recarga longa) e depois foge, mantendo distância
+            if(L.includes('aqWand')&&now>=f.next&&o.state!=='poof'&&!(f.cd.aqWand>now)&&d>H*1.1&&d<H*3.8&&facing(f)){start(f,'aqWand',now);f.fleeUntil=now+PER.aqWand/f.k.rate+3.5;f.next=now+len(f)/f.k.rate+.3;return;}
+            if(f.fleeUntil>now&&!vuln&&d>bodyR(f)+bodyR(o)+H*.15)return;
             if(now>=f.next&&o.state!=='poof'){
                 // Safira: parede de gelo espinhosa entre ela e quem se aproxima (não repete enquanto a dela estiver de pé)
                 if(L.includes('icewall')&&!vuln&&facing(f)&&d>bodyR(f)+bodyR(o)+H*.2&&d<H*3.2&&rnd()<.3&&!WL.some(w=>w.by===f.i)){start(f,'icewall',now);f.next=now+len(f)/f.k.rate+.3+rnd()*.6;return;}
@@ -2871,7 +2893,7 @@
             // trava de alvo + distância: anda para a frente/para trás até a distância boa
             const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>Math.max((bodyR(f)+bodyR(o))*1.5,R.a+R.b*f.o.dash))[0]||H*.8):f.chg?f.chg.at:f.pref();
             // movimento livre pela arena
-            const ux=(o.pos[0]-f.pos[0])/(d||1),uz=(o.pos[1]-f.pos[1])/(d||1),sx=uz,sz=-ux,rad=d>pref+H*.1?1:d<(f.chg?pref-H*.35:f.rig.weapon==='arco'&&!f.broken&&!fin?pref-H*.9:f.rig.weapon==='lanca'&&!f.broken&&!fin?pref-H*.3:Math.min(pref-H*.14,H*.62))?-1:0;// lanceira mantém a distância da ponta
+            const ux=(o.pos[0]-f.pos[0])/(d||1),uz=(o.pos[1]-f.pos[1])/(d||1),sx=uz,sz=-ux,rad=f.fleeUntil>now&&f.clip!=='aqWand'?-1:d>pref+H*.1?1:d<(f.chg?pref-H*.35:f.rig.weapon==='arco'&&!f.broken&&!fin?pref-H*.9:f.rig.weapon==='lanca'&&!f.broken&&!fin?pref-H*.3:Math.min(pref-H*.14,H*.62))?-1:0;// lanceira mantém a distância da ponta
             if(!f.tac||now>=f.tac.until||fin&&f.tac.k!=='approach')f.tac=pickTac(f,o,now,fin);
             const T=f.tac;let mx=ux*rad,mz=uz*rad,run=rad>0&&d>pref+H*1.2;/* campo aberto: corre para encurtar */
             if(T.k==='retreat'){mx=-ux+sx*T.dir*.4;mz=-uz+sz*T.dir*.4;if(d>pref+H*1.6)T.until=now;}
