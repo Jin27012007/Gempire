@@ -1804,7 +1804,7 @@
     const m3q=m=>{const[a,b,c,d,e,f,g,h,i]=m,t=a+e+i;let q;if(t>0){const S=Math.sqrt(t+1)*2;q=[(h-f)/S,(c-g)/S,(d-b)/S,S/4];}else if(a>e&&a>i){const S=Math.sqrt(1+a-e-i)*2;q=[S/4,(b+d)/S,(c+g)/S,(h-f)/S];}else if(e>i){const S=Math.sqrt(1+e-a-i)*2;q=[(b+d)/S,S/4,(f+h)/S,(c-g)/S];}else{const S=Math.sqrt(1+i-a-e)*2;q=[(c+g)/S,(f+h)/S,S/4,(d-b)/S];}return q;},// m: linhas r00..r22
         qm3=([x,y,z,w])=>[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)],
         slerp=(a,b,u)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d;}if(d>.9995){const r=a.map((v,i)=>v+(b[i]-v)*u),l=Math.hypot(...r);return r.map(v=>v/l);}const th=Math.acos(d),s0=Math.sin((1-u)*th)/Math.sin(th),s1=Math.sin(u*th)/Math.sin(th);return a.map((v,i)=>v*s0+b[i]*s1);};
-    function duel(rA,rB,op){const ARV=11,ARG0=3.5;const wpn=r=>r.style==='quartz'&&!!r.weapon;op=op||{};const H=Math.max(rA.H,rB.H),gap0=op.gap||H*1.25,ARG=H*ARG0;let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+    function duel(rA,rB,op){const ARV=11,ARG0=3.5,DMIN=.9,DMAX=3.6,DMN={shieldbash:.5};/* investida: só com espaço de verdade para correr */const wpn=r=>r.style==='quartz'&&!!r.weapon;op=op||{};const H=Math.max(rA.H,rB.H),gap0=op.gap||H*(op.gapH||4),ARG=H*ARG0;/* começam afastadas: campo aberto */let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
         const AR=[];// flechas em voo
         const F=[],mkF=(rig,team)=>{const f={rig,i:F.length,team,tg:null,gone:false,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(team?1:-1)*gap0/2],yaw:team?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig)&&!rig.forged,cd:{},st:attrOf(rig),k:combatK(attrOf(rig)),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}};F.push(f);f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;if(w==='lanca'||ONEH.includes(w)){const R=reach(f,w==='lanca'?'thrust':'slash1');if(R)return Math.max(H*.7,R.a2!=null?(R.a+R.a2)/2:R.a-H*.12);}return w==='arco'?H*2.8:w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05*(f.rig.wReach||1):w==='escudo'?H*.85:H*.72;};return f;};
         mkF(rA,0);mkF(rB,1);(op.teamA||[]).forEach(r=>mkF(r,0));(op.teamB||[]).forEach(r=>mkF(r,1));const NB=F.length;// equipes: lado A e lado B podem ter várias gems
@@ -1819,7 +1819,7 @@
         const AIMX={stomp:1,megastomp:1,heat:1,stun:1,summon:1,bound:1,clash:1,flinch:1,flinchHeavy:1,dodge:1,slide:1,hurt:1,hurtHeavy:1};
         const aimOf=f=>{const o=foe(f);if(!o||o.state==='poof'||AIMX[f.clip])return null;const dy=(o.rig.H-f.rig.H)*.55,T=Tc(f,last),L=len(f);
             const w=HITS[f.clip]?.3+.7*Math.min(ez0(T/.3),1-ez0((T-(L-.4))/.4)):.3;return {dy,w};};
-        const RA=op.arena||H*5.5,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),
+        const RA=op.arena||H*(op.arenaH||10),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),
             // de onde vem a atacante, no referencial de quem apanha: 1 = de frente, 0 = de lado, −1 = pelas costas
             view=(o,f)=>{const dx=f.pos[0]-o.pos[0],dz=f.pos[1]-o.pos[1],l=Math.hypot(dx,dz)||1,v=fwd(o);return (dx*v[0]+dz*v[1])/l;},
             facing=f=>{const o=foe(f);return Math.abs(wrapA(Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1])-f.yaw))<.5;},
@@ -1830,11 +1830,14 @@
         const RC=new Map();function reach(f,c){const k=f.i+'|'+c+'|'+f.broken;if(RC.has(k))return RC.get(k);const L=HITS[c]?HITS[c](f.rig):[];if(!L.length){RC.set(k,null);return null;}
             const [th,pk,,gr]=L[0],z=d=>fistAt(f.rig,c,th,{dash:d,center:false,noWeapon:f.broken},pk)[2],a=z(H*.5),b=(z(H*1.5)-a)/H,r=H*(gr?.62:HBR[pk]||.08);
             const R={a2:PIERCE[c]&&pk==='W'&&f.rig.pts.W2&&!f.broken?fistAt(f.rig,c,th,{dash:H,center:false},'W2')[2]:null,th,x:gr?0:fistAt(f.rig,c,th,{dash:H,center:false,noWeapon:f.broken},pk)[0],a:a-b*H*.5+(c==='megapunch'?f.rig.H*.25:0),b,dashy:Math.abs(b)>.2,r:c==='megapunch'?f.rig.H*.3:r};RC.set(k,R);return R;}
-        function fits(f,c,d){const R=reach(f,c),o=foe(f),tr=bodyR(o);if(!R)return c==='dodge'||c==='block';if(R.a2!=null)return d>=Math.max(R.a2-tr,(bodyR(f)+tr)*1.3)&&d<=R.a+R.r+tr*1.1;if(R.dashy){const dd=(d-tr*.7-R.a)/R.b;return dd>=H*.15&&dd<=H*2.6;}const zh=R.a+R.b*f.o.dash;return zh+R.r>=d-tr*1.2&&d>=(bodyR(f)+tr)*1.3&&zh-R.r<=d+H*.1;}
-        function start(f,c,now){const o=foe(f),d=dF(f,o),R=reach(f,c);cool(f,c,now);f.clip=c;if(c==='dodge')f.sideDir=rnd()<.5?-1:1;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*.15,Math.min(H*2.6,(d-bodyR(o)*.7-R.a)/R.b));
+        function fits(f,c,d){const R=reach(f,c),o=foe(f),tr=bodyR(o);if(!R)return c==='dodge'||c==='block';if(R.a2!=null)return d>=Math.max(R.a2-tr,(bodyR(f)+tr)*1.3)&&d<=R.a+R.r+tr*1.1;if(R.dashy){const dd=(d-tr*.7-R.a)/R.b;return dd>=(DMN[c]||DMIN)*H&&dd<=DMAX*H;}const zh=R.a+R.b*f.o.dash;return zh+R.r>=d-tr*1.2&&d>=(bodyR(f)+tr)*1.3&&zh-R.r<=d+H*.1;}
+        function start(f,c,now){const o=foe(f),d=dF(f,o),R=reach(f,c);cool(f,c,now);f.clip=c;if(c==='dodge')f.sideDir=rnd()<.5?-1:1;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*(DMN[c]||DMIN),Math.min(H*DMAX,(d-bodyR(o)*.7-R.a)/R.b));
             const vw=view(o,f);if(foe(o)!==f&&rnd()<.6)return;/* ocupada com outra: muitas vezes nem percebe */if(vw<-.35||vw<.3&&rnd()<.5)return;if(R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.broken||R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.rig.weapon){react(o,f,c,now,R);}}
         // reação da outra: esquiva, defesa ou contragolpe no mesmo instante (choque)
         function react(o,f,c,now,R){const hitAt=now+R.th/f.k.rate,hv=HEAVY[c],u=rnd()/o.k.skill,L=avail(o),has=x=>L.includes(x);
+            const armd=wpn(o.rig)&&!o.broken,big=o.rig.H>f.rig.H*1.25;
+            if(R.dashy&&c!=='shieldbash'&&(armd||big)&&rnd()<.35+.5*o.k.read){// golpe de parada: a arma (ou o braço da gigante) alcança antes do punho de quem vem correndo
+                const C=L.filter(x=>atk(x)&&reach(o,x)&&!reach(o,x).dashy&&(armd?HITS[x](o.rig).some(h=>['W','SH','WT'].includes(h[1])):!HITS[x](o.rig).some(h=>h[3])));if(C.length){const x=C[Math.floor(rnd()*C.length)];o.plan={c:x,at:Math.max(now,hitAt-reach(o,x).th/o.k.rate-.08),stop:1};ev.push({type:'stopPlan',who:o.i});return;}}
             if(hv&&has('dodge')&&rnd()<o.k.read){o.plan={c:'dodge',at:Math.max(now,hitAt-.35)};return;}// astúcia: lê o golpe pesado e sai da frente
             if(u<(hv?.2:.3)&&has('dodge'))o.plan={c:'dodge',at:Math.max(now,hitAt-.35)};
             else if(!hv&&u<.6&&has('block')&&!o.broken)o.plan={c:'block',at:Math.max(now,hitAt-.4)};
@@ -1918,21 +1921,26 @@
             if(f.broken&&f.rig.weapon&&!f.rig.forged&&now>=f.next){setClip(f,'summon',now);f.next=now+len(f)+.3;return;}
             if(f.plan){if(now>=f.plan.at){const c=f.plan.c;f.plan=null;if(avail(f).includes(c))start(f,c,now);}return;}
             const L=avail(f),vuln=o.state==='stun'||o.clip==='bound'||o.exposed>now;
+            // tomar distância para investir: escolhe uma investida, recua/espera até a distância de corrida e dispara
+            if(f.chg&&(now>f.chg.until||!L.includes(f.chg.c)||vuln))f.chg=null;
+            if(!f.chg&&!vuln&&now>=f.next&&rnd()<.35){const DS=L.filter(c=>atk(c)&&reach(f,c)&&reach(f,c).dashy);if(DS.length){const c=DS[Math.floor(rnd()*DS.length)],R=reach(f,c);f.chg={c,until:now+3.5,at:R.a+bodyR(o)*.7+R.b*H*(1.4+rnd()*1.2)};}}
             // arqueira: atira de longe (recua para manter distância); colada no alvo, briga com socos e chutes
             if(f.rig.weapon==='arco'&&!f.broken&&now>=f.next&&o.state!=='poof'&&!(f.cd.shoot>now)&&d>H*1.1&&facing(f)){f.cd.shoot=now+COOL.shoot;setClip(f,'shoot',now);f.next=now+len(f)/f.k.rate+.2+rnd()*.5;return;}
             if(now>=f.next&&o.state!=='poof'){
                 // atordoada ou presa: vai para a finalização com golpe pesado
                 if(L.includes('heat')&&now>f.heatUntil-.5&&!vuln&&rnd()<.3){cool(f,'heat',now);setClip(f,'heat',now);f.next=now+len(f)+.2;return;}
                 const fc=facing(f),C=L.filter(c=>atk(c)&&fc&&fits(f,c,d)),hv=C.filter(c=>HEAVY[c]),lt=C.filter(c=>!HEAVY[c]);
-                let pick=null;if(vuln&&hv.length)pick=hv[Math.floor(rnd()*hv.length)];else if(!vuln){const u=rnd();pick=u<.2&&hv.length?hv[Math.floor(rnd()*hv.length)]:lt.length&&u<.85?lt[Math.floor(rnd()*lt.length)]:null;}
+                if(f.chg&&fc&&fits(f,f.chg.c,d)&&Math.abs(d-f.chg.at)<H*.6){const c=f.chg.c;f.chg=null;start(f,c,now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
+                const far=C.filter(c=>reach(f,c)&&reach(f,c).dashy);if(!vuln&&far.length&&d>H*1.6&&rnd()<.75){start(f,far[Math.floor(rnd()*far.length)],now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}// de longe: abre com investida
+                let pick=null;if(f.chg&&d>H*.75){f.next=now+.15;}else if(vuln&&hv.length)pick=hv[Math.floor(rnd()*hv.length)];else if(!vuln){const u=rnd();pick=u<.2&&hv.length?hv[Math.floor(rnd()*hv.length)]:lt.length&&u<.85?lt[Math.floor(rnd()*lt.length)]:null;}
                 if(pick){start(f,pick,now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
                 if(!vuln)f.next=now+.25+rnd()*.5;}
             // trava de alvo + distância: anda para a frente/para trás até a distância boa
-            const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>Math.max((bodyR(f)+bodyR(o))*1.5,R.a+R.b*f.o.dash))[0]||H*.8):f.pref();
+            const fin=vuln&&L.some(c=>HEAVY[c]),pref=fin?(L.filter(c=>HEAVY[c]).map(c=>reach(f,c)).filter(R=>R&&!R.dashy).map(R=>Math.max((bodyR(f)+bodyR(o))*1.5,R.a+R.b*f.o.dash))[0]||H*.8):f.chg?f.chg.at:f.pref();
             // movimento livre pela arena
-            const ux=(o.pos[0]-f.pos[0])/(d||1),uz=(o.pos[1]-f.pos[1])/(d||1),sx=uz,sz=-ux,rad=d>pref+H*.1?1:d<(f.rig.weapon==='lanca'&&!f.broken&&!fin?pref-H*.3:Math.min(pref-H*.14,H*.62))?-1:0;// lanceira mantém a distância da ponta
+            const ux=(o.pos[0]-f.pos[0])/(d||1),uz=(o.pos[1]-f.pos[1])/(d||1),sx=uz,sz=-ux,rad=d>pref+H*.1?1:d<(f.chg?pref-H*.35:f.rig.weapon==='arco'&&!f.broken&&!fin?pref-H*.9:f.rig.weapon==='lanca'&&!f.broken&&!fin?pref-H*.3:Math.min(pref-H*.14,H*.62))?-1:0;// lanceira mantém a distância da ponta
             if(!f.tac||now>=f.tac.until||fin&&f.tac.k!=='approach')f.tac=pickTac(f,o,now,fin);
-            const T=f.tac;let mx=ux*rad,mz=uz*rad,run=false;
+            const T=f.tac;let mx=ux*rad,mz=uz*rad,run=rad>0&&d>pref+H*1.2;/* campo aberto: corre para encurtar */
             if(T.k==='retreat'){mx=-ux+sx*T.dir*.4;mz=-uz+sz*T.dir*.4;if(d>pref+H*1.6)T.until=now;}
             else if(T.k==='circle'){mx=sx*T.dir+ux*rad*.6;mz=sz*T.dir+uz*rad*.6;}
             else if(T.k==='flank'){if(view(o,f)<-.25){f.tac={k:'approach',until:now+1};}// já está nas costas: ataca
@@ -1940,7 +1948,7 @@
                     mx=o.pos[0]+Math.sin(tn)*Rr-f.pos[0];mz=o.pos[1]+Math.cos(tn)*Rr-f.pos[1];run=d>pref+H*.4;}}
             const rr=Math.hypot(f.pos[0],f.pos[1]);if(rr>RA*.8){const w=(rr-RA*.8)/(RA*.2)*1.5;mx-=f.pos[0]/rr*w;mz-=f.pos[1]/rr*w;}// parede da arena
             const ml=Math.hypot(mx,mz);f.mv=ml>.15?[mx/ml,mz/ml]:[0,0];f.run=run&&ml>.15?Math.atan2(f.mv[0],f.mv[1]):null;f.move=ml>.15?1:0;f.clip=f.move?'walk':'idle';}
-        function resetRound(now){F.length=NB;AR.length=0;lineUp();F.forEach((f,i)=>{f.gone=false;f.drops=null;f.firmUntil=0;f.stg=0;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig)&&!f.rig.forged;f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3+(f.rig.forged?PER.summon*.9:0);f.o.knock=false;});roundEnd=0;}// arma forjada: a gem se prepara enquanto a outra invoca
+        function resetRound(now){F.length=NB;AR.length=0;lineUp();F.forEach((f,i)=>{f.gone=false;f.drops=null;f.chg=null;f.firmUntil=0;f.stg=0;f.tg=null;f.rag=[];f.plan=null;f.slide=null;f.hp=f.maxHp=100*(1+.3*((f.st.fus||1)-1));f.state='ok';f.broken=wpn(f.rig)&&!f.rig.forged;f.cd={};f.heatUntil=0;f.grabbers=[];f.grabbing=null;setClip(f,'idle',now);f.next=now+.3+i*.25+rnd()*.3+(f.rig.forged?PER.summon*.9:0);f.o.knock=false;});roundEnd=0;}// arma forjada: a gem se prepara enquanto a outra invoca
         function step(now){if(!started){started=true;last=now;resetRound(now);}const dt=Math.min(.1,Math.max(0,now-last));last=now;ev.length=0;
             if(roundEnd&&now>=roundEnd)resetRound(now);
             F.forEach(f=>{if(f.state==='poof')return;
@@ -1953,7 +1961,7 @@
                 if(f.clip==='idle'||f.clip==='walk')think(f,now);
                 if(f.clip==='shoot'&&f.shotT!==f.t0&&Tc(f,now)>=.88&&f.state==='ok'){f.shotT=f.t0;shootArrow(f,now);}
                 if(f.slide){const u=now-f.slide.t,v=fwd(f),sp=f.slide.v*Math.exp(-5*u);f.pos[0]-=v[0]*sp*dt;f.pos[1]-=v[1]*sp*dt;if(u>1.2)f.slide=null;}
-                if(f.clip==='walk'&&f.mv){const v=fwd(f),sp=H*.75*f.k.walk*slowRate(f.grabbers.length)*(f.run!=null?1.3:1),fw=f.mv[0]*v[0]+f.mv[1]*v[1];f.pos[0]+=f.mv[0]*sp*dt;f.pos[1]+=f.mv[1]*sp*dt;f.wph+=dt*(fw<-.3?-1:1);}});
+                if(f.clip==='walk'&&f.mv){const v=fwd(f),sp=H*.75*f.k.walk*slowRate(f.grabbers.length)*(f.run!=null?1.8:1),fw=f.mv[0]*v[0]+f.mv[1]*v[1];f.pos[0]+=f.mv[0]*sp*dt;f.pos[1]+=f.mv[1]*sp*dt;f.wph+=dt*(fw<-.3?-1:1);}});
             // esquiva: passo lateral em relação à outra (sai da linha do golpe e fica de lado para ela)
             F.forEach(f=>{if(f.clip!=='dodge'||f.state!=='ok')return;const T=Tc(f,now);if(T>.55)return;const o=foe(f),d=dF(f,o)||1,ux=(o.pos[0]-f.pos[0])/d,uz=(o.pos[1]-f.pos[1])/d,v=f.rig.H*2.6*f.k.walk*(1-T/.55)*dt,sd=f.sideDir||1;f.pos[0]+=(uz*sd+ux*.45)*v;f.pos[1]+=(-ux*sd+uz*.45)*v;});// passo lateral e um pouco para a frente: passa pelo ombro da atacante
             // arena: ninguém sai do círculo; corpos não se sobrepõem

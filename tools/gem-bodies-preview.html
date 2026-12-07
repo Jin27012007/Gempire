@@ -37,6 +37,7 @@ const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
 let fusOn=Math.max(0,Math.min(5,+(q.get('rfuse')||0))),FUS=null,FZM=null,fusRT0=null;
+const DOP=()=>({gapH:+q.get('gap')||undefined,arenaH:+q.get('arena')||undefined});// ?gap=4&arena=10 (em alturas): distância inicial e tamanho do campo
 let duelOn=q.get('duel')==='1',hbOn=q.get('hb')==='1',duels=[],simNow=0,lastRT=null,DUEL_C=null;const DC0=CASTES.slice();
 let offOn=!!q.get('off'),anim=q.get('anim')||'idle',fuse=false,power=q.get('power')==='1';const T0=+(q.get('t')||-1);
 function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
@@ -55,15 +56,15 @@ function build(){meshes.forEach(m=>(m.parts||[m]).forEach(p=>gl.deleteBuffer(p.b
         rf=(n,s)=>({caste:'ruby',seed:s,diamondColor:dcol,fusion:Array.from({length:n},(_,j)=>{const r=M.rig({caste:'ruby',seed:s*7+j,diamondColor:dcol});return {H:r.H,variant:r.variant,gemAt:r.gemAt,gemSide:r.gemSide,seed:s*7+j};})});
         meshes=[mk(rf(2,seed*31+1)),mk({caste:'quartz',seed:seed*31+2,diamondColor:dcol}),mk({caste:'topaz',seed:seed*31+3,fusedWith:seed*31+1003,diamondColor:dcol}),mk(rf(3,seed*31+4))];}
     const GA=window.GempireAttributes;if(duelOn&&GA)meshes.forEach(m=>{const r=m.rig;if(!r||r.fusion)return;const q=r.caste==='amethyst'||r.caste==='jasper';r.stats=GA.roll(q?'quartz':r.caste,'B',q?r.caste:undefined);});
-    duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
+    duels=[];if(duelOn){for(let k=0;k+1<meshes.length;k+=2)if(meshes[k].rig&&meshes[k+1].rig)duels.push({D:M.duel(meshes[k].rig,meshes[k+1].rig,{...DOP(),seed:seed*97+k+1,counter:+(q.get('counter')||.6)}),A:meshes[k],B:meshes[k+1]});
         // ?duel=1&team=1: lutas em equipe (off-colors × perfeitas)
         // ?duel=1&reb=1: rebeldes com armas forjadas × imperiais com armas invocadas
         if(q.get('reb')){const R=(c,sd,w0)=>{const [w,sv]=(w0||'').split(':'),o={caste:c,seed:seed*31+sd,diamondColor:dcol,weapon:w||undefined,swordVar:sv};const r=M.rig(o);r.desc=o;const G=window.GempireAttributes;if(G&&c!=='ruby'){const qz=c==='amethyst'||c==='jasper';r.stats=G.roll(qz?'quartz':c,'B',qz?c:undefined);}return r;};
-            duels=q.get('reb')==='2'?[[R('quartz',1,'r_espada:sabre'),R('jasper',2,'r_lanca')],[R('amethyst',3,'r_machado'),R('quartz',4,'r_espada:estoque')],[R('quartz',5,'r_arco'),R('jasper',6,'r_espada:cimitarra')],[R('agate',7,'r_maca'),R('quartz',8,'r_espada:falcata')]].map(([A,B],k)=>({D:M.duel(A,B,{seed:seed*97+k+1}),A:meshOfRig(A),B:meshOfRig(B)})):[[R('quartz',1,'r_espada'),R('quartz',2,'espada')],[R('jasper',3,'r_lanca'),R('quartz',4,'machado')],[R('amethyst',5,'r_arco'),R('quartz',6,'escudo')],[R('agate',7,'r_maca'),R('ruby',8)],
+            duels=q.get('reb')==='2'?[[R('quartz',1,'r_espada:sabre'),R('jasper',2,'r_lanca')],[R('amethyst',3,'r_machado'),R('quartz',4,'r_espada:estoque')],[R('quartz',5,'r_arco'),R('jasper',6,'r_espada:cimitarra')],[R('agate',7,'r_maca'),R('quartz',8,'r_espada:falcata')]].map(([A,B],k)=>({D:M.duel(A,B,{...DOP(),seed:seed*97+k+1}),A:meshOfRig(A),B:meshOfRig(B)})):[[R('quartz',1,'r_espada'),R('quartz',2,'espada')],[R('jasper',3,'r_lanca'),R('quartz',4,'machado')],[R('amethyst',5,'r_arco'),R('quartz',6,'escudo')],[R('agate',7,'r_maca'),R('ruby',8)],
                 [R('quartz',9,'r_escudo'),R('jasper',10,'martelo')],[R('quartz',11,'r_arco'),R('topaz',12)],[R('jasper',13,'r_martelo'),R('quartz',14,'clava')],[R('quartz',15,'r_machado'),R('agate',16,'chicote')]]
-                .map(([A,B],k)=>({D:M.duel(A,B,{seed:seed*97+k+1}),A:meshOfRig(A),B:meshOfRig(B)}));}
+                .map(([A,B],k)=>({D:M.duel(A,B,{...DOP(),seed:seed*97+k+1}),A:meshOfRig(A),B:meshOfRig(B)}));}
         if(q.get('team')){const R=(c,sd,off)=>{const o={caste:c,seed:seed*31+sd,diamondColor:dcol,weapon:c==='topaz'?undefined:'nenhuma',offcolor:off};const r=M.rig(o);r.desc=o;return r;},T=(c,n,off,b0)=>Array.from({length:n},(_,j)=>R(c,b0+j*7,off));
-            duels=[[T('quartz',3,true,1),T('quartz',1,false,90)],[T('ruby',3,true,2),T('topaz',1,false,91)]].map(([A,B],k)=>({D:M.duel(A[0],B[0],{seed:seed*97+k+1,teamA:A.slice(1),teamB:B.slice(1)}),A:meshOfRig(A[0]),B:meshOfRig(B[0])}));}
+            duels=[[T('quartz',3,true,1),T('quartz',1,false,90)],[T('ruby',3,true,2),T('topaz',1,false,91)]].map(([A,B],k)=>({D:M.duel(A[0],B[0],{...DOP(),seed:seed*97+k+1,teamA:A.slice(1),teamB:B.slice(1)}),A:meshOfRig(A[0]),B:meshOfRig(B[0])}));}
         simNow=0;lastRT=null;const ds=+(q.get('dstart')||0);for(let s=0;s<=ds*60;s++){simNow=s/60;duels.forEach(d=>d.D.step(simNow));}}}
 let poofT0=null;let puff=null,SP=null,SQ=null;
 // ---- Comparativo de tamanho (?cmp=ruby,ruby2,...,quartz,topaz): todas lado a lado na mesma escala; rubyN = fusão de N Rubis
