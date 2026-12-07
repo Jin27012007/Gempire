@@ -924,7 +924,6 @@
         // ---------------- tronco: blusinha azul-clara
         const TR=[[bodyY-s(.025),s(.066),s(.054)],[bodyY+s(.02),s(.062),s(.05)],[(bodyY+SY)/2,s(.07),s(.054)],[SY-s(.015),sw*.92,s(.056)],[SY+s(.012),sw*.75,s(.05)],[SY+s(.03),s(.04),s(.034)],[neckY+s(.01),s(.026),s(.024)]];
         const TS=lathe(B,TR,24,()=>top);
-        tube(B,[[0,neckY-s(.01),0,s(.024)],[0,neckY+s(.05),0,s(.022)]],10,()=>skin,{});
         if(topV==='gravata'){// gola em V escura descendo até a ponta na cintura (como gravata larga)
             decal(B,TS,[[-s(.03),SY+s(.025)],[s(.03),SY+s(.025)],[s(.004),bodyY+s(.0)],[-s(.004),bodyY+s(.0)]],dark,s(.004));}
         else if(topV==='laco'){const y=SY+s(.022),z=TS.z(0,y)+s(.008);[-1,1].forEach(e=>ell(B,[e*s(.022),y,z],s(.022),s(.014),s(.01),dark,0,{lat:5,lon:10}));ell(B,[0,y,z+s(.004)],s(.009),s(.01),s(.008),shade(dark,.1),0,{lat:4,lon:8});}
@@ -944,12 +943,12 @@
             ell(P['foot'+L],[A[0],A[1]-s(.016),A[2]+s(.018)],s(.028),s(.02),s(.045),boots,0,{lat:6,lon:10});});
         // ---------------- braços curtinhos, luvas brancas (ou mãos nuas)
         [-1,1].forEach(sd=>{const L=sd>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F;
-            ell(P['arm'+L],S,s(.03),s(.03),s(.03),skin,0,{lat:8,lon:12});
-            tube(P['arm'+L],[[S[0],S[1],S[2],s(.029)],[E[0],E[1],E[2],s(.026)]],14,()=>skin,{});
-            tube(P['fore'+L],[[E[0],E[1],E[2],s(.026)],[F[0],F[1]+s(.012),F[2],s(.023)]],14,(p,u)=>glove&&u>.55?gl:skin,{});
-            ell(P['fore'+L],[F[0],F[1]-s(.008),F[2]],s(.028),s(.032),s(.026),gl,0,{lat:8,lon:12});});
+            ell(P['arm'+L],S,s(.036),s(.036),s(.036),skin,0,{lat:8,lon:12});
+            tube(P['arm'+L],[[S[0],S[1],S[2],s(.035)],[E[0],E[1],E[2],s(.031)]],14,()=>skin,{});
+            tube(P['fore'+L],[[E[0],E[1],E[2],s(.031)],[F[0],F[1]+s(.012),F[2],s(.028)]],14,(p,u)=>glove&&u>.55?gl:skin,{});
+            ell(P['fore'+L],[F[0],F[1]-s(.008),F[2]],s(.032),s(.036),s(.03),gl,0,{lat:8,lon:12});});
         // ---------------- cabeça grande e redonda, olhos enormes
-        const hy=neckY+s(.195),HS=lathe(Hm,[[hy-s(.172),s(.02),s(.02)],[hy-s(.158),s(.085),s(.08)],[hy-s(.12),s(.145),s(.13)],[hy-s(.06),s(.176),s(.155)],[hy,s(.186),s(.164)],[hy+s(.06),s(.178),s(.158)],[hy+s(.12),s(.142),s(.128)],[hy+s(.16),s(.075),s(.07)],[hy+s(.176),0,0]],24,()=>skin);
+        const hy=neckY+s(.128),HS=lathe(Hm,[[hy-s(.172),s(.02),s(.02)],[hy-s(.158),s(.085),s(.08)],[hy-s(.12),s(.145),s(.13)],[hy-s(.06),s(.176),s(.155)],[hy,s(.186),s(.164)],[hy+s(.06),s(.178),s(.158)],[hy+s(.12),s(.142),s(.128)],[hy+s(.16),s(.075),s(.07)],[hy+s(.176),0,0]],24,()=>skin);
         const ey=hy-s(.01);[-1,1].forEach(sd=>{const ex=sd*s(.062),z=HS.z(ex,ey);
             ell(Hm,[ex,ey,z-s(.006)],s(.044),s(.05),s(.014),hex('#ffffff'),.05,{lat:6,lon:14});
             ell(Hm,[ex-sd*s(.004),ey-s(.006),z+s(.006)],s(.024),s(.028),s(.006),hex('#2453b8'),0,{lat:4,lon:12});
@@ -959,7 +958,7 @@
         {const my=hy-s(.088);decal(Hm,HS,[[-s(.018),my+s(.006)],[s(.018),my+s(.006)],[s(.012),my-s(.001)],[-s(.012),my-s(.001)]],ink,s(.003));}
         // ---------------- cabelo chanel: cúpula com franja reta, laterais descendo em ponta até as bochechas, nuca curta e um pouco armada
         const h0=Hm.data.length,HC=[0,hy,-s(.004)],NH=40,NV=14,cutY=a=>{const d=Math.abs(a);if(d<.56)return hy+s(.085);if(d<.82)return hy+s(.085)-s(.225)*Math.pow((d-.56)/.26,.75);return hy-s(.14)+s(.06)*Math.pow(Math.min(1,(d-.82)/2.3),.8);};
-        const hp=(i,j)=>{const a=(i/NH-.5)*TAU,yc=cutY(a),top=hy+s(.198),v=j/NV,y=top+(yc-top)*v,rel=(y-hy)/s(.19),r=Math.sqrt(Math.max(0,1-Math.min(1,rel*rel)))*1+0,fl=1+.2*Math.max(0,Math.min(1,(hy-y)/s(.13)))+.04;
+        const hp=(i,j)=>{const a=(i/NH-.5)*TAU,yc=cutY(a),top=hy+s(.198),v=j/NV,y=top+(yc-top)*v,rel=(y-hy)/s(.19),r=Math.sqrt(Math.max(0,1-Math.min(1,rel*rel)))*1+0,fl=1+.3*Math.max(0,Math.min(1,(hy-y)/s(.13)))+.08;
             const rx=s(.188)*Math.max(.05,r)*fl,rz=s(.168)*Math.max(.05,r)*fl;return [Math.sin(a)*rx,y,Math.cos(a)*rz+HC[2]];};
         for(let i=0;i<NH;i++)for(let j=0;j<NV;j++){const q=[hp(i,j),hp(i+1,j),hp(i+1,j+1),hp(i,j+1)];face(Hm,[0,(q[0][1]+q[2][1])/2,HC[2]],q,hairC);
             if(j===NV-1){const qi=q.map(p=>[p[0]*.93,p[1],(p[2]-HC[2])*.93+HC[2]]);face(Hm,[0,qi[0][1]+s(1),HC[2]],[q[2],q[3],qi[3],qi[2]],hairU);}
