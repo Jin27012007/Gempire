@@ -570,34 +570,38 @@
         const face=(mb,C,pts,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]),n=V3.cross(V3.sub(pts[1],pts[0]),V3.sub(pts[2],pts[0])),out=V3.sub(c,C);
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         // ---------------- tronco (collant escuro) e quadril
-        const SY=S0[1],TR=[[bodyY-s(.03),s(.084),s(.06)],[bodyY+s(.02),s(.072),s(.053)],[(bodyY+SY)/2,s(.088),s(.06)],[SY-s(.045),sw*.86,s(.068)],[SY+s(.008),sw*.72,s(.058)],[SY+s(.03),s(.045),s(.038)],[neckY+s(.03),s(.033),s(.031)]];
+        const SY=S0[1],TR=[[bodyY-s(.03),s(.078),s(.056)],[bodyY+s(.02),s(.06),s(.046)],[(bodyY+SY)/2+s(.012),s(.078),s(.054)],[SY-s(.04),sw*.84,s(.062)],[SY+s(.008),sw*.72,s(.058)],[SY+s(.03),s(.045),s(.038)],[neckY+s(.03),s(.033),s(.031)]];
         const TS=lathe(B,TR,24,k=>vest?suit:k>=2&&k<5?top:suit);
-        lathe(P.hips,[[hipY-s(.045),s(.07),s(.048)],[hipY-s(.02),s(.09),s(.062)],[hipY+s(.01),s(.094),s(.066)],[bodyY-s(.02),s(.084),s(.06)]],28,()=>suit);
+        lathe(P.hips,[[hipY-s(.045),s(.07),s(.048)],[hipY-s(.02),s(.09),s(.062)],[hipY+s(.01),s(.092),s(.064)],[bodyY-s(.02),s(.078),s(.056)]],28,()=>suit);
         // colete cropped de ombros pontudos (ou, sem colete, o próprio collant de duas cores)
         let VS=TS;
-        if(vest){const yb=SY-s(.13),v0=B.data.length;VS=lathe(B,[[yb,sw*1.12,s(.088)],[SY-s(.02),sw*1.2,s(.09)],[SY+s(.022),sw*.98,s(.074)],[SY+s(.038),s(.06),s(.045)]],32,k=>k===0?shade(top,.02):top,{bottom:true});
+        if(vest){const yb=SY-s(.1),v0=B.data.length;VS=lathe(B,[[yb,sw*1.1,s(.08)],[SY-s(.02),sw*1.18,s(.083)],[SY+s(.022),sw*.98,s(.07)],[SY+s(.038),s(.06),s(.045)]],32,k=>k===0?shade(top,.02):top,{bottom:true});
             // as pontas dos ombros saem do próprio colete: os cantos de cima sobem em bico
             const d=B.data;for(let i=v0;i<d.length;i+=10){const ax=Math.abs(d[i]),k=Math.max(0,(ax-sw*.62)/(sw*.58)),w=Math.max(0,Math.min(1,(d[i+1]-(SY-s(.06)))/s(.09)));if(k>0&&w>0){d[i+1]+=s(.075)*Math.pow(k,1.6)*w;d[i]*=1+.04*k*w;}}
             renorm(B,v0);}
         // decote em V escuro com o losango da Diamante
-        const vy=SY+s(vest?.03:.02),vb=SY-s(vest?.1:.085);decal(B,VS,[[-s(.05),vy],[s(.05),vy],[s(.002),vb],[-s(.002),vb]],suit,s(.005));
+        const vy=SY+s(vest?.03:.02),vb=SY-s(vest?.085:.075);decal(B,VS,[[-s(.05),vy],[s(.05),vy],[s(.002),vb],[-s(.002),vb]],suit,s(.005));
         const ly=(vy+vb)/2-s(.012);decal(B,VS,[[0,ly+s(.03)],[s(.02),ly],[0,ly-s(.03)],[-s(.02),ly]],dc,s(.009),.12);
         if(!vest)[-1,1].forEach(sd=>ell(B,[sd*sw*.8,SY+s(.004),0],s(.05),s(.026),s(.05),top,0,{lat:6,lon:12}));// ombreiras assentadas no tronco// ombreiras pequenas
         // ---------------- pernas: legging, botas (altas ou curtas), faixa clara no cano
         [-1,1].forEach(sd=>{const L=sd>0?'L':'R',Hp=pv('leg'+L),K=pv('shin'+L),A=pv('foot'+L);
-            const l0=P['leg'+L].data.length;tube(P['leg'+L],[[Hp[0],Hp[1]+s(.03),Hp[2],s(.05)],[(Hp[0]+K[0])/2,(Hp[1]+K[1])/2,(Hp[2]+K[2])/2,s(.047)],[K[0],K[1],K[2],s(.036)]],36,()=>legs,{sub:14});
-            // o V do collant pintado na própria coxa (sem duas peças se cruzando): alto por fora, descendo até a virilha
-            recol(P['leg'+L],l0,c=>c[1]>hipY-s(.1)+Math.max(0,sd*c[0])*1.25?suit:null);
+            // coxa feita à mão: cada coluna tem um vértice exatamente na divisa do V do collant, então a borda sai lisa
+            const T0=[Hp[0],Hp[1]+s(.03),Hp[2]],ax=V3.sub(K,T0),rad=v=>v<.5?s(.05)+(s(.047)-s(.05))*v*2:s(.047)+(s(.036)-s(.047))*(v-.5)*2,
+                e1=[1,0,0],e2=V3.norm(V3.cross(ax,e1)),pt=(v,th)=>{const c=V3.add(T0,V3.mul(ax,v)),r=rad(v);return V3.add(c,V3.add(V3.mul(e1,Math.cos(th)*r),V3.mul(e2,Math.sin(th)*r)));},
+                yB=q=>hipY-s(.1)+Math.max(0,sd*q[0])*1.25,NC=40,cols=[];
+            for(let c=0;c<=NC;c++){const th=c/NC*TAU;let lo=0,hi=1;for(let it=0;it<30;it++){const m=(lo+hi)/2,q=pt(m,th);if(q[1]>yB(q))lo=m;else hi=m;}const vb=(lo+hi)/2,col=[];
+                for(let r=0;r<=5;r++)col.push(pt(vb*r/5,th));for(let r=1;r<=12;r++)col.push(pt(vb+(1-vb)*r/12,th));cols.push(col);}
+            for(let c=0;c<NC;c++)for(let r=0;r<17;r++){const ctr=V3.add(T0,V3.mul(ax,.5));face(P['leg'+L],ctr,[cols[c][r],cols[c+1][r],cols[c+1][r+1],cols[c][r+1]],r<5?suit:legs);}
             const kb=V3.add(K,[0,-s(.04),0]);tube(P['shin'+L],[[K[0],K[1]+s(.01),K[2],s(.036)],[(K[0]+A[0])/2,(K[1]+A[1])/2,(K[2]+A[2])/2,s(.031)],[A[0],A[1],A[2],s(.027)]],16,()=>bootHi?boots:legs,{});if(!bootHi)tube(P['shin'+L],[[A[0],A[1]+s(.06),A[2],s(.037)],[A[0],A[1],A[2],s(.036)]],16,()=>boots,{});
             if(bootHi){tube(P['shin'+L],[[kb[0],kb[1]-s(.02),kb[2],s(.043)],[kb[0],kb[1]+s(.05),kb[2],s(.046)]],14,()=>boots,{});if(band)tube(P['shin'+L],[[kb[0],kb[1]+s(.044),kb[2],s(.051)],[kb[0],kb[1]+s(.06),kb[2],s(.051)]],14,()=>bandC,{});}
             ell(P['foot'+L],[A[0],A[1]-s(.035),A[2]+s(.035)],s(.034),s(.028),s(.075),boots,0,{lat:6,lon:10});});
         // ---------------- braços: pele em cima, luvas escuras (ou pele) do cotovelo à mão
         const AR=RB.armRest;[-1,1].forEach(sd=>{const L=sd>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F,gc=glove?suit:skin;
-            if(!vest)ell(P['arm'+L],S,s(.03),s(.03),s(.03),top,0,{lat:6,lon:10});
-            tube(P['arm'+L],[[S[0],S[1]-s(.01),S[2],s(.031)],[(S[0]+E[0])/2,(S[1]+E[1])/2,(S[2]+E[2])/2,s(.028)],[E[0],E[1],E[2],s(.025)]],10,()=>skin,{});
-            tube(P['fore'+L],[[E[0],E[1]+s(.004),E[2],s(.03)],[(E[0]+F[0])/2,(E[1]+F[1])/2,(E[2]+F[2])/2,s(.024)],[F[0],F[1]+s(.02),F[2],s(.021)]],10,()=>gc,{});
-            if(glove&&band)tube(P['fore'+L],[[E[0],E[1]-s(.005),E[2],s(.036)],[E[0]+(F[0]-E[0])*.08,E[1]+(F[1]-E[1])*.08,E[2],s(.036)]],14,()=>bandC,{});
-            ell(P['fore'+L],[F[0],F[1]-s(.005),F[2]],s(.026),s(.032),s(.024),gc,0,{lat:6,lon:10});});
+            if(!vest)ell(P['arm'+L],S,s(.033),s(.03),s(.033),top,0,{lat:10,lon:20});
+            const S2=V3.add(S,V3.mul(V3.norm(V3.sub(E,S)),s(vest?.04:.02)));tube(P['arm'+L],[[S2[0],S2[1],S2[2],s(.029)],[(S2[0]+E[0])/2,(S2[1]+E[1])/2,(S2[2]+E[2])/2,s(.027)],[E[0],E[1],E[2],s(.024)]],20,()=>skin,{round0:true});
+            tube(P['fore'+L],[[E[0],E[1]+s(.004),E[2],s(.03)],[(E[0]+F[0])/2,(E[1]+F[1])/2,(E[2]+F[2])/2,s(.024)],[F[0],F[1]+s(.02),F[2],s(.021)]],20,()=>gc,{});
+            if(glove&&band)tube(P['fore'+L],[[E[0],E[1]-s(.005),E[2],s(.036)],[E[0]+(F[0]-E[0])*.08,E[1]+(F[1]-E[1])*.08,E[2],s(.036)]],20,()=>bandC,{});
+            ell(P['fore'+L],[F[0],F[1]-s(.005),F[2]],s(.026),s(.032),s(.024),gc,0,{lat:8,lon:16});});
         // ---------------- cabeça angulosa (queixo fino), visor, olhos, boca
         const hy=neckY+s(.11),HS=lathe(Hm,[[hy-s(.118),s(.003),s(.006)],[hy-s(.095),s(.016),s(.03)],[hy-s(.06),s(.045),s(.058)],[hy-s(.025),s(.068),s(.072)],[hy+s(.02),s(.076),s(.076)],[hy+s(.065),s(.068),s(.068)],[hy+s(.095),s(.035),s(.04)],[hy+s(.105),0,0]],14,()=>skin);
         tube(B,[[0,neckY-s(.01),0,s(.03)],[0,neckY+s(.05),0,s(.028)]],10,()=>skin,{});
@@ -615,15 +619,19 @@
         decal(Hm,HS,[[-s(.011),hy-s(.062)],[s(.011),hy-s(.062)],[s(.008),hy-s(.067)],[-s(.008),hy-s(.067)]],ink,s(.003));
         // ---------------- cabelo armado em forma geométrica (atrás do rosto, emoldurando-o)
         const HC=[0,hy+s(.06),-s(.04)];
-        const slab=(poly,zf,zm,zb,kf,kb)=>{const c=poly.reduce((a,p)=>[a[0]+p[0]/poly.length,a[1]+p[1]/poly.length],[0,0]),ring=(z,k)=>poly.map(([x,y])=>[c[0]+(x-c[0])*k,c[1]+(y-c[1])*k,z]);
-            const F=ring(zf,kf),M=ring(zm,1),Bk=ring(zb,kb),C3=[c[0],c[1],(zf+zb)/2],n=poly.length;
-            for(let i=0;i<n;i++){const j=(i+1)%n;face(Hm,C3,[F[i],F[j],M[j],M[i]],shade(hairC,.03));face(Hm,C3,[M[i],M[j],Bk[j],Bk[i]],shade(hairC,-.05));
-                face(Hm,C3,[[c[0],c[1],zf],F[i],F[j]],shade(hairC,.07));face(Hm,C3,[[c[0],c[1],zb],Bk[j],Bk[i]],shade(hairC,-.1));}};
-        const Y=v=>hy+s(v),X=s;
-        if(hv==='losango'){const T=[0,Y(.31),-s(.08)],Bt=[0,Y(-.07),-s(.09)],Lf=[-s(.17),Y(.08),-s(.07)],Rt=[s(.17),Y(.08),-s(.07)],Fr=[0,Y(.11),s(.06)],Bk=[0,Y(.09),-s(.3)],C3=[0,Y(.1),-s(.09)];
-            [[T,Lf,Fr],[T,Fr,Rt],[T,Rt,Bk],[T,Bk,Lf],[Bt,Fr,Lf],[Bt,Rt,Fr],[Bt,Bk,Rt],[Bt,Lf,Bk]].forEach((f,i)=>face(Hm,C3,f,shade(hairC,[.06,.02,-.06,-.02,0,-.04,-.1,-.06][i])));}
+        // bloco de cabelo: o contorno geométrico continua, mas o volume é arredondado (vários anéis suaves) e de uma cor só
+        const slab=(poly,zf,zm,zb,kf,kb)=>{const c=poly.reduce((a,p)=>[a[0]+p[0]/poly.length,a[1]+p[1]/poly.length],[0,0]),C3=[c[0],c[1],(zf+zb)/2];
+            const fine=[];poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length];for(let k=0;k<4;k++)fine.push([p[0]+(q[0]-p[0])*k/4,p[1]+(q[1]-p[1])*k/4]);});
+            const NR=9,tm=(zf-zm)/(zf-zb),rings=[];for(let i=0;i<NR;i++){const u=i/(NR-1);let z,k;
+                if(u<=tm){const w=u/tm;z=zf+(zm-zf)*(1-Math.cos(w*Math.PI/2));k=kf+(1-kf)*Math.sin(w*Math.PI/2);}
+                else{const w=(u-tm)/(1-tm);z=zm+(zb-zm)*Math.sin(w*Math.PI/2);k=1-(1-kb)*(1-Math.cos(w*Math.PI/2));}
+                rings.push(fine.map(([x,y])=>[c[0]+(x-c[0])*k,c[1]+(y-c[1])*k,z]));}
+            const n=fine.length;for(let r=0;r<NR-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n;face(Hm,C3,[rings[r][i],rings[r][j],rings[r+1][j],rings[r+1][i]],hairC);}
+            for(let i=0;i<n;i++){const j=(i+1)%n;face(Hm,C3,[[c[0],c[1],zf+s(.004)],rings[0][i],rings[0][j]],hairC);face(Hm,C3,[[c[0],c[1],zb-s(.004)],rings[NR-1][j],rings[NR-1][i]],hairC);}};
+        const Y=v=>hy+s(v);
+        if(hv==='losango')slab([[0,Y(.31)],[s(.17),Y(.09)],[0,Y(-.07)],[-s(.17),Y(.09)]],s(.06),-s(.07),-s(.3),.8,.66);
         else if(hv==='triangulo')slab([[0,Y(.27)],[s(.23),Y(.0)],[s(.15),Y(-.03)],[-s(.15),Y(-.03)],[-s(.23),Y(.0)]],s(.05),-s(.07),-s(.29),.84,.72);
-        else if(hv==='redondo'){ell(Hm,[0,Y(.09),-s(.13)],s(.18),s(.18),s(.2),hairC,0,{lat:10,lon:18});}
+        else if(hv==='redondo'){ell(Hm,[0,Y(.09),-s(.13)],s(.18),s(.18),s(.2),hairC,0,{lat:14,lon:24});}
         else if(hv==='trapezio')slab([[-s(.19),Y(.25)],[s(.19),Y(.25)],[s(.12),Y(-.05)],[-s(.12),Y(-.05)]],s(.05),-s(.07),-s(.29),.86,.74);
         else slab(Array.from({length:6},(_,i)=>{const a=i/6*TAU;return [Math.sin(a)*s(.16),Y(.1)+Math.cos(a)*s(.19)];}),s(.05),-s(.07),-s(.29),.85,.72);
         // ---------------- pedra
