@@ -89,7 +89,7 @@
         quartz:{n:'Quartzo',h:[1.3,1.5],hd:7,sil:'invTri',bk:.8,hair:'mane',vars:['selvagem','rabo','media','camadas'],p:['chest','shoulder','navel','arm'],s:['forehead','back','thigh','handback'],color:'#f9a8d4'},
         topaz:{n:'Topázio',h:[1.5,1.7],hd:6,sil:'block',bk:.95,neck:.05,head:'square',big:1,hair:'block',vars:['reto','chanfro','redondo'],p:['shoulder','forehead','navel','ear'],s:['chest','back'],color:'#f5d63a'},
         jade:{n:'Jade',h:[.9,1.1],hd:6.5,sil:'hourglass',bk:.35,skirt:1,hair:'buns',vars:['coques','bob','nuca','mechas'],p:['chest','forehead','navel'],s:['cheek','shoulder','neck'],cut:'var',color:'#6ee7b7'},
-        sapphire:{n:'Safira',h:[.7,.8],hd:5,sil:'triBase',bk:.25,skirt:1,eyes:1,hair:'long',vars:['olho','ondas','enrolado','central'],p:['palm','handback'],s:['chest','forehead'],color:'#93c5fd'},
+        sapphire:{n:'Safira',h:[.65,.75],hd:5,sil:'triBase',bk:.25,skirt:1,eyes:1,hair:'long',vars:['olho','ondas','enrolado','central'],p:['palm','handback'],s:['chest','forehead'],color:'#93c5fd'},
         lapis:{n:'Lápis-Lazúli',h:[.95,1.05],hd:7,sil:'rectSlim',bk:.25,hair:'longMid',vars:['repicado','v','gota','liso'],p:['back'],s:['chest','shoulder'],color:'#60a5fa'},
         zircon:{n:'Zircônia',h:[1.15,1.25],hd:8,sil:'lozenge',bk:.2,pads:1,hair:'helm',vars:['ponta','elmo','tempora'],p:['chest','neck'],s:['forehead','handback'],color:'#67e8f9'},
         emerald:{n:'Esmeralda',h:[1.1,1.25],hd:7.5,sil:'hourglass',bk:.35,pads:.6,hair:'theatre',vars:['leque','topete','cachos'],p:['eye'],s:['chest','forehead'],cut:'var',color:'#34d399'},
@@ -267,6 +267,78 @@
             armRest:{L:{S:piv.armL,E:[X(.255),Y(.535),0],F:[X(.26),Y(.4),s(.03)]},R:{S:piv.armR,E:[-X(.255),Y(.535),0],F:[-X(.26),Y(.4),s(.03)]}},
             clips:['idle','walk','attack','tzpunch','tzsmash','tzcharge','tzhug','hurt','hurtHeavy','bound','clash','stun']},P,OC);
     }
+    // =====================================================================
+    // SAFIRA — do tamanho das Rubis. Vestido em sino até o chão (sem pernas: anda deslizando), faixa clara na
+    // frente, mangas bufantes claras, mãos juntas no peito com os dedos entrelaçados. Cabeça grande e redonda;
+    // a franja sempre cobre os olhos e o cabelo é longo (liso, ondulado, nuvem ou cachos). Pele, cabelo e
+    // vestido em tons de azul.
+    // =====================================================================
+    const SAP_VAR={
+        real:{n:'Safira',w:3,skin:'#4c63d2',dress:'#2a3aa6',panel:'#8fb0f2',sleeve:'#dce8ff',hair:'#d8e6ff',gem:'#2f5bd8'},
+        celeste:{n:'Safira Celeste',w:2,skin:'#5c8fe6',dress:'#3567c9',panel:'#a9cbf6',sleeve:'#e6f1ff',hair:'#e9f3ff',gem:'#4f86e8'},
+        profunda:{n:'Safira Profunda',w:2,skin:'#3a45a6',dress:'#1d2778',panel:'#5d77d4',sleeve:'#b9c9f5',hair:'#b5c9fb',gem:'#1f3cb0'},
+        gelo:{n:'Safira Gelo',w:1.5,skin:'#73a9e8',dress:'#4c87d6',panel:'#cfe2f8',sleeve:'#f3f8ff',hair:'#f6fbff',gem:'#8ab4f2'},
+        anil:{n:'Safira Anil',w:1.5,skin:'#5050c6',dress:'#2c2c94',panel:'#9a9cf0',sleeve:'#d7d9ff',hair:'#cdd3ff',gem:'#3b3fc8'},
+        oceano:{n:'Safira Oceano',w:1.5,skin:'#3f93d2',dress:'#1f69ad',panel:'#8fd0f0',sleeve:'#dff4ff',hair:'#d2f1ff',gem:'#2a7fd0'}};
+    const SAP_HAIR=['liso','ondas','nuvem','cachos'],SAP_FR=['reta','lateral'];
+    function sapphireRig(o){const R=rng(seedOf(o.seed??0)*7+13);let H=o.height||heightOf('sapphire',o.seed);R();
+        const vk=SAP_VAR[o.variant]?o.variant:pickVar(R,SAP_VAR),V=SAP_VAR[vk],lum=(R()-.5)*.1;
+        const skin=shade(o.color?hex(o.color):hex(V.skin),lum),skin2=shade(skin,-.14),dress=shade(hex(V.dress),lum*.6),dressD=shade(dress,-.22),panel=hex(V.panel),sleeve=hex(V.sleeve),hairC=shade(hex(V.hair),lum*.4),dark=shade(skin,-.55);
+        const s=v=>v*H,P={skirt:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh()};Object.values(P).forEach(m=>m.solid=true);const B=P.body,Sk=P.skirt,Hm=P.head;
+        const hv=SAP_HAIR.includes(o.hairVar)?o.hairVar:SAP_HAIR[Math.floor(R()*SAP_HAIR.length)%SAP_HAIR.length],fr=SAP_FR.includes(o.fringe)?o.fringe:SAP_FR[Math.floor(R()*2)%2];
+        const wd=1+(R()-.5)*.12;// volume do vestido
+        // saia em sino até o chão, barra mais escura; faixa clara na frente
+        const SR=[[0,.25,.24],[.018,.262,.252],[.08,.256,.246],[.16,.232,.222],[.24,.196,.186],[.31,.158,.15],[.37,.125,.118],[.41,.103,.097],[.43,.095,.09]].map(([y,a,b])=>[s(y),s(a)*wd,s(b)*wd]);
+        const ST=lathe(Sk,SR,26,k=>k===0?dressD:dress);
+        for(let j=0;j<8;j++){const y0=.425-j*.05,y1=Math.max(.022,y0-.05),w=y=>.034+(.12*wd-.034)*(.425-y)/.4;decal(Sk,ST,[[-s(w(y0)),s(y0)],[s(w(y0)),s(y0)],[s(w(y1)),s(y1)],[-s(w(y1)),s(y1)]],panel,s(.005));}// faixa em pedaços: acompanha a curva do sino
+        // corpete com a faixa clara subindo até o peito; pescoço
+        const BR=[[.42,.096,.088],[.47,.1,.086],[.53,.108,.088],[.575,.1,.08],[.6,.074,.06],[.612,.04,.035]].map(([y,a,b])=>[s(y),s(a),s(b)]);
+        const BT=lathe(B,BR,22,()=>dress);decal(B,BT,[[-s(.03),s(.565)],[s(.03),s(.565)],[s(.034),s(.425)],[-s(.034),s(.425)]],panel,s(.004));
+        seg(B,[0,s(.595),0],[0,s(.66),0],s(.03),s(.029),12,skin,0);
+        // braços: mangas bufantes nos ombros; antebraços dobrados e as mãos juntas no peito, dedos entrelaçados
+        const arm={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,S=[sd*s(.112),s(.578),0],E=[sd*s(.138),s(.468),s(.03)],W=[sd*s(.03),s(.518),s(.105)];
+            ell(A,[sd*s(.118),s(.575),0],s(.068),s(.062),s(.064),sleeve,0,{lat:8,lon:14});tube(A,[[sd*s(.123),s(.552),s(.01),s(.024)],[sd*s(.132),s(.51),s(.02),s(.026)],[...E,s(.026)]],10,()=>skin,{});
+            tube(A,[[...E,s(.026)],[sd*s(.1),s(.485),s(.075),s(.024)],[...W,s(.022)]],10,()=>skin,{});
+            ell(A,[sd*s(.016),s(.527),s(.122)],s(.03),s(.036),s(.026),skin,0,{lat:6,lon:12});arm[sd]={S,E,W,mb:A};});
+        for(let i=0;i<8;i++){const x=s(-.03+i*.0086),own=i%2?P.armL:P.armR,zf=s(.122)+(i%2?s(.012):s(.02));// dedos alternados de cada mão
+            tube(own,[[x,s(.548),s(.128),s(.0072)],[x,s(.556),zf,s(.0072)],[x,s(.545),zf+s(.012),s(.0065)]],6,()=>i%2?skin:skin2,{});}
+        // cabeça grande e redonda
+        const hc=[0,s(.755),0],hr=[s(.125),s(.13),s(.12)],fz=(x,y)=>hr[2]*Math.sqrt(Math.max(0,1-(x/hr[0])**2-((y-hc[1])/hr[1])**2));
+        ell(Hm,hc,hr[0],hr[1],hr[2],skin,0,{lat:12,lon:20});ell(Hm,[0,s(.716),fz(0,s(.716))-s(.004)],s(.012),s(.009),s(.01),skin2,0,{lat:4,lon:8});
+        tube(Hm,[[-s(.016),s(.674),fz(-s(.016),s(.674))+s(.002),s(.0035)],[0,s(.671),fz(0,s(.671))+s(.003),s(.0035)],[s(.014),s(.673),fz(s(.014),s(.673))+s(.002),s(.0035)]],5,()=>dark,{});
+        // cabelo: calota, franja que cobre os olhos e o comprimento (varia)
+        const hcol=()=>shade(hairC,(R()-.5)*.08);ell(Hm,[0,s(.778),-s(.014)],s(.14),s(.135),s(.13),hairC,0,{lat:10,lon:18});
+        const NB=13;for(let i=0;i<NB;i++){const u=i/(NB-1)*2-1,lat=fr==='lateral'?.35*(u+1)/2:0,x=s(.122)*u,L=s(.72-.012*Math.abs(u)+(R()-.5)*.012)+(fr==='lateral'?s(.02)*u:0);
+            const pt=(y,dx,off)=>{const xx=x*dx+s(lat*.12);return [xx,y,fz(Math.max(-hr[0]*.98,Math.min(hr[0]*.98,xx)),y)+off];};
+            tube(Hm,[[...pt(s(.885),.5,s(.03)),s(.022)],[...pt(s(.85),.92,s(.014)),s(.022)],[...pt(s(.79),1,s(.016)),s(.02)],[...pt(L,1.03,s(.018)),s(.012)]],8,()=>hcol(),{});}
+        const yE={liso:.36,ondas:.42,nuvem:.47,cachos:.42}[hv],rad={liso:.03,ondas:.036,nuvem:.05,cachos:.026}[hv],spread={liso:1.12,ondas:1.3,nuvem:1.7,cachos:1.3}[hv];
+        for(let a=50;a<=310;a+=hv==='cachos'?16:11){const th=a*Math.PI/180,sx=Math.sin(th),cz=Math.cos(th),side=Math.abs(cz)<.6?1:0,root=[sx*s(.13),s(.84),cz*s(.122)-s(.012)];
+            const out=k=>[sx*s(.15)*k,cz*s(.15)*k],len=yE+(side?.03:0)+(R()-.5)*.03,C=[[...root,s(rad)]];
+            for(let j=1;j<=6;j++){const f=j/6,y=s(.84-(.84-len)*f),k=1+(spread-1)*Math.pow(f,.8),w=hv==='ondas'?Math.sin(f*7+a*.05)*s(.014)*f:0,[ox,oz]=out(k);C.push([ox+w*cz,y,oz-s(.012)-w*sx,s(rad)*(1-.45*f*f)]);}
+            if(hv==='cachos'){const e=C[C.length-1];C.pop();for(let j=0;j<10;j++){const b=j/10*TAU*2,yy=e[1]+s(.06)*(1-j/10);C.push([e[0]+Math.cos(b)*s(.022),yy,e[2]+Math.sin(b)*s(.022),s(.016)]);}}
+            tube(Hm,C,8,()=>hcol(),{});
+            if(hv==='nuvem')for(let j=0;j<3;j++){const f=.35+j*.3,k=1+(spread-1)*f,[ox,oz]=out(k);ell(Hm,[ox,s(.84-(.84-len)*f),oz-s(.012)],s(.055),s(.05),s(.055),hcol(),0,{lat:6,lon:10});}}
+        // pedra: palma / costas da mão (primárias), peito ou testa
+        const K=CASTE.sapphire,sd=R()<.5?-1:1,gemAt=o.gemAt||pickWeighted(R,K.p,K.s),so={stoneColor:V.gem},gs=s(.026);
+        if(gemAt==='palm')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.045),s(.53),s(.118)],V3.norm([sd*.9,.1,.4]),gs*.9);
+        else if(gemAt==='handback')setStone(sd<0?P.armR:P.armL,'sapphire',so,[sd*s(.04),s(.522),s(.13)],V3.norm([sd*.5,.1,.85]),gs);
+        else if(gemAt==='forehead')setStone(Hm,'sapphire',so,[0,s(.875),fz(0,s(.875))+s(.03)],[0,.4,1],gs);
+        else setStone(B,'sapphire',so,[0,s(.585),BT.z(0,s(.585))+s(.004)],[0,.15,1],gs);
+        Object.values(P).forEach(m=>smoothNormals(m,42));
+        const piv={skirt:[0,s(.42),0],body:[0,s(.42),0],head:[0,s(.63),0],armL:[s(.112),s(.578),0],armR:[-s(.112),s(.578),0]},par={skirt:'body',body:null,head:'body',armL:'body',armR:'body'};
+        const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n],parent:par[n],stones:P[n].stones||[]});
+        return {caste:'sapphire',style:'sapphire',smoke:hex(V.skin),H,variant:vk,variantName:V.n,hair:hv+' · franja '+fr,gemAt,gemSide:sd,gemCol:hex(V.gem),parts,legLen:s(.3),
+            pts:{L:['armL',[s(.016),s(.527),s(.122)]],R:['armR',[-s(.016),s(.527),s(.122)]],H:['head',[0,s(.8),s(.12)]],C:['body',[0,s(.55),s(.1)]]},
+            clips:['idle','walk','hurt','hurtHeavy','flinch','flinchHeavy','bound','clash','stun']};}
+    // poses da Safira: o vestido desliza (sem passos); o corpo balança de leve e a saia acompanha com atraso
+    function sapPose(rig,clip,t,o){o=o||{};const P={},H=rig.H,ez=x=>x<0?0:x>1?1:x*x*(3-2*x),pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
+        if(clip==='walk'){const ph=t*TAU*(o.freq||1.05)*.8;P.body={t:[0,Math.abs(Math.sin(ph))*H*.007,0],rz:Math.sin(ph)*.025,rx:.03};P.skirt={rx:Math.sin(ph*2-.6)*.025-.02,rz:-Math.sin(ph-.5)*.03};P.head={ry:-Math.sin(ph)*.05,rx:.05};}
+        else if(clip==='hurt'||clip==='flinch'){const k=pul(t%1.4,0,.1,.25,.9);P.body={rx:-.22*k};P.head={rx:-.25*k};P.skirt={rx:.12*k};}
+        else if(clip==='hurtHeavy'||clip==='flinchHeavy'){const k=pul(t%1.6,0,.12,.45,1.3);P.body={rx:-.42*k,t:[0,0,-H*.12*k]};P.head={rx:-.35*k};P.skirt={rx:.25*k};}
+        else if(clip==='stun'){const w=Math.sin(t*2.6);P.body={rz:w*.08,rx:.1};P.head={rx:.3,rz:-w*.14};P.skirt={rz:-w*.05};}
+        else if(clip==='bound'){const w=Math.sin(t*14)*.05;P.body={rz:w};P.head={rz:-w*1.5};}
+        else{const b=Math.sin(t*1.5),sw=Math.sin(t*.45),look=Math.sin(t*.37)*Math.max(0,Math.sin(t*.13))*.4;P.body={t:[0,b*H*.002,0],rx:b*.008,rz:sw*.012};P.skirt={rz:-sw*.01};P.head={ry:look,rx:.05+b*.01};}
+        return P;}
     // =====================================================================
     // FAMÍLIA QUARTZO (Quartzo, Ametista, Jaspe, Ágata) — referências enviadas:
     // um só tipo de corpo (ombros largos, braços grossos, coxas fortes, cabeça
@@ -844,7 +916,7 @@
         bound(P,t){const w=Math.sin(t*14)*.06;P.body={rz:w,rx:-.05};P.armL={rz:-.08};P.armR={rz:.08};P.head={rz:-w*1.5};},
         clash(P,t,o,{pul}){const k=pul(t,0,.1,.25,.8);P.armR={rx:.4*k};P.body={rx:-.15*k};}};
     TZP.flinch=TZP.hurt;TZP.flinchHeavy=TZP.hurtHeavy;
-    function poseOf(rig,clip,t,o){o=o||{};if(rig.style==='quartz')return quartzPose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    function poseOf(rig,clip,t,o){o=o||{};if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -1388,9 +1460,9 @@
             // estilhaçada (morte): ao assentar no chão, a pedra se parte em pedaços
             if(I.shatter&&dt>tf+.3){out.stones[out.stones.length-1]=null;(out.shards=out.shards||[]).push({i,M:m4.T(x,0,z)});}});
         out.done=t>T0+2;return out;}
-    const RIG={topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
+    const RIG={sapphire:sapphireRig,topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
     function topazBody(mb,o){const r=(RIG[o.caste]||quartzRig)(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
-    const BODY={topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
+    const BODY={sapphire:topazBody,topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
 
     // Suaviza o sombreamento: junta as normais de vértices na mesma posição quando o ângulo entre
     // as faces é menor que `crease` (quinas de verdade continuam marcadas). Trechos em mb.keep (a pedra) ficam facetados.
