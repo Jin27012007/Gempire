@@ -737,6 +737,7 @@
         vinho:{n:'avental-macacão',suit:'#6e1f35',top:'#3a2b44',legs:'long',pants:'#4a1828',boots:'#2a1a1d',w:1.5}};
     const BIS_HAIR=['soltos','rabo','curto'];
     // armas das Bismutos rebeldes: o braço se transforma (não é arma solta: se quebrar, ela forma de novo)
+    const BIS_WORK=['workhammer','workscrew','worksaw'];
     const BIS_ARM={b_machado:{k:'machado',n:'Braço-machado',side:['R']},b_martelo:{k:'martelo',n:'Mãos-martelo',side:['L','R']},b_maca:{k:'maca',n:'Mãos-maça',side:['L','R']},b_barricada:{k:'barricada',n:'Braços-barricada',side:['L','R']}};
     const BIS_RAIN=['#ff5ea8','#ff9b4d','#ffe15c','#6fe0a0','#57c6ff','#8f8bff','#d27bff'];
     function bismuthRig(o){const R=rng(seedOf(o.seed??0)*7+53);let H=o.height||heightOf('bismuth',o.seed);R();
@@ -839,40 +840,86 @@
         const PTS=RB.pts;if(!reb){delete PTS.W;delete PTS.SH;delete PTS.WT;}delete PTS.BALL;for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
         // ---------------- braços que viram armas (rebeldes): o próprio braço se transforma, cristal da cor da pele com bordas iridescentes
         const BK=BIS_ARM[o.weapon]?o.weapon:null,BA=BK&&BIS_ARM[BK],SUM=[];
-        if(BA){const irid=i=>mix(shade(hex(BIS_RAIN[(i+off)%BIS_RAIN.length]),.05),[1,1,1],.15),metal=shade(mix(skin,[.75,.8,.9],.25),-.08),metalD=shade(metal,-.12);
+        // braços elásticos: gomos que preenchem o cotovelo quando o antebraço se estica (alcance de lança)
+        const BDIR={},sr=BA&&BA.k==='martelo'?.086:.05;['L','R'].forEach(L=>{const E=AR[L].E,F=AR[L].F,d=V3.norm(V3.sub(F,E));BDIR[L]=d;for(let i=0;i<4;i++){const m=mesh();m.solid=true;tube(m,[[...V3.add(F,V3.mul(d,-s(.03))),s(sr)],[...V3.add(F,V3.mul(d,s(.09))),s(sr*1.04)],[...V3.add(F,V3.mul(d,s(.18))),s(sr)]],14,()=>BA&&BA.k==='martelo'?shade(skin,-.06):skin,{});smoothNormals(m,38);parts['st'+L+i]={data:m.data,pivot:F.slice(),parent:'fore'+L,stones:[]};}});
+        {const metal=shade(skin,-.06),metalD=shade(skin,-.17),irid=i=>shade(skin,[.07,-.02,.03,-.1,.05,-.05,0][i%7]);
             const frame=L=>{const E=AR[L].E,F=AR[L].F,A=V3.norm(V3.sub(F,E)),z=[0,0,1],Bv=V3.norm(V3.sub(z,V3.mul(A,V3.dot3(A,z)))),N=V3.cross(A,Bv),at=(a,b,c)=>V3.add(F,V3.add(V3.mul(A,s(a)),V3.add(V3.mul(Bv,s(b)),V3.mul(N,s(c||0)))));return {E,F,A,Bv,N,at};};
             // lâmina facetada: o contorno fica afiado (espessura zero) e o miolo engrossa; faixa externa iridescente
             const blade=(mb,fr,poly,th)=>{const c=poly.reduce((q,p)=>[q[0]+p[0]/poly.length,q[1]+p[1]/poly.length],[0,0]),n=poly.length;
                 for(let i=0;i<n;i++){const p0=poly[i],p1=poly[(i+1)%n],m0=[c[0]+(p0[0]-c[0])*.62,c[1]+(p0[1]-c[1])*.62],m1=[c[0]+(p1[0]-c[0])*.62,c[1]+(p1[1]-c[1])*.62];
                     [1,-1].forEach(sg=>{const C3=fr.at(c[0],c[1],-sg*th*3),cc=fr.at(c[0],c[1],sg*th),a0=fr.at(m0[0],m0[1],sg*th*.55),a1=fr.at(m1[0],m1[1],sg*th*.55);
                         face(mb,C3,[cc,a0,a1],sg>0?metal:metalD,.04);face(mb,C3,[a0,fr.at(p0[0],p0[1],0),fr.at(p1[0],p1[1],0),a1],irid(i),.25);});}};
-            if(BA.k==='machado'){const L='R',fr=frame(L),m=mesh();
+            if(!BA);else if(BA.k==='machado'){const L='R',fr=frame(L),m=mesh();
                 blade(m,fr,[[-.17,-.03],[-.05,-.05],[.12,-.045],[.21,-.02],[.27,.035],[.22,.115],[.12,.16],[0,.14],[-.09,.08],[-.17,.045]],.024);
                 tube(m,[[...fr.at(-.12,0),s(.06)],[...fr.at(.02,0),s(.058)],[...fr.at(.1,-.01),s(.034)]],10,()=>metal,{});
                 parts.formR={data:m.data,pivot:fr.F.slice(),parent:'foreR',stones:[]};SUM.push(['formR',fr.F.slice()]);PTS.W=['formR',fr.at(.2,.1)];}
-            else if(BA.k==='martelo')['L','R'].forEach(L=>{const fr=frame(L),m=mesh(),C=fr.at(.08,0);
-                tube(m,[[...fr.at(-.03,0),s(.056)],[...fr.at(.06,0),s(.05)]],10,()=>metal,{});
-                tube(m,[[...V3.add(C,V3.mul(fr.Bv,-s(.11))),s(.07)],[...V3.add(C,V3.mul(fr.Bv,s(.11))),s(.07)]],8,()=>metal,{round0:false,round1:false});
-                [-1,1].forEach(e=>tube(m,[[...V3.add(C,V3.mul(fr.Bv,e*s(.11))),s(.078)],[...V3.add(C,V3.mul(fr.Bv,e*s(.135))),s(.074)]],8,()=>irid(e>0?2:4),{round0:false,round1:false}));
-                tube(m,[[...V3.add(C,V3.mul(fr.Bv,-s(.03))),s(.074)],[...V3.add(C,V3.mul(fr.Bv,s(.03))),s(.074)]],8,()=>irid(L==='L'?1:5),{round0:false,round1:false});
-                parts['form'+L]={data:m.data,pivot:fr.F.slice(),parent:'fore'+L,stones:[]};SUM.push(['form'+L,C.slice()]);PTS['H'+L]=['form'+L,V3.add(C,V3.mul(fr.Bv,-s(.13)))];});
+            else if(BA.k==='martelo')['L','R'].forEach(L=>{const fr=frame(L),m=mesh(),C=fr.at(.1,0),mE=V3.add(fr.E,V3.mul(V3.sub(fr.F,fr.E),.1));
+                tube(m,[[...mE,s(.066)],[...V3.add(fr.E,V3.mul(V3.sub(fr.F,fr.E),.55)),s(.088)],[...fr.at(.02,0),s(.092)],[...fr.at(.08,0),s(.085)]],12,()=>metal,{});// o antebraço engrossa até virar o cabo
+                tube(m,[[...V3.add(C,V3.mul(fr.Bv,-s(.135))),s(.1)],[...V3.add(C,V3.mul(fr.Bv,s(.135))),s(.1)]],8,()=>metal,{round0:false,round1:false});
+                [-1,1].forEach(e=>tube(m,[[...V3.add(C,V3.mul(fr.Bv,e*s(.135))),s(.108)],[...V3.add(C,V3.mul(fr.Bv,e*s(.165))),s(.102)]],8,()=>metalD,{round0:false,round1:false}));
+                tube(m,[[...V3.add(C,V3.mul(fr.Bv,-s(.035))),s(.105)],[...V3.add(C,V3.mul(fr.Bv,s(.035))),s(.105)]],8,()=>irid(L==='L'?1:5),{round0:false,round1:false});
+                parts['form'+L]={data:m.data,pivot:fr.F.slice(),parent:'fore'+L,stones:[]};SUM.push(['form'+L,C.slice()]);PTS['H'+L]=['form'+L,V3.add(C,V3.mul(fr.Bv,-s(.16)))];});
             else if(BA.k==='maca')['L','R'].forEach(L=>{const fr=frame(L),m=mesh(),C=fr.at(.04,0);ell(m,C,s(.078),s(.078),s(.078),metal,0,{lat:8,lon:12});
                 const NS=16;for(let i=0;i<NS;i++){const y=1-2*(i+.5)/NS,r=Math.sqrt(1-y*y),a=i*2.39996,d=V3.norm(V3.add(V3.mul(fr.A,y),V3.add(V3.mul(fr.Bv,Math.cos(a)*r),V3.mul(fr.N,Math.sin(a)*r))));
                     if(V3.dot3(d,fr.A)<-.6)continue;tube(m,[[...V3.add(C,V3.mul(d,s(.06))),s(.026)],[...V3.add(C,V3.mul(d,s(.15))),0]],5,()=>irid(i),{round0:false,round1:false});}
-                parts['form'+L]={data:m.data,pivot:fr.F.slice(),parent:'fore'+L,stones:[]};SUM.push(['form'+L,C.slice()]);});
+                parts['form'+L]={data:m.data,pivot:fr.F.slice(),parent:'fore'+L,stones:[]};SUM.push(['form'+L,C.slice()]);PTS[L]=['form'+L,C.slice()];});
             else{// barricada: os dois braços juntos à frente viram uma parede de cristal em degraus (presa ao tronco)
                 const m=mesh(),Wc=[0,SY-s(.15),s(.27)],box=(c,hx,hy,hz,col,e)=>{const v=(x,y,z)=>[c[0]+x*hx,c[1]+y*hy,c[2]+z*hz];[[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]].forEach(q=>face(m,c,q.map(p=>v(...p)),col,e));};
                 box(Wc,s(.2),s(.21),s(.03),metal,0);let z=Wc[2]+s(.03);[[.175,.185,4],[.13,.14,2],[.085,.095,1],[.04,.05,6]].forEach(([hx,hy,ci],k)=>{box([Wc[0],Wc[1],z+s(.008)],s(hx),s(hy),s(.008),k?irid(ci):shade(metal,.06),k?.22:0);z+=s(.016);});
                 [-1,1].forEach(e=>box([e*s(.2),Wc[1],Wc[2]],s(.02),s(.22),s(.04),irid(e>0?3:0),.2));
                 parts.wall={data:m.data,pivot:[0,SY-s(.15),0],parent:'body',stones:[]};SUM.push(['wall',Wc.slice()]);PTS.SH=['wall',[0,Wc[1],z]];}
+        // ferramentas de trabalho (Bismutos do império): a mão direita vira martelo, chave de fenda ou serrote; e o cenário (parede, cavalete com tábua)
+        if(!BA&&!reb){const fr=frame('R'),boxM=(m,c,hx,hy,hz,col,e)=>{const v=(x,y,z)=>[c[0]+x*hx,c[1]+y*hy,c[2]+z*hz];[[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]].forEach(q=>face(m,c,q.map(p=>v(...p)),col,e));};
+            const sleeve=m=>tube(m,[[...fr.at(-.06,0),s(.056)],[...fr.at(.03,0),s(.048)]],10,()=>metal,{});
+            {const m=mesh(),C=fr.at(.07,0);sleeve(m);tube(m,[[...V3.add(C,V3.mul(fr.Bv,-s(.075))),s(.042)],[...V3.add(C,V3.mul(fr.Bv,s(.075))),s(.042)]],8,()=>metal,{round0:false,round1:false});
+                tube(m,[[...V3.add(C,V3.mul(fr.Bv,-s(.075))),s(.046)],[...V3.add(C,V3.mul(fr.Bv,-s(.09))),s(.044)]],8,()=>metalD,{round0:false,round1:false});parts.toolHammer={data:m.data,pivot:fr.F.slice(),parent:'foreR',stones:[]};}
+            {const m=mesh();sleeve(m);ell(m,fr.at(.035,0),s(.05),s(.05),s(.05),metal,0,{lat:6,lon:10});tube(m,[[...fr.at(.07,0),s(.013)],[...fr.at(.2,0),s(.011)],[...fr.at(.24,0),s(.003)]],6,()=>metalD,{flat:.4,round1:false});parts.toolScrew={data:m.data,pivot:fr.F.slice(),parent:'foreR',stones:[]};}
+            {const m=mesh(),poly=[[.02,-.03]];for(let i=0;i<10;i++){const a=.04+i*.03;poly.push([a,-.03],[a+.015,-.045]);}poly.push([.35,-.03],[.35,.03],[.06,.075],[.0,.04]);sleeve(m);blade(m,fr,poly,.004);parts.toolSaw={data:m.data,pivot:fr.F.slice(),parent:'foreR',stones:[]};}
+            {const m=mesh(),zW=s(.62),wc=[.62,.6,.52],wd=shade(hex('#8a7f73'),0);boxM(m,[0,s(.55),zW],s(.36),s(.55),s(.025),hex('#9c948a'),0);
+                for(let r=0;r<7;r++)boxM(m,[0,s(.1+r*.15),zW-s(.026)],s(.36),s(.004),s(.003),shade(hex('#9c948a'),-.18),0);
+                for(let r=0;r<7;r++)for(let c=0;c<3;c++)boxM(m,[s(-.24+c*.24+(r%2?.12:0)),s(.175+r*.15),zW-s(.026)],s(.003),s(.075),s(.003),shade(hex('#9c948a'),-.18),0);
+                parts.propWall={data:m.data,pivot:[0,0,zW],parent:null,stones:[]};}
+            {const m=mesh(),zB=s(.42),yB=s(.47),wood=hex('#b08455'),woodD=shade(wood,-.2);boxM(m,[0,yB,zB],s(.4),s(.014),s(.09),wood,0);
+                [-1,1].forEach(e=>{boxM(m,[e*s(.28),yB-s(.03),zB],s(.012),s(.016),s(.11),woodD,0);[-1,1].forEach(f=>boxM(m,[e*s(.28),(yB-s(.04))/2,zB+f*s(.08)],s(.012),(yB-s(.04))/2,s(.012),woodD,0));});
+                parts.propBoard={data:m.data,pivot:[0,0,zB],parent:null,stones:[]};}}
         }
-        if(BA)return Object.assign(RB,{caste:'bismuth',rebel:true,bisArm:BA.k,bisSides:BA.side,weapon:'b'+BA.k,weaponKind:BK,weaponName:BA.n,forged:false,summon:SUM,boost:{fist:BA.k==='maca'?2.3:BA.k==='martelo'?1.4:1,foot:1,head:1},
+        if(BA)return Object.assign(RB,{caste:'bismuth',rebel:true,bisDir:BDIR,bisArm:BA.k,bisSides:BA.side,weapon:'b'+BA.k,weaponKind:BK,weaponName:BA.n,forged:false,summon:SUM,boost:{fist:BA.k==='maca'?2.3:BA.k==='martelo'?1.4:1,foot:1,head:1},
             variantName:V.n+' rebelde',smoke:hex(V.skin),variant:vk,outfitVar:ok,hair:'dreads '+hv+(band?' · faixa':'')+' · '+OU.n,gemAt,gemSide:sd,gemCol:hex('#c9a2e8'),gemSpot:GSP,pts:PTS,
             clips:(BA.k==='barricada'?RB.clips.filter(k=>['idle','walk','kick','flykick','stomp','headbutt','dodge','hurt','hurtHeavy','bound','clash','stun'].includes(k)):RB.clips.filter(k=>!['powerup','summon','spindash','slide'].includes(k))).concat(['summon'],BA.k==='machado'?['bladeH','bladeV']:BA.k==='martelo'?['hammer3']:BA.k==='barricada'?['block','shieldbash']:[])});
-        return Object.assign(RB,{caste:'bismuth',rebel:reb,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,outfitVar:ok,hair:'dreads '+hv+(band?' · faixa':'')+' · '+OU.n,gemAt,gemSide:sd,gemCol:hex('#c9a2e8'),gemSpot:GSP,pts:PTS,
-            clips:RB.clips.filter(k=>!(reb?['summon']:['powerup','summon','swingH','swingV','slam','chargeH']).includes(k))});}
+        return Object.assign(RB,{caste:'bismuth',rebel:reb,bisWork:!reb,bisDir:BDIR,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,outfitVar:ok,hair:'dreads '+hv+(band?' · faixa':'')+' · '+OU.n,gemAt,gemSide:sd,gemCol:hex('#c9a2e8'),gemSpot:GSP,pts:PTS,
+            clips:RB.clips.filter(k=>!(reb?['summon']:['powerup','summon','swingH','swingV','slam','chargeH']).includes(k)).concat(reb?[]:BIS_WORK)});}
     // ---------------- poses das Bismutos com os braços transformados
-    function bisPose(rig,clip,t,o){o=o||{};const K=rig.bisArm,nw=!!o.noWeapon&&clip!=='summon',ez=ez0,H=rig.H,own=['bladeH','bladeV','hammer3','block','shieldbash'].includes(clip),sum=clip==='summon';
+    function bisPose(rig,clip,t,o){o=o||{};const H=rig.H,ez=ez0,T=PT0(t,o.period||PER[clip]||1.5),pul=(a,b,c,d)=>T<a?0:T<b?ez((T-a)/(b-a)):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
+        if(rig.bisWork&&BIS_WORK.includes(clip))return bisWorkPose(rig,clip,t,o);
+        const P=rig.bisArm?bisPose0(rig,clip,t,o):quartzPose(rig,clip,t,o);
+        if(rig.bisWork)['toolHammer','toolScrew','toolSaw','propWall','propBoard'].forEach(n=>P[n]={s:.001});
+        // braços elásticos: no golpe o antebraço se estica (alcance de lança) e recolhe depois
+        const St={L:0,R:0},K=rig.bisArm;
+        if(K&&!(o.noWeapon&&clip!=='summon')){
+            if(clip==='bladeH')St.R=.62*pul(.3,.55,.72,.98);else if(clip==='bladeV')St.R=.62*pul(.3,.44,.58,.88);
+            else if(clip==='hammer3')[[.55,'R'],[1.2,'L'],[2,'R'],[2,'L']].forEach(([t0,sd])=>{St[sd]=Math.max(St[sd],.58*pul(t0-.16,t0-.02,t0+.12,t0+.42));});
+            else if(clip==='attack'&&K==='maca'){St.L=.6*pul(.1,.26,.34,.52);St.R=.6*pul(.42,.58,.66,.88);}
+            else if(clip==='shieldbash'){const l=.45*pul(.62,.88,1.0,1.5);St.L=St.R=l;P.wall=Object.assign({},P.wall,{t:[0,0,H*l]});}}
+        bisStretch(rig,P,St);return P;}
+    function bisStretch(rig,P,St){const H=rig.H;['L','R'].forEach(sd=>{const L=H*St[sd],d=rig.bisDir[sd],l=H*.18;
+        if(L>H*.01)['form'+sd,'hand'+sd].forEach(n=>{if(rig.parts[n])P[n]=Object.assign({},P[n],{t:V3.mul(d,L)});});
+        for(let i=0;i<4;i++){const o=Math.max(0,L-l)*i/3;P['st'+sd+i]=L>H*.02?{t:V3.mul(d,o)}:{s:.001};}});}
+    // trabalho das Bismutos do império: a mão vira a ferramenta (com brilho) e trabalha num cenário simples
+    function bisWorkPose(rig,clip,t,o){const H=rig.H,ez=ez0,T=PT0(t,o.period||PER[clip]),P=quartzPose(rig,'idle',t,o),g=ez((T-.25)/.35)*(1-ez((T-3.85)/.3)),k=ez((T-.05)/.4)*(1-ez((T-3.75)/.4));
+        const set=(sd,rx,rz,frx,tw)=>{const a=P['arm'+sd]||{},f=P['fore'+sd]||{},m=sd==='L'?1:-1,L=(x,y)=>(x||0)+(y-(x||0))*k;P['arm'+sd]={rx:L(a.rx,rx),rz:L(a.rz,rz*m)};P['fore'+sd]={rx:L(f.rx,frx),tw:L(f.tw,(tw||0)*m)};};
+        const add=(n,q)=>{P[n]=Object.assign({},P[n]);for(const kk in q)P[n][kk]=kk==='t'?(P[n].t||[0,0,0]).map((v,i)=>v+q.t[i]*k):(P[n][kk]||0)+q[kk]*k;};
+        const tool={workhammer:'toolHammer',workscrew:'toolScrew',worksaw:'toolSaw'}[clip];['toolHammer','toolScrew','toolSaw'].forEach(n=>P[n]={s:n===tool?Math.max(.001,g):.001});P.handR={s:Math.max(.001,1-g)};
+        P.propWall=clip==='worksaw'?{s:.001}:{t:[0,0,clip==='workhammer'?-H*.17:-H*.02]};P.propBoard={s:clip==='worksaw'?1:.001};
+        const w=T<.75||T>3.55?0:1,lp=Math.min(1,Math.max(0,(T-.6)/.3))*(1-Math.min(1,Math.max(0,(T-3.4)/.3)));
+        if(clip==='workhammer'){// martela a parede: mão esquerda apoiada, a direita bate em ritmo
+            const u=((T-.75)*1.7)%1,r=T<.75?1:u<.7?ez(u/.7):1-Math.pow((u-.7)/.3,2),rr=1-(1-r)*lp;
+            set('L',-1.35,.1,-.55);set('R',-1.3-.75*rr,-.12,-.2-1.0*rr);add('body',{rx:.08,ry:.12});add('head',{rx:.1});}
+        else if(clip==='workscrew'){// aparafusa: braço à frente, o punho gira para lá e para cá
+            const tw=Math.sin((T-.75)*8)*.9*lp;set('L',-1.35,.1,-.55);set('R',-1.42,-.18,-.12,tw);add('body',{rx:.06,ry:.1});add('head',{rx:.12});P.foreR.tw=(P.foreR.tw||0)+tw;}
+        else{// serra a tábua no cavalete: inclinada, vai e vem
+            const ph=Math.sin((T-.75)*TAU*1.3)*lp;set('L',-.9,.05,-.75);set('R',-.85-.3*ph,-.15,-.75+.45*ph);add('body',{rx:.32});add('hips',{t:[0,-H*.05,0]});add('head',{rx:.15});}
+        bisStretch(rig,P,{L:0,R:0});return P;}
+    function bisPose0(rig,clip,t,o){o=o||{};const K=rig.bisArm,nw=!!o.noWeapon&&clip!=='summon',ez=ez0,H=rig.H,own=['bladeH','bladeV','hammer3','block','shieldbash'].includes(clip),sum=clip==='summon';
         if(nw&&own)clip='idle';const P=quartzPose(rig,own||sum?'idle':clip,t,o),T=PT0(t,o.period||PER[clip]||1.5),pul=(a,b,c,d)=>T<a?0:T<b?ez((T-a)/(b-a)):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const g=nw?0:sum?Math.min(1,Math.max(0,(T-1.12)/.3)):1;['L','R'].forEach(sd=>{if(rig.bisSides.includes(sd))P['hand'+sd]={s:Math.max(.001,1-g)};});
         const set=(sd,k,rx,rz,ry,frx,tw)=>{if(k<=0)return;const a=P['arm'+sd]||{},f=P['fore'+sd]||{},m=sd==='L'?1:-1,L=(x,y)=>(x||0)+(y-(x||0))*k;P['arm'+sd]={rx:L(a.rx,rx),rz:L(a.rz,rz*m),ry:L(a.ry,(ry||0)*m)};P['fore'+sd]={rx:L(f.rx,frx),tw:L(f.tw,(tw||0)*m)};};
@@ -892,11 +939,13 @@
             const sw=T<.36?0:T<.62?ez((T-.36)/.26):1,back=T<.75?0:ez((T-.85)/.55),k=T<.36?ez(T/.36):1-back,rx=-2.95+1.85*sw;
             set('R',k,rx,.08,0,-.45*(1-sw),3.14);add('body',{rx:(-.12+.35*sw)*k});set('L',k,-.3,.2,0,-1.2);if(back>0)stance(back);return P;}
         if(clip==='hammer3'){// marteladas: direita, esquerda e as duas juntas
-            const strike=(t0,sd)=>{if(T<t0-.42||T>t0+.55)return;const DN=[-1.4,-.32,0,-.05];
+            const strike=(t0,sd)=>{if(T<t0-.42||T>t0+.55)return;const DN=[-1.62,-.3,0,-.05];
                 if(T<t0-.12)set(sd,ez((T-(t0-.42))/.3),-2.75,.12,0,-.75);else if(T<t0){const q=(T-(t0-.12))/.12;set(sd,1,-2.75+(2.75+DN[0])*q*q,.12+(DN[1]-.12)*q,0,-.75+(.75+DN[3])*q);}
                 else if(T<t0+.16)set(sd,1,DN[0],DN[1],0,DN[3]);else{const a=P['arm'+sd],f=P['fore'+sd];set(sd,1,DN[0],DN[1],0,DN[3]);const k=ez((T-t0-.16)/.39);P['arm'+sd]={rx:P['arm'+sd].rx+(a.rx-P['arm'+sd].rx)*k,rz:P['arm'+sd].rz+((a.rz||0)-P['arm'+sd].rz)*k,ry:0};P['fore'+sd]={rx:P['fore'+sd].rx+(f.rx-P['fore'+sd].rx)*k,tw:0};}};
             stance(1);strike(.55,'R');strike(1.2,'L');strike(2,'R');strike(2,'L');
             const hit=x=>Math.max(0,1-Math.abs(T-x)/.3);add('body',{rx:.28*(hit(.55)+hit(1.2))+.4*hit(2),ry:.22*hit(.55)-.22*hit(1.2)});add('hips',{t:[0,-H*.05*hit(2),H*.12*Math.max(hit(.55),hit(1.2),hit(2))]});return P;}
+        if(clip==='attack'&&K==='maca'){// socos esticados: esquerda e direita retas para a frente
+            stance(1);[[.28,'L'],[.6,'R']].forEach(([t0,sd])=>set(sd,pul(t0-.2,t0-.04,t0+.08,t0+.3),-1.52,sd==='L'?-.5:-.8,0,-.04));return P;}
         if(['idle','walk','clash'].includes(clip))stance(1);
         return P;}
     // ---------------- poses próprias das Peridotos
@@ -1511,7 +1560,7 @@
         bound(P,t){const w=Math.sin(t*14)*.06;P.body={rz:w,rx:-.05};P.armL={rz:-.08};P.armR={rz:.08};P.head={rz:-w*1.5};},
         clash(P,t,o,{pul}){const k=pul(t,0,.1,.25,.8);P.armR={rx:.4*k};P.body={rx:-.15*k};}};
     TZP.flinch=TZP.hurt;TZP.flinchHeavy=TZP.hurtHeavy;
-    function poseOf(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.bisArm)return bisPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    function poseOf(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -1835,7 +1884,7 @@
         else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
         if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
     // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
-    const PER={bladeH:1.5,bladeV:1.5,hammer3:2.7,gearspin:1.6,panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
+    const PER={workhammer:4.2,workscrew:4.2,worksaw:4.2,bladeH:1.5,bladeV:1.5,hammer3:2.7,gearspin:1.6,panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
     const clipLen=c=>c==='spindash'?SD.un:PER[c]||1.5;
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
     const HITS={bladeH:()=>[[.63,'W',1.4]],bladeV:()=>[[.5,'W',1.6]],hammer3:()=>[[.55,'HR',1.3],[1.2,'HL',1.3],[2,'HR',1.7],[2,'HL',1.7]],gearspin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.55,k,1],[.9,k,1.1]];},chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
@@ -1864,8 +1913,10 @@
         const xfx=extraFx(rig,clip,t,o);if(xfx.puffs.length)r.puffs=r.puffs.concat(xfx.puffs);if(xfx.glow)r.glow=r.glow?r.glow.map((v,i)=>v+xfx.glow[i]):xfx.glow;
         return r;}
     function extraFx(rig,clip,t,o){const out=[],H=rig.H,G=rig.gemCol||[1,1,1];let glow=null;
+        if(rig.bisWork&&BIS_WORK.includes(clip)){const T=PT0(t,(o&&o.period)||PER[clip]),M=poseMatrices(rig,clip,t,o),I=Math.max(T<.2?0:T<.4?(T-.2)/.2:T<.7?1:Math.max(0,1-(T-.7)/.3),T<3.6?0:T<3.8?(T-3.6)/.2:Math.max(0,1-(T-3.8)/.3)),A=rig.armRest.R;
+            if(I>0)for(let i=0;i<8;i++){const u=i/7,w=xf(M.foreR,V3.add(A.E,V3.mul(V3.sub(A.F,A.E),.3+.85*u)));out.push({add:1,p:w,r:H*(.04+.025*u)*(.8+.2*Math.sin(t*20+i)),a:.7*I,c:mix(rig.smoke||[.6,.7,1],[1,1,1],.5),sd:300+i});}}
         if(rig.bisArm&&clip==='summon'){const T=PT0(t,(o&&o.period)||PER.summon),M=poseMatrices(rig,clip,t,o),I=T<.45?0:T<.95?(T-.45)/.5:T<1.45?1:Math.max(0,1-(T-1.45)/.45),hr=i=>{const x=Math.sin(i*91.7+13.1)*43758.5453;return x-Math.floor(x);};
-            if(I>0)rig.bisSides.forEach((sd,si)=>{const A=rig.armRest[sd];for(let i=0;i<14;i++){const u=i/13,q=u<.45?V3.add(A.S,V3.mul(V3.sub(A.E,A.S),u/.45)):V3.add(A.E,V3.mul(V3.sub(A.F,A.E),(u-.45)/.55)),pn=u<.45?'arm'+sd:'fore'+sd,w=xf(M[pn],q),c=hex(BIS_RAIN[(i+Math.floor(t*10)+si*3)%BIS_RAIN.length]);
+            if(I>0)rig.bisSides.forEach((sd,si)=>{const A=rig.armRest[sd];for(let i=0;i<14;i++){const u=i/13,q=u<.45?V3.add(A.S,V3.mul(V3.sub(A.E,A.S),u/.45)):V3.add(A.E,V3.mul(V3.sub(A.F,A.E),(u-.45)/.55)),pn=u<.45?'arm'+sd:'fore'+sd,w=xf(M[pn],q),c=mix(rig.smoke||[.6,.7,1],[1,1,1],.45+.3*hr(i+(t*10|0)));
                 out.push({add:1,p:[w[0]+(hr(i+t*30|0)-.5)*H*.03,w[1]+(hr(i+7+(t*30|0))-.5)*H*.03,w[2]],r:H*(.06+.035*u)*(.8+.2*Math.sin(t*20+i)),a:.8*I*(.5+.5*u),c,sd:200+i+si*20});}});
             if(I>0)glow=[.18*I,.14*I,.22*I];}
         if(clip==='metalpull'&&rig.summon){const T=PT0(t,(o&&o.period)||PER.metalpull),M=poseMatrices(rig,clip,t,o),hand=fistAt(rig,clip,t,o,rig.pullSide||'R'),k=T<.2?T/.2:T<1.3?1:Math.max(0,1-(T-1.3)/.4),gc=mix(G,[1,1,1],.35);
@@ -2493,7 +2544,7 @@
         slerp=(a,b,u)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d;}if(d>.9995){const r=a.map((v,i)=>v+(b[i]-v)*u),l=Math.hypot(...r);return r.map(v=>v/l);}const th=Math.acos(d),s0=Math.sin((1-u)*th)/Math.sin(th),s1=Math.sin(u*th)/Math.sin(th);return a.map((v,i)=>v*s0+b[i]*s1);};
     function duel(rA,rB,op){const ARV=11,ARG0=3.5,DMIN=.9,DMAX=3.6,DMN={shieldbash:.5};/* investida: só com espaço de verdade para correr */const wpn=r=>r.style==='quartz'&&!!r.weapon;op=op||{};const H=Math.max(rA.H,rB.H),gap0=op.gap||H*(op.gapH||4),ARG=H*ARG0;/* começam afastadas: campo aberto */let sd=op.seed||1;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
         const AR=[];// flechas em voo
-        const F=[],mkF=(rig,team)=>{const f={rig,i:F.length,team,tg:null,gone:false,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(team?1:-1)*gap0/2],yaw:team?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig)&&!rig.forged,cd:{},st:attrOf(rig),k:forgeK(rig,combatK(attrOf(rig))),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}};F.push(f);f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;if(w==='lanca'||ONEH.includes(w)){const R=reach(f,w==='lanca'?'thrust':'slash1');if(R)return Math.max(H*.7,R.a2!=null?(R.a+R.a2)/2:R.a-H*.12);}return w==='arco'?H*2.8:w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05*(f.rig.wReach||1):w==='escudo'?H*.85:H*.72;};return f;};
+        const F=[],mkF=(rig,team)=>{const f={rig,i:F.length,team,tg:null,gone:false,rag:[],slide:null,heatUntil:0,grabbers:[],grabbing:null,grabRef:null,burnT:0,pos:[0,(team?1:-1)*gap0/2],yaw:team?Math.PI:0,clip:'idle',t0:0,hp:100,state:'ok',stunEnd:0,poofT:0,broken:wpn(rig)&&!rig.forged,cd:{},st:attrOf(rig),k:forgeK(rig,combatK(attrOf(rig))),next:0,done:{},plan:null,move:0,wph:0,wins:0,o:{center:false,duel:1,dash:H}};F.push(f);f.pref=()=>{if(f.broken||!wpn(f.rig))return H*.72;const w=f.rig.weapon;if(f.rig.bisArm&&f.rig.bisArm!=='barricada'){const R=reach(f,{machado:'bladeH',martelo:'hammer3',maca:'attack'}[f.rig.bisArm]);if(R)return Math.max(H*.72,R.a-H*.15);}if(w==='lanca'||ONEH.includes(w)){const R=reach(f,w==='lanca'?'thrust':'slash1');if(R)return Math.max(H*.7,R.a2!=null?(R.a+R.a2)/2:R.a-H*.12);}return w==='arco'?H*2.8:w==='chicote'?H*1.45:['machado','martelo','clava','espada'].includes(w)?H*1.05*(f.rig.wReach||1):w==='escudo'?H*.85:H*.72;};return f;};
         mkF(rA,0);mkF(rB,1);(op.teamA||[]).forEach(r=>mkF(r,0));(op.teamB||[]).forEach(r=>mkF(r,1));const NB=F.length;// equipes: lado A e lado B podem ter várias gems
         const lineUp=()=>[0,1].forEach(t=>{const T=F.filter(f=>f.team===t);T.forEach((f,j)=>{const x=(j-(T.length-1)/2)*H*.9*(t?-1:1);f.pos=[x,(t?1:-1)*(gap0/2+(T.length>1?H*.15:0))];f.yaw=t?Math.PI:0;});});lineUp();
         // alvo: a inimiga viva mais próxima (troca só se outra estiver bem mais perto)
