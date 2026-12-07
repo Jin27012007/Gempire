@@ -623,7 +623,7 @@
             decal(Hm,HS,[[ex-s(.02),ey+s(.04)+sd*s(.003)],[ex+s(.02),ey+s(.04)-sd*s(.003)],[ex+s(.02),ey+s(.033)-sd*s(.003)],[ex-s(.02),ey+s(.033)+sd*s(.003)]],ink,s(.009));});// sobrancelhas franzidas
         decal(Hm,HS,[[-s(.011),hy-s(.062)],[s(.011),hy-s(.062)],[s(.008),hy-s(.067)],[-s(.008),hy-s(.067)]],ink,s(.003));
         // ---------------- cabelo armado em forma geométrica (atrás do rosto, emoldurando-o)
-        const HC=[0,hy+s(.06),-s(.04)];
+        const HC=[0,hy+s(.06),-s(.04)],h0=Hm.data.length;
         // bloco de cabelo: o contorno geométrico continua, mas o volume é arredondado (vários anéis suaves) e de uma cor só
         const slab=(poly,zf,zm,zb,kf,kb)=>{const c=poly.reduce((a,p)=>[a[0]+p[0]/poly.length,a[1]+p[1]/poly.length],[0,0]),C3=[c[0],c[1],(zf+zb)/2];
             const fine=[];poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length];for(let k=0;k<4;k++)fine.push([p[0]+(q[0]-p[0])*k/4,p[1]+(q[1]-p[1])*k/4]);});
@@ -642,6 +642,11 @@
         else if(hv==='redondo'){ell(Hm,[0,Y(.09),-s(.13)],s(.18),s(.18),s(.2),hairC,0,{lat:14,lon:24});}
         else if(hv==='trapezio')slab([[-s(.19),Y(.25)],[s(.19),Y(.25)],[s(.12),Y(-.05)],[-s(.12),Y(-.05)]],s(.05),-s(.07),-s(.29),.86,.44);
         else slab(Array.from({length:6},(_,i)=>{const a=i/6*TAU;return [Math.sin(a)*s(.16),Y(.1)+Math.cos(a)*s(.19)];}),s(.05),-s(.07),-s(.29),.85,.42);
+        // volume do cabelo varia de Peridoto para Peridoto: mais largo/estreito, mais alto/baixo, mais fundo/raso
+        // (cresce a partir da base e da frente, sem cobrir o rosto)
+        const HV=o.hairVol&&o.hairVol.length===3?o.hairVol:[.84+R()*.36,.84+R()*.42,.82+R()*.45],yB=hy-s(.07),zF=s(.03);
+        {const d=Hm.data;for(let i=h0;i<d.length;i+=10){d[i]*=HV[0];if(d[i+1]>yB)d[i+1]=yB+(d[i+1]-yB)*HV[1];if(d[i+2]<zF)d[i+2]=zF+(d[i+2]-zF)*HV[2];}renorm(Hm,h0);}
+        const volN=(HV[0]+HV[1]+HV[2])/3,volTag=volN<.95?'volume baixo':volN>1.12?'volume alto':'volume médio';
         // ---------------- pedra
         // a pedra cai num lugar sorteado entre todos os possíveis do corpo
         const GEMS=['forehead','cheek','nape','chest','back','navel','shoulder','arm','forearm','handback','palm','thigh','knee'];
@@ -675,7 +680,7 @@
         let GSP=null;Object.keys(P).some(n=>{const st=parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
         if(!reb){delete PTS.W;delete PTS.SH;delete PTS.WT;}delete PTS.BALL;for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
         const WS=reb&&(RB.weaponKind==='r_arco'||RB.weaponKind==='r_escudo')?'L':'R';
-        return Object.assign(RB,{caste:'peridot',peri:true,rebel:reb,metalPull:reb,pullSide:WS,screenC:SC,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hair:hv+(vest?' · colete':' · sem colete'),gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
+        return Object.assign(RB,{caste:'peridot',peri:true,rebel:reb,metalPull:reb,pullSide:WS,screenC:SC,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hair:hv+' · '+volTag+(vest?' · colete':' · sem colete'),hairVol:HV,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
             clips:RB.clips.filter(k=>!(reb?['powerup','summon','spindash']:['powerup','summon','swingH','swingV','slam','chargeH','spindash']).includes(k)).concat(['run'],reb?['metalpull']:['salute','screen'])});}
     // ---------------- poses próprias das Peridotos
     const PERI_Q={salute:[-.039,.16,-1.17,-1.693],screen:[-.899,-.035,.121,-.892],tap:[-1.493,-.654,0,.003],pull:[-.958,1.217,-.308,-.566]};// [rx,rz,ry,fore] do braço esquerdo
