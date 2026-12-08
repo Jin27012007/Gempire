@@ -2145,7 +2145,35 @@
         bound(P,t){const w=Math.sin(t*14)*.06;P.body={rz:w,rx:-.05};P.armL={rz:-.08};P.armR={rz:.08};P.head={rz:-w*1.5};},
         clash(P,t,o,{pul}){const k=pul(t,0,.1,.25,.8);P.armR={rx:.4*k};P.body={rx:-.15*k};}};
     TZP.flinch=TZP.hurt;TZP.flinchHeavy=TZP.hurtHeavy;
-    function poseOf(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.aqua)return aquaPose(rig,clip,t,o);if(rig.morg)return morgPose(rig,clip,t,o);if(rig.pyro)return pyroPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    // ---- peso nos golpes (todas as gems): a partir dos instantes de acerto (HITS) cada golpe ganha preparação (o quadril gira
+    // para trás e o tronco recua), rotação da cintura que puxa o braço, passo à frente, joelhos que cedem no impacto e o tronco que
+    // segue o movimento e volta como mola (o quadril lidera, o tronco vem atrás, a cabeça segura o alvo).
+    // o.loco={clip,t,freq,w}: golpe em movimento — as pernas (e o balanço do quadril) vêm do ciclo de corrida/caminhada.
+    const NOWEIGHT=new Set(['idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','block','flinch','flinchHeavy','panic','inspect','gesture','wave','land','pyCmd','salute','screen','powerup','summon','heat','metalpull','icewall','vision','dance','ball','grace','bow','workhammer','workscrew','worksaw']);
+    function poseOf(rig,clip,t,o){o=o||{};let P=poseOfBase(rig,clip,t,o);if(o.rawPose||o.noWeight)return P;
+        const lo=o.loco,qz=!!(rig.parts&&rig.parts.shinL&&rig.parts.hips);
+        if(!NOWEIGHT.has(clip)&&HITS[clip]&&(o.period||PER[clip]))P=weightLayer(rig,clip,t,o,P,qz);
+        if(lo&&lo.w>0&&qz&&clip!==lo.clip&&!/^(walk|run|idle)$/.test(clip))P=locoBlend(rig,P,poseOfBase(rig,lo.clip,lo.t,{freq:lo.freq}),Math.min(1,lo.w));
+        return P;}
+    function weightLayer(rig,clip,t,o,P,qz){let L;const HC=rig._hitsC||(Object.defineProperty(rig,'_hitsC',{value:{},enumerable:false}),rig._hitsC);if(!(clip in HC)){HC[clip]=[];try{HC[clip]=HITS[clip](rig)||[];}catch(e){HC[clip]=[];}}L=HC[clip];if(!L.length)return P;const per=o.period||PER[clip],T=PT0(t,per),H=rig.H;
+        const f=u=>u<-.36?0:u<-.08?-ez0((u+.36)/.28):u<.08?-1+2*ez0((u+.08)/.16):Math.exp(-(u-.08)/.24),imp=u=>Math.exp(-Math.pow((u-.03)/.13,2)),stp=u=>ez0((u+.22)/.24)*Math.exp(-Math.max(0,u-.12)/.45);
+        let tw=0,twB=0,lean=0,cr=0,st=0,sx=0;const seen=[];
+        L.forEach(h=>{const th=h[0];if(seen.some(x=>Math.abs(x-th)<.12))return;seen.push(th);const u=T-th,v=u-per*Math.round(u/per),k=String(h[1]||''),sd=/L/.test(k)&&!/R/.test(k)?1:-1,kick=/F|foot/i.test(k);
+            const a=Math.min(1.3,h[2]||1);tw+=sd*f(v)*(kick?.4:1)*a;twB+=sd*f(v-.05)*(kick?.4:1)*a;lean+=.9*imp(v)*a-(v<0&&v>-.36?.45*ez0((v+.36)/.28):0);cr+=imp(v)*a+.35*stp(v);st+=stp(v)*a;sx+=sd*stp(v);});
+        tw=Math.max(-1.4,Math.min(1.4,tw));twB=Math.max(-1.4,Math.min(1.4,twB));lean=Math.max(-.6,Math.min(1.2,lean));cr=Math.min(1.3,cr);st=Math.min(1.2,st);
+        const add=(n,k,v)=>{const q=P[n]=Object.assign({},P[n]||{});q[k]=(q[k]||0)+v;};
+        if(qz){add('hips','ry',.2*tw);add('body','ry',.16*twB);add('head','ry',-.14*twB);add('body','rx',.13*lean);add('head','rx',-.07*lean);add('body','rz',-.04*tw);
+            const q=.16*cr;['L','R'].forEach(sd=>{add('leg'+sd,'rx',-q);add('shin'+sd,'rx',2*q);add('foot'+sd,'rx',-q);});
+            const lead=sx>0?'R':'L';add('leg'+lead,'rx',-.16*st);add('foot'+lead,'rx',.16*st);add('leg'+(lead==='L'?'R':'L'),'rx',.1*st);add('foot'+(lead==='L'?'R':'L'),'rx',-.1*st);
+            const h=P.hips=Object.assign({},P.hips||{}),t0=(h.t||[0,0,0]).slice(),LL=rig.LL||{Lt:.215,Ls:.175};t0[1]-=H*(LL.Lt+LL.Ls)*(1-Math.cos(q))*.9+H*.008*st;t0[2]+=H*.045*st;t0[0]+=H*.012*Math.sign(sx)*st;h.t=t0;}
+        else{// esqueleto simples (Topázio): tronco gira e afunda, pernas abrem num passo
+            add('body','ry',.18*tw);add('head','ry',-.12*tw);const b=P.body=Object.assign({},P.body||{}),t0=(b.t||[0,0,0]).slice();t0[1]-=H*.02*cr;t0[2]+=H*.03*st;b.t=t0;add('legL','rx',-.18*st);add('legR','rx',.12*st);}
+        return P;}
+    function locoBlend(rig,P,L,w){const lerp=(a,b)=>a+(b-a)*w;
+        ['legL','legR','shinL','shinR','footL','footR'].forEach(n=>{if(!L[n])return;const a=P[n]||{},b=L[n],q=Object.assign({},a);['rx','ry','rz'].forEach(k=>{if(a[k]!=null||b[k]!=null)q[k]=lerp(a[k]||0,b[k]||0);});P[n]=q;});
+        const ha=P.hips||{},hb=L.hips||{},ta=ha.t||[0,0,0],tb=hb.t||[0,0,0];P.hips=Object.assign({},ha,{t:[lerp(ta[0],tb[0]),lerp(ta[1],tb[1]),ta[2]],rz:(ha.rz||0)+(hb.rz||0)*w,ry:(ha.ry||0)+(hb.ry||0)*.5*w,rx:(ha.rx||0)+(hb.rx||0)*.6*w});
+        if(L.body)P.body=Object.assign({},P.body||{},{rx:((P.body&&P.body.rx)||0)+(L.body.rx||0)*.5*w});return P;}
+    function poseOfBase(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.aqua)return aquaPose(rig,clip,t,o);if(rig.morg)return morgPose(rig,clip,t,o);if(rig.pyro)return pyroPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -2187,13 +2215,13 @@
     function quartzPose(rig,clip,t,o){o=o||{};
         if(clip==='hurt'||clip==='hurtHeavy'){const hv=clip==='hurtHeavy',T=PT0(t,PER[clip]),P=quartzPose(rig,'idle',t,Object.assign({},o,{rag:(o.rag||[]).concat([{t:0,back:1,side:.3,s:hv?2.2:1,tw:.5,hi:.7}]),now:T}));
             if(hv&&P.hips&&P.hips.t)P.hips.t[2]-=rig.H*.16*(1-Math.exp(-6*T))*(T<.9?1:Math.max(0,1-(T-.9)/.45));return P;}
-        const nw=o.noWeapon&&clip!=='summon',wk=nw?'':rig.weapon;if(rig.clips&&!rig.clips.includes(clip)&&!(nw&&UNARMED.includes(clip)))clip='idle';const P=quartzPose0(rig,clip==='megastomp'?'stomp':clip,t,o);
+        const nw=o.noWeapon&&clip!=='summon',wk=nw?'':rig.weapon;if(rig.clips&&!rig.clips.includes(clip)&&!(nw&&UNARMED.includes(clip))&&!(clip==='run'&&rig.parts.shinL))clip='idle';const P=quartzPose0(rig,clip==='megastomp'?'stomp':clip,t,o);
         if(o.over)o.over(P,rig);
-        if(['machado','martelo','clava','espada'].includes(wk)&&!['swingH','swingV','slam','chargeH'].includes(clip)){const b=clip==='walk'?Math.sin(t*TAU*(o.freq||1.05)*2)*.006:0,c=P._clash||0,hu=clip==='hurt'||clip==='hurtHeavy'?.5:clip==='stun'?.8:0;wield(rig,P,[READY.G[0],READY.G[1]+b+.14*c,READY.G[2]-.12*c-.05*hu],{rx:READY.q.rx-.9*c-.3*hu,rz:READY.q.rz});}
+        if(['machado','martelo','clava','espada'].includes(wk)&&!['swingH','swingV','slam','chargeH'].includes(clip)){const b=clip==='walk'?Math.sin(t*TAU*(o.freq||1.05)*2)*.006:clip==='run'?Math.sin(t*TAU*(o.freq||1.4)*2)*.012:0,c=P._clash||0,hu=clip==='hurt'||clip==='hurtHeavy'?.5:clip==='stun'?.8:0;wield(rig,P,[READY.G[0],READY.G[1]+b+.14*c,READY.G[2]-.12*c-.05*hu],{rx:READY.q.rx-.9*c-.3*hu,rz:READY.q.rz});}
         if(wk==='lanca'&&clip!=='thrust'){const b=clip==='walk'?Math.sin(t*TAU*(o.freq||1.05)*2)*.006:0,c=P._clash||0,hu=clip==='hurt'||clip==='hurtHeavy'?.5:clip==='stun'?.8:0;wield(rig,P,[LREADY.G[0],LREADY.G[1]+b+.1*c,LREADY.G[2]-.12*c-.05*hu],{rx:LREADY.rx-.8*c-.4*hu});}
-        if(ONEH.includes(wk)&&(clip==='idle'||clip==='walk'||clip==='clash')){const c=P._clash||0;P.armR={rx:-.25-.5*c,rz:-.08};P.foreR={rx:-.75-.5*c};P.weapon={rx:.15-.4*c};}
+        if(ONEH.includes(wk)&&(clip==='idle'||clip==='walk'||clip==='clash')){if(clip==='walk'||!0){}const c=P._clash||0;P.armR={rx:-.25-.5*c,rz:-.08};P.foreR={rx:-.75-.5*c};P.weapon={rx:.15-.4*c};}
         if(wk==='chicote'&&!['whipH','whipV','whipBind'].includes(clip))whipCoil(P,1);
-        if(wk==='arco'){if(clip==='idle'||clip==='walk'){P.armL={rx:-.28,rz:.06};P.foreL={rx:-.6};}
+        if(wk==='arco'){if(clip==='idle'||clip==='walk'||clip==='run'){P.armL={rx:-.28,rz:.06};P.foreL={rx:-.6};}
             else if(clip==='shoot'){// tiro com arco: pega a flecha na aljava, encaixa, puxa a corda até o queixo, solta
                 const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),T=PT0(t,o.period||PER.shoot),k=T<.2?ez(T/.2):T>1.15?1-ez((T-1.15)/.3):1,q=T<.05?0:T<.22?ez((T-.05)/.17):T<.42?1-ez((T-.22)/.2):0,
                     d=T<.42?0:T<.88?ez((T-.42)/.46):Math.max(0,1-(T-.88)/.07),fol=T>.88?Math.sin(Math.min(1,(T-.88)/.3)*Math.PI)*.35:0;
@@ -2236,6 +2264,12 @@
         const backTo=(f,z1)=>{const z=z1*(1-ez(f)),bk=Math.sin(Math.PI*f),ph=-(z-z1)/(H*.45)*TAU,th=p=>-.3*Math.sin(p)*bk,kn=p=>bk*(.1+.7*Math.pow(Math.max(0,-Math.cos(p)),2));return {z,ph,bk,L:[th(ph),kn(ph),th(ph+Math.PI),kn(ph+Math.PI)]};};
         const hips=(x,y,z,r)=>{P.hips=Object.assign({},r||{},{t:[x,y,z]});};
         P.ball={s:.001};
+        if(clip==='run'){// corrida: passadas longas com fase de voo, joelho alto na frente, calcanhar sobe atrás, tronco inclinado, braços bombeando
+            const f=o.freq||1.4,ph=t*TAU*f,sL=Math.sin(ph),cL=Math.cos(ph),th=p=>-.72*Math.sin(p)+.1,kn=p=>.3+1.35*Math.pow(Math.max(0,Math.cos(p+.35)),1.4)+.25*Math.max(0,Math.sin(p));
+            const dp=legs(th(ph),kn(ph),th(ph+Math.PI),kn(ph+Math.PI),.18),fly=H*.028*Math.max(0,Math.cos(2*ph+.5));
+            hips(H*.01*cL,-dp+fly-H*.012,0,{ry:-.2*sL,rz:.04*cL,rx:.18});
+            P.body={ry:.3*sL,rz:-.03*cL,rx:.16};P.head={ry:-.12*sL,rx:-.22};
+            P.armL=rig.hip?{rx:.1*sL,rz:-.1}:{rx:.95*sL-.15,rz:-.12};P.armR={rx:-.95*sL-.15,rz:.12};P.foreL={rx:-1.35+.25*sL};P.foreR={rx:-1.35-.25*sL};return P;}
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,sL=Math.sin(ph),cL=Math.cos(ph);
             const th=p=>-.44*Math.sin(p),kn=p=>.08+.95*Math.pow(Math.max(0,Math.cos(p)),2)+.12*Math.max(0,-Math.cos(p))*Math.max(0,-Math.sin(p));
             const dp=legs(th(ph),kn(ph),th(ph+Math.PI),kn(ph+Math.PI),.04);
@@ -2474,7 +2508,7 @@
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
     const HITS={mgSpin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.5,k,1],[1.1,k,1.15]];},aqWand:()=>[0,1,2,3,4,5,6,7].map(i=>[.85+i*.085+.3,'B'+i,.32]),aqDashSlash:()=>[[.55,'W',.95]],aqDashStab:()=>[[.5,'W',.85]],aqDiveCut:()=>[[.75,'W',1.3]],aqDashKick:()=>[[.5,'FR',.9]],bladeH:()=>[[.63,'W',1.4]],bladeV:()=>[[.5,'W',1.6]],hammer3:()=>[[.55,'HR',1.3],[1.2,'HL',1.3],[2,'HR',1.7],[2,'HL',1.7]],gearspin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.55,k,1],[.9,k,1.1]];},chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
     const xf=(M,p)=>[M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];
-    function fistAt(rig,clip,t,o,sd){const pt=rig.pts[sd],M=poseMatrices(rig,clip,t,o)[pt[0]],p=pt[1];return [M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];}
+    function fistAt(rig,clip,t,o,sd){const pt=rig.pts[sd];if(!pt)return [0,rig.H*.5,0];const M=poseMatrices(rig,clip,t,o)[pt[0]],p=pt[1];if(!M)return [0,rig.H*.5,0];return [M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12],M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13],M[2]*p[0]+M[6]*p[1]+M[10]*p[2]+M[14]];}
     // Efeitos de um clipe + energia liberada (o.power): aura flamejante da cor da gem, brilho no corpo
     // e uma pequena explosão em cada golpe.
     function fxOf(rig,clip,t,o){o=o||{};const r=rig.pts&&(HITS[clip]||['runpunch','slide','flykick'].includes(clip))?punchFx(rig,clip,t,o):fxSpin(rig,clip,t,o),pw=rig.gemCol&&(o.power||clip==='powerup');
