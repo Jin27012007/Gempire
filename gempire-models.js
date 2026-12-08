@@ -1271,6 +1271,7 @@
         mel:{n:'Hessonita Mel',skin:'#f5b347',hair:'#fff1a8',suit:'#e0532f',suitL:'#f5844f',suitD:'#a8361f',cape:'#682012',capeIn:'#4d170d',dia:['#f4a340','#d14a2a','#fcd34d'],collar:'#fcd34d',collarD:'#e9a23b',glove:'#fffbe8',boot:'#fffbe8',gem:'#f97316',w:2},
         brasa:{n:'Hessonita Brasa',skin:'#ee8a2e',hair:'#fcd34d',suit:'#b8341e',suitL:'#df5a32',suitD:'#7a1f12',cape:'#5c120e',capeIn:'#420c09',dia:['#e0662c','#b91c1c','#f59e0b'],collar:'#f59e0b',collarD:'#c2410c',glove:'#fdf0cc',boot:'#7a1f12',gem:'#dc2626',w:1.5},
         cobre:{n:'Hessonita Cobre',skin:'#e48a4a',hair:'#f5e0b0',suit:'#7f1d1d',suitL:'#a8342a',suitD:'#4c1010',cape:'#6b1a12',capeIn:'#4d120c',dia:['#d97745','#a3241c','#f0b060'],collar:'#e8a04a',collarD:'#b86a2a',glove:'#fdf0d8',boot:'#4c1010',gem:'#c2410c',w:1}};
+    const HS_GEM=['chest','chest','navel','shoulder','handback','palm','forehead','cheek','nose','thigh','knee','hip'];// pedra: costas ficam fora (a capa cobriria)
     const HS_HAIR=['nuvem','redondo','colmeia','duplo','lateral','coque'];
     const PY_REB=['r_espada','r_lanca','r_arco'],PY_HAIR=['colmeia','nuvem','redondo','coroa','torre','duplo','coque','lateral','cascata'],PY_GEM=['chest','chest','chest','navel','back'];
     function pyroRig(o){const HSN=o.caste==='hessonite',R=rng(seedOf(o.seed??0)*7+(HSN?91:83));let H=o.height||heightOf(HSN?'hessonite':'pyrope',o.seed);R();
@@ -1463,8 +1464,18 @@
         // cabeça (com cabelo e visor) um pouco maior, crescendo a partir do pescoço
         {const HK=.9,hk=q=>[q[0]*HK,neckY+(q[1]-neckY)*HK,q[2]*HK];['head','visor'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10){const q=hk([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}});}
         // ---------------- pedra: retangular em degraus, no peito (como nas referências)
-        const sd=R()<.5?-1:1,gemAt=PY_GEM.includes(o.gemAt)?o.gemAt:PY_GEM[Math.floor(R()*PY_GEM.length)%PY_GEM.length],so={stoneColor:V.gem},gs=s(.036);
-        if(gemAt==='chest'){const y=SY-s(.12);setStone(B,'pyrope',so,[0,y,TS.z(0,y)+s(.006)],[0,0,1],gs);}
+        const GT=HSN?HS_GEM:PY_GEM,sd=R()<.5?-1:1,gemAt=GT.includes(o.gemAt)?o.gemAt:GT[Math.floor(R()*GT.length)%GT.length],so={stoneColor:V.gem},gs=s(.036);
+        const LS=sd>0?'L':'R',hk2=q=>[q[0]*.9,neckY+(q[1]-neckY)*.9,q[2]*.9],nrm=V3.norm;
+        if(HSN&&gemAt==='chest'){const y=SY-s(.075);setStone(B,'pyrope',so,[0,y,TS.z(0,y)+s(.006)],[0,.15,1],gs);}// esterno, no V claro
+        else if(gemAt==='shoulder'){const S=AR[LS].S,E=AR[LS].E,q=V3.add(S,V3.mul(V3.sub(E,S),.3));setStone(P['arm'+LS],'pyrope',so,[q[0]+sd*s(.027),q[1],q[2]],[sd,.15,0],gs*.75);}
+        else if(gemAt==='handback'||gemAt==='palm'){const E=AR[LS].E,F=AR[LS].F,d=nrm(V3.sub(F,E)),hc=V3.add(F,V3.mul(d,s(.035))),k=gemAt==='palm'?-1:1;setStone(P['fore'+LS],'pyrope',so,[hc[0]+k*sd*s(.017),hc[1],hc[2]],[k*sd,0,0],gs*.55);}
+        else if(gemAt==='forehead'){const y=hy+s(.03);setStone(Hm,'pyrope',so,hk2([0,y,HS.z(0,y)+s(.004)]),nrm([0,.35,1]),gs*.55);}
+        else if(gemAt==='cheek'){const x=sd*s(.052),y=hy-s(.025);setStone(Hm,'pyrope',so,hk2([x,y,HS.z(x,y)+s(.003)]),nrm([sd*.6,0,1]),gs*.45);}
+        else if(gemAt==='nose'){const y=hy-s(.018);setStone(Hm,'pyrope',so,hk2([0,y,HS.z(0,y)+s(.008)]),nrm([0,-.1,1]),gs*.35);}
+        else if(gemAt==='thigh'){const A=pv('leg'+LS),K=pv('shin'+LS),M=[(A[0]+K[0])/2*1.04,(A[1]+K[1])/2-s(.01),(A[2]+K[2])/2];setStone(P['leg'+LS],'pyrope',so,[M[0]+sd*s(.03),M[1],M[2]+s(.074)],nrm([sd*.4,0,1]),gs*.8);}
+        else if(gemAt==='knee'){const K=pv('shin'+LS);setStone(P['shin'+LS],'pyrope',so,[K[0],K[1]-s(.012),K[2]+s(.036)],[0,0,1],gs*.5);}
+        else if(gemAt==='hip'){const x=sd*s(.042),y=hipY+s(.075);setStone(B,'pyrope',so,[x,y,TS.z(x,y)+s(.004)],nrm([sd*.5,0,1]),gs*.65);}// lado da cintura
+        else if(gemAt==='chest'){const y=SY-s(.12);setStone(B,'pyrope',so,[0,y,TS.z(0,y)+s(.006)],[0,0,1],gs);}
         else if(gemAt==='navel'){const y=hipY+s(.065);setStone(B,'pyrope',so,[0,y,TS.z(0,y)+s(.004)],[0,0,1],gs*.8);}
         else{const y=(SY+hipY)/2+s(.03);setStone(B,'pyrope',so,[0,y,TS.z(0,y,true)-s(.006)],[0,0,-1],gs);}
         Object.keys(P).forEach(k=>smoothNormals(P[k],k==='hips'?55:k==='visor'||k==='fan'?30:40));
@@ -1473,7 +1484,7 @@
         if(!HSN)parts.visor={data:P.visor.data,pivot:pv('head'),parent:'head',stones:[],alpha:.58};
         if(HSN)parts.cape={data:P.cape.data,pivot:[0,SY,-s(.03)],parent:'body',stones:[]};
         if(fanOn)parts.fan={data:P.fan.data,pivot:AR.L.F,parent:'foreL',stones:[]};
-        let GSP=null;['body'].some(n=>{const st=parts[n]&&parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
+        let GSP=null;['body','head','hips','armL','armR','foreL','foreR','legL','legR','shinL','shinR'].some(n=>{const st=parts[n]&&parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
         const PTS=RB.pts;(reb||HSN?['BALL']:['W','W2','SH','WT','BALL']).forEach(k=>delete PTS[k]);PTS.H=['head',[0,hy,s(.1)]];PTS.C=['body',[0,SY-s(.06),s(.085)]];for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
         return Object.assign(RB,{caste:HSN?'hessonite':'pyrope',pyro:true,hess:HSN,variantName:V.n,smoke:hex(V.skin),variant:vk,hair:{colmeia:'colmeia armada',nuvem:'nuvem larga',redondo:'black power redondo',coroa:'coroa em camadas',torre:'torre alta',duplo:'coques duplos',coque:'coque empilhado',lateral:'volume de lado',cascata:'cascata de bolhas'}[hv]+(fanOn?' · leque':'')+(darkLeg&&!HSN?' · meias escuras':''),hairVar:hv,
             fan:fanOn,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
