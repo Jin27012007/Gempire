@@ -1393,6 +1393,7 @@
                 face(P.visor,[0,(y0+y1)/2,-s(.2)],q,visorC,.25);face(P.visor,[0,(y0+y1)/2,s(.4)],q.map(p=>[p[0]*.99,p[1],p[2]*.99]),visorC,.25);}
             if(reb)[[.62,.25,.7,.55],[.7,.55,.64,.9],[.7,.55,.8,.72]].forEach(([t0,f0,t1,f1])=>{const y0=yb+(yt-yb)*f0,y1=yb+(yt-yb)*f1;face(P.visor,[0,hy,-s(.2)],[vp(t0,y0),vp(t0+.008,y0),vp(t1+.008,y1),vp(t1,y1)].map(p=>[p[0]*1.014,p[1],p[2]*1.014]),hex('#3a0a1c'),0);});
             [[.3,.45],[.36,.52]].forEach(([t0,t1])=>{const y0=yb+(yt-yb)*.3,y1=yb+(yt-yb)*.85;face(P.visor,[0,hy,-s(.2)],[vp(t0,y0),vp(t0+.03,y0),vp(t1+.03,y1),vp(t1,y1)].map(p=>[p[0]*1.012,p[1],p[2]*1.012]),hex('#ffffff'),.4);});}
+        const hair0=Hm.data.length;
         // ---------------- cabelo armado: bolhas redondas sobre um perfil (colmeia, nuvem, redondo ou coroa)
         const HPR={colmeia:[[-.06,.12],[0,.15],[.07,.165],[.12,.15],[.17,.155],[.22,.14],[.27,.115],[.31,.09],[.34,.05],[.355,0]],
             nuvem:[[-.06,.13],[0,.17],[.06,.2],[.1,.205],[.14,.185],[.18,.17],[.22,.15],[.26,.11],[.29,.05],[.3,0]],
@@ -1427,6 +1428,8 @@
             for(let k=0;k<n;k++){const a=(k+(ring%2)*.5)/n*TAU+Math.PI/2,front=Math.abs(Math.atan2(Math.sin(a-Math.PI/2),Math.cos(a-Math.PI/2)));if(front<.95&&y<.075)continue;
                 const rr=s(.042+R()*.012),p=[Math.cos(a)*s(r)*.95,hy+s(y),Math.sin(a)*s(r)*.86+hc0[2]];ell(Hm,p,rr,rr*.95,rr,shade(hairC,(R()-.5)*.08),0,{lat:5,lon:9});}}
             ell(Hm,[0,hy+s(yTop-.015),hc0[2]],s(.045),s(.035),s(.045),hairC,0,{lat:5,lon:9});}
+        // Hessonita: cabelo com metade do volume, encolhido em direção ao centro da cabeça
+        if(HSN){const k=.72,c=[0,hy+s(.01),-s(.012)],d=Hm.data;for(let i=hair0;i<d.length;i+=10)for(let a=0;a<3;a++)d[i+a]=c[a]+(d[i+a]-c[a])*k;}
         // ---------------- Hessonita: capa longa (bordô com losangos) aberta na frente, pontas na barra; gola/capuz caído amarelo
         if(HSN){const C=P.cape,cO=hex(V.cape),cI=hex(V.capeIn),DI=V.dia.map(hex),yT=SY+s(.012),NU=56,NV3=26,zc=-s(.018);
             const tri=x=>{const f=x-Math.floor(x);return 1-Math.abs(2*f-1);},yB=u=>s(.03)+s(.085)*(1-tri(u*5+.5)),opn=v=>1.25-.4*Math.pow(v,.7);
