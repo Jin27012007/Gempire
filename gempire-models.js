@@ -597,8 +597,8 @@
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),top=shade(hex(V.top),lum*.5),suit=hex(V.suit),legs=hex(V.legs),boots=hex(V.boots),
             hairC=shade(hex(V.hair),lum*.3),visor=mix(hex(V.visor),[1,1,1],.45),dc=hex(o.diamondColor||'#f1f5f9'),ink=mix(skin,[.04,.09,.05],.82),bandC=NEP?accC:hairC;
         // esqueleto: o das Quartzo, na altura da Peridoto, com ombros e quadris estreitados
-        const reb=SAP_REB.includes(o.weapon);
-        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:reb?o.weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),kx=NEP?.68:.76,sx=p=>[p[0]*kx,p[1],p[2]];
+        const armed=SAP_REB.includes(o.weapon),reb=armed&&!(NEP&&o.loyal);// Nefrita leal pode pegar uma arma do armeiro sem virar rebelde
+        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:armed?o.weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),kx=NEP?.68:.76,sx=p=>[p[0]*kx,p[1],p[2]];
         // peças da arma (rebeldes): andam junto com o pivô estreitado, sem deformar
         const WPN=Object.keys(RB.parts).filter(n=>['weapon','shield','shieldF','bow','bstr','arrowN','quiver'].includes(n)||/^whip\d+$/.test(n));
         for(const n in RB.parts){const pp=RB.parts[n];if(pp.pivot){const q=sx(pp.pivot);if(WPN.includes(n)){const dx=q[0]-pp.pivot[0],d=pp.data;for(let i=0;i<d.length;i+=10)d[i]+=dx;}pp.pivot=q;}}
@@ -796,10 +796,10 @@
         {const cx=SC[0]-s(.065),cy=Y1-s(.065),r=s(.022);[1,-1].forEach(f=>face(scr,[SC[0],SC[1],SC[2]-f],[[cx,cy+r,SC[2]+f*dz*1.5],[cx+r*.7,cy,SC[2]+f*dz*1.5],[cx,cy-r,SC[2]+f*dz*1.5],[cx-r*.7,cy,SC[2]+f*dz*1.5]],dc,1));}// losango da Diamante
         parts.screen={data:scr.data,pivot:SC,parent:'body',stones:[],alpha:.68};
         let GSP=null;Object.keys(P).some(n=>{const st=parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
-        if(!reb){delete PTS.W;delete PTS.SH;delete PTS.WT;}delete PTS.BALL;for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
-        const WS=reb&&(RB.weaponKind==='r_arco'||RB.weaponKind==='r_escudo')?'L':'R';
-        return Object.assign(RB,{caste:NEP?'nephrite':'peridot',peri:true,nep:NEP,rebel:reb,metalPull:reb&&!NEP,pullSide:WS,screenC:SC,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hair:NEP?hv+' · '+nOut+' · painel '+nPanel+' · '+nCap:hv+' · '+volTag+(vest?' · colete':' · sem colete'),hairVol:HV,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
-            clips:RB.clips.filter(k=>!(reb?['powerup','summon','spindash']:['powerup','summon','swingH','swingV','slam','chargeH','spindash']).includes(k)).concat(['run'],reb?(NEP?[]:['metalpull']):['salute','screen'])});}
+        if(!armed){delete PTS.W;delete PTS.SH;delete PTS.WT;}delete PTS.BALL;for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
+        const WS=armed&&(RB.weaponKind==='r_arco'||RB.weaponKind==='r_escudo')?'L':'R';
+        return Object.assign(RB,{caste:NEP?'nephrite':'peridot',peri:true,nep:NEP,rebel:reb,armed,metalPull:reb&&!NEP,pullSide:WS,screenC:SC,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hair:NEP?hv+' · '+nOut+' · painel '+nPanel+' · '+nCap:hv+' · '+volTag+(vest?' · colete':' · sem colete'),hairVol:HV,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
+            clips:RB.clips.filter(k=>!(armed?['powerup','summon','spindash']:['powerup','summon','swingH','swingV','slam','chargeH','spindash']).includes(k)).concat(['run'],armed?(NEP?['screen']:['metalpull']):['salute','screen'])});}
     function slimRig(RB,kx){const sx=p=>[p[0]*kx,p[1],p[2]],WPN=Object.keys(RB.parts).filter(n=>['weapon','shield','shieldF','bow','bstr','arrowN','quiver'].includes(n)||/^whip\d+$/.test(n));
         for(const n in RB.parts){const pp=RB.parts[n];if(pp.pivot){const q=sx(pp.pivot);if(WPN.includes(n)){const dx=q[0]-pp.pivot[0],d=pp.data;for(let i=0;i<d.length;i+=10)d[i]+=dx;}pp.pivot=q;}}
         ['L','R'].forEach(k=>{const A=RB.armRest[k];for(const j in A)A[j]=sx(A[j]);});
@@ -1874,7 +1874,7 @@
     const periArm=(P,sd,q,k,base)=>{const m=sd==='L'?1:-1,b=base||{},ba=P['arm'+sd]||{},bf=P['fore'+sd]||{},L=(x,y)=>(x||0)+((y||0)-(x||0))*k;
         P['arm'+sd]={rx:L(ba.rx,q[0]),rz:L(ba.rz,q[1]*m),ry:L(ba.ry,q[2]*m)};P['fore'+sd]={rx:L(bf.rx,q[3]),rz:L(bf.rz,0)};};
     function periPose(rig,clip,t,o){o=o||{};if(rig.clips&&!rig.clips.includes(clip)&&!['hurt','hurtHeavy','flinch','flinchHeavy'].includes(clip)&&!(o.noWeapon&&UNARMED.includes(clip)))clip='idle';const H=rig.H,ez=ez0,LL=rig.LL||{Lt:.215,Ls:.175,Fh:.07},Lt=H*LL.Lt,Ls=H*LL.Ls,Fh=H*LL.Fh,Hl=Lt+Ls+Fh;let P;
-        const T=PT0(t,o.period||PER[clip]||1.5),armed=rig.rebel&&!o.noWeapon;
+        const T=PT0(t,o.period||PER[clip]||1.5),armed=(rig.rebel||rig.armed)&&!o.noWeapon;
         if(clip==='salute'){// saudação Diamante: postura ereta, braços sobem e as mãos se unem à frente do peito formando o losango, cotovelos abertos
             P=quartzPose(rig,'idle',t,o);const k=ez(T/.55)*(1-ez((T-2.35)/.55));periArm(P,'L',PERI_Q.salute,k);periArm(P,'R',PERI_Q.salute,k);
             P.head=Object.assign({},P.head,{rx:((P.head&&P.head.rx)||0)-.12*k});P.body=Object.assign({},P.body,{rx:((P.body&&P.body.rx)||0)-.05*k});}

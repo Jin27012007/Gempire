@@ -289,6 +289,12 @@
                 P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const o=morgSlot(P,P.rb.length);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
                 P.rb.forEach((r,k)=>{const rs='pyguard'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.sp||1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:pyGSub(r),r:.55,top:gemTop('ruby',rs),hide:!!r.hid});});
                 const mv=P.mode==='walk'||P.mode==='flee';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:mv,run:P.mode==='flee',speed:P.mode==='flee'?3:.7,phase:i*.71,mesh:gemOpt('pyrope','py'+i),name:'Piropo',sub:pyroSub(P),r:.6,top:gemTop('pyrope','py'+i)});}}
+        // Nefritas (até 10): grupos de até 5 em naves de patrulha, a Capitã no centro; armeiros nas paredes
+        {const nn=Math.min(10,Math.floor(Number(cz.nephrite)||0)),ns=Math.ceil(nn/5);S.nfs=S.nfs||[];if(S.nfs.length>ns)S.nfs.length=ns;
+            if(ns)NF_RACKS.forEach(([x,z,y],j)=>E.push({id:'nfr:'+j,kind:'rack',x,y:0,z,yaw:y,rack:1,name:'Armeiro',sub:'Armas ao alcance das Nefritas',r:1.3,top:2.4}));
+            for(let k=0;k<ns;k++){let sh=S.nfs[k];if(!sh)sh=S.nfs[k]=nfNew(k);const nc=Math.min(5,nn-k*5);while(sh.crew.length<nc)sh.crew.push(nfCrew(sh,sh.crew.length));sh.crew.length=nc;const off=sh.mode==='dock';
+                E.push({id:'nfs:'+k,kind:'nship',x:sh.x,y:sh.y,z:sh.z,yaw:sh.yaw,nship:sh,name:'Nave das Nefritas',sub:nfShipSub(sh),r:3,top:1.6,hide:off});
+                sh.crew.forEach(c=>{const mo=nfOpt(k,c.i,c.w);E.push({id:'nf:'+k+':'+c.i,kind:'noble',x:c.x,y:c.y,z:c.z,yaw:c.yaw,walk:!!c.walk,run:!!c.run,speed:c.sp||1,clip:c.clip,phase:c.i*.9+k,mesh:mo,name:c.i===0?'Nefrita Capitã':'Nefrita',sub:nfSub(sh,c),r:.55,top:gemTop('nephrite',mo.seed),hide:off});});}}
         if(S.rf&&S.rf.mode==='form')E.push({id:'rf',kind:'guard',x:S.rf.x,y:0,z:S.rf.z,yaw:S.rf.yaw,fus:S.rf,mesh:S.rf.fopt,name:'Rubis se fundindo',sub:'Formação de fusão · vulneráveis!',r:1,top:3});
         if(S.rf&&S.rf.mode==='fused')E.push(fusEnt(S.rf));
         // rebeldes invadindo o salão
@@ -578,6 +584,120 @@
                 else if(!(P.pause>now)){P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*2);const f=Math.max(0,Math.cos(wrap(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.7*f*dt;P.z+=Math.cos(P.yaw)*.7*f*dt;}}
             if(P.mode==='idle'){const j=S.jades['jd:'+(i^1)],ty=j?Math.atan2(j.x-P.x,j.z-P.z):jadeFace(i);P.yaw=turn(P.yaw,ty,dt*1.5);}
             const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'&&!(P.pause>now);e.run=false;e.speed=.7;e.clip=null;e.phase=0;e.sub=jadeSub(P);}}}
+    // ------------------------------------------------------------ Nefritas: pilotas em naves de patrulha
+    // Andam em grupos de até 5 numa nave maior; a Capitã vai no assento central (à frente) pilotando pelo painel.
+    // A nave entra pelo hangar, faz a ronda sobre o salão, pousa e a tripulação desce para esticar as pernas.
+    // Ao avistar rebeldes, EVITAM o confronto: correm de volta para a nave e fogem pelo alto. Só lutam se houver uma arma
+    // ao alcance: uma Nefrita a pé perto de um armeiro pega a arma que estiver lá (espada, lança, machado, martelo, maça,
+    // escudo ou arco) e enfrenta a rebelde; uma nave armada (canhão de proa) ataca de longe em vez de fugir.
+    const NF_SEATS=[[0,.45],[-.66,-.05],[.66,-.05],[-1.25,-.5],[1.25,-.5]],NF_DECK=-.42,NF_LAND=.98,NF_REACH=7.5;
+    const NF_WPN=['r_espada','r_lanca','r_machado','r_martelo','r_maca','r_escudo','r_arco'],NF_WN={r_espada:'uma espada',r_lanca:'uma lança',r_machado:'um machado',r_martelo:'um martelo',r_maca:'uma maça',r_escudo:'um escudo',r_arco:'um arco'};
+    const NF_RACKS=[[-14.6,-41,Math.PI/2],[14.6,-41,-Math.PI/2],[-14.6,-21,Math.PI/2]],NF_HOME=[[-10.4,-50,0],[10.4,-50,0]],NF_DOCK=[HALL.x+10,7,-28];
+    const nfOpt=(k,i,w)=>gemOpt('nephrite','nf'+k+'_'+i,w?{weapon:w,loyal:true}:null);
+    function nfNew(k){const now=performance.now()/1000;return {k,mode:'dock',x:NF_DOCK[0],y:NF_DOCK[1],z:NF_DOCK[2],yaw:-Math.PI/2,th:k*Math.PI,next:now+3+k*14,until:0,ph:0,gun:Math.random()<.5,laps:0,crew:[],cd:0,seen:0};}
+    function nfCrew(sh,i){return {i,mode:'seat',x:sh.x,z:sh.z,y:sh.y+NF_DECK,yaw:sh.yaw,w:null,until:0,seen:0};}
+    function nfSeat(sh,i){const [lx,lz]=NF_SEATS[i],c=Math.cos(sh.yaw),s=Math.sin(sh.yaw);return [sh.x+lx*c+lz*s,sh.z-lx*s+lz*c];}
+    function nfExit(sh,i){const sd=i===0?-1:NF_SEATS[i][0]<0?-1:1,lz=NF_SEATS[i][1]+(i===0?1.2:0),lx=sd*2.7,c=Math.cos(sh.yaw),s=Math.sin(sh.yaw);return [sh.x+lx*c+lz*s,sh.z-lx*s+lz*c];}
+    const nfInHull=(sh,x,z)=>{const dx=x-sh.x,dz=z-sh.z,c=Math.cos(sh.yaw),s=Math.sin(sh.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.abs(lx)<2.3&&lz>-4.4&&lz<4.6;};
+    function nfNearReb(x,z,R0){const R=S.raid;if(!R)return null;let b=null,bd=R0;for(const q of R.reb){if(q.mode==='gone')continue;const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;b=q;}}return b;}
+    function nfRack(c){let b=null,bd=NF_REACH;NF_RACKS.forEach((r,j)=>{const p=nfRackSpot(j),d=Math.hypot(p[0]-c.x,p[1]-c.z);if(d<bd){bd=d;b=j;}});return b;}
+    function nfRackSpot(j){const [x,z,y]=NF_RACKS[j];return [x+Math.sin(y)*1.1,z+Math.cos(y)*1.1];}
+    function nfSub(sh,c){const cap=c.i===0,who=cap?'Nefrita · Capitã':'Nefrita · tripulante',m=c.mode;
+        if(m==='seat')return who+(sh.mode==='attack'?' · nave atacando!':sh.mode==='evade'?' · fugindo das rebeldes':cap&&sh.mode!=='land'?' · pilotando':' · a bordo');
+        if(m==='flee')return who+' · correndo para a nave!';if(m==='arm')return who+' · indo ao armeiro!';if(m==='fight')return who+' · lutando com '+(NF_WN[c.w]||'uma arma');
+        if(m==='stow')return who+' · devolvendo a arma';if(m==='board'||m==='hop')return who+' · embarcando';return who+(cap?' · conferindo a rota':' · em terra');}
+    function nfShipSub(sh){const n=sh.crew.length,m=sh.mode;return 'Nave das Nefritas · '+n+' a bordo'+(sh.gun?' · canhão de proa':' · desarmada')+(m==='attack'?' · atacando!':m==='evade'?' · evitando as rebeldes':m==='land'?' · pousada':m==='cruise'?' · patrulhando':'');}
+    // um passo de voo: vira o nariz para o alvo, avança e ajusta a altura; true quando chegou
+    function nfTh(sh){const o=S.nfs.find(q=>q!==sh&&q.mode==='cruise');return o?o.th+Math.PI:Math.atan2(sh.x,(sh.z+36)/1.75);}
+    function nfFly(sh,tx,ty,tz,sp,dt){const dx=tx-sh.x,dz=tz-sh.z,d=Math.hypot(dx,dz);if(d>.25){const a=Math.atan2(dx,dz);sh.yaw=turnA(sh.yaw,a,dt*1.6);const f=Math.max(.2,Math.cos(wrapA(a-sh.yaw))),v=Math.min(sp,d*1.3+.2)*f;sh.x+=Math.sin(sh.yaw)*Math.min(d,v*dt);sh.z+=Math.cos(sh.yaw)*Math.min(d,v*dt);}
+        sh.y+=(ty-sh.y)*Math.min(1,dt*1.3);return d<.6&&Math.abs(ty-sh.y)<.25;}
+    function nfFire(sh,r,now){const c=Math.cos(sh.yaw),s=Math.sin(sh.yaw),lz=4.4;S.nfb=S.nfb||[];S.nfb.push({x:sh.x+lz*s,y:sh.y-.4,z:sh.z+lz*c,tg:r.id,t0:now});}
+    function stepNeph(dt){if(!S.nfs||!S.nfs.length)return;const now=performance.now()/1000,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+        S.nfs.forEach(sh=>{const k=sh.k,[hx,hz,hy]=NF_HOME[k%2],fly=['enter','cruise','takeoff','leave','descend','attack','evade'].includes(sh.mode),R=S.raid;
+            const reb=fly||sh.mode==='land'?nfNearReb(sh.x,sh.z,30):null;if(reb)sh.seen=now;
+            const allIn=sh.crew.every(c=>c.mode==='seat');
+            if(reb&&['enter','cruise','descend','leave'].includes(sh.mode))sh.mode=sh.gun?'attack':'evade';// avistou rebeldes no ar
+            // ----- nave
+            if(sh.mode==='dock'){sh.x=NF_DOCK[0];sh.y=NF_DOCK[1];sh.z=NF_DOCK[2];sh.yaw=-Math.PI/2;if(now>sh.next&&!R&&sh.crew.length){sh.mode='enter';sh.ph=0;}}
+            else if(sh.mode==='enter'){if(nfFly(sh,HALL.x-5,9+k*1.5,-28,4,dt)){sh.mode='cruise';sh.until=now+30+Math.random()*12;sh.th=nfTh(sh);}}
+            else if(sh.mode==='cruise'){sh.th+=dt*4/12;const a=sh.th+.45;nfFly(sh,Math.sin(a)*8.5,9+k*1.5,-36+Math.cos(a)*15,4,dt);
+                if(now>sh.until){if(sh.laps++%2===0){sh.mode='descend';sh.ph=0;}else sh.mode='leave';}}
+            else if(sh.mode==='descend'){if(sh.ph===0){if(nfFly(sh,hx,8,hz-6,3.5,dt))sh.ph=1;}else if(sh.ph===1){if(nfFly(sh,hx,6,hz,2,dt))sh.ph=2;}
+                else{sh.yaw=turnA(sh.yaw,hy,dt*1.2);if(Math.abs(wrapA(sh.yaw-hy))<.05){sh.y=Math.max(NF_LAND,sh.y-dt*1.6);if(sh.y<=NF_LAND){sh.mode='land';sh.until=now+35+Math.random()*15;sh.crew.forEach((c,j)=>{c.mode='hop';c.dir=1;c.u=0;c.t0=now+j*.5;});}}}}
+            else if(sh.mode==='land'){sh.y=NF_LAND;
+                if(!reb&&now>sh.until)sh.crew.forEach(c=>{if(['idle','walk'].includes(c.mode)){c.mode='board';}});
+                if(allIn&&(reb||now>sh.until))sh.mode='takeoff';}
+            else if(sh.mode==='takeoff'){if(sh.y<5){sh.y+=dt*2.2;}else if(reb)sh.mode=sh.gun?'attack':'evade';else{sh.mode='cruise';sh.until=now+22+Math.random()*10;sh.th=nfTh(sh);}}
+            else if(sh.mode==='leave'){if(nfFly(sh,NF_DOCK[0],NF_DOCK[1],NF_DOCK[2],4,dt)){sh.mode='dock';sh.next=now+25+Math.random()*25;}}
+            else if(sh.mode==='attack'){if(!reb){if(now-sh.seen>5){sh.mode='cruise';sh.until=now+18;sh.th=nfTh(sh);}else nfFly(sh,sh.x,7.5,sh.z,3,dt);}
+                else{// fica a ~11 m da rebelde, do lado em que já está, de frente para ela, e dispara o canhão de proa
+                    let ux=sh.x-reb.x,uz=sh.z-reb.z;const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const tx=cl(reb.x+ux*11,-10,10),tz=cl(reb.z+uz*11,-58,-18),d=Math.hypot(tx-sh.x,tz-sh.z);
+                    if(d>1.2)nfFly(sh,tx,7.5,tz,5,dt);else sh.y+=(7.5-sh.y)*Math.min(1,dt);const fa=Math.atan2(reb.x-sh.x,reb.z-sh.z);if(d<=1.2||Math.hypot(reb.x-sh.x,reb.z-sh.z)<14)sh.yaw=turnA(sh.yaw,fa,dt*2.2);
+                    if(Math.abs(wrapA(fa-sh.yaw))<.22&&!(sh.cd>now)){nfFire(sh,reb,now);sh.cd=now+1.1+Math.random()*.4;}}}
+            else if(sh.mode==='evade'){if(!reb&&now-sh.seen>5){sh.mode='cruise';sh.until=now+18;sh.th=nfTh(sh);}
+                else{// o ponto alto do salão mais longe de todas as rebeldes
+                    if(!(sh.ev>now)){const P=[[-9,-20],[9,-20],[-9,-36],[9,-36],[0,-28]];let b=P[0],bs=-1;P.forEach(p=>{let m=1e9;(R?R.reb:[]).forEach(q=>{if(q.mode!=='gone')m=Math.min(m,Math.hypot(q.x-p[0],q.z-p[1]));});if(m>bs){bs=m;b=p;}});sh.evp=b;sh.ev=now+2;}
+                    nfFly(sh,sh.evp[0],14,sh.evp[1],6,dt);}}
+            // ----- tripulação
+            sh.crew.forEach(c=>{const eid='nf:'+k+':'+c.i,ex=nfExit(sh,c.i),seat=nfSeat(sh,c.i);
+                const go=(tx,tz,sp)=>{const dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz);if(d<.2)return true;const a=Math.atan2(dx,dz);c.yaw=turnA(c.yaw,a,dt*7);const f=Math.max(0,Math.cos(wrapA(a-c.yaw)));c.x+=Math.sin(c.yaw)*Math.min(d,sp*dt)*f;c.z+=Math.cos(c.yaw)*Math.min(d,sp*dt)*f;c.sp=sp;return false;};
+                c.walk=false;c.run=false;
+                if(c.mode==='seat'){c.x=seat[0];c.z=seat[1];c.y=sh.y+NF_DECK;c.yaw=sh.yaw;c.clip=c.i===0&&(fly||sh.mode==='dock')?'screen':null;return;}
+                if(c.mode==='hop'){if(now<c.t0){c.x=seat[0];c.z=seat[1];c.y=sh.y+NF_DECK;c.yaw=sh.yaw;return;}c.u=Math.min(1,c.u+dt/.9);const u=c.dir>0?c.u:1-c.u,e=u*u*(3-2*u);
+                    c.x=seat[0]+(ex[0]-seat[0])*e;c.z=seat[1]+(ex[1]-seat[1])*e;c.y=(sh.y+NF_DECK)*(1-e)+Math.sin(Math.PI*u)*.7;c.yaw=sh.yaw;c.clip=null;
+                    if(c.u>=1){if(c.dir>0){c.mode='idle';c.y=0;c.until=now+1+Math.random()*3;}else c.mode='seat';}return;}
+                c.y=0;c.clip=null;
+                // rebelde à vista: só enfrenta com uma arma ao alcance; sem arma, corre para a nave
+                let r=seesRebel(c.x,c.z,c.yaw)||nfNearReb(c.x,c.z,6);if(r)sh.alarm=now;else if(now-(sh.alarm||-9)<2)r=nfNearReb(c.x,c.z,40);// quem vê avisa as outras
+                if(r)c.seen=now;
+                if(r&&['idle','walk','board'].includes(c.mode)){if(c.w)c.mode='fight';else{const j=nfRack(c);if(j!=null){c.mode='arm';c.rk=j;}else c.mode='flee';}}
+                if(c.mode==='idle'){if(c.i===0){c.yaw=turnA(c.yaw,sh.yaw,dt*2);c.clip='screen';}if(now>c.until){let p=null;for(let tr=0;tr<8&&!p;tr++){const a=Math.random()*Math.PI*2,rr=c.i===0?3+Math.random()*1.5:3+Math.random()*6,q=[cl(sh.x+Math.sin(a)*rr,-15,15),cl(sh.z+Math.cos(a)*rr,-60,-14)];if(!nfInHull(sh,q[0],q[1]))p=q;}
+                        if(c.i===0){const c0=Math.cos(sh.yaw),s0=Math.sin(sh.yaw);p=[sh.x+s0*5.6+(Math.random()-.5)*1.5*c0,sh.z+c0*5.6-(Math.random()-.5)*1.5*s0];}
+                        if(p){c.tx=p[0];c.tz=p[1];c.mode='walk';}c.until=now+5+Math.random()*7;}}
+                else if(c.mode==='walk'){c.walk=true;if(go(c.tx,c.tz,.9)){c.mode='idle';c.until=now+4+Math.random()*7;}}
+                else if(c.mode==='board'||c.mode==='flee'){c.walk=true;c.run=c.mode==='flee';if(go(ex[0],ex[1],c.mode==='flee'?3.4:1.1)){c.mode='hop';c.dir=-1;c.u=0;c.t0=now;}}
+                else if(c.mode==='arm'){c.walk=true;c.run=true;const p=nfRackSpot(c.rk);if(go(p[0],p[1],3.4)){c.w=NF_WPN[Math.floor(Math.random()*NF_WPN.length)];c.mode='fight';S.stamp=0;}}
+                else if(c.mode==='fight'){const tg=nfNearReb(c.x,c.z,30);
+                    if(!tg||tg.mode==='leave'){if(now-(c.fs||0)>3)c.mode='stow';}
+                    else{c.fs=now;const want=c.w==='r_arco'?6.5:1.25,dx=tg.x-c.x,dz=tg.z-c.z,d=Math.hypot(dx,dz),a=Math.atan2(dx,dz);c.yaw=turnA(c.yaw,a,dt*8);
+                        if(d>want+.35){c.walk=true;c.run=true;const st=Math.min(d-want,3.2*dt);c.x+=dx/d*st;c.z+=dz/d*st;c.sp=3.2;}
+                        else if(!(c.nx>now)){rubyStrike(eid,nfOpt(k,c.i,c.w),now);c.nx=now+1.5+Math.random()*.7;c.hit=now+.45;c.htg=tg.id;}}
+                    if(c.hit&&now>c.hit){c.hit=0;const q=R&&R.reb.find(x=>x.id===c.htg);if(q&&q.mode!=='gone'){const at=S.atk&&S.atk[q.id];if(at==null||now-at>1.6){S.atk=S.atk||{};S.atkC=S.atkC||{};S.atk[q.id]=now;S.atkC[q.id]='hurt';}}}}
+                else if(c.mode==='stow'){c.walk=true;const p=nfRackSpot(nfRack(c)??c.rk??0);if(go(p[0],p[1],1.4)){c.w=null;S.stamp=0;c.mode=sh.mode==='land'?'walk':'board';c.tx=sh.x+Math.sin(sh.yaw+1.6)*4;c.tz=sh.z+Math.cos(sh.yaw+1.6)*4;}}
+                c.x=cl(c.x,-15.4,15.4);c.z=cl(c.z,HALL.zf+1,HALL.zb-1);});
+            // se a nave está no ar, quem ficou em terra (lutando) volta a bordo quando ela pousar de novo; ninguém fica para trás
+            if(fly)sh.crew.forEach(c=>{if(!['seat','hop','fight','arm','stow'].includes(c.mode))c.mode='seat';});});
+        // disparos do canhão de proa
+        if(S.nfb){S.nfb=S.nfb.filter(b=>{const q=S.raid&&S.raid.reb.find(x=>x.id===b.tg);if(!q||q.mode==='gone'||now-b.t0>3)return false;const dx=q.x-b.x,dy=1-b.y,dz=q.z-b.z,d=Math.hypot(dx,dy,dz),st=24*dt;
+            b.yaw=Math.atan2(dx,dz);if(d<=st+.3){const at=S.atk&&S.atk[q.id];if(at==null||now-at>1.6){S.atk=S.atk||{};S.atkC=S.atkC||{};S.atk[q.id]=now;S.atkC[q.id]='hurt';}return false;}b.x+=dx/d*st;b.y+=dy/d*st;b.z+=dz/d*st;return true;});}}
+    // nave das Nefritas: casco verde comprido, cabine aberta com 5 lugares (o da Capitã à frente), asas, leme e motores acesos
+    function nfShipMesh(gun){const K='nfship|'+(gun?1:0);let m=meshCache.get(K);if(m)return m;const mb=M().mesh(),hx=h=>M().hex(h),G=hx('#2f8a4c'),Gd=hx('#14361f'),Gl=hx('#5dffa0'),Mt=hx('#22302a'),Ck=hx('#0a1a10');
+        const RG=[[-3.7,.55,.18,.4],[-3.1,1.3,.3,.78],[-1.6,1.7,.36,.95],[0,1.76,.37,.96],[1.5,1.62,.35,.86],[2.8,1.12,.3,.62],[3.7,.52,.2,.34],[4.25,.06,.08,.1]],N=24;
+        const P=(r,i)=>{const [z,rx,yt,yb]=RG[r],a=i/N*Math.PI*2,sn=Math.sin(a);return [Math.cos(a)*rx,sn>0?yt*sn:yb*sn,z];};
+        for(let r=0;r<RG.length-1;r++)for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2,sn=Math.sin(a),band=Math.abs(sn)<.14;mb.quad(P(r,i),P(r,i+1),P(r+1,i+1),P(r+1,i),band?Gl:sn>0?G:Gd,band?.7:0);}
+        for(let i=0;i<N;i++)mb.tri([0,0,RG[0][0]-.05],P(0,i+1),P(0,i),Gd,0);
+        mb.quad([-1.5,.385,-1.05],[1.5,.385,-1.05],[1.5,.385,1.15],[-1.5,.385,1.15],Ck,0);// cabine aberta
+        [[-1.5,-1.05,1.5,-.95],[-1.5,1.05,1.5,1.15],[-1.5,-1.05,-1.4,1.15],[1.4,-1.05,1.5,1.15]].forEach(([x0,z0,x1,z1])=>mb.box(x0,.36,z0,x1,.47,z1,Gl,.6));
+        [-1,1].forEach(sd=>{const w=[[sd*1.55,0,-.4],[sd*3.3,-.15,-2.9],[sd*3.1,-.12,-3.4],[sd*1.4,0,-2.6]];mb.quad(w[0],w[1],w[2],w[3],G,0);mb.quad(w[3],w[2],w[1],w[0],Gd,0);
+            mb.box(sd*3.1-.12,-.2,-3.45,sd*3.3+.12,-.05,-2.85,Gl,.9);mb.box(sd*.75-.28,-.45,-3.95,sd*.75+.28,.05,-3.6,Mt,0);mb.box(sd*.75-.2,-.38,-4.02,sd*.75+.2,-.02,-3.94,hx('#9dffd0'),1);});
+        mb.tri([0,.3,-2.4],[0,1.5,-3.7],[0,.25,-3.7],G,0);mb.tri([0,.25,-3.7],[0,1.5,-3.7],[0,.3,-2.4],Gd,0);mb.box(-.05,1.3,-3.75,.05,1.55,-3.4,Gl,.9);
+        mb.box(-.06,.33,1.3,.06,.39,2.5,Gl,.6);// friso do nariz
+        if(gun){mb.box(-.16,-.62,1.9,.16,-.3,4.35,Mt,0);mb.box(-.11,-.57,4.35,.11,-.35,4.5,hx('#7dffb0'),1);[-1,1].forEach(sd=>mb.box(sd*.3-.06,-.55,2.2,sd*.3+.06,-.4,2.9,Mt,0));}
+        m=upload(mb.data);meshCache.set(K,m);return m;}
+    // armeiro: suporte com armas de vários tipos, encostado na parede
+    function nfRackMesh(){const K='nfrack';let m=meshCache.get(K);if(m)return m;const mb=M().mesh(),hx=h=>M().hex(h),W=hx('#5b4632'),Mt=hx('#aab4bf'),Dk=hx('#3a3f47'),Gl=hx('#7dffb0');
+        mb.box(-1.6,0,-.35,1.6,.12,.15,Dk,0);mb.box(-1.6,0,-.35,-1.45,2.3,-.2,Dk,0);mb.box(1.45,0,-.35,1.6,2.3,-.2,Dk,0);mb.box(-1.6,1.55,-.35,1.6,1.66,-.2,Dk,0);mb.box(-1.6,2.2,-.35,1.6,2.3,-.2,Gl,.6);
+        mb.box(-1.2,.12,-.1,-1.13,1.9,-.03,Mt,.05);mb.box(-1.3,.55,-.1,-1.03,.6,-.03,Dk,0);// espada
+        mb.box(-.78,.12,-.1,-.73,2.15,-.05,W,0);mb.crystal(-.755,2.15,-.075,.07,.25,.02,4,Mt,.05);// lança
+        mb.box(-.4,.12,-.1,-.35,1.5,-.05,W,0);mb.box(-.58,1.25,-.1,-.35,1.5,-.05,Mt,.05);// machado
+        mb.box(.02,.12,-.1,.07,1.4,-.05,W,0);mb.box(-.12,1.32,-.15,.21,1.5,.0,Dk,0);// martelo
+        mb.box(.42,.12,-.1,.47,1.25,-.05,W,0);mb.crystal(.445,1.32,-.075,.11,.08,.08,6,Mt,.05);// maça
+        mb.prism(1.02,.2,-.05,.32,.32,.95,6,Mt,.05,{sz:.12});// escudo
+        for(let i=0;i<8;i++){const a0=-1.1+i*.275,a1=a0+.275;mb.box(1.25+Math.cos(a0)*.05,1.15+Math.sin(a0)*.75,-.1,1.25+Math.cos(a1)*.05+.05,1.15+Math.sin(a1)*.75,-.05,W,0);}// arco
+        m=upload(mb.data);meshCache.set(K,m);return m;}
+    function nfBoltMesh(){const K='nfbolt';let m=meshCache.get(K);if(m)return m;const mb=M().mesh();mb.box(-.14,-.14,-.7,.14,.14,.7,M().hex('#b6ffd2'),1);mb.box(-.26,-.26,-.3,.26,.26,.3,M().hex('#4dff90'),1);m=upload(mb.data);meshCache.set(K,m);return m;}
+    function nfSync(){if(!S.nfs)return;S.nfs.forEach(sh=>{const off=sh.mode==='dock',e=S.ents.find(x=>x.id==='nfs:'+sh.k);if(e){e.x=sh.x;e.y=sh.y;e.z=sh.z;e.yaw=sh.yaw;e.sub=nfShipSub(sh);e.hide=off;}
+        sh.crew.forEach(c=>{const g=S.ents.find(x=>x.id==='nf:'+sh.k+':'+c.i);if(!g)return;g.x=c.x;g.y=c.y;g.z=c.z;g.yaw=c.yaw;g.walk=!!c.walk;g.run=!!c.run;g.speed=c.sp||1;g.clip=c.clip;g.sub=nfSub(sh,c);g.hide=off;});});}
     function stepPatrol(dt){const p=S.patrol,e=S.ents.find(x=>x.id==='patrol');if(!p||!e)return;p.z+=p.dir*(e.speed||1.1)*dt;if(p.z<-52){p.z=-52;p.dir=1;}if(p.z>-14){p.z=-14;p.dir=-1;}e.z=p.z;e.yaw=p.dir<0?Math.PI:0;}
     function stepVisitor(dt){
         const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
@@ -722,7 +842,7 @@
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
                 const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,1);}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
-            m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)return;
+            m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     // formação de fusão das Rubis (cena do GempireModels.rubyFusion: caminhada, pirâmide, brilho, clarão e a fusão crescendo)
     function drawFusing(e,t,dim){const G=e.fus;if(!G.scene)return;const sc=G.scene.at(t-G.t0),EM=entMatrix(e,t);e._fs=sc;
@@ -735,6 +855,7 @@
         drawMesh(S.hall,I4,dim);
         const L=poofList(t),busy=new Set(L.map(P=>P.src));
         for(const e of S.ents){if(busy.has(e.id)||e.hide)continue;drawEnt(e,t,mir,dim);}
+        if(S.nfb)S.nfb.forEach(b=>drawMesh(nfBoltMesh(),model(b.x,b.y,b.z,b.yaw||0,1),dim,null,1));
         // Gems poofando: desenhadas pela "foto" tirada no instante do poof (a entidade pode já ter saído do censo)
         for(const P of L){const e=P.ent,st=P.st,EM0=entMatrix(e,t);
             st.stones.forEach((SM,i)=>{if(SM)drawMesh(stoneBuf(P,i),mul(EM0,SM),dim,null,1);});
@@ -780,7 +901,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepNeph(dt);nfSync();
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
