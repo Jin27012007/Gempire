@@ -2793,7 +2793,7 @@
         if(L.includes('gemaTorta'))D.gemAt=caste==='topaz'?pk(['ear','back','forehead']):pk(['eye','knee','palm','nose','cheek','thigh','handback']);
         return D;}
     // aplica as proporções no rig já montado: pernas (abaixo do quadril), largura do corpo, cabeça (em torno do pescoço) e cada braço (em torno do ombro)
-    function offify(rg,P,D){if(!D)return rg;const hipY=rg.parts.legL.pivot[1],kL=D.kL,tw=D.tw,N0=rg.parts.head.pivot.slice();
+    function offify(rg,P,D){if(!D)return rg;const hipY=(rg.parts.legL||rg.parts.skirt||rg.parts.body).pivot[1],kL=D.kL,tw=D.tw,N0=rg.parts.head.pivot.slice();
         const Yf=y=>y<hipY?y*kL:y-hipY*(1-kL),ky=y=>y<hipY?kL:1;
         const G={p:q=>[q[0]*tw,Yf(q[1]),q[2]*tw],n:(n,q)=>V3.norm([n[0]/tw,n[1]/ky(q[1]),n[2]/tw]),u:Math.cbrt(tw*tw*kL)};
         const N1=G.p(N0),HD={p:q=>V3.add(N1,V3.mul(V3.sub(q,N0),D.S)),n:n=>n,u:D.S};
@@ -2812,7 +2812,7 @@
         if(rg.wpt)Object.keys(rg.wpt).forEach(k=>{const pk={W:'W',SH:'SH',WT:'WT'}[k];if(pk&&rg.pts[pk])rg.wpt[k]=rg.pts[pk][1].slice();});
         if(rg.anch)rg.anch=rg.anch.map(([n,q])=>[n,mp(n,q)]);if(rg.gemSpot){const [n,q,nn]=rg.gemSpot;rg.gemSpot=[n,mp(n,q),V3.norm(TF(n).n(nn,q))];}
         if(rg.summon)rg.summon=rg.summon.map(([n,q])=>[n,mp(n,q)]);if(rg.wG0)rg.wG0=G.p(rg.wG0);if(rg.shieldC)rg.shieldC=mp('shield',rg.shieldC);
-        rg.legLen*=kL;const LL=rg.LL||{Lt:.215,Ls:.175,Fh:.07};if(rg.style==='quartz')rg.LL={Lt:LL.Lt*kL,Ls:LL.Ls*kL,Fh:LL.Fh*kL};rg.armLen*=(D.aL+D.aR)/2;
+        if(rg.legLen)rg.legLen*=kL;const LL=rg.LL||{Lt:.215,Ls:.175,Fh:.07};if(rg.style==='quartz')rg.LL={Lt:LL.Lt*kL,Ls:LL.Ls*kL,Fh:LL.Fh*kL};rg.armLen*=(D.aL+D.aR)/2;
         let top=0;Object.keys(rg.parts).forEach(n=>{if(n==='ball'||/^(weapon|shield|whip)/.test(n))return;const d=rg.parts[n].data;for(let i=1;i<d.length;i+=10)if(d[i]>top)top=d[i];});rg.Hv=top;
         rg.wMap=G.p;rg.offcolor=true;rg.offTraits=D.traits.slice();rg.offMods=D.m;rg.offLabel=D.traits.map(k=>OFF_T[k].lab).join(', ');rg.variantName+=' off-color';return rg;}
     const ONEH=['espada1','machado1','maca1'];// armas forjadas de uma mão (menores e mais rápidas)
@@ -3837,6 +3837,13 @@
             if(I.shatter&&dt>tf+.3){out.stones[out.stones.length-1]=null;(out.shards=out.shards||[]).push({i,M:m4.T(x,0,z)});}});
         out.done=t>T0+2;return out;}
     const RIG={zircon:zirconRig,obsidian:obsidianRig,snowflake_obsidian:obsidianRig,lapis:lapisRig,emerald:pyroRig,nephrite:peridotRig,pyrope:pyroRig,hessonite:pyroRig,demantoid:pyroRig,morganite:morgRig,aquamarine:aquaRig,bismuth:bismuthRig,peridot:peridotRig,jade:jadeRig,sapphire:sapphireRig,topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
+    // off-color para as castas que não montam o defeito sozinhas: altura, cor e gema entram nas opções; as proporções são aplicadas no rig pronto
+    const OFF_GEMS=['eye','knee','palm','nose','cheek','thigh','handback','forehead','back','neck','chest'];
+    function offWrap(f,caste){return function(o){o=o||{};const OC=offOf(o,caste);if(!OC)return f(o);
+        const base=Object.assign({},o,{offcolor:false,offTraits:undefined,height:(o.height||heightOf(caste,o.seed))*OC.h},OC.color?{color:OC.color}:{});
+        let r=null;if(OC.gemAt){const L=[OC.gemAt].concat(OFF_GEMS.filter(g=>g!==OC.gemAt));for(const g of L){const t=f(Object.assign({},base,{gemAt:g}));if(!r)r=t;if(t.gemAt===g){r=t;OC.gemAt=g;break;}}}else r=f(base);
+        if(r.offcolor)return r;r.off=OC;r.opts=o;offify(r,{},OC);if(r.wMap){if(r.docC)r.docC=r.wMap(r.docC);if(r.screenC)r.screenC=r.wMap(r.screenC);}return r;};}
+    Object.keys(RIG).forEach(k=>{if(RIG[k]!==quartzRig&&RIG[k]!==topazRig&&k!=='topaz')RIG[k]=offWrap(RIG[k],k);});
     function topazBody(mb,o){const r=(RIG[o.caste]||quartzRig)(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
     const BODY={zircon:topazBody,obsidian:topazBody,snowflake_obsidian:topazBody,lapis:topazBody,emerald:topazBody,nephrite:topazBody,pyrope:topazBody,hessonite:topazBody,demantoid:topazBody,morganite:topazBody,aquamarine:topazBody,bismuth:topazBody,peridot:topazBody,jade:topazBody,sapphire:topazBody,topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
 
