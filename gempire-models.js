@@ -1094,11 +1094,11 @@
     // ---------------- Morganitas: nobres baixinhas (um pouco mais altas que as Rubis), quimono longo arrastando no chão,
     // mangas largas, cabelo liso e caído com franja reta e mechas presas; laços e fitas; olhar de pálpebra reta
     const MG_VAR={
-        rosa:{n:'Morganita',skin:'#f5a2b8',hair:'#e8667f',kimono:'#e8538b',trim:'#f7a35c',obi:'#fbd0dc',inner:'#ffe4ec',eye:'#7a1c36',gem:'#f49ab8',w:3},
-        carmim:{n:'Morganita Carmim',skin:'#f293a9',hair:'#c9365e',kimono:'#f7b394',trim:'#ef7f86',obi:'#f9c6ab',inner:'#ffdccf',eye:'#5e1427',gem:'#e86f96',w:2.5},
-        nevada:{n:'Morganita Nevada',skin:'#f6b2c4',hair:'#f3ecf1',kimono:'#d9457c',trim:'#ffffff',obi:'#f7c3d7',inner:'#ffffff',eye:'#6d2a44',gem:'#f6b5cc',w:1.5},
-        coral:{n:'Morganita Coral',skin:'#f5a399',hair:'#ea7a72',kimono:'#c93a5a',trim:'#f3c47d',obi:'#fde1d3',inner:'#fff0e6',eye:'#6a1f2a',gem:'#f59aa6',w:1.5},
-        petala:{n:'Morganita Pétala',skin:'#f8b4c6',hair:'#f39ab6',kimono:'#fbe3ec',trim:'#e8538b',obi:'#e8538b',inner:'#ffffff',eye:'#7a2a48',gem:'#f7b3c9',w:1}};
+        rosa:{n:'Morganita',skin:'#ff9dcf',hair:'#e8667f',kimono:'#e8538b',trim:'#f7a35c',obi:'#fbd0dc',inner:'#ffe4ec',eye:'#7a1c36',gem:'#f49ab8',w:3},
+        carmim:{n:'Morganita Carmim',skin:'#fb8cc0',hair:'#c9365e',kimono:'#f7b394',trim:'#ef7f86',obi:'#f9c6ab',inner:'#ffdccf',eye:'#5e1427',gem:'#e86f96',w:2.5},
+        nevada:{n:'Morganita Nevada',skin:'#ffb4dc',hair:'#f3ecf1',kimono:'#d9457c',trim:'#ffffff',obi:'#f7c3d7',inner:'#ffffff',eye:'#6d2a44',gem:'#f6b5cc',w:1.5},
+        coral:{n:'Morganita Coral',skin:'#ff9db8',hair:'#ea7a72',kimono:'#c93a5a',trim:'#f3c47d',obi:'#fde1d3',inner:'#fff0e6',eye:'#6a1f2a',gem:'#f59aa6',w:1.5},
+        petala:{n:'Morganita Pétala',skin:'#f096dc',hair:'#f39ab6',kimono:'#fbe3ec',trim:'#e8538b',obi:'#e8538b',inner:'#ffffff',eye:'#7a2a48',gem:'#f7b3c9',w:1}};
     const MG_HAIR=['hime','hime','solta','coques','fita'],MG_GEM=['chest','chest','obi','cheek','handback'],MG_RIB=['#f0b44c','#ffffff','#b8174a','#ffd5e5','#7d1d3f'];
     function morgRig(o){const R=rng(seedOf(o.seed??0)*7+71);let H=o.height||heightOf('morganite',o.seed);R();
         const vk=MG_VAR[o.variant]?o.variant:pickVar(R,MG_VAR),V=MG_VAR[vk],lum=(R()-.5)*.06,hv=MG_HAIR.includes(o.hairVar)?o.hairVar:MG_HAIR[Math.floor(R()*MG_HAIR.length)%MG_HAIR.length];
@@ -1118,14 +1118,25 @@
         const face=(mb,C,pts,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]),n=V3.cross(V3.sub(pts[1],pts[0]),V3.sub(pts[2],pts[0])),out=V3.sub(c,C);
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         // ---------------- quimono: parte de baixo longa, alargando até o chão, com cauda arrastando atrás
-        const RR=[[s(.004),s(.2),s(.2)],[s(.03),s(.19),s(.19)],[s(.16),s(.165),s(.155)],[hipY-s(.02),s(.13),s(.115)],[hipY+s(.04),s(.11),s(.095)],[bodyY+s(.005),s(.088),s(.074)]];
-        const RS=lathe(Hp,RR,36,(k)=>k===0?trim:kim);lathe(Hp,[[s(.0),s(.205),s(.205)],[s(.028),s(.197),s(.197)]],36,()=>trim,{top:false});
-        // cauda: o tecido se espalha no chão atrás (e um pouco dos lados)
-        {const N=18,M=5;for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a0=Math.PI*(.55+.9*i/N),a1=Math.PI*(.55+.9*(i+1)/N),r0=s(.2)+s(.16)*j/M,r1=s(.2)+s(.16)*(j+1)/M,bk=a=>Math.pow(Math.max(0,-Math.cos(a-Math.PI/2*0)),1),
-                q=(a,r)=>{const back=Math.max(0,-Math.sin(a-Math.PI)),k=.35+.65*Math.max(0,Math.sin(a-Math.PI*.5)*0+Math.pow(Math.max(0,-Math.cos(a+Math.PI/2)),1.5));const rr=s(.2)+(r-s(.2))*k;return [Math.cos(a)*rr,s(.006)+s(.012)*(1-(r-s(.2))/s(.16)),-Math.abs(Math.sin(a))*0+Math.sin(a)*rr];};
-            const A=q(a0,r0),Bq=q(a1,r0),C=q(a1,r1),D=q(a0,r1);face(Hp,[0,s(1),0],[A,Bq,C,D],j===M-1?trim:kim);face(Hp,[0,-s(1),0],[A,Bq,C,D].map(p=>[p[0],p[1]-s(.003),p[2]]),kimD);}}
+        // saia bufante (perfil em sino que incha e recolhe na barra) + cauda que escorre para trás pelo chão numa curva contínua
+        const PF=[[s(.018),s(.25)],[s(.05),s(.278)],[s(.1),s(.29)],[s(.16),s(.275)],[s(.23),s(.235)],[hipY-s(.02),s(.165)],[hipY+s(.04),s(.11)],[bodyY+s(.005),s(.088)]];
+        const PZ=[.92,.92,.92,.92,.9,.88,.86,.84],CR=(p0,p1,p2,p3,t)=>.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+        const prof=[];for(let k=0;k<PF.length-1;k++){const g=i=>PF[Math.max(0,Math.min(PF.length-1,i))],gz=i=>PZ[Math.max(0,Math.min(PZ.length-1,i))],D=3;
+            for(let d=0;d<D;d++){const t=d/D;prof.push([CR(g(k-1)[0],g(k)[0],g(k+1)[0],g(k+2)[0],t),CR(g(k-1)[1],g(k)[1],g(k+1)[1],g(k+2)[1],t),CR(gz(k-1),gz(k),gz(k+1),gz(k+2),t)]);}}
+        prof.push([PF[PF.length-1][0],PF[PF.length-1][1],PZ[PZ.length-1]]);
+        const NA=48,ang=i=>Math.PI/2+i/NA*TAU,bk=a=>Math.max(0,-Math.sin(a)),Lb=s(.13),Lt=s(.36),yL=s(.4);
+        const wall=(a,y,r,kz)=>{const lean=Lb*Math.pow(bk(a),1.6)*Math.pow(Math.max(0,1-y/yL),2);return [Math.cos(a)*r,y,Math.sin(a)*r*kz-lean];};
+        const FT=[1,.86,.7,.52,.34,.18,.06],rH=prof[0][1],kH=prof[0][2];
+        const floorP=(a,t)=>{const sp=s(.025)+Lt*Math.pow(bk(a),1.8)+s(.03)*Math.pow(Math.abs(Math.cos(a)),2)*bk(a),r=rH+sp*t,y=s(.006)+s(.045)*Math.pow(1-t,1.6)*(.35+.65*bk(a));
+            const q=wall(a,0,r,kH+(1-kH)*t*bk(a));return [q[0],y,q[2]];};
+        const rows=[...FT.map(t=>({f:a=>floorP(a,t),c:t>=.86?trim:kim})),...prof.map(([y,r,kz],k)=>({f:a=>wall(a,y,r,kz),c:kim}))];
+        for(let k=0;k<rows.length-1;k++){const c=rows[k].c;for(let i=0;i<NA;i++){const A=rows[k].f(ang(i)),Bq=rows[k].f(ang(i+1)),C=rows[k+1].f(ang(i+1)),D=rows[k+1].f(ang(i));
+            const ym=(A[1]+C[1])/2;face(Hp,[0,ym-s(.15),0],[A,Bq,C,D],c);}}
+        {const T=prof[prof.length-1];for(let i=0;i<NA;i++)face(Hp,[0,T[0]-s(.1),0],[[0,T[0],0],wall(ang(i),T[0],T[1],T[2]),wall(ang(i+1),T[0],T[1],T[2])],kim);}
+        const RS={z:(x,y)=>{let k=0;while(k<prof.length-2&&y>prof[k+1][0])k++;const [y0,r0,z0]=prof[k],[y1,r1,z1]=prof[k+1],f=Math.max(0,Math.min(1,(y-y0)/((y1-y0)||1))),r=r0+(r1-r0)*f,kz=z0+(z1-z0)*f;
+            return r*kz*Math.sqrt(Math.max(0,1-(x/r)*(x/r)))*Math.cos(Math.PI/NA);}};
         // aba da frente (sobreposição do quimono): faixa clara descendo da cintura até a barra
-        decal(Hp,RS,[[s(.0),bodyY],[s(.018),bodyY],[s(.07),s(.03)],[s(.045),s(.03)]],trim,s(.004));
+        decal(Hp,RS,[[s(.0),bodyY],[s(.018),bodyY],[s(.085),s(.03)],[s(.05),s(.03)]],trim,s(.005));
         // ---------------- tronco: gola cruzada em camadas, faixa obi larga com laço nas costas
         const TR=[[bodyY-s(.03),s(.088),s(.074)],[bodyY+s(.03),s(.088),s(.072)],[(bodyY+SY)/2,s(.098),s(.078)],[SY-s(.015),sw*.98,s(.08)],[SY+s(.012),sw*.72,s(.066)],[neckY+s(.005),s(.034),s(.03)]];
         const TS=lathe(B,TR,28,()=>kim);
@@ -1193,6 +1204,8 @@
         const HK=1.22,hk=q=>[q[0]*HK,neckY+(q[1]-neckY)*HK,q[2]*HK];['head','hairL','hairR'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10){const q=hk([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}(P[k].stones||[]).forEach(st=>{st.p=hk(st.p);st.s*=HK;});});
         HP.L=hk(HP.L);HP.R=hk(HP.R);const hyK=hk([0,hy,0])[1];
         Object.keys(P).forEach(k=>smoothNormals(P[k],40));
+        // pele rosa-pastel com leve brilho próprio: a franja sombreia o rosto e o deixava acinzentado
+        ['head','foreL','foreR'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10)if(Math.abs(d[i+6]-skin[0])+Math.abs(d[i+7]-skin[1])+Math.abs(d[i+8]-skin[2])<.02)d[i+9]=Math.max(d[i+9],.3);});
         const parts=RB.parts;Object.keys(parts).forEach(n=>{if(!P[n])delete parts[n];else{parts[n].data=P[n].data;parts[n].stones=P[n].stones||[];}});
         ['L','R'].forEach(L=>{const E=AR[L].E,F=AR[L].F;parts['sleeve'+L]={data:P['sleeve'+L].data,pivot:V3.mul(V3.add(E,F),.5),parent:'fore'+L,stones:[]};parts['hair'+L]={data:P['hair'+L].data,pivot:HP[L],parent:'head',stones:[]};});
         
