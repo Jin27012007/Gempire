@@ -287,8 +287,10 @@
             let rl=Math.max(0,Math.floor(Number(cz.ruby)||0)-[S.saph,S.morgs].reduce((a,G)=>a+Object.values(G||{}).reduce((b,Q)=>b+(Q.rb?Q.rb.length:0),0),0));
             for(let i=0;i<np;i++){const id='py:'+i,[hx,hz]=pyroSpot(i);let P=S.pyros[id];if(!P)P=S.pyros[id]={hx,hz,x:hx,z:hz,yaw:Math.PI,mode:'idle',until:performance.now()/1000+2+Math.random()*6,tx:null,tz:null,cd:0};
                 P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const o=morgSlot(P,P.rb.length);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
-                P.rb.forEach((r,k)=>{const rs='pyguard'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.sp||1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:pyGSub(r),r:.55,top:gemTop('ruby',rs)});});
+                P.rb.forEach((r,k)=>{const rs='pyguard'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.sp||1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:pyGSub(r),r:.55,top:gemTop('ruby',rs),hide:!!r.hid});});
                 const mv=P.mode==='walk'||P.mode==='flee';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:mv,run:P.mode==='flee',speed:P.mode==='flee'?3:.7,phase:i*.71,mesh:gemOpt('pyrope','py'+i),name:'Piropo',sub:pyroSub(P),r:.6,top:gemTop('pyrope','py'+i)});}}
+        if(S.rf&&S.rf.mode==='form')E.push({id:'rf',kind:'guard',x:S.rf.x,y:0,z:S.rf.z,yaw:S.rf.yaw,fus:S.rf,mesh:S.rf.fopt,name:'Rubis se fundindo',sub:'Formação de fusão · vulneráveis!',r:1,top:3});
+        if(S.rf&&S.rf.mode==='fused')E.push(fusEnt(S.rf));
         // rebeldes invadindo o salão
         if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const mo=gemOpt(r.caste,r.seed,{weapon:r.w});E.push({id:r.id,kind:'rebel',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.mode!=='menace',run:r.mode!=='menace',speed:3,mesh:mo,name:'Rebelde',sub:'Invasora armada',r:.7,top:gemTop(r.caste,r.seed)});});
         // Console holográfico (abre o painel)
@@ -430,7 +432,7 @@
                     S.atk=S.atk||{};S.atkC=S.atkC||{};S.atkC[r.id]=CY[Math.floor(Math.random()*CY.length)]||'attack';S.atk[r.id]=now;r.next=now+3+Math.random()*3;}
                 if(now>R.until){r.mode='leave';r.tx=r.x;r.tz=HALL.zf+.3;}}
             else if(r.mode==='leave'){if(go(3.4))r.mode='gone';}
-            const e=S.ents.find(x=>x.id===r.id);if(e){e.x=r.x;e.z=r.z;e.yaw=r.yaw;e.walk=r.mode!=='menace';e.run=e.walk;e.speed=3;}});
+            const e=S.ents.find(x=>x.id===r.id);if(e){e.x=r.x;e.z=r.z;e.yaw=r.yaw;e.walk=r.mode!=='menace'||now-(r.rush||-9)<.15;e.run=e.walk;e.speed=3;}});
         if(R.reb.every(r=>r.mode==='gone')){S.raid=null;S.stamp=0;}
         // a guarda parada vira para a rebelde mais próxima (e volta à posição quando elas somem)
         S.gy=S.gy||{};S.ents.forEach(e=>{if(e.kind!=='guard'||e.id==='patrol'||e.walk)return;let tg=null,bd=26;if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const d=Math.hypot(r.x-e.x,r.z-e.z);if(d<bd){bd=d;tg=r;}});
@@ -477,15 +479,60 @@
             if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.clip=morgClip(P);e.phase=P.mode==='inspect'?-(P.t0||0):(+id.split(':')[1])*.83;e.sub=morgSub(P);}}}
     function pyroSpot(i){const sd=i%2?1:-1,k=i>>1;return [sd*(4.8+k*1.2),-16-k*7];}
     function pyroSub(P){const n=(P.rb||[]).length,g=n?' · '+n+' Rubi'+(n>1?'s':'')+' de guarda':'';return P.mode==='command'?'Piropo · ordenando o ataque!':P.mode==='watch'?'Piropo · assistindo à guarda lutar':P.mode==='flee'?'Piropo · fugindo para a guarda!':P.mode==='recoil'?'Piropo · recuando':P.mode==='cower'?'Piropo · escondida atrás da guarda':'Piropo · Dama da Corte'+g;}
-    function pyGSub(r){return r.mode==='charge'||r.mode==='fight'?'Guarda da Piropo · atacando sob ordens (+30% de velocidade)':'Guarda particular da Piropo';}
+    function pyGSub(r){return r.mode==='rally'?'Guarda da Piropo · correndo para se fundir (+30% de velocidade)':r.mode==='charge'||r.mode==='fight'?'Guarda da Piropo · atacando sob ordens (+30% de velocidade)':'Guarda particular da Piropo';}
     const PY_BUFF=1.3;
+    const RB_SKIP=['idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','metalpull','flinch','flinchHeavy','screen','salute'];
+    function rubyStrike(eid,opt,now){const rg=gemRig(opt),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!RB_SKIP.includes(c));S.atk=S.atk||{};S.atkC=S.atkC||{};S.atkC[eid]=CY[Math.floor(Math.random()*CY.length)]||'attack';S.atk[eid]=now;}
+    const rbOf=m=>S.pyros&&S.pyros[m.pid]&&S.pyros[m.pid].rb[m.k],rbOpt=m=>gemOpt('ruby','pyguard'+m.pid.split(':')[1]+'_'+m.k);
+    // ordem da Piropo: as Rubis dela vão se fundir (juntam-se ao grupo que já estiver se reunindo, até 5); uma Rubi só luta sozinha
+    function pyOrder(P,id,r,now){P.rb.forEach(g=>{g.buff=now+15;g.tg=r.id;g.wait=0;});
+        const G=S.rf;if(G&&G.mode==='gather'&&G.mem.length+P.rb.length<=5){P.rb.forEach((g,k)=>{g.mode='rally';G.mem.push({pid:id,k});});G.last=now;return;}
+        if(G||P.rb.length<2){P.rb.forEach(g=>g.mode='charge');return;}
+        const tx=r.mode==='enter'&&r.tx!=null?r.tx:r.x,tz=r.mode==='enter'&&r.tz!=null?r.tz:r.z,ux=P.x-tx,uz=P.z-tz,l=Math.hypot(ux,uz)||1,d=Math.min(7,l*.6);// encontro entre a Piropo e onde a rebelde vai parar
+        S.rf={mode:'gather',mem:P.rb.map((g,k)=>({pid:id,k})),x:tx+ux/l*d,z:tz+uz/l*d,yaw:Math.atan2(-ux,-uz),tg:r.id,t0:now,last:now,tries:0,buff:now+15};P.rb.forEach(g=>g.mode='rally');}
+    // o grupo de fusão: reunião → formação (vulnerável) → fusão que ataca → desfaz quando as rebeldes somem
+    function stepRubyFuse(dt,now){const G=S.rf;if(!G)return;const live=q=>q&&q.mode!=='gone'&&q.mode!=='leave';
+        G.mem=G.mem.filter(m=>rbOf(m));if(G.mem.length<2&&G.mode==='gather'){G.mem.forEach(m=>{const r=rbOf(m);r.mode='charge';});S.rf=null;return;}
+        const foes=()=>S.raid?S.raid.reb.filter(live):[];
+        if(G.mode==='gather'){const rs=G.mem.map(rbOf);if(!foes().length){rs.forEach(r=>{r.mode=null;});S.rf=null;return;}
+            const nOk=rs.filter(r=>r.ok).length;if(nOk&&!G.fOk)G.fOk=now;if(rs.every(r=>r.ok)||nOk>=2&&now-G.fOk>4&&now-G.last>3){const M_=M(),mem=G.mem.filter(m=>rbOf(m).ok);G.mem.filter(m=>!rbOf(m).ok).forEach(m=>rbOf(m).mode='charge');G.mem=mem;
+                G.opts=mem.map(rbOpt);const rigs=G.opts.map(o=>gemRig(o).rig);
+                G.fopt=gemOpt('ruby','rfz'+mem.map(m=>m.pid+m.k).join(''),{fusion:rigs.map((rr,i)=>({H:rr.H,variant:rr.variant,gemAt:rr.gemAt,gemSide:rr.gemSide,seed:G.opts[i].seed}))});
+                const fr=gemRig(G.fopt);G.scene=M_.rubyFusion(rigs,fr.rig);G.TF=G.scene.T-3.2;G.mode='form';G.t0=now;G.x=mem.reduce((a,m)=>a+rbOf(m).x,0)/mem.length;G.z=mem.reduce((a,m)=>a+rbOf(m).z,0)/mem.length;
+                mem.forEach(m=>{const r=rbOf(m);r.mode='fz';r.hid=true;});
+                // vulnerável: cada rebelde a até 9 m parte para cima da formação; algumas acertam e desmancham a pirâmide
+                G.atk=foes().filter(q=>Math.hypot(q.x-G.x,q.z-G.z)<14).map(q=>({q,hit:Math.random()<.45,done:false,at:0}));
+                putEnt({id:'rf',kind:'guard',x:G.x,y:0,z:G.z,yaw:G.yaw,fus:G,mesh:G.fopt,name:'Rubis se fundindo',sub:'Formação de fusão · vulneráveis!',r:1,top:3});}}
+        else if(G.mode==='form'){const T=now-G.t0;
+            (G.atk||[]).forEach(a=>{const q=a.q;if(!live(q))return;const dx=G.x-q.x,dz=G.z-q.z,d=Math.hypot(dx,dz);q.yaw=Math.atan2(dx,dz);
+                if(!a.done&&d>1.6&&T<G.TF){if(q.mode==='enter'){q.mode='menace';q.next=now+4;}const v=3.4*dt;q.x+=dx/d*Math.min(d-1.5,v);q.z+=dz/d*Math.min(d-1.5,v);q.rush=now;}// a rebelde aproveita a brecha e corre para a formação
+                else if(!a.done&&d<=1.6){a.done=true;a.at=now+.45;S.atk=S.atk||{};S.atkC=S.atkC||{};const rg=gemRig(gemOpt(q.caste,q.seed,{weapon:q.w})),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!RB_SKIP.includes(c));S.atkC[q.id]=CY[0]||'attack';S.atk[q.id]=now;}
+                if(a.hit&&a.done&&now>a.at&&T<G.TF&&G.mode==='form'&&S.rf===G){breakForm(G,now,q);}});
+            if(S.rf===G&&T>=G.scene.T){G.mode='fused';G.hp=now;dropEnt('rf');putEnt(fusEnt(G));}}
+        else if(G.mode==='fused'){const e=S.ents.find(x=>x.id==='rf'),bf=G.buff>now?PY_BUFF:1,fr=gemRig(G.fopt).rig;let tg=foes().find(q=>q.id===G.tg);if(!tg){let bd=40;foes().forEach(q=>{const d=Math.hypot(q.x-G.x,q.z-G.z);if(d<bd){bd=d;tg=q;}});if(tg)G.tg=tg.id;}
+            if(!tg){// sem rebeldes: a fusão se desfaz e cada Rubi volta para a sua Piropo
+                dropEnt('rf');G.mem.forEach((m,i)=>{const r=rbOf(m);r.mode=null;r.hid=false;r.x=G.x+(i-(G.mem.length-1)/2)*.9;r.z=G.z;});S.rf=null;S.stamp=0;return;}
+            const dx=tg.x-G.x,dz=tg.z-G.z,d=Math.hypot(dx,dz),reach=Math.max(1.4,fr.H*.42);G.yaw=turnA(G.yaw,Math.atan2(dx,dz),dt*5);let mv=false;
+            if(d>reach){const v=3.2*bf;G.x+=dx/d*Math.min(d-reach,v*dt);G.z+=dz/d*Math.min(d-reach,v*dt);mv=true;}
+            else if(!(G.nx>now)){rubyStrike('rf',G.fopt,now);G.nx=now+1.8/bf+Math.random()*.6;}
+            if(e){e.x=G.x;e.z=G.z;e.yaw=G.yaw;e.walk=mv;e.run=mv;e.speed=3.2*bf;e.sub=fusSub(G,now);}}}
+    // golpe durante a formação: as Rubis caem, separadas e atordoadas; depois tentam de novo (até 3 vezes)
+    function breakForm(G,now,q){dropEnt('rf');G.tries++;const n=G.mem.length;
+        G.mem.forEach((m,i)=>{const r=rbOf(m);r.hid=false;r.x=G.x+Math.cos(G.yaw)*(i-(n-1)/2)*1.2;r.z=G.z-Math.sin(G.yaw)*(i-(n-1)/2)*1.2;r.walk=false;r.run=false;r.ok=false;r.wait=now+2.4;r.mode=G.tries>=3?'charge':'rally';
+            S.atk=S.atk||{};S.atkC=S.atkC||{};S.atkC[m.pid+':r'+m.k]='hurtHeavy';S.atk[m.pid+':r'+m.k]=now;});
+        if(G.tries>=3){S.rf=null;}else{G.mode='gather';G.last=now+2.4;G.atk=null;G.x+=(G.x-q.x)*.25;G.z+=(G.z-q.z)*.25;}S.stamp=0;}
+    const FUS_NM={2:'Super Rubi',3:'Mega Rubi',4:'Giga Rubi',5:'Rubi Ultimate'};
+    function fusSub(G,now){return 'Fusão de '+G.mem.length+' Rubis · sob ordens da Piropo'+(G.buff>now?' (+30% de velocidade)':'');}
+    function fusEnt(G){return {id:'rf',kind:'guard',x:G.x,y:0,z:G.z,yaw:G.yaw,walk:false,mesh:G.fopt,name:FUS_NM[G.mem.length]||'Fusão de Rubis',sub:fusSub(G,performance.now()/1000),r:1.2,top:gemTop('ruby','x')*1.6};}
+    function putEnt(o){if(!S.ents)return;const i=S.ents.findIndex(x=>x.id===o.id);if(i>=0)S.ents[i]=o;else S.ents.push(o);}
+    function dropEnt(id){if(S.ents)S.ents=S.ents.filter(x=>x.id!==id);}
     function stepPyros(dt){if(!S.pyros)return;const now=performance.now()/1000;
         const near=(x,z,R0)=>{const Rr=S.raid;if(!Rr)return null;let b=null,bd=R0;for(const q of Rr.reb){if(q.mode==='gone')continue;const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;b=q;}}return b;};
         for(const id in S.pyros){const P=S.pyros[id],e=S.ents.find(x=>x.id===id);
             // ordem de ataque: só com guarda e fora do medo
             if(!FEAR.includes(P.mode)&&P.mode!=='command'&&P.mode!=='watch'){const r=seesRebel(P.x,P.z,P.yaw);
                 if(r&&(P.rb||[]).length&&!(P.cd>now)){P.mode='command';P.thr=[r.x,r.z];P.seen=now;P.until=now+(M().clipLen?M().clipLen('pyCmd'):2.4);P.cd=now+20;S.atk=S.atk||{};S.atkC=S.atkC||{};S.atk[id]=now;S.atkC[id]='pyCmd';
-                    P.rb.forEach(g=>{g.mode='charge';g.tg=r.id;g.buff=now+12;});}
+                    pyOrder(P,id,r,now);}
                 else if(r||frightNear(P))startFear(P,r||frightNear(P),now);}
             if(P.mode==='command'||P.mode==='watch'){const r=near(P.x,P.z,30);if(r){P.thr=[r.x,r.z];P.seen=now;}P.yaw=turnA(P.yaw,Math.atan2(P.thr[0]-P.x,P.thr[1]-P.z),dt*5);
                 if(P.mode==='command'&&now>P.until)P.mode='watch';
@@ -496,19 +543,27 @@
                 if(d<.15){if(Math.hypot(P.x-P.hx,P.z-P.hz)>3.5){P.tx=P.hx;P.tz=P.hz;}else{P.mode='idle';P.until=now+4+Math.random()*8;}}
                 else{const lag=(P.rb||[]).reduce((m,r,k)=>r.mode?m:Math.max(m,Math.hypot(morgSlot(P,k)[0]-r.x,morgSlot(P,k)[1]-r.z)),0),sp=.7*(lag>2.5?.4:1);
                     P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*3);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*sp*f*dt;P.z+=Math.cos(P.yaw)*sp*f*dt;}}
-            // a guarda: avança acelerada contra a rebelde e golpeia; sem alvo (ou acabado o efeito da ordem) volta ao lado da Piropo
+            // a guarda: ao receber a ordem, as Rubis correm (aceleradas) para se FUNDIR — reúnem-se, montam a formação (mãos dadas
+            // ou pirâmide) e brilham; enquanto se formam ficam expostas: uma rebelde por perto pode golpeá-las e desmanchar a formação.
+            // Sozinha (só uma Rubi) ela luta sem fundir. Sem ordem, a guarda fica ao lado da Piropo.
             (P.rb||[]).forEach((r,k)=>{const gid=id+':r'+k,bf=r.buff>now?PY_BUFF:1;
-                if(r.mode){let tg=S.raid&&S.raid.reb.find(q=>q.id===r.tg&&q.mode!=='gone'&&q.mode!=='leave');if(!tg){tg=near(r.x,r.z,30);if(tg&&tg.mode==='leave')tg=null;if(tg)r.tg=tg.id;}
-                    if(!tg||!(r.buff>now)&&!S.raid){r.mode=null;}
+                if(r.mode==='fz'){const G=S.rf;if(!G||G.mode==='gather'){r.mode=null;r.hid=false;}}
+                else if(r.mode==='rally'){const G=S.rf;if(!G||G.mode!=='gather'){r.mode=G&&G.mode!=='gather'?'charge':null;}
+                    else if(!(r.wait>now)){const j=G.mem.findIndex(m=>m.pid===id&&m.k===k),n=G.mem.length,off=(j-(n-1)/2)*1.1,ax=G.x+Math.cos(G.yaw)*off,az=G.z-Math.sin(G.yaw)*off,dx=ax-r.x,dz=az-r.z,d=Math.hypot(dx,dz);
+                        if(d>.15){const v=3*bf;r.x+=dx/d*Math.min(d,v*dt);r.z+=dz/d*Math.min(d,v*dt);r.walk=true;r.run=true;r.sp=v;r.yaw=turnA(r.yaw,Math.atan2(dx,dz),dt*8);r.ok=false;}
+                        else{r.walk=false;r.run=false;r.ok=true;r.yaw=turnA(r.yaw,G.yaw,dt*6);}}
+                    else{r.walk=false;r.run=false;}}
+                if(r.mode==='charge'||r.mode==='fight'){let tg=S.raid&&S.raid.reb.find(q=>q.id===r.tg&&q.mode!=='gone'&&q.mode!=='leave');if(!tg){tg=near(r.x,r.z,30);if(tg&&tg.mode==='leave')tg=null;if(tg)r.tg=tg.id;}
+                    if(!tg){r.mode=null;}
                     else{const ux=tg.x-P.x,uz=tg.z-P.z,ul=Math.hypot(ux,uz)||1,sd=(k?1:-1)*.75,ax=tg.x-uz/ul*sd,az=tg.z+ux/ul*sd,dx=ax-r.x,dz=az-r.z,d=Math.hypot(dx,dz)+.95,ty=Math.atan2(tg.x-r.x,tg.z-r.z);r.yaw=turnA(r.yaw,ty,dt*8);
                         if(d>1.3){const v=3*bf,dl=d-.95;r.x+=dx/dl*Math.min(d-1.2,v*dt);r.z+=dz/dl*Math.min(d-1.2,v*dt);r.walk=true;r.run=true;r.sp=v;r.mode='charge';}
-                        else{r.walk=false;r.run=false;r.mode='fight';if(!(r.nx>now)){S.atk=S.atk||{};S.atkC=S.atkC||{};const rg=gemRig(gemOpt('ruby','pyguard'+id.split(':')[1]+'_'+k)),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!['idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','metalpull','flinch','flinchHeavy','screen','salute'].includes(c));
-                            S.atkC[gid]=CY[Math.floor(Math.random()*CY.length)]||'attack';S.atk[gid]=now;r.nx=now+1.4/bf+Math.random()*.6;}}}}
-                if(!r.mode){const o=morgSlot(P,k),dx=o[0]-r.x,dz=o[1]-r.z,d=Math.hypot(dx,dz);
+                        else{r.walk=false;r.run=false;r.mode='fight';if(!(r.nx>now)){rubyStrike(gid,gemOpt('ruby','pyguard'+id.split(':')[1]+'_'+k),now);r.nx=now+1.4/bf+Math.random()*.6;}}}}
+                if(!r.mode){const o=morgSlot(P,k),dx=o[0]-r.x,dz=o[1]-r.z,d=Math.hypot(dx,dz);r.hid=false;
                     if(d>.12){const sp=Math.min(d*2.5,d>2.5?3.2:1.4);r.x+=dx/d*Math.min(d,sp*dt);r.z+=dz/d*Math.min(d,sp*dt);r.walk=true;r.run=d>2.5;r.sp=sp;r.yaw=turnA(r.yaw,Math.atan2(dx,dz),dt*6);}
                     else{r.walk=false;r.run=false;r.yaw=turnA(r.yaw,P.yaw,dt*3);}}
-                const g=S.ents.find(x=>x.id===gid);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.walk?(r.sp||1.4):1.4;g.sub=pyGSub(r);if(r.mode)g.fight=1;else delete g.fight;}});
-            if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.sub=pyroSub(P);}}}
+                const g=S.ents.find(x=>x.id===gid);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.walk?(r.sp||1.4):1.4;g.sub=pyGSub(r);g.hide=!!r.hid;}});
+            if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.sub=pyroSub(P);}}
+        stepRubyFuse(dt,now);}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
         const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.raid&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
         stepBall(dt,now);const B=S.ball;
@@ -660,7 +715,7 @@
         return model(e.x,y,e.z,yaw,s);
     }
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
-    function drawEnt(e,t,mir,dim,BS,flash){let m=null;const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
+    function drawEnt(e,t,mir,dim,BS,flash){let m=null;if(e.fus){drawFusing(e,t,dim);return;}const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
                 const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,PO={freq:Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?(e.run&&rg.rig.clips&&rg.rig.clips.includes('run')?'run':'walk'):'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0),PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
@@ -668,13 +723,17 @@
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
             m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
+    // formação de fusão das Rubis (cena do GempireModels.rubyFusion: caminhada, pirâmide, brilho, clarão e a fusão crescendo)
+    function drawFusing(e,t,dim){const G=e.fus;if(!G.scene)return;const sc=G.scene.at(t-G.t0),EM=entMatrix(e,t);e._fs=sc;
+        sc.items.forEach(it=>{const rg=gemRig(it.k<0?G.fopt:G.opts[it.k]);if(!rg)return;const PM=M().poseMatrices(rg.rig,it.clip,it.t,it.o||{}),WM=mul(EM,it.W),tn=it.o&&it.o.tint;
+            for(const n in rg.b){if(rg.rig.parts[n].alpha)continue;drawMesh(rg.b[n],mul(WM,PM[n]),dim,tn,1);}});}
     // Ataque de demonstração em andamento: {c:clipe, dt:tempo desde o toque} ou null
     function atkClip(e,t){const at=S.atk&&S.atk[e.id];if(at==null)return null;const c=(S.atkC&&S.atkC[e.id])||'attack',dur=M().clipLen?M().clipLen(c):1.5;return t-at<dur?{c,dt:t-at}:null;}
     function scene(t,mir){
         const u=prog.u,dim=mir?.55:1;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,mir?1:0);gl.uniformMatrix4fv(u.uR,false,mir?MIR:I4);
         drawMesh(S.hall,I4,dim);
         const L=poofList(t),busy=new Set(L.map(P=>P.src));
-        for(const e of S.ents){if(busy.has(e.id))continue;drawEnt(e,t,mir,dim);}
+        for(const e of S.ents){if(busy.has(e.id)||e.hide)continue;drawEnt(e,t,mir,dim);}
         // Gems poofando: desenhadas pela "foto" tirada no instante do poof (a entidade pode já ter saído do censo)
         for(const P of L){const e=P.ent,st=P.st,EM0=entMatrix(e,t);
             st.stones.forEach((SM,i)=>{if(SM)drawMesh(stoneBuf(P,i),mul(EM0,SM),dim,null,1);});
@@ -696,6 +755,7 @@
     let sprog=null,squad=null;
     function drawSmoke(t){const L=poofList(t).map(P=>({EM:entMatrix(P.ent,t),puffs:P.st.puffs}));if(!M().SMOKE_VS)return;
         if((S.atkC||S.pow)&&M().fxOf)for(const e of S.ents){const ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t;if(!ck&&!pw)continue;const rg=gemRig(e.mesh);if(!rg)continue;const F=M().fxOf(rg.rig,ck?ck.c:e.walk?'walk':'idle',ck?ck.dt:t+(e.phase||0),{dash:rg.rig.H*1.3,power:pw});if(F.puffs.length)L.push({EM:entMatrix(e,t),puffs:F.puffs});}
+        for(const e of S.ents)if(e.fus&&e._fs&&e._fs.puffs.length)L.push({EM:entMatrix(e,t),puffs:e._fs.puffs});
         if(!L.length)return;
         if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
         const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);
