@@ -882,7 +882,10 @@
             decal(Hm,HS,[[ex-s(.02),ey+s(.03)],[ex+s(.018),ey+s(.032)],[ex+s(.018),ey+s(.027)],[ex-s(.02),ey+s(.025)]],shade(hairC,-.2),s(.002));// sobrancelha
             if(frk)[[.012,-.034],[.022,-.03],[.017,-.042],[.03,-.038]].forEach(([fx,fy])=>{const x=ex+e*fx-e*s(.01)*0,xx=e*s(.03)+e*s(fx)-e*s(.016),yy=ey+s(fy);ell(Hm,[xx,yy,HS.z(xx,yy)+s(.001)],s(.0032),s(.0032),s(.0015),shade(skin,-.32),0,{lat:3,lon:6});});});
         decal(Hm,HS,[[-s(.009),hy-s(.055)],[s(.009),hy-s(.055)],[s(.006),hy-s(.061)],[-s(.006),hy-s(.061)]],shade(skin,-.45),s(.002));
-        decal(Hm,HS,[[-s(.003),hy-s(.024)],[s(.003),hy-s(.024)],[s(.002),hy-s(.03)],[-s(.002),hy-s(.03)]],shade(skin,-.15),s(.0015));
+        {// nariz triangular, levemente pontudo, da altura do olho
+            const nz=y=>HS.z(0,y),T=[0,ey-s(.006),nz(ey-s(.006))-s(.001)],BL=[-s(.012),ey-s(.044),HS.z(-s(.012),ey-s(.044))-s(.001)],BR=[s(.012),ey-s(.044),HS.z(s(.012),ey-s(.044))-s(.001)],
+              P=[0,ey-s(.041),nz(ey-s(.041))+s(.019)],Bc=[0,ey-s(.045),nz(ey-s(.045))-s(.001)],C=[0,hy,-s(.02)];
+            face(Hm,C,[T,BL,P],shade(skin,.02));face(Hm,C,[T,P,BR],shade(skin,-.05));face(Hm,C,[BL,Bc,P],shade(skin,-.2));face(Hm,C,[Bc,BR,P],shade(skin,-.22));}
         // ---------------- cabelo curto: casca em volta da cabeça, aberta no rosto; o comprimento e a ponta mudam com o corte
         const VOL=(o.hairVol||(.98+R()*.26))*(hv==='bufante'?1.16:1),h0=Hm.data.length,cy=hy+s(.012),cz=-s(.008)-s(.01)*(VOL-1),RX=s(.09)*VOL,RY=s(.1)*(1+(VOL-1)*.7),RZ=s(.088)*VOL;
         const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},fd=ph=>Math.abs(Math.atan2(Math.sin(ph-Math.PI/2),Math.cos(ph-Math.PI/2)));
@@ -890,7 +893,7 @@
             pixie:{f:.85,s:1.7,b:1.85,fl:.04,up:0,jag:.12},franja:{f:1.12,s:2.1,b:2.1,fl:.08,up:0},lateral:{f:.95,s:2.0,b:2.05,fl:.1,up:.15,side:.4},topete:{f:.7,s:1.75,b:1.95,fl:.05,up:0},bufante:{f:.9,s:2.1,b:2.15,fl:.35,up:.15},ondas:{f:.95,s:2.2,b:2.2,fl:.18,up:0,wave:.09},coque:{f:.85,s:1.75,b:1.85,fl:.05,up:0},
             chiquinhas:{f:.95,s:1.9,b:1.95,fl:.08,up:0},virado:{f:.9,s:2.0,b:2.05,fl:.4,up:1.0},mechas:{f:.9,s:2.1,b:2.2,fl:.3,up:.2,jag:.4},assimetrico:{f:.9,s:1.75,b:1.95,fl:.15,up:0,asym:.6},raspado:{f:.85,s:1.25,b:1.5,fl:0,up:0,top:1},cacheado:{f:.9,s:2.0,b:2.05,fl:.2,up:0,curl:1},
             meiopreso:{f:.95,s:2.05,b:2.0,fl:.1,up:0},faixa:{f:.95,s:2.05,b:2.1,fl:.15,up:.2},espigado:{f:.88,s:1.85,b:1.95,fl:.35,up:.6,jag:.3}}[hv];
-        const Tm=ph=>{const f=fd(ph),bk=Math.max(0,-Math.sin(ph));const sa=Math.atan2(Math.sin(ph-Math.PI/2),Math.cos(ph-Math.PI/2)),tf={reta:1.02,lado:.7+.5*sm(-.9,.9,sa*hsd),repartida:.5+.55*sm(0,.75,f),curta:.74,mechas:.86+.2*(1-Math.abs(((sa*9/Math.PI)%2+2)%2-1)),aberta:.55}[frg];
+        const Tm=ph=>{const f=fd(ph),bk=Math.max(0,-Math.sin(ph));const sa=Math.atan2(Math.sin(ph-Math.PI/2),Math.cos(ph-Math.PI/2)),tf=.2+{reta:1.0,lado:.7+.5*sm(-.9,.9,sa*hsd),repartida:.5+.55*sm(0,.75,f),curta:.74,mechas:.86+.2*(1-Math.abs(((sa*9/Math.PI)%2+2)%2-1)),aberta:.55}[frg];
             let t=tf+(CUT.s-tf)*sm(.55,1.25,f)+(CUT.b-CUT.s)*bk;if(CUT.jag)t+=CUT.jag*(Math.abs(((ph*7/Math.PI)%2+2)%2-1)-.5);
             if(CUT.side)t+=CUT.side*sm(.4,1.3,f)*(Math.cos(ph)*hsd>0?1:-.3);if(CUT.asym)t+=CUT.asym*sm(.3,1.4,f)*Math.cos(ph)*hsd;return t;};
         const NH=72,NVh=12,hp=(i,j,ins)=>{const ph=i/NH*TAU,T=Tm(ph),v=j/NVh,th=T*v,tip=sm(.72,1,v),fr=1-sm(.7,1.3,fd(ph)),fl=1+CUT.fl*tip*sm(.5,1.2,fd(ph)),k=(ins?.92+.065*sm(.6,1,v)*fr:1)*(1-.17*sm(.55,1,v)*fr*sm(.2,1.3,T*v))*(1.05+.05*Math.sin(Math.min(th,2.2)*1.3))*(1+(CUT.wave||0)*Math.sin(ph*8)*sm(.3,1,v))*(1+(CUT.curl?.07*Math.sin(ph*13)*Math.sin(th*9):0));
