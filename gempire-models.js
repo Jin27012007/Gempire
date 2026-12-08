@@ -3880,7 +3880,7 @@
             view=(o,f)=>{const dx=f.pos[0]-o.pos[0],dz=f.pos[1]-o.pos[1],l=Math.hypot(dx,dz)||1,v=fwd(o);return (dx*v[0]+dz*v[1])/l;},
             facing=f=>{const o=foe(f);return Math.abs(wrapA(Math.atan2(o.pos[0]-f.pos[0],o.pos[1]-f.pos[1])-f.yaw))<.5;},
             bodyR=f=>f.rig.H*.17,atkOrMove=c=>HITS[c]||c==='dodge'||c==='slide'||c==='heat'||c==='block',toW=(f,p)=>xf(Wm(f),p),atk=c=>HITS[c]&&c!=='powerup';
-        function avail(f){const L=f.broken?(f.rig.unarmed||UNARMED):f.rig.clips;return L.filter(c=>(atk(c)||c==='dodge'||c==='block'||c==='heat'||c==='icewall')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
+        function avail(f){const L=f.broken?(f.rig.unarmed||UNARMED):f.rig.clips;return L.filter(c=>!(c==='lpWave'&&op.indoor)&&(atk(c)||c==='dodge'||c==='block'||c==='heat'||c==='icewall')&&!(c==='attack'&&f.rig.caste==='topaz')&&!(f.cd[c]>last));}
         const cool=(f,c,now)=>{if(COOL[c])f.cd[c]=now+COOL[c];};
         // alcance de cada golpe (para frente, no instante do acerto); golpes com investida ajustam a distância
         const RC=new Map();function reach(f,c){const k=f.i+'|'+c+'|'+f.broken;if(RC.has(k))return RC.get(k);const L=HITS[c]?HITS[c](f.rig):[];if(!L.length){RC.set(k,null);return null;}
