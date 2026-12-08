@@ -383,9 +383,28 @@
         smoothNormals(m,30);return m.data;}
     // Peças soltas do duelo: estaca de gelo (unidade = comprimento, ao longo de +y) e bloco de gelo do congelamento (unidade = altura da gem)
     function propMesh(k){const m=mesh(),R=rng(k==='stake'?331:k==='iceblock'?557:97),ice=hex('#b8e2f7'),iceD=hex('#4f93c8'),tip=[.95,.99,1];
-        if(k==='stake'){const rg=[[0,.12],[.12,.115],[.72,.085],[1,0]],n=6;for(let j=0;j<rg.length-1;j++)for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU,P=(y,r,a)=>[Math.cos(a)*r,y,Math.sin(a)*r],[y0,r0]=rg[j],[y1,r1]=rg[j+1];
-                quadOut(m,[0,(y0+y1)/2,0],P(y0,r0,a0),P(y0,r0,a1),P(y1,r1,a1),P(y1,r1,a0),mix(iceD,tip,(y0+y1)/2*.85),.1);}
-            for(let i=0;i<3;i++){const a=i/3*TAU+.4,y=.25+.2*i,b=[Math.cos(a)*.08,y,Math.sin(a)*.08];tube(m,[[b[0],b[1],b[2],.045],[b[0]*3.2,y+.2,b[2]*3.2,.003]],5,(pp,ff)=>mix(ice,tip,(ff||0)*.8),{round1:false});}}
+        if(k.startsWith('stake')){// explosão de gelo: lâminas facetadas e serrilhadas inclinadas para o alvo (+z) saindo de um monte de gelo quebrado; unidade = comprimento da lâmina principal
+            const Rs=rng(331+97*(+k.slice(5)||0)),deep=hex('#2f6fb8'),mid=hex('#5fa9e6'),lite=hex('#bfe6fb'),snow=[.9,.96,1];
+            const shardCol=(t,j)=>{const c=t<.45?mix(deep,mid,t/.45):mix(mid,lite,(t-.45)/.55);return mix(c,j%3===0?snow:deep,j%3===0?.25*t:.12*(1-t));};
+            const blade=(b0,dir,len,r0,sides,flat,bend)=>{const d=V3.norm(dir),u0=Math.abs(d[1])>.9?[1,0,0]:V3.norm(V3.cross(d,[0,1,0])),v0=V3.cross(u0,d),N=4,rings=[];
+                const jit=[];for(let i=0;i<sides;i++)jit.push(.7+.6*Rs());
+                for(let j=0;j<N;j++){const t=j/N,r=r0*Math.pow(1-t,.85),c=V3.add(V3.add(b0,V3.mul(d,len*t)),V3.mul(bend,len*t*t));rings.push(jit.map((q,i)=>{const a=i/sides*TAU+(j%2?.25:0)*(Rs()-.5);return V3.add(c,V3.add(V3.mul(u0,Math.cos(a)*r*q),V3.mul(v0,Math.sin(a)*r*q*flat)));}));}
+                const tip=V3.add(V3.add(b0,V3.mul(d,len)),V3.mul(bend,len)),ctr=t=>V3.add(b0,V3.mul(d,len*t));
+                for(let j=0;j<N;j++)for(let i=0;i<sides;i++){const i1=(i+1)%sides,t=(j+.5)/N,C=ctr(t);if(j<N-1)quadOut(m,C,rings[j][i],rings[j][i1],rings[j+1][i1],rings[j+1][i],shardCol(t,i+j),.12);
+                    else{const A=rings[j][i],B=rings[j][i1],n=V3.cross(V3.sub(B,A),V3.sub(tip,A));(V3.dot3(n,V3.sub(A,C))<0?m.tri(B,A,tip,shardCol(.95,i),.18):m.tri(A,B,tip,shardCol(.95,i),.18));}}};
+            const lean=(yaw,tilt)=>[Math.sin(tilt)*Math.sin(yaw),Math.cos(tilt),Math.sin(tilt)*Math.cos(yaw)];
+            // lâmina principal (a do acerto): inclinada ~35° para o alvo
+            blade([0,-.04,0],lean(0,.62),1,.2,6,.6,[0,.04,.05]);[-1,1].forEach(sd=>blade([sd*.09,-.04,-.06],lean(sd*.3,.55+.15*Rs()),.62+.22*Rs(),.13,5,.55,[sd*.03,.03,.04]));
+            // lâminas menores em leque, quase todas para a frente, algumas para os lados — serrilhado de cristal
+            const NS=9+Math.floor(Rs()*4);for(let i=0;i<NS;i++){const yaw=(Rs()-.5)*1.5,tilt=.5+.55*Rs(),L=.25+.45*Rs(),off=[(Rs()-.5)*.45,-.03,(Rs()-.75)*.5];
+                blade(off,lean(yaw,tilt),L,.05+.07*L,4+Math.floor(Rs()*2),.45+.3*Rs(),[(Rs()-.5)*.1,.02,.06]);}
+            // farpas finas nas lâminas grandes
+            for(let i=0;i<4;i++){const t=.25+.45*Rs(),q=V3.mul(lean(0,.62),t),sd=Rs()<.5?-1:1;blade([q[0]+sd*.05,q[1],q[2]],lean(sd*.9,.9+.3*Rs()),.12+.12*Rs(),.03,4,.5,[0,0,0]);}
+            // monte de gelo quebrado (alongado na direção do avanço, para emendar com a próxima)
+            for(let i=0;i<20;i++){const z=-.65+1.05*Rs(),x=(Rs()-.5)*.6*(1-.4*Math.abs(z)),h=.04+.08*Rs(),w=.06+.07*Rs(),c=[x,0,z],a=Rs()*TAU,ca=Math.cos(a),sa=Math.sin(a),P=(px,py,pz)=>[x+px*ca-pz*sa,py,z+px*sa+pz*ca],cl=mix(Rs()<.4?snow:lite,mid,.3*Rs());
+                const B=[P(-w,0,-w*.8),P(w,0,-w*.7),P(w*.8,0,w),P(-w*.9,0,w*.8)],T=[P(-w*.5,h,-w*.3),P(w*.4,h*.9,-w*.4),P(w*.3,h*1.1,w*.4),P(-w*.4,h,w*.3)];
+                const cc=[x,h*.4,z];quadOut(m,cc,B[0],B[1],T[1],T[0],cl,.06);quadOut(m,cc,B[1],B[2],T[2],T[1],cl,.06);quadOut(m,cc,B[2],B[3],T[3],T[2],cl,.06);quadOut(m,cc,B[3],B[0],T[0],T[3],cl,.06);quadOut(m,cc,T[0],T[1],T[2],T[3],mix(cl,snow,.4),.08);}
+            return m.data;}
         else if(k==='iceblock'){[[0,0,0,.36,1.1,.3],[.08,0,.05,.3,.85,.28],[-.1,0,-.04,.28,.95,.26]].forEach(([x,y,z,w,h,dd],j)=>{const c=[x,h/2,z],a=(R()-.5)*.3,cs=Math.cos(a),sn=Math.sin(a),V=(u,v,ww)=>[x+u*cs-ww*sn,v,z+u*sn+ww*cs];
                 const b=[V(-w,0,-dd),V(w,0,-dd),V(w,0,dd),V(-w,0,dd)],t=[V(-w*.92,h,-dd*.9),V(w*.9,h*.96,-dd*.92),V(w*.94,h*.98,dd*.9),V(-w*.9,h*1.02,dd*.92)],cl=mix(j?ice:iceD,tip,.35);
                 quadOut(m,c,b[0],b[1],t[1],t[0],cl,.12);quadOut(m,c,b[1],b[2],t[2],t[1],cl,.12);quadOut(m,c,b[2],b[3],t[3],t[2],cl,.12);quadOut(m,c,b[3],b[0],t[0],t[3],cl,.12);quadOut(m,c,t[0],t[1],t[2],t[3],mix(cl,tip,.4),.15);});
@@ -4323,7 +4342,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
             // estacas de gelo: acertam quem está em cima enquanto sobem; jogam para trás
             if(!roundEnd)SK.forEach(S=>{const age=now-S.t;if(age<0||age>.3||S.melt)return;const g=Math.min(1,age/.22),tip=[S.base[0]+S.ax[0]*S.L*g,S.ax[1]*S.L*g,S.base[2]+S.ax[2]*S.L*g],f=F[S.by];
                 F.forEach(e=>{if(e.team===S.team||!alive(e)||e.gone||S.cast.hit[e.i])return;const To=Tc(e,now),hb=hurtbox(e.rig,e.clip==='walk'?'walk':e.clip,e.clip==='walk'?e.wph:To,opt(e)),A=toW(e,hb.a),B=toW(e,hb.b);
-                    let md=1e9;for(let u=0;u<=6;u++){const q=V3.add(S.base,V3.mul(V3.sub(tip,S.base),u/6));md=Math.min(md,segD(q,A,B));}if(md>hb.r+S.L*.1)return;S.cast.hit[e.i]=1;stakeHit(f,e,S,now,tip);});});
+                    let md=1e9;for(let u=0;u<=6;u++){const q=V3.add(S.base,V3.mul(V3.sub(tip,S.base),u/6));md=Math.min(md,segD(q,A,B));}if(md>hb.r+S.L*.17)return;S.cast.hit[e.i]=1;stakeHit(f,e,S,now,tip);});});
             for(let k=SK.length-1;k>=0;k--)if(now>SK[k].until)SK.splice(k,1);
             // fragmentos de lava: caem e explodem no chão (dano em área; derretem gelo)
             for(let k=LV.length-1;k>=0;k--){const r=LV[k];r.v[1]-=r.G*dt;r.p=V3.add(r.p,V3.mul(r.v,dt));if(r.p[1]>0)continue;LV.splice(k,1);const p=[r.p[0],0,r.p[2]],f=F[r.by];fx.push({k:'lava',p,t:now,s:1});ev.push({type:'lavaBoom',who:r.by,p});
@@ -4360,7 +4379,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         // Estacas de gelo: 4 em linha até o alvo, inclinadas para ele; a 1ª do tamanho de uma Rubi, cada uma 50% maior
         function spike(f,k,now){if(k===0){const o=foe(f),dx=o.pos[0]-f.pos[0],dz=o.pos[1]-f.pos[1],l=Math.hypot(dx,dz)||1;f.cast={dir:[dx/l,dz/l],hit:{},s:bodyR(f)+H*.25};}const C=f.cast;if(!C)return;
             const L=SK_L0*Math.pow(1.5,k);C.s+=L*(k?.5:.15);const th=.62,ax=[C.dir[0]*Math.sin(th),Math.cos(th),C.dir[1]*Math.sin(th)],base=[f.pos[0]+C.dir[0]*C.s,0,f.pos[1]+C.dir[1]*C.s];
-            SK.push({base,ax,L,k,t:now,until:now+3.2,team:f.team,by:f.i,cast:C,dir:C.dir});fx.push({k:'frost',p:[base[0],H*.05,base[2]],t:now,s:.6+.3*k});C.s+=L*.4;ev.push({type:'spike',who:f.i,k});}
+            SK.push({base,ax,L,k,t:now,until:now+3.2,team:f.team,by:f.i,cast:C,dir:C.dir});fx.push({k:'frost',p:[base[0],H*.05,base[2]],t:now,s:.6+.3*k});fx.push({k:'shatter',p:[base[0]+C.dir[0]*L*.3,L*.35,base[2]+C.dir[1]*L*.3],t:now+.05,s:.5+.25*k});C.s+=L*.4;ev.push({type:'spike',who:f.i,k});}
         function stakeHit(f,e,S,now,tip){const p=[(S.base[0]+tip[0])/2,Math.min(e.rig.H*.5,Math.max(H*.1,tip[1]*.6)),(S.base[2]+tip[2])/2],To=Tc(e,now);
             if(e.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:e.i});return;}
             const dmg=26*Math.pow(1.15,S.k||0)*f.k.dmg*e.k.take;
@@ -4421,8 +4440,8 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
             return out;}
         const shake=now=>fx.reduce((a,e)=>e.k==='quake'&&now>=e.t&&now-e.t<.9?Math.max(a,(e.s||H)*.06*(1-(now-e.t)/.9)):a,0);
         // estacas de gelo e blocos de gelo das congeladas (matriz no mundo; malha de propMesh)
-        function props(now){const out=[];SK.forEach(S=>{const age=now-S.t;if(age<0)return;const g=1-Math.pow(1-Math.min(1,age/.22),3),m=Math.min(1,Math.max(0,(S.until-now)/.4)),sc=Math.max(.01,S.L*g*m),Y=S.ax,X=V3.norm([Y[2],0,-Y[0]]),Z=V3.cross(X,Y);
-                out.push({k:'stake',a:.85,M:[X[0]*sc,X[1]*sc,X[2]*sc,0,Y[0]*sc,Y[1]*sc,Y[2]*sc,0,Z[0]*sc,Z[1]*sc,Z[2]*sc,0,S.base[0],-S.L*.04,S.base[2],1]});});
+        function props(now){const out=[];SK.forEach(S=>{const age=now-S.t;if(age<0)return;const u=Math.min(1,age/.2),gg=Math.max(0,Math.min(1.08,1-Math.pow(1-u,3)+.08*Math.sin(Math.PI*u))),m=Math.min(1,Math.max(0,(S.until-now)/.4)),sc=Math.max(.01,S.L*gg*m),Z=[S.dir[0],0,S.dir[1]],X=[S.dir[1],0,-S.dir[0]];
+                out.push({k:'stake'+(S.k%4),a:.92,M:[X[0]*sc,0,X[2]*sc,0,0,sc,0,0,Z[0]*sc,0,Z[2]*sc,0,S.base[0],0,S.base[2],1]});});
             F.forEach(f=>{if(!f.frz||f.state!=='stun'||f.gone)return;const h=f.rig.H,c=Math.cos(f.yaw),s=Math.sin(f.yaw),g=Math.min(1,(now-f.frz.t0)/.25);out.push({k:'iceblock',a:.5,M:[c*h,0,-s*h,0,0,h*g,0,0,s*h,0,c*h,0,f.pos[0],0,f.pos[1],1]});});return out;}
         return {F,step,poseAt,puffs,shake,props,walls:now=>WL.filter(w=>!w.hidden).map(w=>({p:[w.c[0],0,w.c[1]],yaw:Math.atan2(w.n[0],w.n[1]),grow:Math.min(1,(now-w.t)/.35),melt:Math.max(0,(now-(w.until-.8))/.8),by:w.by,WH:w.h,W:w.kind==='sf'?w.W0:w.w,kind:w.kind||'',Rr:w.Rr})),drops:now=>dropsAt(now),arrows:()=>AR.map(a=>({p:a.p.slice(),d:V3.norm(a.v),stuck:!!a.stuck})),reach:(i,c)=>reach(F[i],c),hurtW:(i,now)=>{const f=F[i],hb=hurtbox(f.rig,f.clip==='walk'?'walk':f.clip,f.clip==='walk'?f.wph:Tc(f,now),opt(f));return {a:toW(f,hb.a),b:toW(f,hb.b),r:hb.r};},
             hitW:(i,now)=>{const f=F[i];if(f.clip==='walk'||f.state!=='ok')return [];return hitboxes(f.rig,f.clip,Tc(f,now),opt(f)).map(h=>Object.assign(h,{p:toW(f,h.p)}));},
