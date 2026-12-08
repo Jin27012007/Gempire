@@ -281,6 +281,14 @@
                 P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const o=morgSlot(P,P.rb.length);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
                 P.rb.forEach((r,k)=>{const rs='mgguard'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3:1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda particular da Morganita',r:.55,top:gemTop('ruby',rs)});});
                 const mv=P.mode==='walk'||P.mode==='flee';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:mv,run:P.mode==='flee',speed:P.mode==='flee'?3:.7,clip:morgClip(P),phase:i*.83,mesh:gemOpt('morganite','mg'+i),name:'Morganita',sub:morgSub(P),r:.6,top:gemTop('morganite','mg'+i)});}}
+        // Piropos do Império (até 4): damas de baile com guarda particular de Rubis (até 2, das que sobraram); passeiam abanando o leque.
+        // Ao avistar uma rebelde, erguem o leque e ORDENAM O ATAQUE: a guarda dispara contra a invasora, acelerada pela ordem (+30% de velocidade)
+        {const np=Math.min(4,Math.floor(Number(cz.pyrope)||0));S.pyros=S.pyros||{};Object.keys(S.pyros).forEach(k=>{if(+k.split(':')[1]>=np)delete S.pyros[k];});
+            let rl=Math.max(0,Math.floor(Number(cz.ruby)||0)-[S.saph,S.morgs].reduce((a,G)=>a+Object.values(G||{}).reduce((b,Q)=>b+(Q.rb?Q.rb.length:0),0),0));
+            for(let i=0;i<np;i++){const id='py:'+i,[hx,hz]=pyroSpot(i);let P=S.pyros[id];if(!P)P=S.pyros[id]={hx,hz,x:hx,z:hz,yaw:Math.PI,mode:'idle',until:performance.now()/1000+2+Math.random()*6,tx:null,tz:null,cd:0};
+                P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const o=morgSlot(P,P.rb.length);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
+                P.rb.forEach((r,k)=>{const rs='pyguard'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.sp||1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:pyGSub(r),r:.55,top:gemTop('ruby',rs)});});
+                const mv=P.mode==='walk'||P.mode==='flee';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:mv,run:P.mode==='flee',speed:P.mode==='flee'?3:.7,phase:i*.71,mesh:gemOpt('pyrope','py'+i),name:'Piropo',sub:pyroSub(P),r:.6,top:gemTop('pyrope','py'+i)});}}
         // rebeldes invadindo o salão
         if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const mo=gemOpt(r.caste,r.seed,{weapon:r.w});E.push({id:r.id,kind:'rebel',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.mode!=='menace',run:r.mode!=='menace',speed:3,mesh:mo,name:'Rebelde',sub:'Invasora armada',r:.7,top:gemTop(r.caste,r.seed)});});
         // Console holográfico (abre o painel)
@@ -391,7 +399,7 @@
     // Rebeldes armadas entram pelo portão, avançam e ameaçam; a guarda se vira para elas e, passado o tempo, elas recuam e somem.
     // As aristocratas (Jades e Safiras) reagem ao que VEEM: ao avistar uma rebelde (ou perceber uma vizinha apavorada),
     // recuam, depois fogem para trás da guarda mais próxima; sem rebelde à vista por alguns segundos, voltam ao seu lugar.
-    const RAID_GEMS=[['quartz','r_espada'],['jasper','r_lanca'],['amethyst','r_machado'],['ruby','r_maca'],['peridot','r_martelo'],['jade','r_espada'],['jade','r_lanca'],['quartz','r_escudo'],['agate','r_maca'],['bismuth','b_martelo'],['bismuth','b_machado'],['bismuth','b_maca'],['bismuth','b_barricada'],['aquamarine','r_arco'],['aquamarine','r_espada'],['morganite','r_lanca'],['morganite','r_espada'],['morganite','r_arco']];
+    const RAID_GEMS=[['quartz','r_espada'],['jasper','r_lanca'],['amethyst','r_machado'],['ruby','r_maca'],['peridot','r_martelo'],['jade','r_espada'],['jade','r_lanca'],['quartz','r_escudo'],['agate','r_maca'],['bismuth','b_martelo'],['bismuth','b_machado'],['bismuth','b_maca'],['bismuth','b_barricada'],['aquamarine','r_arco'],['aquamarine','r_espada'],['morganite','r_lanca'],['morganite','r_espada'],['morganite','r_arco'],['pyrope','r_espada'],['pyrope','r_lanca'],['pyrope','r_arco']];
     const FEAR=['recoil','flee','cower'];
     function startRaid(o){o=o||{};const now=performance.now()/1000;if(S.raid)return false;const n=o.n||3+Math.floor(Math.random()*3),seed=Math.floor(Math.random()*1e6);
         S.raid={t0:now,until:now+(o.dur||22),reb:[]};S.fcnt={};
@@ -401,7 +409,7 @@
     // rebelde à vista: perto (ouve) ou dentro do campo de visão, até 22 m
     function seesRebel(x,z,yaw){const R=S.raid;if(!R)return null;let best=null,bd=1e9;for(const r of R.reb){if(r.mode==='gone')continue;const dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz);if(d>22)continue;if(d<6||Math.abs(wrapA(Math.atan2(dx,dz)-yaw))<1.75){if(d<bd){bd=d;best=r;}}}return best;}
     // pânico contagia: uma vizinha (até 5 m) recuando ou fugindo
-    function frightNear(P){const L=[].concat(Object.values(S.jades||{}),Object.values(S.saph||{}),Object.values(S.morgs||{}));for(const Q of L){if(Q===P||!Q.thr||(Q.mode!=='recoil'&&Q.mode!=='flee'))continue;if(Math.hypot(Q.x-P.x,Q.z-P.z)<5)return {x:Q.thr[0],z:Q.thr[1]};}return null;}
+    function frightNear(P){const L=[].concat(Object.values(S.jades||{}),Object.values(S.saph||{}),Object.values(S.morgs||{}),Object.values(S.pyros||{}));for(const Q of L){if(Q===P||!Q.thr||(Q.mode!=='recoil'&&Q.mode!=='flee'))continue;if(Math.hypot(Q.x-P.x,Q.z-P.z)<5)return {x:Q.thr[0],z:Q.thr[1]};}return null;}
     function startFear(P,r,now){P.mode='recoil';P.thr=[r.x,r.z];P.seen=now;P.until=now+.6+Math.random()*.6;}
     // a guarda parada mais próxima que não esteja mais perto da ameaça do que a própria aristocrata; lugar em fileiras atrás dela
     function fleeSpot(P,A){const G=S.ents.filter(e=>e.kind==='guard'&&e.id!=='patrol'&&!e.walk),dA=Math.hypot(P.x-A[0],P.z-A[1]);let g=null,bs=1e9;
@@ -467,6 +475,40 @@
                 else{r.walk=false;r.run=false;const lk=MG_SLOTS[k%2],out=P.mode==='inspect'||FEAR.includes(P.mode)?P.yaw+Math.PI+Math.atan2(lk[0],-lk[1])*.6:P.yaw;r.yaw=turnA(r.yaw,out,dt*3);}// parada: vigiando para trás e para os lados
                 const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3.2:1.4;}});
             if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.clip=morgClip(P);e.phase=P.mode==='inspect'?-(P.t0||0):(+id.split(':')[1])*.83;e.sub=morgSub(P);}}}
+    function pyroSpot(i){const sd=i%2?1:-1,k=i>>1;return [sd*(4.8+k*1.2),-16-k*7];}
+    function pyroSub(P){const n=(P.rb||[]).length,g=n?' · '+n+' Rubi'+(n>1?'s':'')+' de guarda':'';return P.mode==='command'?'Piropo · ordenando o ataque!':P.mode==='watch'?'Piropo · assistindo à guarda lutar':P.mode==='flee'?'Piropo · fugindo para a guarda!':P.mode==='recoil'?'Piropo · recuando':P.mode==='cower'?'Piropo · escondida atrás da guarda':'Piropo · Dama da Corte'+g;}
+    function pyGSub(r){return r.mode==='charge'||r.mode==='fight'?'Guarda da Piropo · atacando sob ordens (+30% de velocidade)':'Guarda particular da Piropo';}
+    const PY_BUFF=1.3;
+    function stepPyros(dt){if(!S.pyros)return;const now=performance.now()/1000;
+        const near=(x,z,R0)=>{const Rr=S.raid;if(!Rr)return null;let b=null,bd=R0;for(const q of Rr.reb){if(q.mode==='gone')continue;const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;b=q;}}return b;};
+        for(const id in S.pyros){const P=S.pyros[id],e=S.ents.find(x=>x.id===id);
+            // ordem de ataque: só com guarda e fora do medo
+            if(!FEAR.includes(P.mode)&&P.mode!=='command'&&P.mode!=='watch'){const r=seesRebel(P.x,P.z,P.yaw);
+                if(r&&(P.rb||[]).length&&!(P.cd>now)){P.mode='command';P.thr=[r.x,r.z];P.seen=now;P.until=now+(M().clipLen?M().clipLen('pyCmd'):2.4);P.cd=now+20;S.atk=S.atk||{};S.atkC=S.atkC||{};S.atk[id]=now;S.atkC[id]='pyCmd';
+                    P.rb.forEach(g=>{g.mode='charge';g.tg=r.id;g.buff=now+12;});}
+                else if(r||frightNear(P))startFear(P,r||frightNear(P),now);}
+            if(P.mode==='command'||P.mode==='watch'){const r=near(P.x,P.z,30);if(r){P.thr=[r.x,r.z];P.seen=now;}P.yaw=turnA(P.yaw,Math.atan2(P.thr[0]-P.x,P.thr[1]-P.z),dt*5);
+                if(P.mode==='command'&&now>P.until)P.mode='watch';
+                if(P.mode==='watch'){const c=near(P.x,P.z,3.5);if(c)startFear(P,c,now);else if(now-P.seen>4){P.mode='walk';P.tx=P.hx;P.tz=P.hz;}}}
+            else if(FEAR.includes(P.mode)){if(!fearStep(P,dt,now,3)){P.mode='walk';P.tx=P.hx;P.tz=P.hz;}}
+            else if(P.mode==='idle'){P.yaw=turnA(P.yaw,Math.PI,dt*1.5);if(now>P.until){const a=Math.random()*Math.PI*2,rr=1+Math.random()*2.5;P.tx=P.hx+Math.sin(a)*rr;P.tz=P.hz+Math.cos(a)*rr;P.mode='walk';}}
+            else if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
+                if(d<.15){if(Math.hypot(P.x-P.hx,P.z-P.hz)>3.5){P.tx=P.hx;P.tz=P.hz;}else{P.mode='idle';P.until=now+4+Math.random()*8;}}
+                else{const lag=(P.rb||[]).reduce((m,r,k)=>r.mode?m:Math.max(m,Math.hypot(morgSlot(P,k)[0]-r.x,morgSlot(P,k)[1]-r.z)),0),sp=.7*(lag>2.5?.4:1);
+                    P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*3);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*sp*f*dt;P.z+=Math.cos(P.yaw)*sp*f*dt;}}
+            // a guarda: avança acelerada contra a rebelde e golpeia; sem alvo (ou acabado o efeito da ordem) volta ao lado da Piropo
+            (P.rb||[]).forEach((r,k)=>{const gid=id+':r'+k,bf=r.buff>now?PY_BUFF:1;
+                if(r.mode){let tg=S.raid&&S.raid.reb.find(q=>q.id===r.tg&&q.mode!=='gone'&&q.mode!=='leave');if(!tg){tg=near(r.x,r.z,30);if(tg&&tg.mode==='leave')tg=null;if(tg)r.tg=tg.id;}
+                    if(!tg||!(r.buff>now)&&!S.raid){r.mode=null;}
+                    else{const ux=tg.x-P.x,uz=tg.z-P.z,ul=Math.hypot(ux,uz)||1,sd=(k?1:-1)*.75,ax=tg.x-uz/ul*sd,az=tg.z+ux/ul*sd,dx=ax-r.x,dz=az-r.z,d=Math.hypot(dx,dz)+.95,ty=Math.atan2(tg.x-r.x,tg.z-r.z);r.yaw=turnA(r.yaw,ty,dt*8);
+                        if(d>1.3){const v=3*bf,dl=d-.95;r.x+=dx/dl*Math.min(d-1.2,v*dt);r.z+=dz/dl*Math.min(d-1.2,v*dt);r.walk=true;r.run=true;r.sp=v;r.mode='charge';}
+                        else{r.walk=false;r.run=false;r.mode='fight';if(!(r.nx>now)){S.atk=S.atk||{};S.atkC=S.atkC||{};const rg=gemRig(gemOpt('ruby','pyguard'+id.split(':')[1]+'_'+k)),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!['idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','metalpull','flinch','flinchHeavy','screen','salute'].includes(c));
+                            S.atkC[gid]=CY[Math.floor(Math.random()*CY.length)]||'attack';S.atk[gid]=now;r.nx=now+1.4/bf+Math.random()*.6;}}}}
+                if(!r.mode){const o=morgSlot(P,k),dx=o[0]-r.x,dz=o[1]-r.z,d=Math.hypot(dx,dz);
+                    if(d>.12){const sp=Math.min(d*2.5,d>2.5?3.2:1.4);r.x+=dx/d*Math.min(d,sp*dt);r.z+=dz/d*Math.min(d,sp*dt);r.walk=true;r.run=d>2.5;r.sp=sp;r.yaw=turnA(r.yaw,Math.atan2(dx,dz),dt*6);}
+                    else{r.walk=false;r.run=false;r.yaw=turnA(r.yaw,P.yaw,dt*3);}}
+                const g=S.ents.find(x=>x.id===gid);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.walk?(r.sp||1.4):1.4;g.sub=pyGSub(r);if(r.mode)g.fight=1;else delete g.fight;}});
+            if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.sub=pyroSub(P);}}}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
         const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.raid&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
         stepBall(dt,now);const B=S.ball;
@@ -677,7 +719,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
