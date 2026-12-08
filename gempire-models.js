@@ -103,8 +103,8 @@
         demantoid:{n:'Demantoide',h:[1.45,1.62],hd:7,sil:'invTriSlim',bk:.3,pads:.7,hair:'angular',vars:['assimetrico','tras','prisma'],p:['forehead','chest'],s:['shoulder','handback'],cut:'var',color:'#4ade80'},
         pyrope:{n:'Piropo',h:[1.45,1.6],hd:7,sil:'hourglassBig',bk:.55,hair:'royal',vars:['coroa','ondas','alto'],p:['chest','forehead'],s:['navel','shoulder'],cut:'var',color:'#fb7185'},
         hessonite:{n:'Hessonita',h:[1.5,1.66],hd:7.5,sil:'invTri',bk:.6,hair:'flame',vars:['pontas','chama','camadas'],p:['chest','shoulder'],s:['handback','forehead'],color:'#fdba74'},
-        obsidian:{n:'Obsidiana',h:[1.35,1.55],hd:6.5,sil:'trapezoid',bk:.9,hair:'heavy',vars:['queixo','liso','franja'],p:['chest','shoulder','back'],s:['forearm','navel'],color:'#4b4658',hairC:'#16141c'},
-        snowflake_obsidian:{n:'Obsidiana Floco de Neve',h:[1.35,1.55],hd:6.5,sil:'trapezoid',bk:.9,hair:'crystal',vars:['angular','franja','mechas'],p:['chest','shoulder','forehead'],s:['back','forearm'],color:'#55525f',hairC:'#e5e7eb',spots:1},
+        obsidian:{n:'Obsidiana',h:[1.5,1.68],hd:6,sil:'trapezoid',bk:.92,fore:1.35,big:1,hair:'heavy',vars:['nuvem','leao','chama','cascata','rolos','coroa'],p:['chest','shoulder','back'],s:['forearm','navel'],color:'#4b4658',hairC:'#16141c'},
+        snowflake_obsidian:{n:'Obsidiana Floco de Neve',h:[1.5,1.68],hd:6,sil:'trapezoid',bk:.92,fore:1.35,big:1,hair:'crystal',vars:['recorte','estrela','hexagono','dendrito','tiara','duplo'],p:['chest','shoulder','forehead'],s:['back','forearm'],color:'#55525f',hairC:'#e5e7eb',spots:1},
         diamond:{n:'Diamante',fixed:5.6,hd:8,sil:'diamond',bk:.3,skirt:1,pads:1.4,hair:'diamond',vars:['coroa','crista','chamas'],p:['chest'],s:['forehead','navel'],color:'#e2e8f0'},
         // castas antigas (compatibilidade)
         amethyst:{n:'Ametista',h:[1.3,1.5],hd:7,sil:'invTri',bk:.8,hair:'mane',vars:['selvagem','media'],p:['chest'],s:[],color:'#c084fc'},
@@ -1032,6 +1032,142 @@
             if(!rn)arms(P,.3);skirtPhys(P,rn?.05:0,rn?.04:.03,rn?.035:.03,gp);P.skirt.rx+=(rn?.85:.6)*Math.max(0,lg.L,lg.R)+.5*Math.min(0,lg.L,lg.R);}// a barra é empurrada pela perna de trás
         else skirtPhys(P,0,.02,.02,t*2);
         return P;}
+    // =====================================================================
+    // OBSIDIANAS — soldadas do tamanho e largura das Topázio, corpo que lembra o das Bismutos:
+    // peito e ombros largos, antebraço mais grosso que o braço, punhos grandes e pernas finas em botas altas.
+    // Comuns: pele cinza, jubas variadas de vidro negro riscadas por linhas laranja vivas (lava).
+    // Floco de Neve: penteados em forma de floco de neve (cristal claro) e manchas brancas pelo corpo.
+    // =====================================================================
+    const OB_VAR={
+        grafite:{n:'Obsidiana',skin:'#8b8893',hair:'#17151b',suit:'#18171c',stripe:'#3b3842',lava:'#ff8a2a',w:3},
+        fumaca:{n:'Obsidiana Fumaça',skin:'#9d99a5',hair:'#1d1a22',suit:'#1c1a21',stripe:'#46424e',lava:'#ffa53a',w:2},
+        noite:{n:'Obsidiana Noturna',skin:'#76737f',hair:'#0f0e13',suit:'#121116',stripe:'#34313b',lava:'#ff6a2a',w:1.5},
+        ardosia:{n:'Obsidiana Ardósia',skin:'#828899',hair:'#141720',suit:'#161922',stripe:'#383e4c',lava:'#ff9636',w:1.5}};
+    const SF_VAR={
+        neve:{n:'Obsidiana Floco de Neve',skin:'#8a8a94',spot:'#f5f5f8',hair:'#d4d2da',suit:'#2b313b',stripe:'#46505e',w:3},
+        geada:{n:'Obsidiana Geada',skin:'#7f8695',spot:'#eef3fa',hair:'#d9e0ea',suit:'#28303d',stripe:'#43506a',w:2},
+        cinza:{n:'Obsidiana Cinzenta',skin:'#97959e',spot:'#fbfbfb',hair:'#c9c7cf',suit:'#30323a',stripe:'#4c4f5a',w:1.5}};
+    const OB_HAIR=['nuvem','leao','chama','cascata','rolos','coroa'],SF_HAIR=['recorte','estrela','hexagono','dendrito','tiara','duplo'];
+    const OB_OUT=['collant','ombreiras','top'],OB_FACE=['serio','sorriso','bravo'];
+    function obsidianRig(o){const SF=o.caste==='snowflake_obsidian',R=rng(seedOf(o.seed??0)*7+(SF?89:83));let H=o.height||heightOf(o.caste,o.seed);R();
+        const VT=SF?SF_VAR:OB_VAR,vk=VT[o.variant]?o.variant:pickVar(R,VT),V=VT[vk],lum=(R()-.5)*.06,HL=SF?SF_HAIR:OB_HAIR;
+        const hv=HL.includes(o.hairVar)?o.hairVar:HL[Math.floor(R()*HL.length)%HL.length],ou=OB_OUT.includes(o.outfit)?o.outfit:SF?(R()<.6?'ombreiras':OB_OUT[Math.floor(R()*3)%3]):OB_OUT[Math.floor(R()*3)%3],
+            fx=OB_FACE.includes(o.face)?o.face:SF?(R()<.6?'sorriso':'serio'):(R()<.55?'bravo':OB_FACE[Math.floor(R()*3)%3]);
+        const skin=shade(o.color?hex(o.color):hex(V.skin),lum),hairC=hex(V.hair),suit=hex(V.suit),stripe=hex(V.stripe),lava=hex(V.lava||'#ff8a2a'),spot=hex(V.spot||'#ffffff'),ink=mix(skin,[.04,.04,.08],.85),dc=hex(o.diamondColor||'#f1f5f9');
+        const reb=SAP_REB.includes(o.weapon);
+        const RB=slimRig(quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:reb?o.weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),1.24),WPN=RB.wpn;
+        const s=v=>v*H,pv=n=>RB.parts[n].pivot,hipY=pv('hips')[1],bodyY=pv('body')[1],neckY=pv('head')[1],AR=RB.armRest,S0=AR.L.S,sw=S0[0],SY=S0[1],mid=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+        const P={hips:mesh(),body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),shinL:mesh(),shinR:mesh(),footL:mesh(),footR:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh()};Object.values(P).forEach(m=>m.solid=true);
+        const B=P.body,Hm=P.head;
+        const face=(mb,C,pts,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]),n=V3.cross(V3.sub(pts[1],pts[0]),V3.sub(pts[2],pts[0])),out=V3.sub(c,C);
+            const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
+        // ---------------- tronco: peito e ombros bem largos, cintura firme (roupa por cima)
+        const mido=ou==='top',TR=[[bodyY-s(.035),s(.118),s(.086)],[bodyY+s(.02),s(.122),s(.088)],[(bodyY+SY)/2,s(.15),s(.1)],[SY-s(.045),s(.18),s(.108)],[SY+s(.005),s(.178),s(.098)],[SY+s(.035),s(.115),s(.074)],[neckY+s(.03),s(.056),s(.05)]];
+        const yTop=(bodyY+SY)/2-s(.01);// top: a barriga fica de fora
+        const TS=lathe(B,TR,28,k=>mido&&k<2?skin:suit);
+        lathe(P.hips,[[hipY-s(.07),s(.098),s(.076)],[hipY-s(.025),s(.124),s(.088)],[hipY+s(.02),s(.126),s(.09)],[bodyY-s(.02),s(.118),s(.086)]],28,k=>suit);
+        if(mido)lathe(B,[[yTop-s(.016),s(.152),s(.103)],[yTop+s(.006),s(.156),s(.105)]],28,()=>shade(suit,-.25),{top:false,bottom:false});// barra do top
+        // listras laterais escuras (brilho do vidro) e o losango da Diamante num recorte em V
+        [-1,1].forEach(e=>{const x0=e*s(.085),x1=e*s(.105);decal(B,TS,[[x0,mido?yTop+s(.01):bodyY-s(.02)],[x1,mido?yTop+s(.01):bodyY-s(.02)],[e*s(.13),SY-s(.02)],[e*s(.11),SY-s(.02)]],stripe,s(.003));});
+        {const vy=SY+s(.02);decal(B,TS,[[-s(.05),vy],[s(.05),vy],[s(.003),SY-s(.05)],[-s(.003),SY-s(.05)]],skin,s(.004));decal(B,TS,[[0,SY-s(.012)],[s(.016),SY-s(.032)],[0,SY-s(.054)],[-s(.016),SY-s(.032)]],dc,s(.006),.12);}
+        // ombreiras bufantes (Floco de Neve gosta delas)
+        if(ou==='ombreiras')[-1,1].forEach(e=>{const L=e>0?'L':'R',S=AR[L].S;ell(P['arm'+L],[S[0]+e*s(.012),S[1]+s(.012),S[2]],s(.085),s(.062),s(.08),suit,0,{lat:8,lon:16});
+            ell(P['arm'+L],[S[0]+e*s(.03),S[1]-s(.03),S[2]],s(.05),s(.018),s(.07),shade(suit,-.3),0,{lat:4,lon:14});});// barra da ombreira
+        // ---------------- pescoço curto e grosso; cabeça pequena e redonda
+        tube(B,[[0,neckY-s(.02),0,s(.045)],[0,neckY+s(.04),0,s(.042)]],12,()=>skin,{});
+        const hy=neckY+s(.075),HS=lathe(Hm,[[hy-s(.075),s(.02),s(.024)],[hy-s(.066),s(.048),s(.048)],[hy-s(.04),s(.064),s(.062)],[hy,s(.069),s(.067)],[hy+s(.04),s(.064),s(.063)],[hy+s(.066),s(.045),s(.046)],[hy+s(.078),s(.015),s(.016)],[hy+s(.08),0,0]],18,()=>skin);
+        const ey=hy+s(.01);
+        [-1,1].forEach(e=>{const ex=e*s(.026),z=HS.z(ex,ey),wink=fx==='sorriso'&&e<0&&R()<.5;
+            if(wink)decal(Hm,HS,[[ex-s(.014),ey+s(.002)],[ex+s(.014),ey+s(.002)],[ex+s(.012),ey-s(.004)],[ex-s(.012),ey-s(.004)]],ink,s(.004));
+            else{ell(Hm,[ex,ey,z-s(.004)],s(.013),s(.015),s(.008),mix(skin,[1,1,1],.88),0,{lat:4,lon:10});ell(Hm,[ex+e*s(.002),ey-s(.001),z+s(.002)],s(.006),s(.008),s(.004),ink,0,{lat:3,lon:8});}
+            const tilt=fx==='bravo'?.009:fx==='serio'?.004:-.002;// sobrancelhas: franzidas (brava) ou soltas
+            decal(Hm,HS,[[ex-e*s(.017),ey+s(.022)-tilt*s(1)*0-s(tilt)],[ex+e*s(.016),ey+s(.024)+s(tilt)],[ex+e*s(.016),ey+s(.017)+s(tilt)],[ex-e*s(.017),ey+s(.015)-s(tilt)]].map(p=>e>0?p:[p[0],p[1]]),ink,s(.006));});
+        {const my=hy-s(.038),mw=s(.02);
+            if(fx==='sorriso'){decal(Hm,HS,[[-mw*1.3,my+s(.008)],[mw*1.3,my+s(.01)],[mw*.7,my-s(.008)],[-mw*.8,my-s(.007)]],shade(ink,.08),s(.004));decal(Hm,HS,[[-mw*1.05,my+s(.007)],[mw*1.05,my+s(.009)],[mw*.8,my+s(.001)],[-mw*.85,my+s(.001)]],mix(skin,[1,1,1],.92),s(.0048));}
+            else decal(Hm,HS,[[-mw,my-s(.004)],[0,my+s(.003)],[mw,my-s(.004)],[0,my]],ink,s(.004));}// boca fechada em arco (cara fechada)
+        // ---------------- braços: ombro em bola, braço médio, antebraço mais grosso, punho grande; munhequeira escura
+        [-1,1].forEach(e=>{const L=e>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F;
+            if(ou!=='ombreiras')ell(P['arm'+L],[S[0]+e*s(.006),S[1]+s(.006),S[2]],s(.066),s(.06),s(.062),skin,0,{lat:10,lon:18});
+            const b1=mid(S,E,.45);tube(P['arm'+L],[[S[0],S[1],S[2],s(.056)],[b1[0],b1[1],b1[2]+s(.006),s(.058)],[E[0],E[1],E[2],s(.05)]],20,()=>skin,{});
+            const f1=mid(E,F,.45),f2=mid(E,F,.8);tube(P['fore'+L],[[E[0],E[1]-s(.01),E[2],s(.052)],[f1[0],f1[1],f1[2]+s(.004),s(.074)],[f2[0],f2[1],f2[2],s(.07)],[F[0],F[1]+s(.03),F[2],s(.055)]],22,()=>skin,{});
+            tube(P['fore'+L],[[f2[0],f2[1]+s(.02),f2[2],s(.075)],[f2[0],f2[1]-s(.016),f2[2],s(.073)]],22,()=>suit,{round0:false,round1:false});// munhequeira
+            const hc=[F[0],F[1]-s(.012),F[2]+s(.006)];ell(P['fore'+L],hc,s(.06),s(.064),s(.06),shade(skin,-.02),0,{lat:10,lon:16});
+            [-1,0,1].forEach(k=>ell(P['fore'+L],[hc[0]-e*s(.01),hc[1]-s(.03),hc[2]+s(.04)+k*0,s(.016)].slice(0,3).map((v,i)=>i===2?hc[2]+s(.045):i===0?hc[0]+k*s(.022):v),s(.014),s(.016),s(.016),shade(skin,-.05),0,{lat:4,lon:8}));});// nós dos dedos
+        // ---------------- pernas finas (coxa cinza) e botas altas até o joelho
+        [-1,1].forEach(e=>{const L=e>0?'L':'R',Hp=pv('leg'+L),K=pv('shin'+L),A=pv('foot'+L),m1=mid(Hp,K,.4);
+            tube(P['leg'+L],[[Hp[0],Hp[1]+s(.02),Hp[2],s(.07)],[m1[0],m1[1],m1[2],s(.06)],[K[0],K[1]+s(.01),K[2],s(.046)]],20,()=>skin,{});
+            const k1=mid(K,A,.5);tube(P['shin'+L],[[K[0],K[1]+s(.012),K[2],s(.056)],[k1[0],k1[1],k1[2]+s(.004),s(.058)],[A[0],A[1]+s(.03),A[2],s(.054)],[A[0],A[1],A[2],s(.052)]],20,()=>suit,{});
+            tube(P['shin'+L],[[K[0]+e*s(.018),K[1]-s(.005),K[2]+s(.046),s(.008)],[k1[0]+e*s(.018),k1[1],k1[2]+s(.05),s(.008)],[A[0]+e*s(.016),A[1]+s(.03),A[2]+s(.046),s(.006)]],6,()=>shade(stripe,.15),{});// brilho da bota
+            ell(P['foot'+L],[A[0],A[1]-s(.028),A[2]+s(.03)],s(.056),s(.038),s(.092),suit,0,{lat:6,lon:12});});
+        // ---------------- cabelo
+        const HC=[0,hy+s(.012),-s(.012)];
+        if(!SF){// jubas de vidro negro com linhas de lava (laranja vivo, brilhando)
+            ell(Hm,[0,hy+s(.022),-s(.014)],s(.074),s(.072),s(.074),hairC,0,{lat:10,lon:16});// base rente
+            const lobe=(c,r,lines)=>{ell(Hm,c,r[0],r[1],r[2],hairC,0,{lat:9,lon:14});if(!lines)return;const n=V3.norm(V3.add(V3.norm(V3.sub(c,HC)),[0,.15,1.1])),[u,v]=basis(n),tw=R()*TAU,turns=1.6+R()*.6,dir=R()<.5?1:-1;// espiral virada para a frente (visível)
+                const pts=[];for(let i=0;i<=26;i++){const th=tw+dir*i/26*turns*TAU,rho=.15+.85*i/26*.92,d=V3.norm(V3.add(V3.mul(n,Math.cos(rho)),V3.add(V3.mul(u,Math.cos(th)*Math.sin(rho)),V3.mul(v,Math.sin(th)*Math.sin(rho)))));
+                    pts.push([c[0]+d[0]*r[0]*1.012,c[1]+d[1]*r[1]*1.012,c[2]+d[2]*r[2]*1.012,s(.0062)]);}
+                tube(Hm,pts,5,()=>lava,{sub:2,flat:.3,e:1});pts.slice(-1).forEach(q=>ell(Hm,q.slice(0,3),s(.006),s(.006),s(.006),lava,1,{lat:3,lon:6}));};
+            const spike=(a,el,len,r0,curl)=>{const d=[Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el)],p0=V3.add(HC,V3.mul(d,s(.06))),p1=V3.add(p0,V3.mul(d,len*.5)),p2=V3.add(p0,V3.add(V3.mul(d,len),[0,-curl,0]));
+                tube(Hm,[[...p0,r0],[...p1,r0*.8],[...p2,r0*.05]],10,()=>hairC,{});tube(Hm,[[...V3.add(p0,[0,r0*.8,0]),s(.006)],[...V3.add(p1,[0,r0*.66,0]),s(.0055)],[...V3.add(p2,[0,r0*.12,0]),s(.002)]],5,()=>lava,{sub:3,e:1});};
+            const L=(x,y,z,r)=>lobe(V3.add(HC,[s(x*1.45),s(y*1.35),s(z*1.25)]),[s(r*1.45),s(r*1.38),s(r*1.4)],true);
+            if(hv==='nuvem'){L(0,.1,-.03,.085);[-1,1].forEach(e=>{L(e*.1,.06,-.04,.08);L(e*.12,-.04,-.05,.074);L(e*.075,-.1,-.06,.066);});L(0,.02,-.1,.09);[-1,1].forEach(e=>L(e*.06,-.06,-.1,.07));}
+            else if(hv==='leao'){for(let i=0;i<15;i++){const a=Math.PI*(-.68+1.36*i/14)+Math.PI,el=-.45+.9*((i*.618)%1);spike(a,el,s(.17+R()*.06),s(.05),s(.04));}
+                for(let i=0;i<9;i++){const a=Math.PI*(-.6+1.2*i/8)+Math.PI;spike(a,.9+.25*Math.sin(i*2.1),s(.14),s(.045),s(.03));}L(0,.03,-.06,.07);}
+            else if(hv==='chama'){[-1,0,1].forEach(e=>{const c=V3.add(HC,[s(e*.06),s(.05),-s(.04)]);tube(Hm,[[c[0],c[1],c[2],s(.06)],[c[0]+s(e*.02),c[1]+s(.08),c[2]-s(.02),s(.045)],[c[0]+s(e*.035),c[1]+s(.16+(e?0:.05)),c[2]-s(.035),s(.004)]],14,()=>hairC,{});
+                    tube(Hm,[[c[0],c[1]+s(.02),c[2]+s(.055),s(.004)],[c[0]+s(e*.02),c[1]+s(.08),c[2]+s(.03),s(.004)],[c[0]+s(e*.035),c[1]+s(.15+(e?0:.05)),c[2]-s(.03),s(.002)]],5,()=>lava,{sub:3,e:1});});
+                [-1,1].forEach(e=>{L(e*.1,0,-.04,.07);L(e*.08,-.08,-.07,.062);});L(0,-.02,-.1,.08);}
+            else if(hv==='cascata'){L(0,.08,-.04,.08);[-1,1].forEach(e=>L(e*.095,.03,-.05,.072));for(let k=0;k<4;k++)[-1,1].forEach(e=>L(e*(.05+.015*k),-.05-k*.07,-.11-.012*k,.068-.006*k));}
+            else if(hv==='rolos'){for(let k=0;k<3;k++){const y=.08-k*.075,rr=.075+.012*k,pts=[];for(let i=0;i<=16;i++){const a=Math.PI*(.25+1.5*i/16)+Math.PI*.0;pts.push([Math.sin(a+Math.PI)*s(rr)*-1,0,0]);}
+                    const ring=[];for(let i=0;i<=18;i++){const a=Math.PI*(-.58+1.16*i/18);ring.push([HC[0]+Math.sin(a)*s(rr),HC[1]+s(y),HC[2]-Math.cos(a)*s(rr)*1.02,s(.04)]);}
+                    tube(Hm,ring,12,()=>hairC,{});tube(Hm,ring.map(q=>[q[0]+(q[0]-HC[0])*.55,q[1]+s(.004),q[2]+(q[2]-HC[2])*.55,s(.006)]),5,()=>lava,{sub:2,e:1});}
+                L(0,.1,-.02,.07);}
+            else{// coroa: bloco alto arredondado com faixas de lava em degraus
+                lobe(V3.add(HC,[0,s(.07),-s(.03)]),[s(.1),s(.11),s(.095)],false);[-1,1].forEach(e=>lobe(V3.add(HC,[e*s(.09),-s(.03),-s(.04)]),[s(.06),s(.08),s(.07)],true));
+                for(let k=0;k<3;k++){const dy=.03+k*.05,f=Math.sqrt(Math.max(.15,1-Math.pow((dy-.07)/.11,2))),y=HC[1]+s(dy),ring=[];
+                    for(let i=0;i<=20;i++){const a=Math.PI*(-.62+1.24*i/20);ring.push([HC[0]+Math.sin(a)*s(.1)*f*1.03,y+(i%5===0?s(.01):0),HC[2]-s(.03)-Math.cos(a)*s(.095)*f*1.03,s(.006)]);}
+                    tube(Hm,ring,5,()=>lava,{sub:2,e:1});}}}
+        else{// Floco de Neve: placa de cristal claro atrás da cabeça com o contorno de um floco de neve
+            const z0=-s(.03),z1=-s(.005),hcF=[0,hy+s(.006)],Rf=s(.17),rim=shade(hairC,-.16),hi=mix(hairC,[1,1,1],.4);
+            const plate=(rf,zA,zB,col,rot)=>{const N=144,pts=[];for(let i=0;i<N;i++){const a=i/N*TAU,r=rf(a+(rot||0));pts.push([hcF[0]+Math.cos(a)*r,hcF[1]+Math.sin(a)*r]);}
+                const C0=[hcF[0],hcF[1],zA],C1=[hcF[0],hcF[1],zB];for(let i=0;i<N;i++){const p=pts[i],q=pts[(i+1)%N];
+                    face(Hm,[hcF[0],hcF[1],zA-s(1)],[C1,[p[0],p[1],zB],[q[0],q[1],zB]],col,.05);face(Hm,[hcF[0],hcF[1],zB+s(1)],[C0,[p[0],p[1],zA],[q[0],q[1],zA]],shade(col,-.1),0);
+                    const m=[(p[0]+q[0])/2-hcF[0],(p[1]+q[1])/2-hcF[1]];face(Hm,[hcF[0]-m[0],hcF[1]-m[1],(zA+zB)/2],[[p[0],p[1],zA],[q[0],q[1],zA],[q[0],q[1],zB],[p[0],p[1],zB]],rim,0);}};
+            const arm6=(a,w)=>{const k=((a%(TAU/6))+TAU/6)%(TAU/6)-TAU/12;return Math.pow(Math.max(0,Math.cos(k*6*.5*1)),w);};
+            const hexR=a=>{const k=((a%(TAU/6))+TAU/6)%(TAU/6)-TAU/12;return Math.cos(TAU/12)/Math.cos(k);};
+            if(hv==='recorte')plate(a=>Rf*(.92+.08*Math.abs(Math.cos(a*7))),z0,z1,hairC);
+            else if(hv==='estrela'){plate(a=>Rf*(.48+.64*Math.pow(arm6(a,1),4)),z0,z1,hairC,0);
+                for(let i=0;i<6;i++){const a=Math.PI/2+i*TAU/6;[.55,.78].forEach(f=>[-1,1].forEach(sg=>{const b=[hcF[0]+Math.cos(a)*Rf*f,hcF[1]+Math.sin(a)*Rf*f],ba=a+sg*.9,t=[b[0]+Math.cos(ba)*Rf*.22*(1.2-f),b[1]+Math.sin(ba)*Rf*.22*(1.2-f)];
+                    tube(Hm,[[b[0],b[1],(z0+z1)/2,s(.012)],[t[0],t[1],(z0+z1)/2,s(.004)]],6,()=>hairC,{});}));}}
+            else if(hv==='hexagono'){plate(a=>Rf*.86*hexR(a)*(1-.14*Math.pow(Math.max(0,Math.cos(((a%(TAU/6))+TAU/6)%(TAU/6)*6/2)),40)),z0,z1,hairC,0);plate(a=>Rf*.5*hexR(a+TAU/12),z1,z1+s(.008),hi,0);}
+            else if(hv==='dendrito'){ell(Hm,[hcF[0],hcF[1],(z0+z1)/2],Rf*.62,Rf*.62,s(.014),hairC,0,{lat:4,lon:18});
+                for(let i=0;i<6;i++){const a=Math.PI/2+i*TAU/6,tip=[hcF[0]+Math.cos(a)*Rf*1.15,hcF[1]+Math.sin(a)*Rf*1.15];tube(Hm,[[hcF[0]+Math.cos(a)*Rf*.5,hcF[1]+Math.sin(a)*Rf*.5,(z0+z1)/2,s(.02)],[tip[0],tip[1],(z0+z1)/2,s(.006)]],6,()=>hairC,{flat:.4});
+                    [.7,.85,1.0].forEach((f,j)=>[-1,1].forEach(sg=>{const b=[hcF[0]+Math.cos(a)*Rf*f,hcF[1]+Math.sin(a)*Rf*f],ba=a+sg*1.0,L2=Rf*(.24-.06*j);tube(Hm,[[b[0],b[1],(z0+z1)/2,s(.009)],[b[0]+Math.cos(ba)*L2,b[1]+Math.sin(ba)*L2,(z0+z1)/2,s(.003)]],5,()=>hairC,{});}));}}
+            else if(hv==='tiara'){plate(a=>{const up=Math.sin(a);return up<-.1?Rf*.72:Rf*(.72+.55*Math.max(0,up)*Math.pow(arm6(a,1),5));},z0,z1,hairC,0);}
+            else{plate(a=>Rf*1.02*(.55+.5*Math.pow(arm6(a,1),8)),z0-s(.012),z0,rim,0);plate(a=>Rf*.86*(.6+.45*Math.pow(arm6(a,1),8)),z0,z1,hairC,Math.PI/6);}
+            ell(Hm,[0,hy+s(.03),-s(.02)],s(.07),s(.06),s(.064),hairC,0,{lat:8,lon:14});// coque rente atrás (raiz do cristal)
+}
+        // ---------------- pedra
+        const GT=['chest','shoulder','back','forearm','navel'],sd=R()<.5?-1:1,gemAt=GT.includes(o.gemAt)?o.gemAt:GT[Math.floor(R()*GT.length)%GT.length],gs=s(.034),LS=sd>0?'L':'R',so={};
+        if(gemAt==='chest'){const y=SY-s(.04);setStone(B,o.caste,so,[sd*s(.075),y,TS.z(sd*s(.075),y)+s(.006)],V3.norm([sd*.25,.1,1]),gs*.8);}
+        else if(gemAt==='navel'){const y=bodyY+s(.01);setStone(B,o.caste,so,[0,y,TS.z(0,y)+s(.006)],[0,0,1],gs*.75);}
+        else if(gemAt==='back'){const y=SY-s(.07);setStone(B,o.caste,so,[0,y,TS.z(0,y,true)-s(.004)],[0,.1,-1],gs);}
+        else if(gemAt==='shoulder'){const S=AR[LS].S;setStone(P['arm'+LS],o.caste,so,[S[0]+sd*s(.066),S[1]+s(.004),S[2]+s(.012)],V3.norm([sd,.25,.2]),gs*.75);}
+        else{const q=mid(AR[LS].E,AR[LS].F,.42);setStone(P['fore'+LS],o.caste,so,[q[0]+sd*s(.072),q[1],q[2]+s(.01)],V3.norm([sd,0,.25]),gs*.75);}
+        // manchas brancas pelo corpo (Floco de Neve): nuvens irregulares onde a pele aparece
+        if(SF){const K=[];for(let i=0;i<5;i++){const th=R()*TAU,ph=Math.acos(2*R()-1);K.push([Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th),R()*TAU]);}const f0=1/s(.055);
+            const isSpot=p=>{let v=0;K.forEach(([a,b,c,d],i)=>{v+=Math.sin((a*p[0]+b*p[1]+c*p[2])*f0*(1+.27*i)+d);});return v>1.05;};
+            ['armL','armR','foreL','foreR','legL','legR','body','head'].forEach(n=>{const d=P[n].data,keep=P[n].keep||[];for(let i=0;i<d.length;i+=30){const vi=i/10;if(keep.some(([a,b])=>vi>=a&&vi<b))continue;
+                const c=[d[i+6],d[i+7],d[i+8]];if(Math.abs(c[0]-skin[0])+Math.abs(c[1]-skin[1])+Math.abs(c[2]-skin[2])>.03)continue;
+                const ctr=[(d[i]+d[i+10]+d[i+20])/3,(d[i+1]+d[i+11]+d[i+21])/3,(d[i+2]+d[i+12]+d[i+22])/3];if(n==='head'&&(ctr[1]>hy+s(.04)||Math.abs(ctr[0])<s(.012)&&ctr[1]<hy-s(.02)))continue;
+                if(n==='head'?isSpot(ctr)&&isSpot([ctr[0]*1.7,ctr[1]*1.7,ctr[2]*1.7]):isSpot(ctr))for(let k=0;k<3;k++){d[i+k*10+6]=spot[0];d[i+k*10+7]=spot[1];d[i+k*10+8]=spot[2];}}});}
+        Object.values(P).forEach(m=>smoothNormals(m,38));
+        const parts=RB.parts;Object.keys(parts).forEach(n=>{if(WPN.includes(n))return;if(!P[n])delete parts[n];else{parts[n].data=P[n].data;parts[n].stones=P[n].stones||[];}});
+        let GSP=null;Object.keys(P).some(n=>{const st=parts[n]&&parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
+        const PTS=RB.pts;if(!reb){delete PTS.W;delete PTS.W2;delete PTS.SH;delete PTS.WT;}delete PTS.BALL;PTS.H=['head',[0,hy,s(.08)]];for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
+        const HN=SF?{recorte:'floco recortado',estrela:'estrela de seis pontas',hexagono:'placa hexagonal',dendrito:'floco dendrítico',tiara:'tiara de cristal',duplo:'floco duplo'}:{nuvem:'juba em nuvem',leao:'juba de leão',chama:'juba em chamas',cascata:'juba em cascata',rolos:'juba em rolos',coroa:'juba alta'};
+        return Object.assign(RB,{caste:o.caste,obsidian:true,snowflake:SF,rebel:reb,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hairVar:hv,outfit:ou,face:fx,
+            hair:HN[hv]+' · '+{collant:'collant',ombreiras:'ombreiras bufantes',top:'top e barriga de fora'}[ou]+' · '+{serio:'séria',sorriso:'sorridente',bravo:'brava'}[fx],gemAt,gemSide:sd,gemCol:hex(SF?'#3a3846':'#4a4760'),gemSpot:GSP,pts:PTS,
+            clips:RB.clips.filter(k=>!(reb?['summon']:['summon','swingH','swingV','slam','chargeH']).includes(k)).concat(['run'])});}
     function slimRig(RB,kx){const sx=p=>[p[0]*kx,p[1],p[2]],WPN=Object.keys(RB.parts).filter(n=>['weapon','shield','shieldF','bow','bstr','arrowN','quiver'].includes(n)||/^whip\d+$/.test(n));
         for(const n in RB.parts){const pp=RB.parts[n];if(pp.pivot){const q=sx(pp.pivot);if(WPN.includes(n)){const dx=q[0]-pp.pivot[0],d=pp.data;for(let i=0;i<d.length;i+=10)d[i]+=dx;}pp.pivot=q;}}
         ['L','R'].forEach(k=>{const A=RB.armRest[k];for(const j in A)A[j]=sx(A[j]);});
@@ -2318,8 +2454,8 @@
         const m=pts.length,T=pts.map((p,i)=>V3.norm(V3.sub(pts[Math.min(m-1,i+1)],pts[Math.max(0,i-1)])));
         const U=[basis(T[0])[0]];for(let i=1;i<m;i++){const u=U[i-1],t=T[i],d=u[0]*t[0]+u[1]*t[1]+u[2]*t[2];let w2=V3.sub(u,V3.mul(t,d));if(Math.hypot(w2[0],w2[1],w2[2])<1e-6)w2=basis(t)[0];U.push(V3.norm(w2));}
         const fl=o.flat||1,R=pts.map((p,i)=>{const t=T[i],u=U[i],v=V3.cross(t,u),r=Math.max(p[3],o.tip||0),out=[];for(let j=0;j<=n;j++){const a=j/n*TAU;out.push(V3.add(p,V3.add(V3.mul(u,Math.cos(a)*r),V3.mul(v,Math.sin(a)*r*fl))));}return out;});
-        for(let i=0;i<m-1;i++){const c=colF(pts[i],i/(m-1));for(let j=0;j<n;j++)mb.quad(R[i][j],R[i][j+1],R[i+1][j+1],R[i+1][j],c,0);}
-        const fan=(i,rev)=>{const c=pts[i],col=colF(c,i/(m-1));for(let j=0;j<n;j++)rev?mb.tri(c,R[i][j],R[i][j+1],col,0):mb.tri(c,R[i][j+1],R[i][j],col,0);};
+        for(let i=0;i<m-1;i++){const c=colF(pts[i],i/(m-1));for(let j=0;j<n;j++)mb.quad(R[i][j],R[i][j+1],R[i+1][j+1],R[i+1][j],c,o.e||0);}
+        const fan=(i,rev)=>{const c=pts[i],col=colF(c,i/(m-1));for(let j=0;j<n;j++)rev?mb.tri(c,R[i][j],R[i][j+1],col,o.e||0):mb.tri(c,R[i][j+1],R[i][j],col,o.e||0);};
         fan(0);fan(m-1,1);return pts;}
     // Tronco em anéis [y, raio x, profundidade da frente, profundidade das costas]; devolve z(x,y,costas) para decalques.
     function loft(mb,rings,n,colF){const P=(k,i)=>{const [y,rx,zf,zb]=rings[k],t=i/n*TAU,sz=Math.sin(t);return [Math.cos(t)*rx,y,sz*(sz>0?zf:zb)];};
@@ -3434,9 +3570,9 @@
             // estilhaçada (morte): ao assentar no chão, a pedra se parte em pedaços
             if(I.shatter&&dt>tf+.3){out.stones[out.stones.length-1]=null;(out.shards=out.shards||[]).push({i,M:m4.T(x,0,z)});}});
         out.done=t>T0+2;return out;}
-    const RIG={lapis:lapisRig,emerald:pyroRig,nephrite:peridotRig,pyrope:pyroRig,hessonite:pyroRig,demantoid:pyroRig,morganite:morgRig,aquamarine:aquaRig,bismuth:bismuthRig,peridot:peridotRig,jade:jadeRig,sapphire:sapphireRig,topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
+    const RIG={obsidian:obsidianRig,snowflake_obsidian:obsidianRig,lapis:lapisRig,emerald:pyroRig,nephrite:peridotRig,pyrope:pyroRig,hessonite:pyroRig,demantoid:pyroRig,morganite:morgRig,aquamarine:aquaRig,bismuth:bismuthRig,peridot:peridotRig,jade:jadeRig,sapphire:sapphireRig,topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
     function topazBody(mb,o){const r=(RIG[o.caste]||quartzRig)(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
-    const BODY={lapis:topazBody,emerald:topazBody,nephrite:topazBody,pyrope:topazBody,hessonite:topazBody,demantoid:topazBody,morganite:topazBody,aquamarine:topazBody,bismuth:topazBody,peridot:topazBody,jade:topazBody,sapphire:topazBody,topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
+    const BODY={obsidian:topazBody,snowflake_obsidian:topazBody,lapis:topazBody,emerald:topazBody,nephrite:topazBody,pyrope:topazBody,hessonite:topazBody,demantoid:topazBody,morganite:topazBody,aquamarine:topazBody,bismuth:topazBody,peridot:topazBody,jade:topazBody,sapphire:topazBody,topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
 
     // Suaviza o sombreamento: junta as normais de vértices na mesma posição quando o ângulo entre
     // as faces é menor que `crease` (quinas de verdade continuam marcadas). Trechos em mb.keep (a pedra) ficam facetados.
