@@ -987,7 +987,7 @@
             else{const k=Math.min(1,u);out.orb={p:[p0[0]*(1-k),p0[1]+(H*.6-p0[1])*k,p0[2]+D*u],s:1};}}}
         if(clip==='lpDisc'){if(T>.25&&u<1.4){const a=T*28;if(u<0)out.disc={p:[0,H*1.16,H*.01],s:ez0((T-.25)/.55),a,tilt:.3};
             else{const k=Math.min(1,u);out.disc={p:[0,H*1.12+(H*.6-H*1.12)*k,H*.08+D*u],s:1,a,tilt:.35-.2*k};}}}
-        if(clip==='lpWave'){const zs=H*.42,ws=o&&o.waveStop!=null?o.waveStop:null,Te=ws!=null?Math.min(T,ws):T,ue=(Te-C.rel)/C.fl,z=ue<0?zs:ue<=1?zs+D*ue:zs+D+H*3.2*(Te-C.rel-C.fl);
+        if(clip==='lpWave'){const zs=H*.72,ws=o&&o.waveStop!=null?o.waveStop:null,Te=ws!=null?Math.min(T,ws):T,ue=(Te-C.rel)/C.fl,z=ue<0?zs:ue<=1?zs+D*ue:zs+D+H*3.2*(Te-C.rel-C.fl);
             const rise=ez0((T-.5)/.5),fall=ws!=null?ez0((T-ws)/.3):ez0((T-1.95)/.35);if(T>.5&&fall<1)out.wave={z,s:.3+.7*rise,sy:(.15+.85*rise)*(1-fall*.97),spl:ws!=null&&T>=ws};}
         return out;}
     function lapisPose(rig,clip,t,o){o=o||{};const P=lapisPose0(rig,clip,t,o),skirtPhys=(P,lean,ax,az,w)=>{const h=P.hips||{};P.skirt={rx:-(h.rx||0)*.7+lean+ax*Math.sin(w*2+.6),rz:-(h.rz||0)*.7+az*Math.sin(w+.9),ry:-(h.ry||0)*.4};};
