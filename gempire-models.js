@@ -90,7 +90,7 @@
         topaz:{n:'Topázio',h:[1.5,1.7],hd:6,sil:'block',bk:.95,neck:.05,head:'square',big:1,hair:'block',vars:['reto','chanfro','redondo'],p:['shoulder','forehead','navel','ear'],s:['chest','back'],color:'#f5d63a'},
         jade:{n:'Jade',h:[.9,1.1],hd:6.5,sil:'hourglass',bk:.35,skirt:1,hair:'buns',vars:['coques','bob','nuca','mechas'],p:['chest','forehead','navel'],s:['cheek','shoulder','neck'],cut:'var',color:'#6ee7b7'},
         sapphire:{n:'Safira',h:[.65,.75],hd:5,sil:'triBase',bk:.25,skirt:1,eyes:1,hair:'long',vars:['olho','ondas','enrolado','central'],p:['palm','handback'],s:['chest','forehead'],color:'#93c5fd'},
-        lapis:{n:'Lápis-Lazúli',h:[1.15,1.27],hd:7,sil:'rectSlim',bk:.25,hair:'longMid',vars:['chanel','cachos','rabinho','repicado','pixie','franja','lateral','topete','bufante','ondas','coque','chiquinhas','virado','mechas'],p:['back'],s:['chest','shoulder'],color:'#60a5fa'},
+        lapis:{n:'Lápis-Lazúli',h:[1.15,1.27],hd:7,sil:'rectSlim',bk:.25,hair:'longMid',vars:['chanel','cachos','rabinho','repicado','pixie','franja','lateral','topete','bufante','ondas','coque','chiquinhas','virado','mechas','assimetrico','raspado','cacheado','meiopreso','faixa','espigado'],p:['back'],s:['chest','shoulder'],color:'#60a5fa'},
         zircon:{n:'Zircônia',h:[1.15,1.25],hd:8,sil:'lozenge',bk:.2,pads:1,hair:'helm',vars:['ponta','elmo','tempora'],p:['chest','neck'],s:['forehead','handback'],color:'#67e8f9'},
         emerald:{n:'Esmeralda',h:[1.56,1.72],hd:7.5,sil:'hourglass',bk:.35,pads:.6,hair:'theatre',vars:['chama','selvagem','juba','chanel','crista','varrido','rabo','cortina','curto'],p:['eye'],s:['chest','forehead'],cut:'var',color:'#34d399'},
         peridot:{n:'Peridoto',h:[1.15,1.27],hd:4.5,sil:'triHead',bk:.3,headW:.46,hair:'tri',vars:['triangulo','estrela','pontas','redondo'],p:['forehead','chest'],s:['navel','shoulder','handback'],color:'#bef264'},
@@ -811,7 +811,7 @@
         cobalto:{n:'Lápis Cobalto',skin:'#4a9be8',hair:'#0e2f8a',top:'#1d4ed8',topD:'#172554',skirt:'#1e40af',skirtIn:'#13204f',eye:'#0a1745',gem:'#1e3fa8',w:2},
         turquesa:{n:'Lápis Turquesa',skin:'#6fd6f0',hair:'#1d6fb8',top:'#2b86d9',topD:'#1b3f8f',skirt:'#2477d1',skirtIn:'#173f84',eye:'#0d2a5a',gem:'#2a6fc8',w:2},
         noite:{n:'Lápis Noturna',skin:'#6b93e8',hair:'#1e1b6b',top:'#3b3fb8',topD:'#1e1b4b',skirt:'#33308f',skirtIn:'#1a1845',eye:'#120f3d',gem:'#3a3fb0',w:1.5}};
-    const LP_HAIR=['chanel','cachos','rabinho','repicado','pixie','franja','lateral','topete','bufante','ondas','coque','chiquinhas','virado','mechas'],LP_TOP=['losango','losango','frente','vestido'],LP_SKIRT=['reta','rodada','curta'],
+    const LP_HAIR=['chanel','cachos','rabinho','repicado','pixie','franja','lateral','topete','bufante','ondas','coque','chiquinhas','virado','mechas','assimetrico','raspado','cacheado','meiopreso','faixa','espigado'],LP_TOP=['losango','losango','frente','vestido'],LP_SKIRT=['reta','rodada','curta'],
         LP_GEM=['back','back','shoulder','shoulder','navel','navel','chest','forehead','cheek','handback','knee','nape'],LP_POSE=['aberto','cruzados','cintura'];
     function lapisRig(o){const R=rng(seedOf(o.seed??0)*7+107);let H=o.height||heightOf('lapis',o.seed);R();
         const VT=LP_VAR,vk=VT[o.variant]?o.variant:pickVar(R,VT),V=VT[vk],lum=(R()-.5)*.06;
@@ -845,7 +845,7 @@
         tube(B,[[0,SY+s(.0),-s(.002),s(.0165)],[0,neckY+s(.0),-s(.002),s(.015)]],12,()=>skin,{});
         // ---------------- saia longa até os joelhos (reta, rodada ou mais curta na frente), forro escuro por dentro
         const K0=pv('shinL'),y0=bodyY-s(tOut==='vestido'?.03:.025),yH=K0[1]-s(.02),[r0x,r0z]=trAt(y0),NU=48,NV=14,
-            hemY=a=>sk==='curta'?yH+s(.09)*Math.max(0,Math.sin(a))-s(.025)*Math.max(0,-Math.sin(a)):yH,R1=sk==='rodada'?s(.2):sk==='curta'?s(.17):s(.15),nf=sk==='rodada'?9:7,
+            hemY=a=>sk==='curta'?yH+s(.09)*Math.max(0,Math.sin(a))-s(.025)*Math.max(0,-Math.sin(a)):yH,R1=sk==='rodada'?s(.2):sk==='curta'?s(.175):s(.165),nf=sk==='rodada'?9:7,
             sp=(u,v,ins)=>{const a=u*TAU,y=y0+(hemY(a)-y0)*v,w=Math.pow(v,.8),fold=1+(sk==='reta'?.025:.06)*Math.cos(nf*a)*w,k=ins?.965:1;
                 return [Math.cos(a)*((r0x*1.08)*(1-w)+R1*w)*fold*k,y,Math.sin(a)*((r0z*1.15)*(1-w)+R1*.86*w)*fold*k-s(.008)*w];};
         for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const q=[sp(i/NU,j/NV),sp((i+1)/NU,j/NV),sp((i+1)/NU,(j+1)/NV),sp(i/NU,(j+1)/NV)],c=q.reduce((a,p)=>V3.add(a,V3.mul(p,.25)),[0,0,0]);
@@ -856,6 +856,7 @@
         // ---------------- pernas finas, descalças
         [-1,1].forEach(e=>{const L=e>0?'L':'R',A=pv('leg'+L),K=pv('shin'+L),F=pv('foot'+L);
             tube(P['leg'+L],[[A[0],A[1]+s(.02),A[2],s(.036)],[(A[0]+K[0])/2,(A[1]+K[1])/2,(A[2]+K[2])/2,s(.03)],[K[0],K[1],K[2],s(.022)]],12,()=>skin,{});
+            ell(P['shin'+L],K,s(.023),s(.023),s(.023),skin,0,{lat:6,lon:10});// joelho
             tube(P['shin'+L],[[K[0],K[1]+s(.01),K[2],s(.022)],[K[0],K[1]-s(.05),K[2]-s(.004),s(.021)],[F[0],F[1]+s(.03),F[2],s(.013)],[F[0],F[1],F[2],s(.012)]],12,()=>skin,{});
             tube(P['foot'+L],[[F[0],F[1]+s(.005),F[2],s(.012)],[F[0],s(.022),F[2]+s(.006),s(.016)]],10,()=>skin,{});// tornozelo até o pé
             ell(P['foot'+L],[F[0],s(.017),F[2]+s(.03)],s(.018),s(.016),s(.046),skin,0,{lat:6,lon:12});
@@ -871,7 +872,7 @@
             [-1,0,1].forEach(k=>tube(P['fore'+L],[[hc[0],hc[1]-s(.012),hc[2]+k*s(.009),s(.004)],[hc[0]+sd*s(.002),hc[1]-s(.04),hc[2]+k*s(.011),s(.0032)]],5,()=>skin,{}));
             tube(P['fore'+L],[[hc[0]+sd*s(.006),hc[1]+s(.004),hc[2]+s(.012),s(.004)],[hc[0]+sd*s(.008),hc[1]-s(.014),hc[2]+s(.022),s(.0032)]],5,()=>skin,{});});
         // ---------------- cabeça: rosto arredondado com queixo fino; olhos grandes e redondos
-        const hy=neckY+s(.058),HPF=[[-.1,.004,.004],[-.097,.016,.02],[-.09,.034,.038],[-.078,.05,.052],[-.06,.061,.062],[-.035,.067,.068],[-.005,.071,.071],[.03,.074,.071],[.06,.067,.064],[.085,.048,.046],[.1,.02,.019],[.104,0,0]];
+        const hy=neckY+s(.058),HPF=[[-.1,.003,.004],[-.097,.01,.016],[-.09,.022,.032],[-.078,.042,.05],[-.062,.058,.06],[-.035,.067,.068],[-.005,.071,.071],[.03,.074,.071],[.06,.067,.064],[.085,.048,.046],[.1,.02,.019],[.104,0,0]];
         const HS=lathe(Hm,HPF.map(([y,a,b])=>[hy+s(y),s(a),s(b)]),28,()=>skin);
         tube(Hm,[[0,neckY-s(.015),-s(.004),s(.015)],[0,hy-s(.055),-s(.004),s(.015)]],10,()=>skin,{});
         const ey=hy+s(.0);[-1,1].forEach(e=>{const ex=e*s(.03),z=HS.z(ex,ey);
@@ -887,11 +888,12 @@
         const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},fd=ph=>Math.abs(Math.atan2(Math.sin(ph-Math.PI/2),Math.cos(ph-Math.PI/2)));
         const CUT={chanel:{f:.95,s:2.15,b:2.1,fl:.3,up:.55},cachos:{f:.92,s:2.0,b:2.05,fl:.3,up:.1},rabinho:{f:.98,s:1.95,b:2.0,fl:.05,up:0},repicado:{f:.9,s:2.05,b:2.15,fl:.12,up:.05,jag:.22},
             pixie:{f:.85,s:1.7,b:1.85,fl:.04,up:0,jag:.12},franja:{f:1.12,s:2.1,b:2.1,fl:.08,up:0},lateral:{f:.95,s:2.0,b:2.05,fl:.1,up:.15,side:.4},topete:{f:.7,s:1.75,b:1.95,fl:.05,up:0},bufante:{f:.9,s:2.1,b:2.15,fl:.35,up:.15},ondas:{f:.95,s:2.2,b:2.2,fl:.18,up:0,wave:.09},coque:{f:.85,s:1.75,b:1.85,fl:.05,up:0},
-            chiquinhas:{f:.95,s:1.9,b:1.95,fl:.08,up:0},virado:{f:.9,s:2.0,b:2.05,fl:.4,up:1.0},mechas:{f:.9,s:2.1,b:2.2,fl:.3,up:.2,jag:.4}}[hv];
+            chiquinhas:{f:.95,s:1.9,b:1.95,fl:.08,up:0},virado:{f:.9,s:2.0,b:2.05,fl:.4,up:1.0},mechas:{f:.9,s:2.1,b:2.2,fl:.3,up:.2,jag:.4},assimetrico:{f:.9,s:1.75,b:1.95,fl:.15,up:0,asym:.6},raspado:{f:.85,s:1.25,b:1.5,fl:0,up:0,top:1},cacheado:{f:.9,s:2.0,b:2.05,fl:.2,up:0,curl:1},
+            meiopreso:{f:.95,s:2.05,b:2.0,fl:.1,up:0},faixa:{f:.95,s:2.05,b:2.1,fl:.15,up:.2},espigado:{f:.88,s:1.85,b:1.95,fl:.35,up:.6,jag:.3}}[hv];
         const Tm=ph=>{const f=fd(ph),bk=Math.max(0,-Math.sin(ph));const sa=Math.atan2(Math.sin(ph-Math.PI/2),Math.cos(ph-Math.PI/2)),tf={reta:1.02,lado:.7+.5*sm(-.9,.9,sa*hsd),repartida:.5+.55*sm(0,.75,f),curta:.74,mechas:.86+.2*(1-Math.abs(((sa*9/Math.PI)%2+2)%2-1)),aberta:.55}[frg];
             let t=tf+(CUT.s-tf)*sm(.55,1.25,f)+(CUT.b-CUT.s)*bk;if(CUT.jag)t+=CUT.jag*(Math.abs(((ph*7/Math.PI)%2+2)%2-1)-.5);
-            if(CUT.side)t+=CUT.side*sm(.4,1.3,f)*(Math.cos(ph)*hsd>0?1:-.3);return t;};
-        const NH=72,NVh=12,hp=(i,j,ins)=>{const ph=i/NH*TAU,T=Tm(ph),v=j/NVh,th=T*v,tip=sm(.72,1,v),fr=1-sm(.7,1.3,fd(ph)),fl=1+CUT.fl*tip*sm(.5,1.2,fd(ph)),k=(ins?.92+.065*sm(.6,1,v)*fr:1)*(1-.17*sm(.55,1,v)*fr*sm(.2,1.3,T*v))*(1.05+.05*Math.sin(Math.min(th,2.2)*1.3))*(1+(CUT.wave||0)*Math.sin(ph*8)*sm(.3,1,v));
+            if(CUT.side)t+=CUT.side*sm(.4,1.3,f)*(Math.cos(ph)*hsd>0?1:-.3);if(CUT.asym)t+=CUT.asym*sm(.3,1.4,f)*Math.cos(ph)*hsd;return t;};
+        const NH=72,NVh=12,hp=(i,j,ins)=>{const ph=i/NH*TAU,T=Tm(ph),v=j/NVh,th=T*v,tip=sm(.72,1,v),fr=1-sm(.7,1.3,fd(ph)),fl=1+CUT.fl*tip*sm(.5,1.2,fd(ph)),k=(ins?.92+.065*sm(.6,1,v)*fr:1)*(1-.17*sm(.55,1,v)*fr*sm(.2,1.3,T*v))*(1.05+.05*Math.sin(Math.min(th,2.2)*1.3))*(1+(CUT.wave||0)*Math.sin(ph*8)*sm(.3,1,v))*(1+(CUT.curl?.07*Math.sin(ph*13)*Math.sin(th*9):0));
             const y=cy+Math.cos(th)*RY*k+CUT.up*tip*s(.03)*sm(.5,1.2,fd(ph));return [Math.cos(ph)*Math.sin(th)*RX*k*fl,y,cz+Math.sin(ph)*Math.sin(th)*RZ*k*fl];};
         for(let i=0;i<NH;i++)for(let j=0;j<NVh;j++){const q=[hp(i,j),hp(i+1,j),hp(i+1,j+1),hp(i,j+1)],cc=q.reduce((a,p)=>V3.add(a,V3.mul(p,.25)),[0,0,0]),C=[0,cy,cz];
             face(Hm,C,q,shade(hairC,.03*Math.sin(i*.9)));face(Hm,V3.add(cc,V3.mul(V3.sub(cc,C),3)),[0,1,2,3].map(k=>hp([i,i+1,i+1,i][k],[j,j,j+1,j+1][k],1)),shade(hairC,-.25));
@@ -900,6 +902,10 @@
             const c=[e*s(.088),hy-s(.035),s(.005)],pts=[];for(let k=0;k<=22;k++){const a=k/22*TAU*1.25,r=s(.028)*(1-k/30);pts.push([c[0]+e*Math.cos(a)*r*.35,c[1]+Math.sin(a)*r,c[2]+Math.cos(a)*r,s(.012)*(1-k/34)]);}tube(Hm,pts,8,()=>hairC,{});});
         if(hv==='rabinho'){const b=[0,hy-s(.05),cz-s(.085)];ell(Hm,b,s(.014),s(.014),s(.012),shade(hairC,-.3),0,{lat:4,lon:8});
             tube(Hm,[[b[0],b[1],b[2]-s(.004),s(.02)],[b[0]+hsd*s(.008),b[1]-s(.03),b[2]-s(.025),s(.017)],[b[0]+hsd*s(.02),b[1]-s(.06),b[2]-s(.03),s(.004)]],10,()=>hairC,{});}
+        if(hv==='raspado'){// laterais raspadas, volume no alto puxado para um lado
+            for(let k=0;k<7;k++){const a=-.3+k/6*(Math.PI*.9);tube(Hm,[[0,cy+Math.sin(a)*RY*.9,cz+Math.cos(a)*RZ*.9,s(.04)],[hsd*s(.05),cy+Math.sin(a)*RY*1.12+s(.01),cz+Math.cos(a)*RZ*1.05,s(.03)],[hsd*s(.085),cy+Math.sin(a)*RY*.95,cz+Math.cos(a)*RZ*1.0,s(.006)]],10,()=>shade(hairC,.03*(k%2)),{});}}
+        if(hv==='meiopreso'){const b=[0,cy+RY*.45,cz-RZ*.95];ell(Hm,b,s(.03),s(.028),s(.026),hairC,0,{lat:7,lon:10});ell(Hm,[b[0],b[1],b[2]+s(.016)],s(.02),s(.008),s(.012),hex(V.topD),0,{lat:3,lon:8});}
+        if(hv==='faixa'){const pts=[];for(let k=0;k<=24;k++){const a=-.15+k/24*(Math.PI+.3);pts.push([Math.cos(a)*RX*.99,cy+RY*.55+Math.sin(a)*s(.004),cz+Math.sin(a)*RZ*.99,s(.0065)]);}tube(Hm,pts,6,()=>hex(V.topD),{});}
         if(hv==='coque'){const b=[0,cy+RY*.95,cz-RZ*.35];ell(Hm,b,s(.042),s(.038),s(.04),hairC,0,{lat:8,lon:12});ell(Hm,[b[0],b[1]-s(.03),b[2]+s(.004)],s(.03),s(.008),s(.03),shade(hairC,-.3),0,{lat:3,lon:10});}
         if(hv==='chiquinhas')[-1,1].forEach(e=>{const b=[e*RX*.92,hy-s(.01),cz-s(.03)];ell(Hm,b,s(.012),s(.012),s(.012),shade(hairC,-.3),0,{lat:4,lon:8});
             tube(Hm,[[b[0]+e*s(.004),b[1],b[2],s(.02)],[b[0]+e*s(.03),b[1]-s(.025),b[2]-s(.01),s(.018)],[b[0]+e*s(.04),b[1]-s(.06),b[2]-s(.012),s(.004)]],10,()=>hairC,{});});
@@ -945,7 +951,7 @@
         let GSP=null;['body','head','hips','armL','armR','foreL','foreR','legL','legR','shinL','shinR'].some(n=>{const st=parts[n]&&parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
         const PTS=RB.pts;if(!reb)['W','W2','SH','WT'].forEach(k=>delete PTS[k]);delete PTS.BALL;PTS.H=['head',[0,hy,s(.1)]];PTS.C=['body',[0,SY-s(.04),s(.06)]];for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
         return Object.assign(RB,{caste:'lapis',lapis:true,rebel:reb,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hairVar:hv,lPose,hairSide:hsd,
-            hair:{chanel:'chanel com pontas viradas',cachos:'cachos em espiral',rabinho:'rabinho',repicado:'repicado',pixie:'pixie',franja:'franja reta',lateral:'de lado',topete:'topete',bufante:'chanel bufante',ondas:'ondulado',coque:'coque no alto',chiquinhas:'chiquinhas',virado:'pontas viradas para cima',mechas:'mechas desfiadas'}[hv]+' · '+{losango:'cropped de losangos',frente:'frente única',vestido:'vestido com cinta'}[tOut]+' · franja '+frg+' · saia '+sk+(frk?' · sardas':''),
+            hair:{chanel:'chanel com pontas viradas',cachos:'cachos em espiral',rabinho:'rabinho',repicado:'repicado',pixie:'pixie',franja:'franja reta',lateral:'de lado',topete:'topete',bufante:'chanel bufante',ondas:'ondulado',coque:'coque no alto',chiquinhas:'chiquinhas',virado:'pontas viradas para cima',mechas:'mechas desfiadas',assimetrico:'assimétrico',raspado:'laterais raspadas',cacheado:'cacheado',meiopreso:'meio preso',faixa:'com faixa',espigado:'espigado'}[hv]+' · '+{losango:'cropped de losangos',frente:'frente única',vestido:'vestido com cinta'}[tOut]+' · franja '+frg+' · saia '+sk+(frk?' · sardas':''),
             outfit:tOut,skirt:sk,fringe:frg,freckles:frk,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
             clips:RB.clips.filter(k=>!(reb?['powerup','summon','spindash','slide','stomp','leappunch']:['powerup','summon','swingH','swingV','slam','chargeH','spindash','slide','stomp','leappunch','flykick','kick','runpunch','headbutt']).includes(k)).concat(['run','fly','flyMove'])});}
     // Lápis: em pé, braços abertos e soltos, braços cruzados ou mão na cintura; ao voar, as asas de água surgem e batem devagar,
@@ -967,7 +973,10 @@
         const fq=o.freq||(clip==='run'?1.4:1.05),gp=t*TAU*fq;
         if(rig.rebel){skirtPhys(P,0,.03,.02,gp);return P;}
         if(clip==='idle'){arms(P,1);Q(P,'head',{rx:(P.head&&P.head.rx||0)-.04});skirtPhys(P,0,.008,.006,t*1.3);}
-        else if(clip==='walk'||clip==='run'){['legL','legR','shinL','shinR','footL','footR'].forEach(n=>{if(P[n])P[n]=Object.assign({},P[n],{rx:(P[n].rx||0)*(clip==='run'?.85:.7)});});if(clip==='walk')arms(P,.3);skirtPhys(P,clip==='run'?-.14:-.03,clip==='run'?.05:.035,clip==='run'?.04:.03,gp);}
+        else if(clip==='walk'||clip==='run'){const rn=clip==='run',lg={};['L','R'].forEach(sd=>{const a0=(P['leg'+sd]&&P['leg'+sd].rx)||0,k0=(P['shin'+sd]&&P['shin'+sd].rx)||0;
+                const a=Math.max(rn?-.42:-.38,Math.min(rn?.2:.24,a0*(rn?.6:.7))),k=Math.max(0,Math.min(a>0?(rn?.35:.45):.6,k0*(rn?.5:.7)));lg[sd]=a;// rx>0 = perna para trás
+                P['leg'+sd]=Object.assign({},P['leg'+sd],{rx:a});P['shin'+sd]=Object.assign({},P['shin'+sd],{rx:k});P['foot'+sd]=Object.assign({},P['foot'+sd],{rx:-(a+k)*.8});});
+            if(!rn)arms(P,.3);skirtPhys(P,rn?.05:0,rn?.04:.03,rn?.035:.03,gp);P.skirt.rx+=(rn?.85:.6)*Math.max(0,lg.L,lg.R)+.5*Math.min(0,lg.L,lg.R);}// a barra é empurrada pela perna de trás
         else skirtPhys(P,0,.02,.02,t*2);
         return P;}
     function slimRig(RB,kx){const sx=p=>[p[0]*kx,p[1],p[2]],WPN=Object.keys(RB.parts).filter(n=>['weapon','shield','shieldF','bow','bstr','arrowN','quiver'].includes(n)||/^whip\d+$/.test(n));
