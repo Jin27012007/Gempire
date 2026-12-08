@@ -272,6 +272,11 @@
         {const na=Math.min(4,Math.floor(Number(cz.aquamarine)||0));S.aquas=S.aquas||{};Object.keys(S.aquas).forEach(k=>{if(+k.split(':')[1]>=na)delete S.aquas[k];});
             for(let i=0;i<na;i++){const id='aq:'+i,[hx,hz]=aquaSpot(i);let P=S.aquas[id];if(!P)P=S.aquas[id]={hx,hz,x:hx,z:hz,yaw:Math.PI,mode:'idle',until:performance.now()/1000+4+Math.random()*8,tx:null,tz:null,cd:0};
                 const fl=P.mode==='flee'||P.mode==='walk';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:fl,run:P.mode==='flee',speed:P.mode==='flee'?3.4:.8,phase:i*.61,dash:P.dash,mesh:gemOpt('aquamarine','aq'+i),name:'Água-marinha',sub:aquaSub(P),r:.5,top:gemTop('aquamarine','aq'+i)});}}
+        // Morganitas do Império (até 4): arquitetas da corte; passeiam e param diante dos pilares, da janela e do portão analisando a estrutura;
+        // ao avistar uma rebelde recuam escondendo a boca nas mangas e fogem para trás da guarda, como as outras aristocratas
+        {const nm=Math.min(4,Math.floor(Number(cz.morganite)||0));S.morgs=S.morgs||{};Object.keys(S.morgs).forEach(k=>{if(+k.split(':')[1]>=nm)delete S.morgs[k];});
+            for(let i=0;i<nm;i++){const id='mg:'+i,[hx,hz]=morgSpot(i);let P=S.morgs[id];if(!P)P=S.morgs[id]={hx,hz,x:hx,z:hz,yaw:Math.PI,mode:'idle',until:performance.now()/1000+2+Math.random()*6,tx:null,tz:null};
+                const mv=P.mode==='walk'||P.mode==='flee';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:mv,run:P.mode==='flee',speed:P.mode==='flee'?3:.7,clip:morgClip(P),phase:i*.83,mesh:gemOpt('morganite','mg'+i),name:'Morganita',sub:morgSub(P),r:.6,top:gemTop('morganite','mg'+i)});}}
         // rebeldes invadindo o salão
         if(S.raid)S.raid.reb.forEach(r=>{if(r.mode==='gone')return;const mo=gemOpt(r.caste,r.seed,{weapon:r.w});E.push({id:r.id,kind:'rebel',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.mode!=='menace',run:r.mode!=='menace',speed:3,mesh:mo,name:'Rebelde',sub:'Invasora armada',r:.7,top:gemTop(r.caste,r.seed)});});
         // Console holográfico (abre o painel)
@@ -392,7 +397,7 @@
     // rebelde à vista: perto (ouve) ou dentro do campo de visão, até 22 m
     function seesRebel(x,z,yaw){const R=S.raid;if(!R)return null;let best=null,bd=1e9;for(const r of R.reb){if(r.mode==='gone')continue;const dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz);if(d>22)continue;if(d<6||Math.abs(wrapA(Math.atan2(dx,dz)-yaw))<1.75){if(d<bd){bd=d;best=r;}}}return best;}
     // pânico contagia: uma vizinha (até 5 m) recuando ou fugindo
-    function frightNear(P){const L=[].concat(Object.values(S.jades||{}),Object.values(S.saph||{}));for(const Q of L){if(Q===P||!Q.thr||(Q.mode!=='recoil'&&Q.mode!=='flee'))continue;if(Math.hypot(Q.x-P.x,Q.z-P.z)<5)return {x:Q.thr[0],z:Q.thr[1]};}return null;}
+    function frightNear(P){const L=[].concat(Object.values(S.jades||{}),Object.values(S.saph||{}),Object.values(S.morgs||{}));for(const Q of L){if(Q===P||!Q.thr||(Q.mode!=='recoil'&&Q.mode!=='flee'))continue;if(Math.hypot(Q.x-P.x,Q.z-P.z)<5)return {x:Q.thr[0],z:Q.thr[1]};}return null;}
     function startFear(P,r,now){P.mode='recoil';P.thr=[r.x,r.z];P.seen=now;P.until=now+.6+Math.random()*.6;}
     // a guarda parada mais próxima que não esteja mais perto da ameaça do que a própria aristocrata; lugar em fileiras atrás dela
     function fleeSpot(P,A){const G=S.ents.filter(e=>e.kind==='guard'&&e.id!=='patrol'&&!e.walk),dA=Math.hypot(P.x-A[0],P.z-A[1]);let g=null,bs=1e9;
@@ -432,6 +437,24 @@
             else if(P.mode==='idle'){P.yaw=turnA(P.yaw,Math.PI,dt*1.5);if(now>P.until){const a=Math.random()*Math.PI*2,rr=.8+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*rr;P.tz=P.hz+Math.cos(a)*rr;P.mode='walk';}}
             else if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);if(d<.15){P.mode='idle';P.until=now+5+Math.random()*9;}else{P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*3);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.8*f*dt;P.z+=Math.cos(P.yaw)*.8*f*dt;}}
             if(e){const fl=P.mode==='flee'||P.mode==='walk';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=fl;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3.4:.8;e.sub=aquaSub(P);e.dash=P.dash;}}}
+    function morgSpot(i){const sd=i%2?1:-1,k=i>>1;return [sd*(7.5+k*.8),-11-k*9];}
+    // estruturas que as arquitetas analisam: pilares (ficam a ~2,6 m olhando para ele), a janela e o portão
+    function morgSights(){const L=[];for(let z=-6;z>HALL.zf+2;z-=10)[-1,1].forEach(s=>{const x=s*(HALL.x-3.2);L.push({x:x-s*2.6,z:z+1.2,lx:x,lz:z,n:'o pilar'});});
+        [-34,-27,-20].forEach(z=>L.push({x:-HALL.x+3.4,z,lx:-HALL.x,lz:z,n:'a janela'}));L.push({x:1.5,z:HALL.zf+6,lx:0,lz:HALL.zf,n:'o portão'});return L;}
+    function morgClip(P){return P.mode==='inspect'?'inspect':P.mode==='recoil'||P.mode==='cower'?'panic':null;}
+    function morgSub(P){return P.mode==='inspect'?'Morganita · analisando '+(P.sight||'a estrutura'):P.mode==='flee'?'Morganita · fugindo para a guarda!':P.mode==='recoil'?'Morganita · recuando, apavorada':P.mode==='cower'?'Morganita · escondida atrás da guarda':P.mode==='walk'?'Morganita · Arquiteta da Corte · caminhando':'Morganita · Arquiteta da Corte';}
+    function stepMorgs(dt){if(!S.morgs)return;const now=performance.now()/1000;
+        for(const id in S.morgs){const P=S.morgs[id],e=S.ents.find(x=>x.id===id);
+            if(!FEAR.includes(P.mode)){const r=seesRebel(P.x,P.z,P.yaw)||frightNear(P);if(r)startFear(P,r,now);}
+            if(FEAR.includes(P.mode)){if(!fearStep(P,dt,now,3)){P.mode='walk';P.next=null;P.tx=P.hx;P.tz=P.hz;}}
+            else if(P.mode==='idle'){P.yaw=turnA(P.yaw,Math.PI,dt*1.5);if(now>P.until){const r=Math.random();
+                if(r<.6){const L=morgSights(),q=L[Math.floor(Math.random()*L.length)];P.tx=q.x+(Math.random()-.5)*.8;P.tz=q.z+(Math.random()-.5)*.8;P.next={lx:q.lx,lz:q.lz,n:q.n};}
+                else{const a=Math.random()*Math.PI*2,rr=1+Math.random()*2;P.tx=P.hx+Math.sin(a)*rr;P.tz=P.hz+Math.cos(a)*rr;P.next=null;}P.mode='walk';}}
+            else if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
+                if(d<.15){if(P.next){P.mode='inspect';P.look=P.next;P.sight=P.next.n;P.next=null;P.until=now+8+Math.random()*8;P.t0=now;}else if(Math.hypot(P.x-P.hx,P.z-P.hz)>3.5){P.tx=P.hx;P.tz=P.hz;}else{P.mode='idle';P.until=now+4+Math.random()*8;}}
+                else{P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*3);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.7*f*dt;P.z+=Math.cos(P.yaw)*.7*f*dt;}}
+            else if(P.mode==='inspect'){const L=P.look;P.yaw=turnA(P.yaw,Math.atan2(L.lx-P.x,L.lz-P.z),dt*3);if(now>P.until){P.mode='walk';P.tx=P.hx;P.tz=P.hz;}}
+            if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.clip=morgClip(P);e.phase=P.mode==='inspect'?-(P.t0||0):(+id.split(':')[1])*.83;e.sub=morgSub(P);}}}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
         const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.raid&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
         stepBall(dt,now);const B=S.ball;
@@ -642,7 +665,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
