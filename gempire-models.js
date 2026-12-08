@@ -1632,22 +1632,23 @@
             ell(Hm,[0,hy+s(.01),-s(.05)],s(.12),s(.1),s(.08),shade(hairC,-.08),0,{lat:8,lon:14});}
         if(EMR){// cabelo espetado: casca sobre o crânio e pontas cônicas irradiando (chama, selvagem, juba, chanel ou crista); franja pontuda na testa
             const hD=shade(hairC,-.1),cz=-s(.022),cy=hy+s(.03);ell(Hm,[0,cy,cz],s(.09),s(.086),s(.087),hD,0,{lat:10,lon:16});
-            const spk=(b,dir,len,r,col)=>{const d=V3.norm(dir),m=V3.add(b,V3.mul(d,len*.45)),t=V3.add(b,V3.mul(d,len));tube(Hm,[[b[0],b[1],b[2],r],[m[0],m[1],m[2],r*.62],[t[0],t[1],t[2],r*.04]],7,()=>col,{round1:false});};
+            // mechas suaves: base larga que se funde à massa, afinando aos poucos e curvando de leve para baixo e para trás na ponta
+            const spk=(b,dir,len,r,col)=>{const d=V3.norm(dir),g=[0,-1,-.35],at=(f,k)=>V3.add(V3.add(b,V3.mul(d,len*f)),V3.mul(g,len*k)),m1=at(.35,.01),m2=at(.7,.05),t=at(1,.12);r*=1.15;tube(Hm,[[b[0],b[1],b[2],r],[m1[0],m1[1],m1[2],r*.78],[m2[0],m2[1],m2[2],r*.45],[t[0],t[1],t[2],r*.1]],8,()=>col,{});};
             const on=(th,ph,k)=>[Math.cos(ph)*Math.cos(th)*s(.084)*(k||1),cy+Math.sin(th)*s(.08)*(k||1),cz+Math.sin(ph)*Math.cos(th)*s(.083)*(k||1)],out=(th,ph)=>[Math.cos(ph)*Math.cos(th),Math.sin(th),Math.sin(ph)*Math.cos(th)];
             const face0=(th,ph)=>{const f=Math.abs(Math.atan2(Math.sin(ph-Math.PI/2),Math.cos(ph-Math.PI/2)));return f<1.15&&th<.62;};
             const col=()=>shade(hairC,(R()-.5)*.12);
             const ring=(th0,th1,step,fn)=>{let rr=0;for(let th=th0;th<=th1+1e-6;th+=step,rr++){const n=Math.max(1,Math.round(TAU*Math.cos(th)/ (step*1.15)));for(let k=0;k<n;k++){const ph=(k+(rr%2)*.5)/n*TAU+R()*.15;if(face0(th,ph))continue;fn(th,ph);}}};
-            if(hv==='chama')ring(-.25,1.45,.3,(th,ph)=>{const o2=out(th,ph),up=Math.max(0,Math.sin(th)),L=s(.1+.22*up*up+R()*.05)*(Math.sin(ph)<0?1:.85);spk(on(th,ph,.92),[o2[0]*.5,1.4+o2[1]*.3,o2[2]*.4-.25],L,s(.034),col());});
-            else if(hv==='selvagem')ring(-.45,1.45,.3,(th,ph)=>{const o2=out(th,ph);spk(on(th,ph,.92),[o2[0]+(R()-.5)*.5,o2[1]+.45,o2[2]+(R()-.5)*.4],s(.11+R()*.08),s(.033),col());});
-            else if(hv==='juba')ring(-.8,1.45,.26,(th,ph)=>{const o2=out(th,ph),bk=Math.max(0,-Math.sin(ph));spk(on(th,ph,.9),[o2[0]*1.2+(R()-.5)*.3,o2[1]*.7+.25,o2[2]-.2*bk],s(.17+.1*Math.cos(th)+R()*.07),s(.042),col());});
+            if(hv==='chama')ring(-.25,1.45,.3,(th,ph)=>{const o2=out(th,ph),up=Math.max(0,Math.sin(th)),L=s(.07+.12*up*up+R()*.03)*(Math.sin(ph)<0?1:.85);spk(on(th,ph,.92),[o2[0]*.5,1.4+o2[1]*.3,o2[2]*.4-.25],L,s(.034),col());});
+            else if(hv==='selvagem')ring(-.45,1.45,.3,(th,ph)=>{const o2=out(th,ph);spk(on(th,ph,.92),[o2[0]+(R()-.5)*.5,o2[1]+.45,o2[2]+(R()-.5)*.4],s(.07+R()*.04),s(.033),col());});
+            else if(hv==='juba')ring(-.8,1.45,.26,(th,ph)=>{const o2=out(th,ph),bk=Math.max(0,-Math.sin(ph));spk(on(th,ph,.9),[o2[0]*1.2+(R()-.5)*.3,o2[1]*.7+.25,o2[2]-.2*bk],s(.1+.05*Math.cos(th)+R()*.04),s(.042),col());});
             else if(hv==='chanel'){ring(.35,1.45,.32,(th,ph)=>{const o2=out(th,ph);spk(on(th,ph,.95),o2,s(.05+R()*.025),s(.03),col());});
-                ring(-.7,.2,.24,(th,ph)=>{const o2=out(th,ph);spk(on(th,ph,.95),[o2[0]*.8,-1.1,o2[2]*.8],s(.1+R()*.04)*(th<-.4?.8:1),s(.034),col());});}
+                ring(-.7,.2,.24,(th,ph)=>{const o2=out(th,ph);spk(on(th,ph,.95),[o2[0]*.8,-1.1,o2[2]*.8],s(.075+R()*.03)*(th<-.4?.8:1),s(.034),col());});}
             else{// crista: fileira alta de pontas no meio da cabeça, laterais curtas
                 for(let k=0;k<9;k++){const a=-.25+k/8*(Math.PI+.5),th=Math.PI/2-Math.abs(a-Math.PI/2)*.0,o2=[0,Math.sin(a),Math.cos(a)];
-                    spk([0,cy+Math.sin(a)*s(.078),cz+Math.cos(a)*s(.08)],[0,o2[1]+.35,o2[2]-.25],s(.1+.13*Math.sin(Math.min(Math.PI,Math.max(0,a)))),s(.038),col());}
+                    spk([0,cy+Math.sin(a)*s(.078),cz+Math.cos(a)*s(.08)],[0,o2[1]+.35,o2[2]-.25],s(.07+.08*Math.sin(Math.min(Math.PI,Math.max(0,a)))),s(.038),col());}
                 ring(-.35,.9,.32,(th,ph)=>{const o2=out(th,ph);if(Math.abs(Math.cos(ph))<.35)return;spk(on(th,ph,.95),[o2[0],o2[1]+.2,o2[2]],s(.05+R()*.03),s(.028),col());});}
             // franja: pontas na testa caindo para frente e para os lados
-            [-.55,-.28,0,.28,.55].forEach((dp,k)=>{const ph=Math.PI/2+dp,th=.72-Math.abs(dp)*.25;spk(on(th,ph,.97),[Math.cos(ph)*1.4,-.55-Math.abs(dp)*.3,.6],s(.06+(k%2)*.02),s(.024),col());});
+            [-.55,-.28,0,.28,.55].forEach((dp,k)=>{const ph=Math.PI/2+dp,th=.72-Math.abs(dp)*.25;spk(on(th,ph,.97),[Math.cos(ph)*1.4,-.55-Math.abs(dp)*.3,.6],s(.05+(k%2)*.015),s(.024),col());});
             if(eTiara){// tiara em zigue-zague sobre a testa
                 const tc=hex(V.acc),pts=[],NZ=11;for(let i=0;i<=NZ;i++){const ph=Math.PI/2+(i/NZ-.5)*2.3,yy=hy+s(.058)+(i%2?s(.032)*(1-Math.abs(i/NZ-.5)):0),k=1.13+(i%2?.04:0);pts.push([Math.cos(ph)*s(.08)*k,yy,Math.sin(ph)*s(.074)*k-s(.004),s(.0075)]);}
                 tube(Hm,pts,6,()=>tc,{sub:1});const b2=pts.filter((_,i)=>i%2===0).map(q=>[q[0],q[1],q[2],s(.006)]);tube(Hm,b2,6,()=>shade(tc,-.25),{});
