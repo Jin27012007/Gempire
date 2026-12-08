@@ -1315,11 +1315,11 @@
                 face(Hp,[0,yB,0],[D,C,C2,D2],band);face(Hp,[0,yB,0],[D,C,C2,D2].map(p=>[p[0]*.98,p[1],p[2]*.98]),shade(band,-.25));}
             [0,NS].forEach(k=>{const A=pt(k,rA,yA),D=pt(k,rB,yB),D2=pt(k,rB,yC);tube(Hp,[[A[0],A[1],A[2],s(.007)],[D[0],D[1],D[2],s(.007)],[D2[0],D2[1],D2[2],s(.007)]],6,()=>band,{});});}
         // ---------------- corpete: cintura fina, gola em V branca, faixa rosa na cintura
-        const TR=[[hipY-s(.01),s(.08),s(.064)],[hipY+s(.04),s(.066),s(.055)],[(hipY+SY)/2,s(.077),s(.06)],[SY-s(.03),sw*.8,s(.068)],[SY+s(.01),sw*.7,s(.058)],[neckY-s(.02),s(.04),s(.034)],[neckY+s(.005),s(.022),s(.021)]];
+        const TR=[[hipY-s(.01),s(.068),s(.056)],[hipY+s(.04),s(.054),s(.046)],[(hipY+SY)/2,s(.062),s(.05)],[SY-s(.035),sw*.66,s(.055)],[SY-s(.005),sw*.68,s(.05)],[SY+s(.018),sw*.6,s(.042)],[SY+s(.032),sw*.44,s(.034)],[SY+s(.04),sw*.25,s(.027)],[SY+s(.043),s(.019),s(.018)]];
         const TS=lathe(B,TR,28,()=>dress);
-        decal(B,TS,[[-sw*.72,SY+s(.008)],[sw*.72,SY+s(.008)],[s(.012),SY-s(.075)],[-s(.012),SY-s(.075)]],collar,s(.004));
+        decal(B,TS,[[-sw*.6,SY+s(.008)],[sw*.6,SY+s(.008)],[s(.012),SY-s(.075)],[-s(.012),SY-s(.075)]],collar,s(.004));
         decal(B,TS,[[-s(.012),SY-s(.075)],[s(.012),SY-s(.075)],[s(.004),SY-s(.09)],[-s(.004),SY-s(.09)]],collar,s(.004));
-        lathe(B,[[hipY+s(.03),s(.071),s(.059)],[hipY+s(.048),s(.068),s(.057)]],28,()=>band);
+        lathe(B,[[hipY+s(.03),s(.059),s(.05)],[hipY+s(.048),s(.057),s(.048)]],28,()=>band);
         lathe(B,[[neckY+s(.022),s(.0195),s(.0185)],[neckY+s(.032),s(.0195),s(.0185)]],16,()=>cuff);// gargantilha
         // ---------------- braços: ombreiras bufantes brancas, braço fino, manga em sino angulosa, punho escuro
         [-1,1].forEach(sd=>{const L=sd>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F,d=V3.norm(V3.sub(F,E));
@@ -1331,7 +1331,7 @@
             tube(P['fore'+L],[[hc[0]+sd*s(.012),hc[1],hc[2]+s(.012),s(.006)],[hc[0]+sd*s(.016),hc[1]-s(.02),hc[2]+s(.02),s(.004)]],6,()=>skin,{});});
         // ---------------- cabeça: rosto oval, boca pequena, olhos (vistos através do visor)
         const hy=neckY+s(.16),HS=lathe(Hm,[[hy-s(.097),s(.026),s(.022)],[hy-s(.094),s(.05),s(.04)],[hy-s(.082),s(.064),s(.054)],[hy-s(.05),s(.078),s(.07)],[hy,s(.085),s(.08)],[hy+s(.05),s(.08),s(.075)],[hy+s(.085),s(.05),s(.046)],[hy+s(.1),0,0]],24,()=>skin);
-        tube(Hm,[[0,neckY-s(.03),-s(.004),s(.021)],[0,neckY+s(.03),-s(.002),s(.0165)],[0,hy-s(.06),s(.002),s(.019)]],12,()=>skin,{});
+        tube(Hm,[[0,SY+s(.03),-s(.004),s(.019)],[0,neckY-s(.02),-s(.004),s(.0175)],[0,neckY+s(.03),-s(.002),s(.0165)],[0,hy-s(.06),s(.002),s(.019)]],12,()=>skin,{});
         const ey=hy+s(.005);[-1,1].forEach(e=>{const ex=e*s(.035);
             decal(Hm,HS,[[ex-s(.02),ey+s(.008)],[ex+s(.02),ey+s(.008)],[ex+s(.017),ey-s(.01)],[ex-s(.017),ey-s(.01)]],hex('#ffffff'),s(.002));
             decal(Hm,HS,[[ex-s(.008)+e*s(.004),ey+s(.007)],[ex+s(.008)+e*s(.004),ey+s(.007)],[ex+s(.007)+e*s(.004),ey-s(.009)],[ex-s(.007)+e*s(.004),ey-s(.009)]],hex('#8a0f35'),s(.003));
