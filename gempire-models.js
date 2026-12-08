@@ -1262,19 +1262,19 @@
         magenta:{n:'Piropo Magenta',skin:'#ef82c0',hair:'#a3125c',dress:'#c81d78',dressD:'#7f0f4c',band:'#f45bb4',lining:'#d63ad0',liningL:'#f0a1f2',collar:'#fbe4f6',visor:'#f58bdc',shoe:'#b81a6b',gem:'#c21a6e',w:1.5},
         vinho:{n:'Piropo Vinho',skin:'#ea6d9a',hair:'#7d0d33',dress:'#9d1747',dressD:'#5e0b29',band:'#e8457c',lining:'#c42a72',liningL:'#ea7ab0',collar:'#fbdfe9',visor:'#f57aa8',shoe:'#8a123c',gem:'#8f1238',w:1.5},
         coral:{n:'Piropo Coral',skin:'#f4878f',hair:'#d0263f',dress:'#ea4a5a',dressD:'#a8213a',band:'#ff7a8a',lining:'#f0478f',liningL:'#ff9ac4',collar:'#fff0ee',visor:'#ffa0b0',shoe:'#d9344a',gem:'#e0354a',w:1}};
-    const PY_HAIR=['colmeia','nuvem','redondo','coroa'],PY_GEM=['chest','chest','chest','navel','back'];
+    const PY_HAIR=['colmeia','nuvem','redondo','coroa','torre','duplo','coque','lateral','cascata'],PY_GEM=['chest','chest','chest','navel','back'];
     function pyroRig(o){const R=rng(seedOf(o.seed??0)*7+83);let H=o.height||heightOf('pyrope',o.seed);R();
         const vk=PY_VAR[o.variant]?o.variant:pickVar(R,PY_VAR),V=PY_VAR[vk],lum=(R()-.5)*.06,hv=PY_HAIR.includes(o.hairVar)?o.hairVar:PY_HAIR[Math.floor(R()*PY_HAIR.length)%PY_HAIR.length];
         const darkLeg=o.darkLegs!=null?!!o.darkLegs:R()<.35,fan=o.fan!=null?!!o.fan:R()<.6;
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),hairC=shade(hex(V.hair),lum*.5),dress=shade(hex(V.dress),lum*.4),dressD=hex(V.dressD),band=hex(V.band),lining=hex(V.lining),liningL=hex(V.liningL),
             collar=hex(V.collar),visorC=hex(V.visor),shoe=hex(V.shoe),leg=darkLeg?shade(dressD,-.35):hex('#fbe6ef'),shorts=shade(dressD,-.3),ink=hex('#3a0a1c'),cuff=shade(dressD,-.4),lip=mix(skin,hex('#b0124a'),.45);
         // esqueleto das Quartzo, um pouco reduzido (o cabelo armado completa a altura), com ombros mais estreitos
-        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:'nenhuma',outfit:'macacao',marks:false}),U=.86,kx=.84;
-        const G=q=>[q[0]*kx*U,q[1]*U,q[2]*U],S0={L:RB.armRest.L.S.slice(),R:RB.armRest.R.S.slice()},AM=(sd,q)=>V3.add(G(S0[sd]),V3.mul(V3.sub(q,S0[sd]),U)),TF=(n,q)=>/^(arm|fore)L$/.test(n)?AM('L',q):/^(arm|fore)R$/.test(n)?AM('R',q):G(q);
+        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:'nenhuma',outfit:'macacao',marks:false}),U=.86,kx=.79,KL=1.16,yL0=RB.parts.legL.pivot[1],ly=y=>y<yL0?y*KL:y+yL0*(KL-1);
+        const G=q=>[q[0]*kx*U,ly(q[1])*U,q[2]*U],S0={L:RB.armRest.L.S.slice(),R:RB.armRest.R.S.slice()},AM=(sd,q)=>V3.add(G(S0[sd]),V3.mul(V3.sub(q,S0[sd]),U)),TF=(n,q)=>/^(arm|fore)L$/.test(n)?AM('L',q):/^(arm|fore)R$/.test(n)?AM('R',q):G(q);
         for(const n in RB.parts){const pp=RB.parts[n];if(pp.pivot)pp.pivot=TF(n,pp.pivot);}
         ['L','R'].forEach(sd=>{const A=RB.armRest[sd];RB.armRest[sd]={S:AM(sd,A.S),E:AM(sd,A.E),F:AM(sd,A.F)};});
         if(RB.fist)RB.fist={L:AM('L',RB.fist.L),R:AM('R',RB.fist.R)};for(const k in RB.pts){const [n,q]=RB.pts[k];RB.pts[k]=[n,TF(n,q)];}if(RB.anch)RB.anch=RB.anch.map(([n,q])=>[n,TF(n,q)]);
-        RB.LL={Lt:.215*U,Ls:.175*U,Fh:.07*U};RB.legLen=H*.45*U;RB.armLen=(RB.armLen||H*.38)*U;
+        RB.LL={Lt:.215*U*KL,Ls:.175*U*KL,Fh:.07*U};RB.legLen=H*.45*U*KL;RB.armLen=(RB.armLen||H*.38)*U;
         const s=v=>v*H*U,pv=n=>RB.parts[n].pivot,hipY=pv('hips')[1],neckY=pv('head')[1],AR=RB.armRest,SY=AR.L.S[1],sw=AR.L.S[0];
         const P={hips:mesh(),body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),shinL:mesh(),shinR:mesh(),footL:mesh(),footR:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh(),visor:mesh(),fan:mesh()};
         Object.keys(P).forEach(k=>P[k].solid=k!=='visor');const B=P.body,Hm=P.head,Hp=P.hips;
@@ -1315,12 +1315,12 @@
                 face(Hp,[0,yB,0],[D,C,C2,D2],band);face(Hp,[0,yB,0],[D,C,C2,D2].map(p=>[p[0]*.98,p[1],p[2]*.98]),shade(band,-.25));}
             [0,NS].forEach(k=>{const A=pt(k,rA,yA),D=pt(k,rB,yB),D2=pt(k,rB,yC);tube(Hp,[[A[0],A[1],A[2],s(.007)],[D[0],D[1],D[2],s(.007)],[D2[0],D2[1],D2[2],s(.007)]],6,()=>band,{});});}
         // ---------------- corpete: cintura fina, gola em V branca, faixa rosa na cintura
-        const TR=[[hipY-s(.01),s(.09),s(.072)],[hipY+s(.04),s(.078),s(.064)],[(hipY+SY)/2,s(.092),s(.072)],[SY-s(.03),sw*.92,s(.082)],[SY+s(.01),sw*.8,s(.07)],[neckY-s(.02),s(.05),s(.042)],[neckY+s(.01),s(.032),s(.03)]];
+        const TR=[[hipY-s(.01),s(.08),s(.064)],[hipY+s(.04),s(.066),s(.055)],[(hipY+SY)/2,s(.077),s(.06)],[SY-s(.03),sw*.8,s(.068)],[SY+s(.01),sw*.7,s(.058)],[neckY-s(.02),s(.04),s(.034)],[neckY+s(.005),s(.022),s(.021)]];
         const TS=lathe(B,TR,28,()=>dress);
-        decal(B,TS,[[-sw*.82,SY+s(.008)],[sw*.82,SY+s(.008)],[s(.012),SY-s(.075)],[-s(.012),SY-s(.075)]],collar,s(.004));
+        decal(B,TS,[[-sw*.72,SY+s(.008)],[sw*.72,SY+s(.008)],[s(.012),SY-s(.075)],[-s(.012),SY-s(.075)]],collar,s(.004));
         decal(B,TS,[[-s(.012),SY-s(.075)],[s(.012),SY-s(.075)],[s(.004),SY-s(.09)],[-s(.004),SY-s(.09)]],collar,s(.004));
-        lathe(B,[[hipY+s(.03),s(.083),s(.068)],[hipY+s(.048),s(.08),s(.066)]],28,()=>band);
-        lathe(B,[[neckY-s(.022),s(.036),s(.033)],[neckY+s(.006),s(.036),s(.033)]],16,()=>cuff);// gargantilha
+        lathe(B,[[hipY+s(.03),s(.071),s(.059)],[hipY+s(.048),s(.068),s(.057)]],28,()=>band);
+        lathe(B,[[neckY+s(.022),s(.0195),s(.0185)],[neckY+s(.032),s(.0195),s(.0185)]],16,()=>cuff);// gargantilha
         // ---------------- braços: ombreiras bufantes brancas, braço fino, manga em sino angulosa, punho escuro
         [-1,1].forEach(sd=>{const L=sd>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F,d=V3.norm(V3.sub(F,E));
             ell(P['arm'+L],[S[0]+sd*s(.012),S[1]+s(.008),S[2]],s(.058),s(.05),s(.058),collar,0,{lat:8,lon:14});
@@ -1330,8 +1330,8 @@
             const hc=V3.add(F,V3.mul(d,s(.04)));ell(P['fore'+L],hc,s(.014),s(.03),s(.022),skin,0,{lat:6,lon:10});
             tube(P['fore'+L],[[hc[0]+sd*s(.012),hc[1],hc[2]+s(.012),s(.006)],[hc[0]+sd*s(.016),hc[1]-s(.02),hc[2]+s(.02),s(.004)]],6,()=>skin,{});});
         // ---------------- cabeça: rosto oval, boca pequena, olhos (vistos através do visor)
-        const hy=neckY+s(.085),HS=lathe(Hm,[[hy-s(.095),s(.03),s(.03)],[hy-s(.085),s(.055),s(.05)],[hy-s(.05),s(.077),s(.072)],[hy,s(.085),s(.08)],[hy+s(.05),s(.08),s(.075)],[hy+s(.085),s(.05),s(.046)],[hy+s(.1),0,0]],24,()=>skin);
-        tube(Hm,[[0,neckY-s(.03),0,s(.028)],[0,hy-s(.07),s(.004),s(.03)]],12,()=>skin,{});
+        const hy=neckY+s(.16),HS=lathe(Hm,[[hy-s(.097),s(.026),s(.022)],[hy-s(.094),s(.05),s(.04)],[hy-s(.082),s(.064),s(.054)],[hy-s(.05),s(.078),s(.07)],[hy,s(.085),s(.08)],[hy+s(.05),s(.08),s(.075)],[hy+s(.085),s(.05),s(.046)],[hy+s(.1),0,0]],24,()=>skin);
+        tube(Hm,[[0,neckY-s(.03),-s(.004),s(.021)],[0,neckY+s(.03),-s(.002),s(.0165)],[0,hy-s(.06),s(.002),s(.019)]],12,()=>skin,{});
         const ey=hy+s(.005);[-1,1].forEach(e=>{const ex=e*s(.035);
             decal(Hm,HS,[[ex-s(.02),ey+s(.008)],[ex+s(.02),ey+s(.008)],[ex+s(.017),ey-s(.01)],[ex-s(.017),ey-s(.01)]],hex('#ffffff'),s(.002));
             decal(Hm,HS,[[ex-s(.008)+e*s(.004),ey+s(.007)],[ex+s(.008)+e*s(.004),ey+s(.007)],[ex+s(.007)+e*s(.004),ey-s(.009)],[ex-s(.007)+e*s(.004),ey-s(.009)]],hex('#8a0f35'),s(.003));
@@ -1347,7 +1347,21 @@
         const HPR={colmeia:[[-.06,.12],[0,.15],[.07,.165],[.12,.15],[.17,.155],[.22,.14],[.27,.115],[.31,.09],[.34,.05],[.355,0]],
             nuvem:[[-.06,.13],[0,.17],[.06,.2],[.1,.205],[.14,.185],[.18,.17],[.22,.15],[.26,.11],[.29,.05],[.3,0]],
             redondo:[[-.06,.125],[0,.16],[.07,.178],[.13,.172],[.19,.145],[.23,.1],[.255,.045],[.26,0]],
-            coroa:[[-.06,.13],[0,.17],[.05,.175],[.09,.14],[.13,.16],[.18,.155],[.21,.115],[.25,.125],[.29,.085],[.32,.03],[.325,0]]}[hv];
+            coroa:[[-.06,.13],[0,.17],[.05,.175],[.09,.14],[.13,.16],[.18,.155],[.21,.115],[.25,.125],[.29,.085],[.32,.03],[.325,0]],
+            torre:[[-.06,.12],[0,.145],[.07,.15],[.13,.135],[.2,.13],[.27,.125],[.34,.11],[.4,.085],[.44,.045],[.455,0]],
+            duplo:[[-.06,.12],[0,.145],[.07,.15],[.12,.13],[.16,.08],[.175,0]],
+            coque:[[-.06,.12],[0,.145],[.07,.148],[.12,.12],[.15,.07],[.16,0]],
+            lateral:[[-.06,.12],[0,.15],[.07,.158],[.13,.135],[.17,.08],[.185,0]],
+            cascata:[[-.06,.125],[0,.155],[.07,.17],[.13,.16],[.19,.125],[.23,.06],[.24,0]]}[hv];
+        // tufo extra: bola de bolhas (coques duplos, coque no topo, volume de lado, cascata nas costas)
+        const puff=(c,r)=>{ell(Hm,c,r*.86,r*.86,r*.86,shade(hairC,-.08),0,{lat:7,lon:12});const nb=Math.max(6,Math.round(r/s(.024)));
+            for(let i=0;i<nb;i++){const la=-1.1+2.5*(i/(nb-1));const rr=Math.cos(la),m=Math.max(1,Math.round(TAU*rr*r/s(.055)));for(let k=0;k<m;k++){const a=(k+(i%2)*.5)/m*TAU,b=s(.034+R()*.01);
+                ell(Hm,[c[0]+Math.cos(a)*rr*r,c[1]+Math.sin(la)*r,c[2]+Math.sin(a)*rr*r],b,b*.95,b,shade(hairC,(R()-.5)*.08),0,{lat:5,lon:9});}}};
+        if(hv==='duplo')[-1,1].forEach(e=>puff([e*s(.13),hy+s(.2),-s(.03)],s(.085)));
+        if(hv==='coque'){puff([0,hy+s(.25),-s(.03)],s(.1));puff([0,hy+s(.355),-s(.04)],s(.06));}
+        if(hv==='lateral'){puff([s(.15),hy+s(.15),-s(.03)],s(.11));puff([s(.2),hy+s(.04),-s(.04)],s(.07));}
+        if(hv==='cascata')[[.14,.11,-.16],[.03,.085,-.2],[-.08,.07,-.21],[-.18,.055,-.2]].forEach(([y,r,z])=>puff([0,hy+s(y),s(z)],s(r)));
+        if(hv==='torre')puff([0,hy+s(.47),-s(.02)],s(.055));
         const hc0=[0,hy,-s(.012)],hr=y=>{let k=0;while(k<HPR.length-2&&y>HPR[k+1][0])k++;const [y0,r0]=HPR[k],[y1,r1]=HPR[k+1],f=Math.max(0,Math.min(1,(y-y0)/((y1-y0)||1)));return r0+(r1-r0)*f;};
         {const core=HPR.filter(([y])=>y>=.06).map(([y,r])=>[hy+s(y),s(r)*.86,s(r)*.78]);core.unshift([hy+s(.06),s(.1),s(.06)]);const m=mesh();m.solid=true;lathe(m,core,20,()=>shade(hairC,-.08));const d=m.data;for(let i=0;i<d.length;i+=10)d[i+2]+=hc0[2]-s(.01);Hm.data.push(...d);
             ell(Hm,[0,hy+s(.01),-s(.05)],s(.12),s(.1),s(.08),shade(hairC,-.08),0,{lat:8,lon:14});}
@@ -1362,7 +1376,7 @@
                 [[p0,p1,qm1,qm0,k%3===1?hex('#cdeff4'):hex('#fff6fa')],[qm0,qm1,q1,q0,k%2?hex('#f9a8d4'):hex('#fbcfe8')]].forEach(([a,b,c,dd,col])=>{const Q=[a,b,c,dd].map(p=>V3.add(p,off));face(P.fan,V3.add(hc,V3.mul(d,-s(1))),Q,col);face(P.fan,V3.add(hc,V3.mul(d,s(1))),Q.map(p=>V3.add(p,V3.mul(d,s(.003)))),col);});}
             {const c2=V3.add(hc,V3.mul(up,s(.03)));ell(P.fan,c2,s(.02),s(.02),s(.02),band,.12,{lat:4,lon:10});tube(P.fan,[[c2[0],c2[1],c2[2],s(.004)],[c2[0]-up[0]*s(.07)+d[0]*s(.01),c2[1]-up[1]*s(.07)+d[1]*s(.01),c2[2]-up[2]*s(.07)+d[2]*s(.01),s(.003)]],5,()=>band,{});}}
         // cabeça (com cabelo e visor) um pouco maior, crescendo a partir do pescoço
-        {const HK=1.18,hk=q=>[q[0]*HK,neckY+(q[1]-neckY)*HK,q[2]*HK];['head','visor'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10){const q=hk([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}});}
+        {const HK=.9,hk=q=>[q[0]*HK,neckY+(q[1]-neckY)*HK,q[2]*HK];['head','visor'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10){const q=hk([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}});}
         // ---------------- pedra: retangular em degraus, no peito (como nas referências)
         const sd=R()<.5?-1:1,gemAt=PY_GEM.includes(o.gemAt)?o.gemAt:PY_GEM[Math.floor(R()*PY_GEM.length)%PY_GEM.length],so={stoneColor:V.gem},gs=s(.036);
         if(gemAt==='chest'){const y=SY-s(.12);setStone(B,'pyrope',so,[0,y,TS.z(0,y)+s(.006)],[0,0,1],gs);}
@@ -1375,7 +1389,7 @@
         if(fanOn)parts.fan={data:P.fan.data,pivot:AR.L.F,parent:'foreL',stones:[]};
         let GSP=null;['body'].some(n=>{const st=parts[n]&&parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
         const PTS=RB.pts;['W','W2','SH','WT','BALL'].forEach(k=>delete PTS[k]);PTS.H=['head',[0,hy,s(.1)]];PTS.C=['body',[0,SY-s(.06),s(.085)]];for(const k in PTS)if(!parts[PTS[k][0]])delete PTS[k];
-        return Object.assign(RB,{caste:'pyrope',pyro:true,variantName:V.n,smoke:hex(V.skin),variant:vk,hair:{colmeia:'colmeia armada',nuvem:'nuvem larga',redondo:'black power redondo',coroa:'coroa em camadas'}[hv]+(fanOn?' · leque':'')+(darkLeg?' · meias escuras':''),hairVar:hv,
+        return Object.assign(RB,{caste:'pyrope',pyro:true,variantName:V.n,smoke:hex(V.skin),variant:vk,hair:{colmeia:'colmeia armada',nuvem:'nuvem larga',redondo:'black power redondo',coroa:'coroa em camadas',torre:'torre alta',duplo:'coques duplos',coque:'coque empilhado',lateral:'volume de lado',cascata:'cascata de bolhas'}[hv]+(fanOn?' · leque':'')+(darkLeg?' · meias escuras':''),hairVar:hv,
             fan:fanOn,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,clips:RB.clips.filter(k=>!['kick','flykick','leappunch','stomp','spindash','slide','powerup','summon','runpunch'].includes(k)).concat(['run'])});}
     // Piropo: postura de baile — uma mão erguida num gesto delicado, a outra segura o leque junto ao peito
     function pyroPose(rig,clip,t,o){o=o||{};if(rig.clips&&!rig.clips.includes(clip)&&!['hurt','hurtHeavy','flinch','flinchHeavy'].includes(clip))clip='idle';
