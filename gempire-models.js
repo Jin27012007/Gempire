@@ -1118,23 +1118,26 @@
         const face=(mb,C,pts,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]),n=V3.cross(V3.sub(pts[1],pts[0]),V3.sub(pts[2],pts[0])),out=V3.sub(c,C);
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         // ---------------- quimono: parte de baixo longa, alargando até o chão, com cauda arrastando atrás
-        // saia bufante (perfil em sino que incha e recolhe na barra) + cauda que escorre para trás pelo chão numa curva contínua
-        const PF=[[s(.018),s(.25)],[s(.05),s(.278)],[s(.1),s(.29)],[s(.16),s(.275)],[s(.23),s(.235)],[hipY-s(.02),s(.165)],[hipY+s(.04),s(.11)],[bodyY+s(.005),s(.088)]];
-        const PZ=[.92,.92,.92,.92,.9,.88,.86,.84],CR=(p0,p1,p2,p3,t)=>.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
-        const prof=[];for(let k=0;k<PF.length-1;k++){const g=i=>PF[Math.max(0,Math.min(PF.length-1,i))],gz=i=>PZ[Math.max(0,Math.min(PZ.length-1,i))],D=3;
+        // saia: volume nos quadris e queda reta que alarga até o chão (barra reta de quimono); atrás, a mesma parede
+        // se curva suavemente para fora e vira a cauda no chão — uma superfície só, sem emenda
+        const PF=[[s(.0),s(.262)],[s(.07),s(.256)],[s(.15),s(.245)],[s(.23),s(.222)],[hipY-s(.02),s(.17)],[hipY+s(.04),s(.112)],[bodyY+s(.005),s(.088)]];
+        const PZ=[.9,.9,.9,.9,.88,.86,.84],CR=(p0,p1,p2,p3,t)=>.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+        const prof=[];for(let k=0;k<PF.length-1;k++){const g=i=>PF[Math.max(0,Math.min(PF.length-1,i))],gz=i=>PZ[Math.max(0,Math.min(PZ.length-1,i))],D=4;
             for(let d=0;d<D;d++){const t=d/D;prof.push([CR(g(k-1)[0],g(k)[0],g(k+1)[0],g(k+2)[0],t),CR(g(k-1)[1],g(k)[1],g(k+1)[1],g(k+2)[1],t),CR(gz(k-1),gz(k),gz(k+1),gz(k+2),t)]);}}
         prof.push([PF[PF.length-1][0],PF[PF.length-1][1],PZ[PZ.length-1]]);
-        const NA=48,ang=i=>Math.PI/2+i/NA*TAU,bk=a=>Math.max(0,-Math.sin(a)),Lb=s(.13),Lt=s(.36),yL=s(.4);
-        const wall=(a,y,r,kz)=>{const lean=Lb*Math.pow(bk(a),1.6)*Math.pow(Math.max(0,1-y/yL),2);return [Math.cos(a)*r,y,Math.sin(a)*r*kz-lean];};
-        const FT=[1,.86,.7,.52,.34,.18,.06],rH=prof[0][1],kH=prof[0][2];
-        const floorP=(a,t)=>{const sp=s(.025)+Lt*Math.pow(bk(a),1.8)+s(.03)*Math.pow(Math.abs(Math.cos(a)),2)*bk(a),r=rH+sp*t,y=s(.006)+s(.045)*Math.pow(1-t,1.6)*(.35+.65*bk(a));
-            const q=wall(a,0,r,kH+(1-kH)*t*bk(a));return [q[0],y,q[2]];};
-        const rows=[...FT.map(t=>({f:a=>floorP(a,t),c:t>=.86?trim:kim})),...prof.map(([y,r,kz],k)=>({f:a=>wall(a,y,r,kz),c:kim}))];
-        for(let k=0;k<rows.length-1;k++){const c=rows[k].c;for(let i=0;i<NA;i++){const A=rows[k].f(ang(i)),Bq=rows[k].f(ang(i+1)),C=rows[k+1].f(ang(i+1)),D=rows[k+1].f(ang(i));
-            const ym=(A[1]+C[1])/2;face(Hp,[0,ym-s(.15),0],[A,Bq,C,D],c);}}
-        {const T=prof[prof.length-1];for(let i=0;i<NA;i++)face(Hp,[0,T[0]-s(.1),0],[[0,T[0],0],wall(ang(i),T[0],T[1],T[2]),wall(ang(i+1),T[0],T[1],T[2])],kim);}
-        const RS={z:(x,y)=>{let k=0;while(k<prof.length-2&&y>prof[k+1][0])k++;const [y0,r0,z0]=prof[k],[y1,r1,z1]=prof[k+1],f=Math.max(0,Math.min(1,(y-y0)/((y1-y0)||1))),r=r0+(r1-r0)*f,kz=z0+(z1-z0)*f;
-            return r*kz*Math.sqrt(Math.max(0,1-(x/r)*(x/r)))*Math.cos(Math.PI/NA);}};
+        const radAt=y=>{let k=0;while(k<prof.length-2&&y>prof[k+1][0])k++;const [y0,r0,z0]=prof[k],[y1,r1,z1]=prof[k+1],f=Math.max(0,Math.min(1,(y-y0)/((y1-y0)||1)));return [r0+(r1-r0)*f,z0+(z1-z0)*f];};
+        const NA=48,ang=i=>Math.PI/2+i/NA*TAU,bk=a=>Math.max(0,-Math.sin(a)),Lt=s(.36),yTop=prof[prof.length-1][0],NB=14,NU=prof.length-1;
+        // atrás, um volume extra que nasce suave nos quadris e cresce até o chão (cauda): a saia inteira se inclina, sem emenda
+        const yS=hipY-s(.01),YS=[...new Set([.004,.014,.028,.048,.075,.11,.15,.2,.26,.33].map(v=>s(v)).filter(y=>y<yS-s(.03)).concat(prof.map(q=>q[0]).filter(y=>y>=s(.33))))].sort((x,y)=>x-y);
+        const column=a=>{const w=Math.pow(bk(a),1.6),tr=y=>Lt*w*Math.pow(Math.max(0,1-y/yS),3),pts=[],r0=radAt(s(.004))[0]+tr(s(.004));
+            [[s(.02)+s(.02)*w,s(.002)],[s(.008)+s(.01)*w,s(.003)]].forEach(([dr,y])=>pts.push([r0+dr,y,radAt(0)[1]+(1-radAt(0)[1])*w*.5,true]));
+            YS.forEach((y,k)=>{const [r,kz]=radAt(y);pts.push([r+tr(y),y,kz+(1-kz)*w*.5*Math.pow(Math.max(0,1-y/yS),2),k===0]);});
+            return pts.map(([r,y,kz,t])=>({p:[Math.cos(a)*r,y,Math.sin(a)*r*kz],tr:t}));};
+        const cols=[];for(let i=0;i<=NA;i++)cols.push(column(ang(i)));
+        for(let k=0;k<cols[0].length-1;k++)for(let i=0;i<NA;i++){const A=cols[i][k],Bq=cols[i+1][k],C=cols[i+1][k+1],D=cols[i][k+1];
+            face(Hp,[0,(A.p[1]+C.p[1])/2-s(.15),0],[A.p,Bq.p,C.p,D.p],A.tr?trim:kim);}
+        {const T=prof[prof.length-1];for(let i=0;i<NA;i++){const a0=ang(i),a1=ang(i+1);face(Hp,[0,T[0]-s(.1),0],[[0,T[0],0],[Math.cos(a0)*T[1],T[0],Math.sin(a0)*T[1]*T[2]],[Math.cos(a1)*T[1],T[0],Math.sin(a1)*T[1]*T[2]]],kim);}}
+        const RS={z:(x,y)=>{const [r,kz]=radAt(y);return r*kz*Math.sqrt(Math.max(0,1-(x/r)*(x/r)))*Math.cos(Math.PI/NA);}};
         // aba da frente (sobreposição do quimono): faixa clara descendo da cintura até a barra
         decal(Hp,RS,[[s(.0),bodyY],[s(.018),bodyY],[s(.085),s(.03)],[s(.05),s(.03)]],trim,s(.005));
         // ---------------- tronco: gola cruzada em camadas, faixa obi larga com laço nas costas
@@ -1203,7 +1206,7 @@
         // cabeça e cabelo maiores (proporção das referências), crescendo a partir do pescoço
         const HK=1.22,hk=q=>[q[0]*HK,neckY+(q[1]-neckY)*HK,q[2]*HK];['head','hairL','hairR'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10){const q=hk([d[i],d[i+1],d[i+2]]);d[i]=q[0];d[i+1]=q[1];d[i+2]=q[2];}(P[k].stones||[]).forEach(st=>{st.p=hk(st.p);st.s*=HK;});});
         HP.L=hk(HP.L);HP.R=hk(HP.R);const hyK=hk([0,hy,0])[1];
-        Object.keys(P).forEach(k=>smoothNormals(P[k],40));
+        Object.keys(P).forEach(k=>smoothNormals(P[k],k==="hips"?89:40));
         // pele rosa-pastel com leve brilho próprio: a franja sombreia o rosto e o deixava acinzentado
         ['head','foreL','foreR'].forEach(k=>{const d=P[k].data;for(let i=0;i<d.length;i+=10)if(Math.abs(d[i+6]-skin[0])+Math.abs(d[i+7]-skin[1])+Math.abs(d[i+8]-skin[2])<.02)d[i+9]=Math.max(d[i+9],.3);});
         const parts=RB.parts;Object.keys(parts).forEach(n=>{if(!P[n])delete parts[n];else{parts[n].data=P[n].data;parts[n].stones=P[n].stones||[];}});
