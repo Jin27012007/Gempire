@@ -4275,8 +4275,9 @@
         if(rig.offMods){s=Object.assign({},s);Object.entries(rig.offMods).forEach(([k,v])=>{if(s[k]!=null)s[k]=k==='res'?Math.max(0,Math.min(5,s[k]+v)):Math.max(1,s[k]+v);});}// off-color: o corpo fora do padrão muda o jeito de lutar
         return s;}
     // arma forjada: o ferro corta mesmo nas mãos de quem tem pouca força; visão do futuro (Safira): lê quase tudo
-    function forgeK(rig,k){k.dmg0=k.dmg;if(rig.forged)k.dmg=Math.max(k.dmg,.55);if(rig.caste==='sapphire')k.read=.97;return k;}
-    function combatK(s){return {dmg:Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90),take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
+    const DMG_CASTE={hessonite:1.3,pyrope:1.15,emerald:1.3,aquamarine:1.25,demantoid:1.2,morganite:1.2};// ajuste fino: castas que perdiam por bater fraco demais
+    function forgeK(rig,k){k.dmg*=DMG_CASTE[rig.caste]||1;k.dmg0=k.dmg;if(rig.forged)k.dmg=Math.max(k.dmg,.55);if(rig.caste==='sapphire')k.read=.97;return k;}
+    function combatK(s){const d0=Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90);/* castas fracas: curva comprimida, ainda batem menos mas não ficam inofensivas */return {dmg:d0<1?.35+.65*d0:d0,take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
     const COOL={obErupt:9,sfSpikes:8,sfWall:16,sfFist:4,lpOrb:1.5,lpDisc:10,lpWave:7,aqWand:12,aqDiveCut:3.2,icewall:14,chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
     const PIERCE={thrust:1,stab1:1,hsLunge:1};
@@ -4605,7 +4606,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
             SK.push({base,ax,L,k,t:now,until:now+3.2,team:f.team,by:f.i,cast:C,dir:C.dir});fx.push({k:'frost',p:[base[0],H*.05,base[2]],t:now,s:.6+.3*k});fx.push({k:'shatter',p:[base[0]+C.dir[0]*L*.3,L*.35,base[2]+C.dir[1]*L*.3],t:now+.05,s:.5+.25*k});C.s+=L*.4;ev.push({type:'spike',who:f.i,k});}
         function stakeHit(f,e,S,now,tip){const p=[(S.base[0]+tip[0])/2,Math.min(e.rig.H*.5,Math.max(H*.1,tip[1]*.6)),(S.base[2]+tip[2])/2],To=Tc(e,now);
             if(e.clip==='dodge'&&To>.1&&To<1.2){ev.push({type:'miss',who:e.i});return;}
-            const dmg=26*Math.pow(1.15,S.k||0)*f.k.dmg*e.k.take;
+            const dmg=18*Math.pow(1.12,S.k||0)*f.k.dmg*e.k.take;// estacas: antes 26·1.15^k (forte demais)
             if(e.state==='stun'){e.hp=Math.max(0,e.hp-dmg);ev.push({type:'spikeHit',who:e.i,by:f.i,p,fin:1});poof(e,f.i,now,p);return;}// atordoada ou congelada: a estaca finaliza
             const blk=e.state==='ok'&&(e.clip==='block'&&To>.05&&To<1.4||(e.rig.weapon==='escudo'||e.rig.weapon==='bbarricada')&&!e.broken&&rnd()<.4);
             e.hp=Math.max(0,e.hp-dmg*(blk?.35:1));ev.push({type:'spikeHit',who:e.i,by:f.i,p,blk});
