@@ -37,7 +37,7 @@ const q=new URLSearchParams(location.search);if(q.get('only'))CASTES=q.get('only
 let dcol=q.get('d')||'#60a5fa',seed=+(q.get('seed')||1),spin=q.get('spin')!=='0',real=q.get('real')==='1',ang=+(q.get('ang')||0.35);
 let meshes=[];
 let fusOn=Math.max(0,Math.min(5,+(q.get('rfuse')||0))),FUS=null,FZM=null,fusRT0=null;
-const DOP=()=>({gapH:+q.get('gap')||undefined,arenaH:+q.get('arena')||undefined});// ?gap=4&arena=10 (em alturas): distância inicial e tamanho do campo
+const DOP=()=>({gapH:+q.get('gap')||undefined,arenaH:+q.get('arena')||undefined,power:q.get('dpower')==='1'});// ?gap=4&arena=10 (em alturas): distância inicial e tamanho do campo
 let duelOn=q.get('duel')==='1',hbOn=q.get('hb')==='1',duels=[],simNow=0,lastRT=null,DUEL_C=null;const DC0=CASTES.slice();
 let offOn=!!q.get('off'),anim=q.get('anim')||'idle',fuse=false,power=q.get('power')==='1';const T0=+(q.get('t')||-1);
 function buf(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
