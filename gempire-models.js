@@ -1134,26 +1134,31 @@
                     const m=[(p[0]+q[0])/2-hcF[0],(p[1]+q[1])/2-hcF[1]];face(Hm,[hcF[0]-m[0],hcF[1]-m[1],(zA+zB)/2],[[p[0],p[1],zA],[q[0],q[1],zA],[q[0],q[1],zB],[p[0],p[1],zB]],rim,0);}};
             const arm6=(a,w)=>{const k=((a%(TAU/6))+TAU/6)%(TAU/6)-TAU/12;return Math.pow(Math.max(0,Math.cos(k*6*.5*1)),w);};
             const hexR=a=>{const k=((a%(TAU/6))+TAU/6)%(TAU/6)-TAU/12;return Math.cos(TAU/12)/Math.cos(k);};
-            // volume: almofada de cristal com o contorno do floco, abaulada na frente e atrás e com as bordas curvadas para a frente (abraça a cabeça como as jubas)
+            // volume: uma peça única de cristal. O contorno do floco (núcleo, braços e ramos fundidos) é inflado em almofada, abaulado na frente e atrás,
+            // com as bordas curvadas para a frente (abraça a cabeça como as jubas); os frisos são relevo esculpido na própria superfície, não peças coladas.
             const RV=s(.205),cy=hy+s(.02),zc=-s(.035),sm=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
-            const puff=(rf,o2)=>{o2=o2||{};const N=120,M=8,Df=s(o2.df??.078),Db=s(o2.db??.08),cup=s(o2.cup??.05),dz=s(o2.dz||0),col=o2.col||hairC,colB=shade(col,-.12),rot=o2.rot||0,R0=o2.r0||RV;
-                const at=(j,i,fr)=>{const a=i/N*TAU,t=j/M,r=rf(a+rot)*R0*t,lo=.3+.7*sm(-.7,-.05,Math.sin(a)),th=Math.sqrt(Math.max(0,1-t*t)),zm=zc+dz+cup*t*t*lo;
-                    return [[Math.cos(a)*r,cy+Math.sin(a)*r,zm+(fr?Df*lo*th:-Db*th)],[Math.cos(a)*r,cy+Math.sin(a)*r,zm]];};
-                [1,0].forEach(fr=>{const cC=fr?colB:shade(col,-.22);for(let j=0;j<M;j++)for(let i=0;i<N;i++){
-                    const [p00,m00]=at(j,i,fr),[p01]=at(j,i+1,fr),[p10]=at(j+1,i,fr),[p11]=at(j+1,i+1,fr),[,m11]=at(j+1,i+1,fr),Cm=V3.mul(V3.add(m00,m11),.5),cc=fr?(j<M-2?col:mix(col,colB,.5)):cC;
-                    if(j===0)face(Hm,Cm,[p00,p11,p10],cc,fr?.04:0);else face(Hm,Cm,[p00,p01,p11,p10],cc,fr?.04:0);}});};
-            const ridge=(a,f0,f1,r0,r1,col)=>{const P2=[f0,(f0+f1)/2,f1].map((f,k)=>{const t=f,lo=.3+.7*sm(-.7,-.05,Math.sin(a));return [Math.cos(a)*RV*f,cy+Math.sin(a)*RV*f,zc+s(.05)*t*t*lo+s(.078)*lo*Math.sqrt(Math.max(0,1-t*t))*.96,r0+(r1-r0)*k/2];});tube(Hm,P2,7,()=>col||hairC,{});};
-            const tip=(a,f,len,ang,r0)=>{const lo=.3+.7*sm(-.7,-.05,Math.sin(a)),z=zc+s(.05)*f*f*lo+s(.078)*lo*Math.sqrt(Math.max(0,1-f*f))*.7,b=[Math.cos(a)*RV*f,cy+Math.sin(a)*RV*f],ba=a+ang;
-                tube(Hm,[[b[0],b[1],z,r0],[b[0]+Math.cos(ba)*len,b[1]+Math.sin(ba)*len,z+s(.012),r0*.3]],7,()=>hairC,{});};
-            if(hv==='recorte'){puff(a=>.9+.1*Math.abs(Math.cos(a*7)),{});for(let i=0;i<14;i++){const a=i/14*TAU+TAU/28;ridge(a,.45,.86,s(.009),s(.004),hi);}}
-            else if(hv==='estrela'){puff(a=>.45+.62*Math.pow(arm6(a,1),4),{df:.085});
-                for(let i=0;i<6;i++){const a=Math.PI/2+i*TAU/6;ridge(a,.3,1.0,s(.016),s(.007),hi);[.6,.8].forEach(f=>[-1,1].forEach(sg=>tip(a,f,RV*.2*(1.25-f),sg*.9,s(.016))));}}
-            else if(hv==='hexagono'){puff(a=>.88*hexR(a),{});puff(a=>.52*hexR(a+TAU/12),{df:.074,db:.02,cup:.05,dz:.006,col:hi});for(let i=0;i<6;i++)ridge(Math.PI/2+i*TAU/6,.5,.72,s(.011),s(.006),hi);}
-            else if(hv==='dendrito'){puff(a=>.55*hexR(a)+.5*Math.pow(arm6(a,1),24),{df:.085});
-                for(let i=0;i<6;i++){const a=Math.PI/2+i*TAU/6;ridge(a,.35,1.12,s(.024),s(.008),hairC);[.62,.8,.97].forEach((f,j)=>[-1,1].forEach(sg=>tip(a,f,RV*(.26-.06*j),sg*1.0,s(.014))));}}
-            else if(hv==='tiara'){puff(a=>{const up=Math.sin(a);return up<-.1?.74:.74+.55*Math.max(0,up)*Math.pow(arm6(a,1),5);},{df:.085});for(let i=0;i<3;i++)ridge(Math.PI/2+(i-1)*TAU/6,.5,1.22,s(.016),s(.006),hi);}
-            else{puff(a=>1.04*(.55+.5*Math.pow(arm6(a,1),8)),{col:rim,df:.06,dz:-.012});puff(a=>.86*(.6+.45*Math.pow(arm6(a,1),8)),{rot:Math.PI/6,df:.09,cup:.06});for(let i=0;i<6;i++)ridge(Math.PI/2+TAU/12+i*TAU/6,.4,.92,s(.013),s(.006),hi);}
-            ell(Hm,[0,hy+s(.03),-s(.02)],s(.07),s(.06),s(.064),hairC,0,{lat:8,lon:14});// coque rente atrás (raiz do cristal)
+            const AX=k=>Math.PI/2+k*TAU/6,caps=[],cap=(a,f0,f1,w0,w1)=>caps.push([Math.cos(a)*f0,Math.sin(a)*f0,Math.cos(a)*f1,Math.sin(a)*f1,w0,w1]);
+            const branch=(a,f,len,ang,w)=>{const bx=Math.cos(a)*f,by=Math.sin(a)*f,ba=a+ang;caps.push([bx,by,bx+Math.cos(ba)*len,by+Math.sin(ba)*len,w,w*.45]);};
+            const inCaps=(x,y)=>caps.some(([x0,y0,x1,y1,w0,w1])=>{const dx=x1-x0,dy=y1-y0,t=Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/(dx*dx+dy*dy))),ex=x-x0-dx*t,ey=y-y0-dy*t,w=w0+(w1-w0)*t;return ex*ex+ey*ey<w*w;});
+            const capsRf=core=>a=>{const c=core(a);for(let r=1.45;r>c;r-=.004)if(inCaps(Math.cos(a)*r,Math.sin(a)*r))return r;return c;};
+            const axBump=(axes,w)=>(a,r)=>{let m=0;axes.forEach(b=>{const c=Math.cos(a-b);if(c<=0)return;const d=r*Math.abs(Math.sin(a-b));m=Math.max(m,Math.exp(-d*d/(w*w)));});return m;};
+            let rf,bump=()=>0,DF=.08;
+            if(hv==='recorte'){rf=a=>.9+.1*Math.abs(Math.cos(a*7));bump=(a,r)=>sm(.3,.7,r)*Math.pow(.5+.5*Math.cos(a*14),3)*.7;}
+            else if(hv==='estrela'){for(let k=0;k<6;k++){cap(AX(k),0,1.05,.15,.05);[.58,.8].forEach(f=>[-1,1].forEach(g=>branch(AX(k),f,.22*(1.25-f),g*.9,.06)));}
+                rf=capsRf(()=>.42);bump=axBump([0,1,2,3,4,5].map(AX),.045);DF=.085;}
+            else if(hv==='hexagono'){rf=a=>.88*hexR(a);bump=(a,r)=>{const inner=.5*hexR(a+TAU/12);return Math.max(.75*(1-sm(inner-.04,inner+.03,r)),axBump([0,1,2,3,4,5].map(AX),.035)(a,r)*sm(.45,.55,r));};}
+            else if(hv==='dendrito'){for(let k=0;k<6;k++){cap(AX(k),0,1.12,.09,.035);[.62,.86].forEach((f,j)=>[-1,1].forEach(g=>branch(AX(k),f,.3-.08*j,g*.75,.055)));}
+                rf=capsRf(a=>.5*hexR(a));bump=axBump([0,1,2,3,4,5].map(AX),.04);DF=.085;}
+            else if(hv==='tiara'){rf=a=>{const up=Math.sin(a);return up<-.1?.74:.74+.55*Math.max(0,up)*Math.pow(arm6(a,1),5);};bump=axBump([AX(-1),AX(0),AX(1)],.04);DF=.085;}
+            else{rf=a=>Math.max(1.04*(.55+.5*Math.pow(arm6(a,1),8)),.86*(.6+.45*Math.pow(arm6(a+Math.PI/6,1),8)));
+                bump=(a,r)=>Math.max(axBump([0,1,2,3,4,5].map(k=>AX(k)+TAU/12),.04)(a,r),.6*axBump([0,1,2,3,4,5].map(AX),.03)(a,r));}
+            {const N=192,M=9,Df=s(DF),Db=s(.08),cup=s(.05),BZ=s(.016),colB=shade(hairC,-.12),R0=[];for(let i=0;i<N;i++)R0.push(rf(i/N*TAU));const RT=R0.map((v,i)=>(R0[(i+N-1)%N]+2*v+R0[(i+1)%N])/4);RT.push(RT[0]);
+                const at=(j,i,fr)=>{const a=i/N*TAU,t=j/M,r=RT[i%N]*t,lo=.3+.7*sm(-.7,-.05,Math.sin(a)),th=Math.sqrt(Math.max(0,1-t*t)),zm=zc+cup*t*t*lo,bm=fr?bump(a,r)*(hv==='hexagono'?1:sm(.36,.5,r)):0;
+                    return [[Math.cos(a)*r*RV,cy+Math.sin(a)*r*RV,zm+(fr?(Df+BZ*bm)*lo*th:-Db*th)],[Math.cos(a)*r*RV,cy+Math.sin(a)*r*RV,zm],bm];};
+                [1,0].forEach(fr=>{for(let j=0;j<M;j++)for(let i=0;i<N;i++){
+                    const [p00,m00,b0]=at(j,i,fr),[p01]=at(j,i+1,fr),[p10]=at(j+1,i,fr),[p11,m11,b1]=at(j+1,i+1,fr),Cm=V3.mul(V3.add(m00,m11),.5);
+                    const cc=fr?mix(j<M-2?hairC:mix(hairC,colB,.5),hi,Math.min(1,(b0+b1)*.45)):shade(hairC,-.22);
+                    if(j===0)face(Hm,Cm,[p00,p11,p10],cc,fr?.04:0);else face(Hm,Cm,[p00,p01,p11,p10],cc,fr?.04:0);}});}
 }
         // ---------------- pedra
         const GT=['chest','shoulder','back','forearm','navel'],sd=R()<.5?-1:1,gemAt=GT.includes(o.gemAt)?o.gemAt:GT[Math.floor(R()*GT.length)%GT.length],gs=s(.034),LS=sd>0?'L':'R',so={};
