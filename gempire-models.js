@@ -1014,7 +1014,7 @@
         return Object.assign(RB,{caste:'lapis',lapis:true,rebel:reb,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,hairVar:hv,lPose,hairSide:hsd,
             hair:{chanel:'chanel com pontas viradas',cachos:'cachos em espiral',rabinho:'rabinho',repicado:'repicado',pixie:'pixie',franja:'franja reta',lateral:'de lado',topete:'topete',bufante:'chanel bufante',ondas:'ondulado',coque:'coque no alto',chiquinhas:'chiquinhas',virado:'pontas viradas para cima',mechas:'mechas desfiadas',assimetrico:'assimétrico',raspado:'laterais raspadas',cacheado:'cacheado',meiopreso:'meio preso',faixa:'com faixa',espigado:'espigado'}[hv]+' · '+{losango:'cropped de losangos',frente:'frente única',vestido:'vestido com cinta'}[tOut]+' · franja '+frg+' · saia '+sk+(frk?' · sardas':''),
             outfit:tOut,skirt:sk,fringe:frg,freckles:frk,gemAt,gemSide:sd,gemCol:hex(V.gem),gemSpot:GSP,pts:PTS,
-            clips:RB.clips.filter(k=>!['powerup','summon','swingH','swingV','slam','chargeH','spindash','slide','stomp','leappunch','flykick','kick','runpunch','headbutt'].includes(k)).concat(['run','fly','flyMove','lpOrb','lpDisc','lpWave'])});}
+            clips:RB.clips.filter(k=>!['powerup','summon','swingH','swingV','slam','chargeH','spindash','slide','stomp','leappunch','flykick','kick','runpunch','headbutt'].includes(k)).concat(['run','fly','flyMove','lpOrb','lpDisc','lpWave','lpFlyBack'])});}
     // Lápis: em pé, braços abertos e soltos, braços cruzados ou mão na cintura; ao voar, as asas de água surgem e batem devagar,
     // o corpo flutua com as pernas soltas (pés apontados, às vezes um joelho dobrado) e a saia balança
     // Habilidades de água das Lápis (Império e rebeldes): esfera (leve), disco cortante (poof em quem não se defende) e onda (arrasta e explode em estrutura)
@@ -1057,6 +1057,12 @@
             if(rig.lPose==='cruzados'&&!fly){const c=o.cx||[0,-.2,-1.2,-1.6,.2,-.4,-1.2,-1.6];P.armL={rx:c[0],rz:c[1],ry:c[2]};P.foreL={rx:c[3]};P.armR={rx:c[4],rz:-c[5],ry:-c[6]};P.foreR={rx:c[7]};}
             else if(rig.lPose==='cintura'&&!fly){const h=o.hp||[.7,-.3,-1.5,-1.8];P.armL={rx:h[0],rz:h[1],ry:h[2]};P.foreL={rx:h[3]};P.armR={rx:.05+.03*w,rz:-.1};P.foreR={rx:-.25};}
             else{P.armL={rx:.1+.04*w*k,rz:.42+.05*w*k};P.foreL={rx:-.3,ry:-.3};P.armR={rx:.1+.04*w*k,rz:-(.42+.05*w*k)};P.foreR={rx:-.3,ry:.3};}};
+        if(clip==='lpFlyBack'){const L=1.3,u=Math.max(0,Math.min(1,t/L)),ez=x=>x<0?0:x>1?1:x*x*(3-2*x),arc=Math.sin(Math.PI*ez((u-.08)/.84)),ws=Math.max(.001,Math.min(1,u/.14,(1-u)/.14)),ph=t*TAU*2.4,wf=Math.sin(ph),
+                cr=Math.max(0,1-u/.1)*(u<.1?1:0)+Math.max(0,(u-.9)/.1),P=quartzPose(rig,'idle',t,o);/* agacha para o impulso e para o pouso */
+            P.armL={rx:-.35-.25*arc,rz:.75+.2*wf*arc};P.foreL={rx:-.35};P.armR={rx:-.35-.25*arc,rz:-(.75+.2*wf*arc)};P.foreR={rx:-.35};
+            P.legL={rx:-.35*arc-.6*cr};P.shinL={rx:.55*arc+1.1*cr};P.footL={rx:.55*arc-.5*cr};P.legR={rx:-.15*arc-.6*cr};P.shinR={rx:.85*arc+1.1*cr};P.footR={rx:.6*arc-.5*cr};
+            P.hips={t:[0,H*.5*arc-H*.06*cr,0],rx:-.32*arc+.15*cr};P.body={rx:.18*arc};P.head={rx:.2*arc};
+            P.wingL={s:ws,ry:.3+.45*wf,rz:.1*wf};P.wingR={s:ws,ry:-(.3+.45*wf),rz:-.1*wf};skirtPhys(P,-.3*arc,.06,.04,t*4);return P;}
         if(fly){const P=quartzPose(rig,'idle',t,o),f=clip==='flyMove'?1.1:.7,ph=t*TAU*f,bob=Math.sin(ph)*H*.02,lift=H*(o.lift!=null?o.lift:.14);
             arms(P,1);P.legL={rx:.12+.05*Math.sin(ph*.5)};P.shinL={rx:.25};P.footL={rx:.75};
             const bent=rig.hairSide>0;P.legR={rx:bent?-.45:.08};P.shinR={rx:bent?1.25:.3};P.footR={rx:.7};
@@ -3177,7 +3183,7 @@
         const WNAME={r_espada:'Espada rebelde',r_lanca:'Lança rebelde',r_machado:'Machado rebelde',r_martelo:'Martelo de guerra rebelde',r_maca:'Maça rebelde',r_escudo:'Escudo rebelde',r_arco:'Arco e flechas',manoplas:'Manoplas de batalha',socoingles:'Soco inglês duplo',capacete:'Capacete de batalha',botas:'Botas de combate',machado:'Machado de guerra',martelo:'Martelo de guerra',clava:'Clava de guerra',espada:'Espada de duas mãos',escudo:'Escudo',chicote:'Chicote'};
         Object.values(P).forEach(m=>smoothNormals(m,m===Hm?70:48));
         // Spin dash: a quartzo se enrola numa bola da cor do cabelo, com a espiral desenhada nas laterais
-        const bR=s(.2),ball=mesh();ball.solid=true;{const NU=40,NV=56,bc=[0,bR,0],ink=c=>shade(c,-.5);
+        const bR=s(.27),ball=mesh();ball.solid=true;{const NU=40,NV=56,bc=[0,bR,0],ink=c=>shade(c,-.5);
             const BP=(i,j)=>{const u=i/NU*Math.PI,v=j/NV*TAU,su=Math.sin(u);return [bc[0]+Math.cos(u)*bR*.93,bc[1]+su*Math.cos(v)*bR,bc[2]+su*Math.sin(v)*bR];};
             // cor por vértice (linhas contínuas): espiral nas laterais, estrias na faixa de rolagem
             const BC=(i,j)=>{const u=i/NU*Math.PI,v=j/NV,sd=u<Math.PI/2?1:-1,rr=(sd>0?u:Math.PI-u)/(Math.PI/2),arm=rr*1.8+sd*v,k=Math.floor(arm),fr=arm-k,base=hc(k);
@@ -3220,7 +3226,7 @@
     // para trás e o tronco recua), rotação da cintura que puxa o braço, passo à frente, joelhos que cedem no impacto e o tronco que
     // segue o movimento e volta como mola (o quadril lidera, o tronco vem atrás, a cabeça segura o alvo).
     // o.loco={clip,t,freq,w}: golpe em movimento — as pernas (e o balanço do quadril) vêm do ciclo de corrida/caminhada.
-    const NOWEIGHT=new Set(['zrExplain','zrPresent','zrObject','zrPonder','zrShock','zrRead','zrPace','zrWalkRead','flee','lpOrb','lpDisc','lpWave','idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','block','flinch','flinchHeavy','panic','inspect','gesture','wave','land','pyCmd','hsCmd','dmShot','dmCharge','dmBlast','dmScreens','dmCall','hsLunge','hsCut','hsRiposte','hsDash','salute','screen','powerup','summon','heat','metalpull','icewall','vision','dance','ball','grace','bow','workhammer','workscrew','worksaw']);
+    const NOWEIGHT=new Set(['zrExplain','zrPresent','zrObject','zrPonder','zrShock','zrRead','zrPace','zrWalkRead','flee','lpOrb','lpDisc','lpWave','lpFlyBack','idle','walk','run','hurt','hurtHeavy','bound','clash','stun','dodge','block','flinch','flinchHeavy','panic','inspect','gesture','wave','land','pyCmd','hsCmd','dmShot','dmCharge','dmBlast','dmScreens','dmCall','hsLunge','hsCut','hsRiposte','hsDash','salute','screen','powerup','summon','heat','metalpull','icewall','vision','dance','ball','grace','bow','workhammer','workscrew','worksaw']);
     // mistura de poses (transição): números são interpolados; matrizes prontas (W/L/aim) ficam com a pose nova
     function blendPose(A,B,k){if(k>=1)return B;const Q={};for(const n of new Set(Object.keys(A).concat(Object.keys(B)))){const a=A[n]||{},b=B[n]||{};if(b.W||b.L||b.aim||a.W||a.L||a.aim){Q[n]=b;continue;}const q={};
             for(const kk of new Set(Object.keys(a).concat(Object.keys(b)))){const d0=kk==='s'?1:0,va=a[kk],vb=b[kk];if(kk==='t'){const ta=va||[0,0,0],tb=vb||[0,0,0];q.t=[0,1,2].map(i=>ta[i]+(tb[i]-ta[i])*k);}
@@ -3611,7 +3617,7 @@
         else if(T<SD.un){const f=(T-SD.back)/(SD.un-SD.back);out.curl=1-ez(f);out.hop=H*.1*Math.sin(Math.PI*f);out.ang=2+Abn-(D-bz)/R;out.phase='uncurl';}
         if(T>=SD.hit)out.hitAge=T-SD.hit;out.z+=z0;return out;}
     // Efeitos (fumaça) de um clipe, em coordenadas do modelo: [{p,r,a,c,sd}] — mesmo formato dos puffs do poof.
-    const PER={zrExplain:4.8,zrPresent:6.4,zrObject:2.4,zrPonder:5.6,zrShock:2.2,zrRead:4.6,zrPace:4.2,zrWalkRead:4.2,obErupt:2.2,sfSpikes:2.1,sfWall:1.8,sfFist:2.4,lpOrb:1.3,lpDisc:2.1,lpWave:4.4,fly:4,flyMove:2,pyCmd:2.4,hsCmd:2.8,hsLunge:1.3,dmShot:1.3,dmCharge:2.2,dmBlast:3.2,dmScreens:6,dmCall:6,hsCut:1.05,hsRiposte:1.4,hsDash:2.1,gesture:3.2,inspect:8,mgSpin:1.6,wave:2.4,land:6,aqWand:2.5,aqDashSlash:1.4,aqDashStab:1.3,aqDiveCut:1.8,aqDashKick:1.3,workhammer:4.2,workscrew:4.2,worksaw:4.2,bladeH:1.5,bladeV:1.5,hammer3:2.7,gearspin:1.6,panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
+    const PER={zrExplain:4.8,zrPresent:6.4,zrObject:2.4,zrPonder:5.6,zrShock:2.2,zrRead:4.6,zrPace:4.2,zrWalkRead:4.2,obErupt:2.2,sfSpikes:2.1,sfWall:1.8,sfFist:2.4,lpOrb:1.3,lpDisc:2.1,lpWave:4.4,lpFlyBack:1.3,fly:4,flyMove:2,pyCmd:2.4,hsCmd:2.8,hsLunge:1.3,dmShot:1.3,dmCharge:2.2,dmBlast:3.2,dmScreens:6,dmCall:6,hsCut:1.05,hsRiposte:1.4,hsDash:2.1,gesture:3.2,inspect:8,mgSpin:1.6,wave:2.4,land:6,aqWand:2.5,aqDashSlash:1.4,aqDashStab:1.3,aqDiveCut:1.8,aqDashKick:1.3,workhammer:4.2,workscrew:4.2,worksaw:4.2,bladeH:1.5,bladeV:1.5,hammer3:2.7,gearspin:1.6,panic:1.6,salute:3.2,screen:4.4,metalpull:2.2,icewall:1.5,chargeH:2.3,spindash:SD.per,thrust:1.45,slash1:.95,chop1:1.05,stab1:.9,shoot:1.5,tzpunch:1.3,tzsmash:2.2,tzcharge:2.1,tzhug:2.6,grab:3.6,heat:2.2,megapunch:1.9,megastomp:2.3,attack:1.4,runpunch:2.4,leappunch:2.5,kick:1.35,flykick:2.4,stomp:2.3,headbutt:1.45,dodge:2.0,slide:2.35,powerup:2.1,swingH:1.7,swingV:1.7,slam:2.5,block:1.7,shieldbash:2.3,shieldthrow:2.2,whipH:1.8,whipV:1.8,whipBind:2.3,summon:2.4,hurt:1.4,hurtHeavy:1.6,flinch:.45,flinchHeavy:.95,bound:2.1,clash:.8,stun:2.4};
     const clipLen=c=>c==='spindash'?SD.un:PER[c]||1.5;
     // Momentos de impacto de cada golpe: [tempo, lado do punho, força]
     const HITS={sfFist:()=>[[.64,'R',1.2]],lpOrb:()=>[[.72,'ORB',.45]],lpDisc:()=>[[1.5,'DISC',2]],lpWave:()=>[[1.45,'WV',.8]],dmShot:()=>[[.44,'BOLT',.5],[.84,'BOLT',.5]],dmCharge:()=>[[1.5,'BOLT',1.1]],dmBlast:()=>[[2.27,'BOLT',2.4]],hsLunge:()=>[[.46,'W',.9]],hsCut:()=>[[.4,'W',.8]],hsRiposte:()=>[[.36,'W',.7],[.76,'W',.8]],hsDash:()=>[[.62,'W',.85],[.9,'W',.85],[1.2,'W',1.1]],mgSpin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.5,k,1],[1.1,k,1.15]];},aqWand:()=>[0,1,2,3,4,5,6,7].map(i=>[.85+i*.085+.3,'B'+i,.32]),aqDashSlash:()=>[[.55,'W',.95]],aqDashStab:()=>[[.5,'W',.85]],aqDiveCut:()=>[[.75,'W',1.3]],aqDashKick:()=>[[.5,'FR',.9]],bladeH:()=>[[.63,'W',1.4]],bladeV:()=>[[.5,'W',1.6]],hammer3:()=>[[.55,'HR',1.3],[1.2,'HL',1.3],[2,'HR',1.7],[2,'HL',1.7]],gearspin:r=>{const k=r.pts.W?'W':r.pts.SH?'SH':'R';return [[.55,k,1],[.9,k,1.1]];},chargeH:()=>[[.71,'W',1.4]],spindash:r=>r.ball&&r.pts.BALL?[[SD.hit,'BALL',1.0]]:[],thrust:()=>[[.45,'W',1.25]],slash1:()=>[[.42,'W',.8]],chop1:()=>[[.47,'W',1]],stab1:()=>[[.38,'W',.72]],tzpunch:()=>[[.4,'R',.9]],tzsmash:()=>[[.62,'S',2.2]],tzcharge:()=>[[.62,'SHD',.9]],tzhug:()=>[[.56,'C',.7]],grab:()=>[[.9,'C',.4]],megapunch:()=>[[.62,'R',3]],megastomp:()=>[[1.0,'FR',3,1]],attack:r=>[[.28,r.hip?'R':'L',.5],[.6,'R',.8]],runpunch:()=>[[.64,'R',1]],leappunch:()=>[[.88,'R',2.6]],kick:()=>[[.41,'FR',1]],flykick:()=>[[.98,'FR',1.6]],stomp:()=>[[1.0,'FR',2.2]],headbutt:()=>[[.46,'H',1.2]],powerup:()=>[[.62,'C',2.4]],swingH:()=>[[.535,'W',1.3]],swingV:()=>[[.55,'W',1.5]],slam:()=>[[.98,'W',2.6,1]],block:()=>[[.66,'SH',.6]],shieldbash:()=>[[.92,'SH',1.6]],shieldthrow:()=>[[.985,'SH',1.2]],whipH:r=>[[r.weapon==='chicote'?whipSim(r,'whipH').crack:.72,'WT',.7]],whipV:r=>[[r.weapon==='chicote'?whipSim(r,'whipV').crack:.72,'WT',.8]],whipBind:()=>[[.52,'WT',.6]]};
@@ -4246,7 +4252,7 @@
     // ================= combate: hitbox (golpe), hurtbox (corpo), dano e choque de armas =================
     // hitboxes(rig,clip,t,o) → esferas de golpe ativas agora (modelo); hurtbox(...) → cápsula do corpo.
     // duel(rigA,rigB,op) → luta entre duas gems: step(agora) resolve colisões; poseOf(i,agora) e fx(agora) para desenhar.
-    const HBR={ORB:.06,DISC:.36,WV:.5,B0:.1,B1:.1,B2:.1,B3:.1,B4:.1,B5:.1,B6:.1,B7:.1,HR:.12,HL:.12,BALL:.2,S:.2,SHD:.2,L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05,HWIN={lpOrb:[.06,.05],lpDisc:[.08,.06],lpWave:[.35,2.9],aqWand:[.05,.05],chargeH:[.09,.09],aqDashSlash:[.09,.08],aqDashStab:[.08,.06],aqDiveCut:[.09,.07],aqDashKick:[.08,.06]};// avanço com golpe: vale o arco inteiro
+    const HBR={ORB:.06,DISC:.36,WV:.5,B0:.1,B1:.1,B2:.1,B3:.1,B4:.1,B5:.1,B6:.1,B7:.1,HR:.12,HL:.12,BALL:.27,S:.2,SHD:.2,L:.075,R:.075,FL:.085,FR:.085,H:.085,C:.55,W:.14,SH:.2,WT:.09},HIT_PRE=.09,HIT_POST=.05,HWIN={lpOrb:[.06,.05],lpDisc:[.08,.06],lpWave:[.35,2.9],aqWand:[.05,.05],chargeH:[.09,.09],aqDashSlash:[.09,.08],aqDashStab:[.08,.06],aqDiveCut:[.09,.07],aqDashKick:[.08,.06]};// avanço com golpe: vale o arco inteiro
     function hitboxes(rig,clip,t,o){o=o||{};const L=rig.pts&&HITS[clip]?HITS[clip](rig):[];if(!L.length)return [];const per=o.period||PER[clip],T=PT0(t,per),bo=o.noWeapon?{}:rig.boost||{},out=[];
         L.forEach(([th,pk,k,gr],j)=>{const hw=HWIN[clip];if(T<th-(hw?hw[0]:HIT_PRE)||T>th+(hw?hw[1]:HIT_POST))return;const bk=pk==='L'||pk==='R'?bo.fist||1:pk==='FL'||pk==='FR'?bo.foot||1:pk==='H'?bo.head||1:1,p=fistAt(rig,clip,t,o,pk);
             if(clip==='megapunch'){p[2]+=rig.H*.25;}const p2=PIERCE[clip]&&pk==='W'&&rig.pts.W2&&!o.noWeapon?fistAt(rig,clip,t,o,'W2'):null;// lança: a haste inteira (da ponta para trás) atravessa
@@ -4279,7 +4285,7 @@
     function forgeK(rig,k){k.dmg*=DMG_CASTE[rig.caste]||1;k.dmg0=k.dmg;if(rig.forged)k.dmg=Math.max(k.dmg,.55);if(rig.caste==='sapphire')k.read=.97;return k;}
     function combatK(s){const d0=Math.pow(s.str/37,1.1)*(1+(s.cmb-22)/90);/* castas fracas: curva comprimida, ainda batem menos mas não ficam inofensivas */return {dmg:d0<1?.35+.65*d0:d0,take:1.4-s.res*.1,absorb:110-s.res*22,stunK:1.15-.05*s.res,walk:.55+s.spd/45,rate:.8+s.dex/95,skill:.5+s.cmb/40,read:Math.min(.85,.2+s.cun/45)};}
     // tempo de recarga (s) das habilidades no duelo, contado do início do golpe
-    const COOL={obErupt:9,sfSpikes:8,sfWall:16,sfFist:4,lpOrb:1.5,lpDisc:10,lpWave:7,aqWand:12,aqDiveCut:3.2,icewall:14,chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
+    const COOL={obErupt:9,sfSpikes:8,sfWall:16,sfFist:4,lpOrb:1.5,lpDisc:10,lpWave:7,lpFlyBack:4,aqWand:12,aqDiveCut:3.2,icewall:14,chargeH:3.2,spindash:6,shoot:1.7,grab:6,heat:10,megastomp:7,megapunch:4,flykick:3,leappunch:3.5,stomp:4,slam:3,whipBind:6,shieldthrow:5,tzhug:12,tzcharge:7,tzsmash:5,dodge:2.5};
     const PIERCE={thrust:1,stab1:1,hsLunge:1};
     const HEAVY={lpDisc:1,aqDiveCut:1,bladeV:1,hammer3:1,chargeH:1,tzsmash:1,megapunch:1,swingH:1,swingV:1,slam:1,leappunch:1,stomp:1,flykick:1};
     // ---- arma forjada caída: geometria (centro e eixos principais) de cada grupo de peças externas
@@ -4303,7 +4309,7 @@
         const alive=f=>f.state!=='poof',dF=(a,b)=>Math.hypot(b.pos[0]-a.pos[0],b.pos[1]-a.pos[1]);
         function foe(f){let o=F[f.tg];const E=F.filter(x=>x.team!==f.team&&alive(x));if(!E.length)return o&&o.team!==f.team?o:F.find(x=>x.team!==f.team);
             const n=E.reduce((a,x)=>dF(f,x)<dF(f,a)?x:a);if(!o||!alive(o)||o.team===f.team||dF(f,n)<dF(f,o)*.7)o=n;f.tg=o.i;return o;}
-        const fx=[],ev=[],WL=[],SK=[],LV=[],OBX={obErupt:1,sfSpikes:1,sfWall:1},SK_L0=(CASTE.ruby.h[0]+CASTE.ruby.h[1])/2;let started=false,last=0,roundEnd=0,qHp=-1,qT=0;
+        const fx=[],ev=[],WL=[],SK=[],LV=[],OBX={obErupt:1,sfSpikes:1,sfWall:1,lpFlyBack:1},SK_L0=(CASTE.ruby.h[0]+CASTE.ruby.h[1])/2;let started=false,last=0,roundEnd=0,qHp=-1,qT=0;
         const fwd=f=>[Math.sin(f.yaw),Math.cos(f.yaw)],Wm=f=>mul4(tM([f.pos[0],0,f.pos[1]]),rY(f.yaw));
         const len=f=>clipLen(f.clip),Tc=(f,now)=>now-f.t0,noW=f=>(f.broken||UNARMED.includes(f.clip)&&f.rig.clips&&!f.rig.clips.includes(f.clip))&&f.clip!=='summon'/* golpe desarmado que ainda está em curso quando a arma volta */,opt=f=>Object.assign(f.o,{aim:aimOf(f),noWeapon:noW(f),stunIn:f.clip==='stun'?last-f.t0:null,rag:f.rag,now:last,heat:last<f.heatUntil?Math.min(1,(f.heatUntil-last)/.8):0});
         const AIMX={stomp:1,megastomp:1,heat:1,stun:1,summon:1,bound:1,clash:1,flinch:1,flinchHeavy:1,dodge:1,slide:1,hurt:1,hurtHeavy:1};
@@ -4329,7 +4335,7 @@
             if(R.a2!=null){lo=Math.max(R.a2-tr,lo0);hi=R.a+R.r+tr*1.1;}else if(R.dashy){lo=tr*.7+R.a+R.b*(DMN[c]||DMIN)*H;hi=tr*.7+R.a+R.b*DMXc(c);}else{const zh=R.a+R.b*f.o.dash;lo=Math.max(lo0,zh-R.r-H*.1);hi=zh+R.r+tr*1.2;}
             if(hi-lo<H*.04)continue;const m=(lo+hi)/2,dd=d<lo?lo-d:d>hi?d-hi:0;if(dd<wd||dd===wd&&w&&Math.abs(m-d)<Math.abs((w[0]+w[1])/2-d)){wd=dd;w=[lo,hi];}}return w;}
         function calmT(f){const o=foe(f);return last-Math.max(f.lastAtk||0,o&&o.lastAtk||0,f.calm0||0);}
-        function start(f,c,now){if(atk(c))f.lastAtk=now;const o=foe(f),d=dF(f,o),R=reach(f,c);cool(f,c,now);f.clip=c;f.o.waveStop=null;f.o.discGone=null;f.o.orbGone=null;f.o.waterOff=null;f.cast=null;if(c==='dodge')f.sideDir=rnd()<.5?-1:1;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*(DMN[c]||DMIN),Math.min(DMXc(c),(d-bodyR(o)*.7-R.a)/R.b));
+        function start(f,c,now){if(atk(c))f.lastAtk=now;const o=foe(f),d=dF(f,o),R=reach(f,c);cool(f,c,now);f.clip=c;f.o.waveStop=null;f.o.discGone=null;f.o.orbGone=null;f.o.waterOff=null;f.cast=null;f.carry=null;if(c==='dodge')f.sideDir=rnd()<.5?-1:1;f.t0=now;f.done={};f.move=0;f.o.knock=false;f.o.bindCol=null;if(R&&R.dashy)f.o.dash=Math.max(H*(DMN[c]||DMIN),Math.min(DMXc(c),(d-bodyR(o)*.7-R.a)/R.b));
             const vw=view(o,f);if(foe(o)!==f&&rnd()<.6)return;/* ocupada com outra: muitas vezes nem percebe */if(vw<-.35||vw<.3&&rnd()<.5)return;if(R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.broken||R&&o.state==='ok'&&(o.clip==='idle'||o.clip==='walk')&&!o.plan&&!o.rig.weapon){react(o,f,c,now,R);}}
         // reação da outra: esquiva, defesa ou contragolpe no mesmo instante (choque)
         function react(o,f,c,now,R){const hitAt=now+R.th/f.k.rate,hv=HEAVY[c],u=rnd()/o.k.skill,L=avail(o),has=x=>L.includes(x);
@@ -4403,7 +4409,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
                 ev.push({type:'disc',who:o.i,by:f.i,p:h.p});fx.push({k:'splash',p:h.p,t:now,s:1});poof(o,i,now,h.p);return;}
             // Lápis — onda: arrasta quem está na frente para longe (leva pouco dano; o choque contra estrutura é que machuca)
             if(h.surge){const fv=fwd(f),dmg=(blocking?0:6)*f.k.dmg*o.k.take;o.hp=Math.max(0,o.hp-dmg);fx.push({k:'splash',p:h.p,t:now,s:1.2});ev.push({type:'wave',who:o.i,by:f.i,p:h.p});
-                if(o.state==='stun'){if(o.hp<=0)poof(o,i,now,h.p);return;}hitReact(o,f,'hurtHeavy',now,Object.assign({},h,{str:1.2}));if(o.state==='ok'||o.state==='stun')o.slide={t:now,v:H*(blocking?3.5:7),dir:fv,carry:f.i};return;}
+                if(o.state==='stun'){if(o.hp<=0)poof(o,i,now,h.p);return;}hitReact(o,f,'hurtHeavy',now,Object.assign({},h,{str:1.2}));if(o.state==='ok'||o.state==='stun')o.slide={t:now,v:H*(blocking?3.5:7),dir:fv,carry:f.i};if(!blocking&&o.state==='ok')f.carry=o.i;return;}
             if(h.quake){impact(o,f,h,1.6,now);fx.push({k:'quake',p:h.p,t:now,s:f.rig.H});ev.push({type:'quake',who:o.i,by:f.i,p:h.p});
                 if(o.state==='ok'){o.state='stun';o.stunEnd=now+1.8*o.k.stunK*(1+.15*((f.st.fus||1)-1));setClip(o,'stun',now);ev.push({type:'stun',who:o.i});}return;}
             // agarrão da Rubi: gruda no alvo e o deixa lento (cada Rubi agarrada soma lentidão)
@@ -4465,6 +4471,8 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
             if(L.includes('aqWand')&&now>=f.next&&o.state!=='poof'&&!(f.cd.aqWand>now)&&d>H*1.1&&d<H*3.8&&facing(f)){start(f,'aqWand',now);f.fleeUntil=now+PER.aqWand/f.k.rate+3.5;f.next=now+len(f)/f.k.rate+.3;return;}
             if(f.fleeUntil>now&&!vuln&&d>bodyR(f)+bodyR(o)+H*.15)return;
             if(now>=f.next&&o.state!=='poof'){
+                // Lápis: perto demais da inimiga, abre as asas e recua voando (depois volta a atirar de longe)
+                if(L.includes('lpFlyBack')&&!vuln&&d<(bodyR(f)+bodyR(o))*1.5+H*.3&&rnd()<.6){start(f,'lpFlyBack',now);f.next=now+PER.lpFlyBack+.15;return;}
                 // Obsidiana comum: forja (ou troca) a arma de lava conforme a distância
                 if(f.rig.lavaForge&&!(f.cd.obForge>now)&&!vuln&&(f.rig.weapon?rnd()<.1:rnd()<.45)){const w=pickForge(f,d);if(w){f.cd.obForge=now+8;forgeStart(f,w,now);return;}}
                 // Floco de Neve: muralha maciça curvada (uma por vez), estacas de gelo em linha até o alvo
@@ -4519,13 +4527,18 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
                 if(f.clip==='lpWave'&&f.state==='ok'&&!f.done.boom){const T=Tc(f,now);if(T>1.0&&T<2.2){const p=toW(f,fistAt(f.rig,'lpWave',T,opt(f),'WV')),hw=WL.find(w=>w.team!==f.team&&wallCross(f.pos,[p[0],p[2]],w));
                     if(hw||Math.hypot(p[0],p[2])>RA){f.done.boom=1;f.o.waveStop=T;if(hw)meltW(hw,now+.9);fx.push({k:'splash',p:[p[0],H*.35,p[2]],t:now,s:2.6});ev.push({type:'waveBoom',who:f.i,p,ice:!!hw});
                         F.forEach(e=>{if(e.team===f.team||!alive(e)||e.gone)return;if(Math.hypot(e.pos[0]-p[0],e.pos[1]-p[2])>H*1.1)return;e.hp=Math.max(0,e.hp-14*f.k.dmg*e.k.take);
-                            if(e.state==='stun'){if(e.hp<=0)poof(e,f.i,now,p);}else hitReact(e,f,'hurtHeavy',now,{p,str:1.5});});}}}
+                            if(e.state==='stun'){if(e.hp<=0)poof(e,f.i,now,p);}else hitReact(e,f,'hurtHeavy',now,{p,str:1.5});});}
+                    // onda: quem foi pega vai junto na crista, empurrada para longe até a onda estourar ou se desfazer
+                    if(f.carry!=null&&!f.done.boom){const e=F[f.carry],fv=fwd(f);if(e&&e.state==='ok'&&!e.gone){const rx=e.pos[0]-p[0],rz=e.pos[1]-p[2],sF=rx*fv[0]+rz*fv[1],sL=Math.abs(rx*fv[1]-rz*fv[0]),m=bodyR(e)*.9;
+                        if(sL<H*.8&&sF<m){const q0=e.pos.slice();e.pos[0]+=fv[0]*(m-sF);e.pos[1]+=fv[1]*(m-sF);if(WL.some(w=>wallCross(q0,e.pos,w)))e.pos=q0;/* parede de gelo segura a presa; a onda estoura nela */e.slide=null;e.plan=null;e.next=Math.max(e.next,now+.35);if(e.clip==='idle'||e.clip==='walk'||(e.clip==='flinchHeavy'&&Tc(e,now)>len(e)*.7))setClip(e,'flinchHeavy',now);}}else f.carry=null;}}
+                    else if(f.carry!=null&&T>=2.2){const e=F[f.carry];if(e&&e.state==='ok')e.slide={t:now,v:H*3,dir:fwd(f)};f.carry=null;}}
                 if(f.slide){const u=now-f.slide.t,v=f.slide.dir?[-f.slide.dir[0],-f.slide.dir[1]]:fwd(f),sp=f.slide.v*Math.exp(-5*u),p0=f.pos.slice();f.pos[0]-=v[0]*sp*dt;f.pos[1]-=v[1]*sp*dt;
                     if(f.slide.carry!=null&&!f.slide.slam&&sp>H*.8&&(Math.hypot(f.pos[0],f.pos[1])>RA*.97||WL.some(w=>wallCross(p0,f.pos,w)))){f.slide.slam=1;const by=F[f.slide.carry],p=toW(f,[0,f.rig.H*.5,0]);// arrastada contra a borda/parede: a água explode
                         f.hp=Math.max(0,f.hp-12*by.k.dmg*f.k.take);fx.push({k:'splash',p,t:now,s:1.8});ev.push({type:'waveSlam',who:f.i,by:by.i,p});f.slide.v=0;if(f.hp<=0&&f.state==='ok')down(f,now);}
                     if(u>1.2)f.slide=null;}
                 if(f.clip==='walk'&&f.mv){const v=fwd(f),sp=H*.75*f.k.walk*slowRate(f.grabbers.length)*(f.run!=null?(f.flee?1.45:1.8):1),fw=f.mv[0]*v[0]+f.mv[1]*v[1];f.pos[0]+=f.mv[0]*sp*dt;f.pos[1]+=f.mv[1]*sp*dt;f.wph+=dt*(fw<-.3?-1:1);}});
             // esquiva: passo lateral em relação à outra (sai da linha do golpe e fica de lado para ela)
+            F.forEach(f=>{if(f.clip!=='lpFlyBack'||f.state!=='ok')return;const T=Tc(f,now),L=PER.lpFlyBack;if(T>L)return;const o=foe(f);if(!o)return;const d=dF(f,o)||1,ux=(o.pos[0]-f.pos[0])/d,uz=(o.pos[1]-f.pos[1])/d,v=H*2.4*Math.PI/(2*L)*Math.sin(Math.PI*T/L)*dt;f.pos[0]-=ux*v;f.pos[1]-=uz*v;});// Lápis: recua voando ~2,4 alturas
             F.forEach(f=>{if(f.clip!=='dodge'||f.state!=='ok')return;const T=Tc(f,now);if(T>.55)return;const o=foe(f),d=dF(f,o)||1,ux=(o.pos[0]-f.pos[0])/d,uz=(o.pos[1]-f.pos[1])/d,v=f.rig.H*2.6*f.k.walk*(1-T/.55)*dt,sd=f.sideDir||1;f.pos[0]+=(uz*sd+ux*.45)*v;f.pos[1]+=(-ux*sd+uz*.45)*v;});// passo lateral e um pouco para a frente: passa pelo ombro da atacante
             // arena: ninguém sai do círculo; corpos não se sobrepõem
             F.forEach(f=>{const r=Math.hypot(f.pos[0],f.pos[1]);if(r>RA){f.pos[0]*=RA/r;f.pos[1]*=RA/r;}});
