@@ -1588,10 +1588,10 @@
                 [-1,1].forEach(e=>{boxM(m,[e*s(.28),yB-s(.03),zB],s(.012),s(.016),s(.11),woodD,0);[-1,1].forEach(f=>boxM(m,[e*s(.28),(yB-s(.04))/2,zB+f*s(.08)],s(.012),(yB-s(.04))/2,s(.012),woodD,0));});
                 parts.propBoard={data:m.data,pivot:[0,0,zB],parent:null,stones:[]};}}
         }
-        if(BA)return Object.assign(RB,{caste:'bismuth',rebel:true,bisDir:BDIR,bisArm:BA.k,bisSides:BA.side,weapon:'b'+BA.k,weaponKind:BK,weaponName:BA.n,forged:false,summon:SUM,boost:{fist:BA.k==='maca'?2.3:BA.k==='martelo'?1.4:1,foot:1,head:1},
+        if(BA)return Object.assign(RB,{caste:'bismuth',rebel:true,opts:o,bisShift:true,bisDir:BDIR,bisArm:BA.k,bisSides:BA.side,weapon:'b'+BA.k,weaponKind:BK,weaponName:BA.n,forged:false,summon:SUM,boost:{fist:BA.k==='maca'?2.3:BA.k==='martelo'?1.4:1,foot:1,head:1},
             variantName:V.n+' rebelde',smoke:hex(V.skin),variant:vk,outfitVar:ok,hair:'dreads '+hv+(band?' · faixa':'')+' · '+OU.n,gemAt,gemSide:sd,gemCol:hex('#c9a2e8'),gemSpot:GSP,pts:PTS,
             clips:(BA.k==='barricada'?RB.clips.filter(k=>['idle','walk','kick','flykick','stomp','headbutt','dodge','hurt','hurtHeavy','bound','clash','stun'].includes(k)):RB.clips.filter(k=>!['powerup','summon','spindash','slide'].includes(k))).concat(['summon'],BA.k==='machado'?['bladeH','bladeV']:BA.k==='martelo'?['hammer3']:BA.k==='barricada'?['block','shieldbash']:[])});
-        return Object.assign(RB,{caste:'bismuth',rebel:reb,bisWork:!reb,bisDir:BDIR,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,outfitVar:ok,hair:'dreads '+hv+(band?' · faixa':'')+' · '+OU.n,gemAt,gemSide:sd,gemCol:hex('#c9a2e8'),gemSpot:GSP,pts:PTS,
+        return Object.assign(RB,{caste:'bismuth',rebel:reb,opts:o,bisShift:true,bisWork:!reb,bisDir:BDIR,variantName:V.n+(reb?' rebelde':''),smoke:hex(V.skin),variant:vk,outfitVar:ok,hair:'dreads '+hv+(band?' · faixa':'')+' · '+OU.n,gemAt,gemSide:sd,gemCol:hex('#c9a2e8'),gemSpot:GSP,pts:PTS,
             clips:RB.clips.filter(k=>!(reb?['summon']:['powerup','summon','swingH','swingV','slam','chargeH']).includes(k)).concat(reb?[]:BIS_WORK)});}
     // =====================================================================
     // ÁGUA-MARINHA — menores que as Rubis, cabeça grande e redonda, cabelo chanel
@@ -4363,6 +4363,12 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         const OBF_FAR=['r_arco','r_lanca','chicote'],OBF_NEAR=['espada','machado','martelo','clava','escudo','manoplas','r_espada','r_machado','r_martelo','r_maca','r_escudo'];
         function forgeRig(r0,w){const base=r0.forgeBase||r0;base._forge=base._forge||{};if(!base._forge[w]){const v=RIG[base.caste](Object.assign({},base.opts,{weapon:w}));v.forgeBase=base;v.desc=Object.assign({},base.desc||base.opts,{weapon:w});v.variantName=base.variantName;v.stats=base.stats;base._forge[w]=v;}return base._forge[w];}
         function pickForge(f,d){const cur=f.rig.weapon?f.rig.opts.weapon:null,L=(d>H*2.6?OBF_FAR:d<H*1.3?OBF_NEAR:OBF_FAR.concat(OBF_NEAR)).filter(w=>w!==cur);return L[Math.floor(rnd()*L.length)];}
+        // Bismuto rebelde: molda os braços em machado, martelo, maça ou barricada e troca de forma quando quer (a arma é o próprio corpo)
+        const BIS_FORMS=['b_machado','b_martelo','b_maca','b_barricada'];
+        function bisRanged(o){return o.rig.weapon==='arco'&&!o.broken||!!o.rig.lapis||o.rig.caste==='demantoid'||o.rig.caste==='aquamarine'||!!o.rig.lavaForge||!!o.rig.snowflake;}
+        function pickBis(f,o,d){const cur=f.rig.bisArm?'b_'+f.rig.bisArm:null,W={b_machado:d>H*1.2?3:1.5,b_martelo:d<H*1.6?2.5:1.2,b_maca:d<H*1.2?2.5:1,b_barricada:(bisRanged(o)?2.2:.3)+(f.hp<40?1.5:0)+(o.clip&&HEAVY[o.clip]?1:0)};
+            const L=BIS_FORMS.filter(w=>w!==cur);let t=L.reduce((a,w)=>a+W[w],0)*rnd();for(const w of L){t-=W[w];if(t<=0)return w;}return L[0];}
+        function bisMorph(f,w,now){f.rig=forgeRig(f.rig,w);f.broken=true;f.clip='summon';f.t0=now;f.done={};f.plan=null;f.chg=null;f.move=0;f.next=now+PER.summon+.2;f.cd.bisMorph=now+5+rnd()*3;ev.push({type:'bisMorph',who:f.i,w});}
         function forgeStart(f,w,now){f.rig=forgeRig(f.rig,w);f.broken=true;f.clip='summon';f.t0=now;f.done={};f.plan=null;f.move=0;f.next=now+PER.summon+.3;fx.push({k:'lava',p:toW(f,[0,f.rig.H*.55,f.rig.H*.15]),t:now,s:.45});ev.push({type:'forge',who:f.i,w});}
         function setClip(f,c,now){if(f.clip==='sfFist'&&!f.done.frz&&c!=='sfFist'){f.cd.sfFist=Math.max(f.cd.sfFist||0,now+16);ev.push({type:'frostMiss',who:f.i});}/* punho gelado que não congelou: recarga longa */f.clip=c;f.t0=now;f.done={};f.plan=null;f.move=0;}
         // arma externa (forjada, não feita de luz): quando a rebelde vira poof ou é desarmada, a arma cai e fica no chão até a rodada acabar
@@ -4479,6 +4485,8 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
             if(L.includes('aqWand')&&now>=f.next&&o.state!=='poof'&&!(f.cd.aqWand>now)&&d>H*1.1&&d<H*3.8&&facing(f)){start(f,'aqWand',now);f.fleeUntil=now+PER.aqWand/f.k.rate+3.5;f.next=now+len(f)/f.k.rate+.3;return;}
             if(f.fleeUntil>now&&!vuln&&d>bodyR(f)+bodyR(o)+H*.15)return;
             if(now>=f.next&&o.state!=='poof'){
+                if(f.rig.bisShift&&!vuln&&!(f.cd.bisMorph>now)){const cur=f.rig.bisArm,rg=bisRanged(o),u=rnd();
+                    if(!cur&&u<.85||cur==='barricada'&&!rg&&f.hp>40&&u<.35||cur!=='barricada'&&rg&&d>H*1.8&&u<.25||u<.07){bisMorph(f,pickBis(f,o,d),now);return;}}
                 // Lápis: perto demais da inimiga, abre as asas e recua voando (depois volta a atirar de longe)
                 if(L.includes('lpFlyBack')&&!vuln&&d<(bodyR(f)+bodyR(o))*1.5+H*.3&&rnd()<.6){start(f,'lpFlyBack',now);f.next=now+PER.lpFlyBack+.15;return;}
                 // Obsidiana comum: forja (ou troca) a arma de lava conforme a distância
@@ -4496,6 +4504,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
                 if(f.chg&&fc&&!(reach(o,o.clip)&&reach(o,o.clip).dashy)&&fits(f,f.chg.c,d)&&(Math.abs(d-f.chg.at)<H*.6||now>f.chg.t0+1.2||calmT(f)>3)){const c=f.chg.c;f.chg=null;start(f,c,now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
                 const oR=reach(o,o.clip),oMv=!!(oR&&oR.dashy),far=oMv?[]:C.filter(c=>reach(f,c)&&reach(f,c).dashy);if(!vuln&&far.length&&d>H*1.6&&rnd()<.75){start(f,far[Math.floor(rnd()*far.length)],now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}// de longe: abre com investida
                 if(calmT(f)>3&&C.length){start(f,C[Math.floor(rnd()*C.length)],now);f.chg=null;f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
+                {const own=f.rig.bisArm&&!vuln?C.filter(c=>c==='bladeH'||c==='bladeV'||c==='hammer3'||c==='shieldbash'):[];if(own.length&&rnd()<.65){start(f,own[Math.floor(rnd()*own.length)],now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}}// Bismuto: prefere os golpes da forma que moldou
                 let pick=null;if(f.chg&&d>H*.75&&calmT(f)<=3){f.next=now+.15;}else if(vuln&&hv.length)pick=hv[Math.floor(rnd()*hv.length)];else if(vuln&&o.state==='stun'&&C.length)pick=C[Math.floor(rnd()*C.length)];/* sem golpe pesado: finaliza no braço mesmo */else if(!vuln){const u=rnd();pick=u<.2&&hv.length?hv[Math.floor(rnd()*hv.length)]:lt.length&&u<.85?lt[Math.floor(rnd()*lt.length)]:null;}
                 if(pick){start(f,pick,now);f.next=now+len(f)/f.k.rate+(.45+rnd()*1.1)*(1.5-.5*f.k.skill);return;}
                 if(!vuln)f.next=now+.25+rnd()*.5;}
