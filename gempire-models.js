@@ -3842,9 +3842,21 @@
         const T0=.24;// clarão e a forma some
         if(t<T0){const f=t/T0;out.body.scale=1+.1*f*f;out.body.flash=.7*f;return out;}
         const R=I.reformAt;
-        if(R&&t>R){const f=Math.min(1,(t-R)/.7);out.phase='reform';out.body.show=f>0;out.body.scale=.15+.85*(1-Math.pow(1-f,3));out.body.flash=.8*(1-f);out.done=f>=1;
-            // a pedra sobe e some dentro da forma
-            I.stones.forEach((st,i)=>{const g=Math.min(1,f*2.2);const p=[st.p[0],st.s*.6+(st.p[1]-st.s*.6)*g,st.p[2]];out.stones.push(mul4(m4.T(p[0],p[1],p[2]),basisMat(st.n)));});if(f>.5)out.stones=[];return out;}
+        if(R&&t>R){const u=t-R,ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TF=1.4,TB=.9,TC=.6;out.phase='reform';
+            // 1) a gema flutua do chão até o lugar dela no corpo, girando devagar e brilhando (pulsos de luz)
+            // 2) a luz toma a forma do corpo, crescendo a partir da gema, toda branca
+            // 3) o brilho se desfaz e revela as cores
+            const lift=ez(u/TF),bob=Math.sin(u*4.2)*H*.012*(u<TF+TB?1:0),spin=u*1.6,glow=.5+.5*Math.sin(u*9);
+            const fb=ez((u-TF)/TB),fc=ez((u-TF-TB)/TC);
+            out.body.show=u>TF;out.body.scale=.08+.92*(1-Math.pow(1-fb,2.2));out.body.flash=u<TF+TB?1:1-fc;out.done=u>=TF+TB+TC;
+            if(fb<.85)I.stones.forEach((st,i)=>{const y0=st.s*.6,p=[st.p[0],y0+(st.p[1]-y0)*lift+bob,st.p[2]],c=Math.cos(spin*(1-fb)),sn=Math.sin(spin*(1-fb));
+                out.stones.push(mul4(m4.T(p[0],p[1],p[2]),mul4([c,0,-sn,0,0,1,0,0,sn,0,c,0,0,0,0,1],basisMat(st.n))));
+                const wh=mix(I.smoke,[1,1,1],.8);// halo de luz em volta da gema
+                out.puffs.push({p,r:H*(.07+.05*lift+.03*glow)*(1+fb*1.5),a:(.25+.35*lift*(.6+.4*glow))*(1-fb*.5),c:wh,sd:7+i});
+                if(u>.3)out.puffs.push({p,r:H*(.16+.06*glow)*lift*(1+fb*2),a:.18*lift*(1-fb),c:wh,sd:11+i});});
+            // clarão da forma de luz se fechando
+            if(u>TF&&fc<1)out.puffs.push({p:[0,H*.5,0],r:H*(.25+.3*fb),a:.35*(1-fc)*(.4+.6*fb),c:mix(I.smoke,[1,1,1],.85),sd:5});
+            return out;}
         out.body.show=false;
         // fumaça: sprites macios que nascem pelo volume do corpo, se expandem, sobem e se desfazem
         const N=30;for(let i=0;i<N;i++){const t0=T0-.03+i*.008,life=1.0+r[i]*.9,f=(t-t0)/life;if(f<0||f>1)continue;
