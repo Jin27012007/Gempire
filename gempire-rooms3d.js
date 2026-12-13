@@ -251,13 +251,19 @@
         let nobles=[];try{nobles=T&&T.activeNobles?T.activeNobles().filter(n=>n.status==='court'):[];}catch(e){}
         nobles.slice(0,12).forEach((n,i)=>{const s=i%2?1:-1,row=Math.floor(i/2),x=s*(9.6-(row%2)*1.1),z=-23-row*3.2;
             E.push({id:'n:'+n.id,kind:'noble',x,y:0,z,yaw:s>0?-Math.PI/2:Math.PI/2,mesh:gemOpt(n.caste,n.id),name:n.name,sub:casteLabel(n.caste)+' · nobre da Corte',r:.7,top:gemTop(n.caste,n.id),act:()=>{switchScreen('governance');switchGovernanceSection('aristocracy');}});});
-        // Guardas: Quartzos do Homeworld (até 6)
+        // Guardas do Palácio: 6 postos. As Quartzos guardam o palácio até haver Topázios; cada Topázio criada entra pelo portão,
+        // assume um posto (primeiro os do trono) e a Quartzo que estava ali deixa o salão. Topázios além dos 6 postos patrulham o corredor.
         const cz=homeCensus(),tz=Math.floor(Number(cz.topaz)||0),q=Math.min(6,Math.floor(Number(cz.quartz)||0));
-        const GS=[[-4.2,-58],[4.2,-58],[-3.3,-4.6],[3.3,-4.6],[-7.4,-40],[7.4,-40]];
-        // Topázios (guarda palaciana): ao lado do trono, paradas em guarda; a terceira patrulha o corredor.
-        const used=new Set();[[2,'tz0'],[3,'tz1']].slice(0,Math.min(2,tz)).forEach(([gi,sd])=>{used.add(gi);const [x,z]=GS[gi];E.push({id:'t:'+gi,kind:'guard',x,y:0,z,yaw:Math.PI,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:'Guarda Palaciana · tocar: demonstrar golpe',r:.8,top:gemTop('topaz',sd)+.3,act:()=>{S.atk=S.atk||{};S.atk['t:'+gi]=performance.now()/1000;}});});
-        if(tz>=3){if(!S.patrol)S.patrol={z:-30,dir:-1};const pz=S.patrol;E.push({id:'patrol',kind:'guard',x:2.1,y:0,z:pz.z,yaw:pz.dir<0?Math.PI:0,walk:true,speed:1.15,phase:.4,mesh:gemOpt('topaz','tz2'),name:'Topázio',sub:'Guarda Palaciana · patrulha',r:.8,top:gemTop('topaz','tz2')+.3});}
-        for(let i=0,k=0;i<6&&k<q;i++){if(used.has(i))continue;k++;const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:z>-6?Math.PI:Math.PI*(x<0?.15:-.15),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld · tocar: golpes',r:.7,top:gemTop('quartz','guard'+i),act:()=>{S.atk=S.atk||{};S.atkC=S.atkC||{};const id='g:'+i;const rg=gemRig(gemOpt('quartz','guard'+i)),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!['idle','walk','hurt','hurtHeavy','bound','clash'].includes(c));S.atkC[id]=CY[(CY.indexOf(S.atkC[id])+1)%CY.length];if(S.atkC[id]==='powerup'){S.pow=S.pow||{};S.pow[id]=performance.now()/1000+12;}S.atk[id]=performance.now()/1000;}});}
+        const GS=GUARD_POSTS,nt=Math.min(6,tz),tzPosts=TZ_ORDER.slice(0,nt);
+        S.gsw=S.gsw||{};if(S.tzSeen==null)S.tzSeen=nt;
+        if(nt>S.tzSeen){TZ_ORDER.slice(S.tzSeen,nt).forEach((gi,k)=>{const [px]=GS[gi],had=!!(S.prevQ&&S.prevQ.has(gi));
+            S.gsw[gi]={x:Math.sign(px)*.9,z:GATE_Z+k*1.6,yaw:0,arr:false,q:had?{x:GS[gi][0],z:GS[gi][1],yaw:Math.PI,go:false}:null};});}
+        S.tzSeen=nt;Object.keys(S.gsw).forEach(k=>{if(!tzPosts.includes(+k))delete S.gsw[k];});
+        tzPosts.forEach((gi,k)=>{const sd='tz'+k,[x,z]=GS[gi],W=S.gsw[gi],mv=W&&!W.arr;
+            E.push({id:'t:'+gi,kind:'guard',x:mv?W.x:x,y:0,z:mv?W.z:z,yaw:mv?W.yaw:guardYaw(gi),walk:mv,run:mv,speed:3,phase:gi*1.7,mesh:gemOpt('topaz',sd),name:'Topázio',sub:mv?'Guarda Palaciana · assumindo o posto':'Guarda Palaciana · tocar: demonstrar golpe',r:.8,top:gemTop('topaz',sd)+.3,act:()=>{S.atk=S.atk||{};S.atk['t:'+gi]=performance.now()/1000;}});
+            const Q=W&&W.q;if(Q)E.push({id:'gq:'+gi,kind:'noble',x:Q.x,y:0,z:Q.z,yaw:Q.yaw,walk:Q.go,speed:1.4,phase:gi*.5,mesh:gemOpt('quartz','guard'+gi),name:'Quartzo',sub:Q.go?'Quartzo · deixando o posto para a Topázio':'Quartzo · aguardando a rendição',r:.7,top:gemTop('quartz','guard'+gi)});});
+        if(tz>6){if(!S.patrol)S.patrol={z:-30,dir:-1};const pz=S.patrol;E.push({id:'patrol',kind:'guard',x:2.1,y:0,z:pz.z,yaw:pz.dir<0?Math.PI:0,walk:true,speed:1.15,phase:.4,mesh:gemOpt('topaz','tz6'),name:'Topázio',sub:'Guarda Palaciana · patrulha',r:.8,top:gemTop('topaz','tz6')+.3});}else S.patrol=null;
+        S.prevQ=new Set();for(let i=0,k=0;i<6&&k<q;i++){if(tzPosts.includes(i))continue;k++;S.prevQ.add(i);const [x,z]=GS[i];E.push({id:'g:'+i,kind:'guard',x,y:0,z,yaw:guardYaw(i),mesh:gemOpt('quartz','guard'+i),name:'Guarda',sub:'Quartzo do Homeworld · Guarda do Palácio · tocar: golpes',r:.7,top:gemTop('quartz','guard'+i),act:()=>{S.atk=S.atk||{};S.atkC=S.atkC||{};const id='g:'+i;const rg=gemRig(gemOpt('quartz','guard'+i)),CY=((rg&&rg.rig.clips)||['attack']).filter(c=>!['idle','walk','hurt','hurtHeavy','bound','clash'].includes(c));S.atkC[id]=CY[(CY.indexOf(S.atkC[id])+1)%CY.length];if(S.atkC[id]==='powerup'){S.pow=S.pow||{};S.pow[id]=performance.now()/1000+12;}S.atk[id]=performance.now()/1000;}});}
         // Safiras do Império (até 3): passeiam pelo salão e às vezes param à espera de uma visão; não lutam,
         // cada uma anda sempre com a sua guarda de Rubis (até 5 por Safira, enquanto houver Rubis no censo)
         {const ns=Math.min(3,Math.floor(Number(cz.sapphire)||0));let rl=Math.floor(Number(cz.ruby)||0);S.saph=S.saph||{};
@@ -365,7 +371,13 @@
     // os pares são distribuídos em rodízio entre os tipos; os grupos crescem primeiro (até 10, duas fileiras de 5) e só então entra um tipo novo
     function jadeKind(i,n){const K=Math.min(JADE_TYPES.length,Math.max(3,Math.ceil(n/10))),pairs=Math.ceil(n/2),p=i>>1,g=p%K;const [v,nm,sh]=JADE_TYPES[g];return {v,n:nm,shape:sh,g,K,pairs};}
     const jadeMesh=(i,n)=>{const K=jadeKind(i,n);return gemOpt('jade','jade'+i,{variant:K.v,shape:K.shape});};
-    function jadeSub(P){return P.mode==='walk'?'Jade · passeando pelo salão':'Jade · aristocrata da Corte';}
+    function jadeSub(P,Q,talk){const both=Q&&(Q.mode==='idle'||Q.mode==='chat')&&Math.hypot(Q.x-P.x,Q.z-P.z)<3;
+        return P.mode==='walk'?(P.pair?'Jade · passeando com a amiga pelo salão':'Jade · passeando pelo salão'):both&&(P.mode==='idle'||P.mode==='chat')?(talk?'Jade · contando as novidades da Corte':'Jade · ouvindo a amiga, muito interessada'):'Jade · aristocrata da Corte';}
+    // conversa: as duas da dupla se revezam falando (gesto gracioso com os braços) enquanto a outra escuta
+    function jadeTalking(P,Q,i,now){if(!(P.mode==='idle'||P.mode==='chat')||!Q||!(Q.mode==='idle'||Q.mode==='chat')||Math.hypot(Q.x-P.x,Q.z-P.z)>3){P.tk=null;return false;}
+        const p=i>>1,turn=Math.floor((now+p*1.7)/4.2)%2===(i&1);if(turn&&P.tk==null)P.tk=now;if(!turn)P.tk=null;return turn;}
+    // destino de um passeio da dupla: outro canto do salão do mesmo lado (longe do tapete), e o deslocamento da parceira ao lado
+    function jadeStroll(P){const sd=P.hx<0?-1:1,x=sd*(3.6+Math.random()*7.5),z=-12-Math.random()*40,a=Math.random()*Math.PI*2;return [x,z,Math.sin(a)*1.25,Math.cos(a)*1.25];}
     const JADE_LINES=['Que salão adorável hoje. Quase digno de mim.','Você reparou na minha saia? Claro que reparou.','Uma Jade nunca se apressa. As coisas é que se apressam até ela.','Ouvi dizer que uma Pérola derrubou um vaso. Que horror delicioso.','Ah, a Corte… tanta gente, tão pouca elegância.','Se a Diamante perguntar, eu estava aqui o tempo todo. Graciosamente.','Lutar? Querida, eu tenho Quartzos para isso.'];
     function jadeTalk(n){const nj=Object.keys(S.jades||{}).length,bl=S.ball;
         say({who:n,text:esc(bl?'Shh! Estamos no meio do baile, querida. Olhe as saias girando.':JADE_LINES[Math.floor(Math.random()*JADE_LINES.length)])+'<small>Aristocrata da Corte: leve, pomposa e nada interessada em lutar.'+(nj<2?' Para um baile são precisas ao menos duas Jades.':'')+'</small>',
@@ -497,6 +509,20 @@
                 else{r.walk=false;r.run=false;const lk=MG_SLOTS[k%2],out=P.mode==='inspect'||FEAR.includes(P.mode)?P.yaw+Math.PI+Math.atan2(lk[0],-lk[1])*.6:P.yaw;r.yaw=turnA(r.yaw,out,dt*3);}// parada: vigiando para trás e para os lados
                 const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3.2:1.4;}});
             if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.clip=morgClip(P);e.phase=P.mode==='inspect'?-(P.t0||0):(+id.split(':')[1])*.83;e.sub=morgSub(P);}}}
+    // ---- Guarda do Palácio: postos e rendição das Quartzos pelas Topázios ----
+    const GUARD_POSTS=[[-4.2,-58],[4.2,-58],[-3.3,-4.6],[3.3,-4.6],[-7.4,-40],[7.4,-40]],TZ_ORDER=[2,3,0,1,4,5],GATE_Z=-60.5;
+    const guardYaw=i=>{const [x,z]=GUARD_POSTS[i];return z>-6?Math.PI:Math.PI*(x<0?.15:-.15);};
+    function stepGuardSwap(dt){const G=S.gsw;if(!G)return;
+        for(const k in G){const W=G[k],gi=+k,[px,pz]=GUARD_POSTS[gi],e=S.ents.find(x=>x.id==='t:'+gi);
+            if(!W.arr){const dx=px-W.x,dz=pz-W.z,d=Math.hypot(dx,dz);
+                if(d<.15){W.arr=true;W.x=px;W.z=pz;}else{W.yaw=turnA(W.yaw,Math.atan2(dx,dz),dt*6);const st=Math.min(d,3*dt);W.x+=dx/d*st;W.z+=dz/d*st;}
+                if(e){e.x=W.arr?px:W.x;e.z=W.arr?pz:W.z;e.yaw=W.arr?guardYaw(gi):W.yaw;e.walk=e.run=!W.arr;e.sub=W.arr?'Guarda Palaciana · tocar: demonstrar golpe':'Guarda Palaciana · assumindo o posto';}}
+            else if(e)e.yaw=turnA(e.yaw,guardYaw(gi),dt*3);
+            const Q=W.q,qe=S.ents.find(x=>x.id==='gq:'+gi);
+            if(Q){if(!Q.go){const dt2=Math.hypot(W.x-Q.x,W.z-Q.z);Q.yaw=turnA(Q.yaw,Math.atan2(W.x-Q.x,W.z-Q.z),dt*2);if(W.arr||dt2<3.2)Q.go=true;}
+                else{const tx=Q.x<0?-2.6:2.6,dx=tx-Q.x,dz=GATE_Z-1.5-Q.z,d=Math.hypot(dx,dz);if(d<.3){W.q=null;}else{Q.yaw=turnA(Q.yaw,Math.atan2(dx,dz),dt*4);const st=Math.min(d,1.4*dt);Q.x+=dx/d*st;Q.z+=dz/d*st;}}
+                if(qe){if(!W.q)qe.hide=true;else{qe.x=Q.x;qe.z=Q.z;qe.yaw=Q.yaw;qe.walk=Q.go;qe.sub=Q.go?'Quartzo · deixando o posto para a Topázio':'Quartzo · aguardando a rendição';}}}
+            if(W.arr&&!W.q)delete G[k];}}
     // ---- Supervisoras no salão real ----
     const OFFS=[
         {k:'hs',c:'hessonite',n:'Hessonita',role:'General dos Exércitos',sec:'hessonite',x:-4.8,z:-9,yaw:Math.PI/2,tx:-1.3,pc:'#f3b38c',on:()=>!!(window.isHessoniteCommandActive&&window.isHessoniteCommandActive())},
@@ -624,19 +650,26 @@
             if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.sub=pyroSub(P);}}
         stepRubyFuse(dt,now);}
     function stepJades(dt){if(!S.jades)return;const now=performance.now()/1000,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k);
-        const nj=Object.keys(S.jades).length;if(S.ballNext==null)S.ballNext=now+25;if(!S.ball&&!S.raid&&nj>=2&&now>S.ballNext&&!prefs().calm)startBall();else if(!S.ball&&now>S.ballNext)S.ballNext=now+30;
+        const nj=Object.keys(S.jades).length;// sem baile automático: no salão as Jades só passeiam e conversam (o baile acontece quando a Diamante pede)
+        
         stepBall(dt,now);const B=S.ball;
         for(const id in S.jades){const P=S.jades[id],i=+id.split(':')[1];
             if(!FEAR.includes(P.mode)){const r=seesRebel(P.x,P.z,P.yaw)||frightNear(P);if(r){if(P.mode==='ball')endBall();startFear(P,r,now);}}
             if(FEAR.includes(P.mode)){if(!fearStep(P,dt,now,3.2)){P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+.4+Math.random()*1.4;}
                 else{const e=S.ents.find(x=>x.id===id);if(e){const fl=P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=fl;e.run=fl;e.speed=fl?3.2:.7;e.clip=fl?null:'panic';e.phase=i*.37;e.sub=fl?'Jade · fugindo para a guarda!':P.mode==='recoil'?'Jade · recuando, apavorada':'Jade · escondida atrás da guarda';}continue;}}
             if(P.mode==='ball'){const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;const st=B&&B.stage;e.walk=st==='gather'&&P.walk;e.run=false;e.speed=1.8;e.clip=st==='bow'||st==='bow2'?'bow':st==='chor'?'ball':st==='set'?'dance':null;e.phase=st==='bow'||st==='bow2'||st==='chor'?-B.t0:0;e.sub='Jade · dançando no baile';}continue;}
-            if(P.mode==='idle'&&now>P.until){if(Math.random()<.5){const a=Math.random()*(Math.PI*2),r=1.2+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*r;P.tz=P.hz+Math.cos(a)*r;P.mode='walk';P.back=false;}else P.until=now+6+Math.random()*10;}
+            const Q=S.jades['jd:'+(i^1)],lead=!(i&1)&&Q;
+            // a dupla passeia junta até outro canto do salão, para e conversa um tempo, e depois volta ao seu lugar
+            if(P.mode==='idle'&&now>P.until&&(!Q||!(i&1))){if(lead&&Q.mode==='idle'&&Math.random()<.65){const D=jadeStroll(P);
+                    P.tx=D[0];P.tz=D[1];Q.tx=D[0]+D[2];Q.tz=D[1]+D[3];[P,Q].forEach(J=>{J.mode='walk';J.back=false;J.pair=true;J.pause=0;});}
+                else if(!Q&&Math.random()<.5){const a=Math.random()*(Math.PI*2),r=1.2+Math.random()*1.6;P.tx=P.hx+Math.sin(a)*r;P.tz=P.hz+Math.cos(a)*r;P.mode='walk';P.back=false;P.pair=false;}
+                else P.until=now+6+Math.random()*10;}
+            if(P.mode==='chat'&&now>P.until){P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pair=false;P.pause=now+Math.random()*.8;}
             if(P.mode==='walk'){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
-                if(d<.15){if(!P.back){P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+2+Math.random()*3;}else{P.mode='idle';P.until=now+8+Math.random()*12;}}
+                if(d<.15){if(!P.back&&P.pair){P.mode='chat';P.until=Q&&Q.mode==='chat'?Q.until:now+12+Math.random()*10;}else if(!P.back){P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=now+2+Math.random()*3;}else{P.mode='idle';P.until=now+8+Math.random()*12;}}
                 else if(!(P.pause>now)){P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*2);const f=Math.max(0,Math.cos(wrap(Math.atan2(dx,dz)-P.yaw)));P.x+=Math.sin(P.yaw)*.7*f*dt;P.z+=Math.cos(P.yaw)*.7*f*dt;}}
-            if(P.mode==='idle'){const j=S.jades['jd:'+(i^1)],ty=j?Math.atan2(j.x-P.x,j.z-P.z):jadeFace(i);P.yaw=turn(P.yaw,ty,dt*1.5);}
-            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'&&!(P.pause>now);e.run=false;e.speed=.7;e.clip=null;e.phase=0;e.sub=jadeSub(P);}}}
+            if(P.mode==='idle'||P.mode==='chat'){const near=Q&&(Q.mode==='idle'||Q.mode==='chat')&&Math.hypot(Q.x-P.x,Q.z-P.z)<3,ty=near?Math.atan2(Q.x-P.x,Q.z-P.z):jadeFace(i);P.yaw=turn(P.yaw,ty,dt*1.5);}
+            const talk=jadeTalking(P,Q,i,now),e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=P.mode==='walk'&&!(P.pause>now);e.run=false;e.speed=.7;e.clip=talk?'grace':null;e.phase=talk?-P.tk:0;e.sub=jadeSub(P,Q,talk);}}}
     // ------------------------------------------------------------ Nefritas: pilotas em naves de patrulha
     // Andam em grupos de até 5 numa nave maior; a Capitã vai no assento central (à frente) pilotando pelo painel.
     // A nave entra pelo hangar, faz a ronda sobre o salão, pousa e a tripulação desce para esticar as pernas.
@@ -979,7 +1012,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepOffs(dt);stepNeph(dt);nfSync();
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepOffs(dt);stepGuardSwap(dt);stepNeph(dt);nfSync();
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
@@ -1018,5 +1051,5 @@
     window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')startRaid({});}catch(e){}});
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={pearlAwaken,offCall,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
+    window.GempireRooms3D={pearlAwaken,offCall,_stepGuard:stepGuardSwap,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
 })();
