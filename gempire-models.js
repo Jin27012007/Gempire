@@ -1130,7 +1130,7 @@
             ell(mb,[c[0],c[1],c[2]+u*r*.3],r*.38,r*.4,r*.35,shade(col,-.12),0,{lat:4,lon:8});};
         const covered=oc!=='nenhuma';
         // ---------------- tronco estreito (cintura fina, curva suave do peito) e quadril em gota
-        const TR=[[bodyY-s(.04),s(.05),s(.038)],[bodyY,s(.041),s(.032)],[bodyY+s(.05),s(.044),s(.034)],[SY-s(.065),s(.05),s(.04)],[SY-s(.035),s(.053),s(.039)],[SY-s(.01),sw*.95,s(.034)],[SY+s(.008),sw*.72,s(.028)],[SY+s(.018),s(.022),s(.017)],[SY+s(.024),s(.013),s(.012)]];
+        const TR=[[bodyY-s(.04),s(.05),s(.038)],[bodyY,s(.041),s(.032)],[bodyY+s(.05),s(.044),s(.034)],[SY-s(.065),s(.05),s(.04)],[SY-s(.035),s(.053),s(.039)],[SY-s(.014),sw*.9,s(.035)],[SY+s(.002),sw*.74,s(.03)],[SY+s(.012),sw*.48,s(.024)],[SY+s(.019),s(.019),s(.016)],[SY+s(.026),s(.0125),s(.012)]];
         const TS=lathe(B,TR,24,()=>skin);
         const trAt=y=>{if(y<=TR[0][0])return [TR[0][1],TR[0][2]];for(let k=0;k<TR.length-1;k++)if(y<=TR[k+1][0]){const f=(y-TR[k][0])/(TR[k+1][0]-TR[k][0]);return [TR[k][1]+(TR[k+1][1]-TR[k][1])*f,TR[k][2]+(TR[k+1][2]-TR[k][2])*f];}const L=TR[TR.length-1];return [L[1],L[2]];};
         const HR=[[hipY-s(.065),s(.026),s(.024)],[hipY-s(.045),s(.047),s(.038)],[hipY-s(.012),s(.058),s(.043)],[hipY+s(.022),s(.054),s(.04)],[bodyY-s(.03),s(.05),s(.038)]];
@@ -1138,6 +1138,9 @@
         // roupa do tronco: collant de decote canoa (o vestido e a túnica usam a mesma base)
         const TY=[bodyY-s(.04),bodyY,bodyY+s(.05),SY-s(.065),SY-s(.035),SY-s(.012)],TOP=lathe(B,TY.map((y,i)=>{const [a,b]=trAt(y),k=i===TY.length-1?1.02:1.06;return [y,a*k+s(.0015),b*k+s(.0015)];}),24,()=>bodyCol);
         if(oc==='collant'||oc==='tutu')decal(B,TOP,[[-s(.03),SY-s(.012)],[s(.03),SY-s(.012)],[s(.012),SY-s(.04)],[-s(.012),SY-s(.04)]],skin,s(.002));// decote em gota
+        // ponta do ombro arredondada no tronco: cobre a junta e desce em curva suave até o braço
+        [-1,1].forEach(e=>{const S=AR[e>0?'L':'R'].S;ell(B,[S[0]-e*s(.009),S[1]-s(.009),S[2]],s(.021),s(.017),s(.02),skin,0,{lat:8,lon:12});
+            tube(B,[[e*s(.012),SY+s(.02),-s(.002),s(.01)],[e*s(.032),SY+s(.01),0,s(.014)],[S[0]-e*s(.012),S[1]-s(.004),S[2],s(.016)]],10,()=>skin,{});});
         // pescoço longo e fino
         tube(B,[[0,SY+s(.0),-s(.002),s(.0125)],[0,neckY+s(.01),-s(.003),s(.011)]],10,()=>skin,{});
         // ---------------- saias (peça "skirt" pendurada no quadril): tule curto, vestido longo ou barra da túnica
@@ -1163,8 +1166,9 @@
             tube(P['foot'+L],[[F[0],F[1]+s(.004),F[2],s(.0092)],[F[0],s(.026),F[2]+s(.016),s(.0125)],[F[0]+e*s(.002),s(.014),F[2]+s(.055),s(.0095)],[F[0]+e*s(.003),s(.0075),F[2]+s(.095),s(.0012)]],10,()=>legC,{});});
         // ---------------- braços finos e longos; mãos de dedos compridos
         [-1,1].forEach(e=>{const L=e>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F,d=V3.norm(V3.sub(F,E));
-            ell(P['arm'+L],[S[0]-e*s(.004),S[1]-s(.01),S[2]],s(.022),s(.02),s(.021),skin,0,{lat:8,lon:12});
-            const M1=V3.add(S,V3.mul(V3.sub(E,S),.45));tube(P['arm'+L],[[S[0],S[1]-s(.008),S[2],s(.019)],[M1[0],M1[1],M1[2],s(.0155)],[E[0],E[1],E[2],s(.0125)]],12,()=>skin,{});
+            // ombro: o deltoide sai da curva do tronco e afina para dentro do braço (sem bola solta)
+            const da=V3.norm(V3.sub(E,S)),dS=(k)=>V3.add(S,V3.mul(da,s(k))),M1=V3.add(S,V3.mul(V3.sub(E,S),.45)),c0=[S[0]-e*s(.007),S[1]-s(.012),S[2]];
+            ell(P['arm'+L],[S[0]-e*s(.002),S[1]-s(.012),S[2]],s(.016),s(.016),s(.017),skin,0,{lat:7,lon:12});tube(P['arm'+L],[[c0[0],c0[1],c0[2],s(.012)],[S[0]-e*s(.001),S[1]-s(.014),S[2],s(.0172)],[...dS(.03),s(.019)],[...dS(.075),s(.0165)],[M1[0],M1[1],M1[2],s(.015)],[E[0],E[1],E[2],s(.0125)]],14,()=>skin,{});
             if(acc.includes('mangas')){const c=V3.add(S,V3.mul(V3.sub(E,S),.18));ell(P['arm'+L],[c[0]+e*s(.006),c[1],c[2]],s(.034),s(.032),s(.033),oc==='tunica'?oC:oC2,0,{lat:7,lon:12});
                 const c2=V3.add(S,V3.mul(V3.sub(E,S),.36));lathe(P['arm'+L],[[c2[1]-s(.006),s(.021),s(.021)],[c2[1]+s(.006),s(.021),s(.021)]].map(([y,a,b])=>[y,a,b]),12,()=>shade(oC,-.2),{});}
             ell(P['fore'+L],E,s(.0125),s(.0125),s(.0125),skin,0,{lat:6,lon:10});
@@ -1177,12 +1181,12 @@
         const hy=s(.905),HK=1.13,HPF=[[-.086,.004,.004],[-.082,.016,.017],[-.074,.03,.032],[-.06,.042,.046],[-.04,.051,.056],[-.015,.057,.063],[.015,.061,.067],[.042,.061,.066],[.062,.055,.059],[.077,.042,.045],[.086,.022,.024],[.09,.003,.003]];
         const HS=lathe(Hm,HPF.map(([y,a,b])=>[hy+s(y*1.04),s(a*HK),s(b*HK)]),28,()=>skin);
         tube(Hm,[[0,neckY-s(.012),-s(.003),s(.011)],[0,hy-s(.072),-s(.006),s(.0105)]],10,()=>skin,{});
-        const ey=hy-s(.004);[-1,1].forEach(e=>{const ex=e*s(.028),z=HS.z(ex,ey);if(gemAt==='eye'&&e===sd)return;
-            ell(Hm,[ex,ey,z-s(.002)],s(.0125),s(.019),s(.006),hex('#ffffff'),.05,{lat:6,lon:14});
-            ell(Hm,[ex+e*s(.001),ey-s(.002),z+s(.002)],s(.0078),s(.0115),s(.004),eyeC,0,{lat:5,lon:12});
-            ell(Hm,[ex+e*s(.001),ey-s(.003),z+s(.0045)],s(.0035),s(.005),s(.002),hex('#141018'),0,{lat:4,lon:8});
+        const ey=hy-s(.004);[-1,1].forEach(e=>{const ex=e*s(.03),z=HS.z(ex,ey);if(gemAt==='eye'&&e===sd)return;
+            ell(Hm,[ex,ey,z-s(.002)],s(.0152),s(.019),s(.006),hex('#ffffff'),.05,{lat:6,lon:14});
+            ell(Hm,[ex+e*s(.001),ey-s(.002),z+s(.002)],s(.0094),s(.0115),s(.004),eyeC,0,{lat:5,lon:12});
+            ell(Hm,[ex+e*s(.001),ey-s(.003),z+s(.0045)],s(.0043),s(.005),s(.002),hex('#141018'),0,{lat:4,lon:8});
             ell(Hm,[ex+e*s(.003),ey+s(.004),z+s(.006)],s(.0024),s(.0024),s(.0015),hex('#ffffff'),.4,{lat:3,lon:6});
-            const by=ey+s(.027);decal(Hm,HS,[[ex-e*s(.012),by-s(.002)],[ex+e*s(.014),by+s(.002)],[ex+e*s(.014),by-s(.001)],[ex-e*s(.012),by-s(.005)]].map(p=>e<0?p:p),shade(hairC,-.3),s(.0015));
+            const by=ey+s(.027);decal(Hm,HS,[[ex-e*s(.014),by-s(.002)],[ex+e*s(.016),by+s(.002)],[ex+e*s(.016),by-s(.001)],[ex-e*s(.014),by-s(.005)]].map(p=>e<0?p:p),shade(hairC,-.3),s(.0015));
             if(pers==='timida')ell(Hm,[e*s(.038),ey-s(.024),HS.z(e*s(.038),ey-s(.024))-s(.001)],s(.011),s(.006),s(.003),mix(skin,hex('#ff7fa8'),.45),0,{lat:3,lon:8});});
         const nY=ey-s(.022),nz=HS.z(0,nY),ND=V3.norm([0,-.22,1]),NL=s(.05);
         tube(Hm,[[0,nY+s(.008),nz-s(.006),s(.0105)],[0,nY+ND[1]*NL*.35,nz+ND[2]*NL*.35,s(.0068)],[0,nY+ND[1]*NL*.75,nz+ND[2]*NL*.75,s(.003)],[0,nY+ND[1]*NL,nz+ND[2]*NL,s(.0006)]],10,()=>shade(skin,-.02),{});
@@ -1217,7 +1221,7 @@
         // ---------------- pedra: pérola em cabochão, em qualquer ponto do corpo
         const so={stoneColor:gemC},gs=s(.026),LS=sd>0?'L':'R',nrm=V3.norm;
         if(gemAt==='forehead'){const y=hy+s(.045);setStone(Hm,'pearl',so,[0,y,HS.z(0,y)+s(.008)],nrm([0,.35,1]),gs*.62);}
-        else if(gemAt==='eye'){const ex=sd*s(.028);setStone(Hm,'pearl',so,[ex,ey,HS.z(ex,ey)+s(.004)],nrm([sd*.25,0,1]),gs*.62);}
+        else if(gemAt==='eye'){const ex=sd*s(.03);setStone(Hm,'pearl',so,[ex,ey,HS.z(ex,ey)+s(.004)],nrm([sd*.25,0,1]),gs*.62);}
         else if(gemAt==='nose'){const q=[0,nY+ND[1]*NL*.3+s(.006),nz+ND[2]*NL*.3];setStone(Hm,'pearl',so,q,nrm([0,1,.35]),gs*.3);}
         else if(gemAt==='cheek'){const x=sd*s(.04),y=hy-s(.03);setStone(Hm,'pearl',so,[x,y,HS.z(x,y)+s(.003)],nrm([sd*.55,0,1]),gs*.42);}
         else if(gemAt==='chest'){const y=SY-s(.04);setStone(B,'pearl',so,[0,y,TOP.z(0,y)+s(.006)],[0,.1,1],gs*.72);}
