@@ -471,8 +471,8 @@
         const guest=(caste,seed,o)=>mk(Object.assign({guest:true,caste,x:(Math.random()-.5)*1.6,z:GALA.gateZ,yaw:0,hidden:true,opt:gemOpt(caste,seed,{weapon:'nenhuma'}),name:casteLabel(caste)},o));
         const pairUp=(cat,list)=>{for(let i=0;i<list.length;i+=2){const mem=list.slice(i,i+2).filter(Boolean);if(mem.length)groups.push({cat,mem,esc:[],name:mem.length>1?GALA_CATS.find(c=>c[0]===cat)[1]:mem[0].name});}};
         const lady=(cat,eid)=>{const L=res(eid,cat);if(!L)return;const es=[];for(let k=0;k<5;k++){const r=res(eid+':r'+k,'ruby');if(r)es.push(r);}groups.push({cat,mem:[L],esc:es,name:L.name});};
-        // Jades (até 16, em duplas pela ordem do salão)
-        const nj=Object.keys(S.jades||{}).length;pairUp('jade',Object.keys(S.jades||{}).map(k=>+k.split(':')[1]).sort((a,b)=>a-b).slice(0,16).map(i=>res('jd:'+i,'jade',{jade:i})).filter(Boolean));
+        // Jades: todas as do salão (até 60, em até 6 tipos de 10); entram em duplas só para a apresentação, saindo do seu lugar no salão
+        const nj=Object.keys(S.jades||{}).length;pairUp('jade',Object.keys(S.jades||{}).map(k=>+k.split(':')[1]).sort((a,b)=>a-b).slice(0,60).map(i=>res('jd:'+i,'jade',{jade:i})).filter(Boolean));
         pairUp('quartz',Array.from({length:Math.min(6,Math.floor(Number(cz.quartz)||0))},(_,k)=>guest('quartz','gala_q'+k)));
         pairUp('agate',Array.from({length:Math.min(4,Math.floor(Number(cz.agate)||0))},(_,k)=>guest('agate','gala_a'+k)));
         Object.keys(S.saph||{}).forEach(id=>lady('sapphire',id));Object.keys(S.pyros||{}).forEach(id=>lady('pyrope',id));
