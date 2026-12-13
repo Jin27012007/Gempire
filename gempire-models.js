@@ -3838,17 +3838,24 @@
     function puffMesh(){const mb=mesh();ell(mb,[0,0,0],1,1,1,[1,1,1],0,{lat:9,lon:14});return smoothNormals(mb,80);}
     const m4={T:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],S:k=>[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]};
     function basisMat(n,up){const [u,v,w]=basis(n);return [u[0],u[1],u[2],0,w[0],w[1],w[2],0,v[0],v[1],v[2],0,0,0,0,1];}// eixo y da pedra = normal
+    // reforma: matriz de uma parte do corpo enquanto a forma de luz se espalha a partir da gema (null = parte inteira)
+    function reformMat(PS,rig,PMn,n){const S=PS&&PS.body&&PS.body.spread,pt=rig&&rig.parts[n];if(!S||!pt||!PMn)return null;
+        if(!pt._c){const d=pt.data,c=[0,0,0];let k=0;for(let i=0;i<d.length;i+=10*7){c[0]+=d[i];c[1]+=d[i+1];c[2]+=d[i+2];k++;}pt._c=k?c.map(v=>v/k):(pt.pivot||[0,0,0]).slice();}
+        const q=[0,1,2].map(i=>PMn[i]*pt._c[0]+PMn[4+i]*pt._c[1]+PMn[8+i]*pt._c[2]+PMn[12+i]),o=S.o,dd=Math.hypot(q[0]-o[0],q[1]-o[1],q[2]-o[2]);
+        let k=(S.r-dd)/S.band;if(k>=1)return null;k=k<=0?.0005:k*k*(3-2*k);return [k,0,0,0,0,k,0,0,0,0,k,0,o[0]*(1-k),o[1]*(1-k),o[2]*(1-k),1];}
     function poofAt(I,t){const H=I.H,r=I.rnd,out={body:{show:true,scale:1,flash:0},puffs:[],stones:[],done:false,phase:'poof'};
         const T0=.24;// clarão e a forma some
         if(t<T0){const f=t/T0;out.body.scale=1+.1*f*f;out.body.flash=.7*f;return out;}
         const R=I.reformAt;
-        if(R&&t>R){const u=t-R,ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TF=1.4,TB=.9,TC=.6;out.phase='reform';
+        if(R&&t>R){const u=t-R,ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x),TF=1.4,TB=1.2,TC=.6;out.phase='reform';
             // 1) a gema flutua do chão até o lugar dela no corpo, girando devagar e brilhando (pulsos de luz)
             // 2) a luz toma a forma do corpo, crescendo a partir da gema, toda branca
             // 3) o brilho se desfaz e revela as cores
             const lift=ez(u/TF),bob=Math.sin(u*4.2)*H*.012*(u<TF+TB?1:0),spin=u*1.6,glow=.5+.5*Math.sin(u*9);
             const fb=ez((u-TF)/TB),fc=ez((u-TF-TB)/TC);
             out.body.show=u>TF;out.body.scale=.08+.92*(1-Math.pow(1-fb,2.2));out.body.flash=u<TF+TB?1:1-fc;out.done=u>=TF+TB+TC;
+            // a forma de luz é projetada da pedra e se espalha: cada parte nasce na gema e cresce para fora, as mais distantes por último
+            if(I.stones.length&&u>TF&&fb<1){const o=I.stones[0].p,band=H*.35;out.body.anchor=o.slice();out.body.spread={o:o.slice(),r:-band*.2+(H*1.15+band)*Math.pow(fb,1.15),band};}
             if(fb<.85)I.stones.forEach((st,i)=>{const y0=st.s*.6,p=[st.p[0],y0+(st.p[1]-y0)*lift+bob,st.p[2]],c=Math.cos(spin*(1-fb)),sn=Math.sin(spin*(1-fb));
                 out.stones.push(mul4(m4.T(p[0],p[1],p[2]),mul4([c,0,-sn,0,0,1,0,0,sn,0,c,0,0,0,0,1],basisMat(st.n))));
                 const wh=mix(I.smoke,[1,1,1],.8);// halo de luz em volta da gema
@@ -4747,7 +4754,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
         iceWallMesh,propMesh,rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
-        poofInfo,poofAt,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
+        poofInfo,poofAt,reformMat,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
         register(kind,fn){if(typeof fn==='function'){REG[kind]=fn;try{window.dispatchEvent(new CustomEvent('gempire-models',{detail:kind}));}catch(e){}}},
         has:k=>!!REG[k],

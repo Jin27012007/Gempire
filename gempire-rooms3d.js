@@ -845,12 +845,12 @@
         return model(e.x,y,e.z,yaw,s);
     }
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
-    function drawEnt(e,t,mir,dim,BS,flash){let m=null;if(e.fus){drawFusing(e,t,dim);return;}const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
+    function drawEnt(e,t,mir,dim,BS,flash,PSr){let m=null;if(e.fus){drawFusing(e,t,dim);return;}const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
                 const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,canRun=e.run&&rg.rig.clips&&(rg.rig.clips.includes('run')||!!rg.rig.parts.shinL),lc=canRun?'run':'walk',PO={freq:canRun?Math.min(2.3,sp/(L*2.5)):Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?lc:'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0);if(ck&&e.walk&&!calm)PO.loco={clip:lc,t:t+(e.phase||0),freq:PO.freq,w:1};// golpe em movimento: pernas da corrida, tronco e braços do golpe
                 const PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
-                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,1);}
+                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
             m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
@@ -870,7 +870,7 @@
         for(const P of L){const e=P.ent,st=P.st,EM0=entMatrix(e,t);
             st.stones.forEach((SM,i)=>{if(SM)drawMesh(stoneBuf(P,i),mul(EM0,SM),dim,null,1);});
             (st.shards||[]).forEach(sh=>drawMesh(stoneBuf(P,sh.i,'shattered'),mul(EM0,sh.M),dim,null,1));
-            if(st.body.show){const k=st.body.scale,h=P.info.H*.5;drawEnt(e,t,mir,dim,[k,0,0,0,0,k,0,0,0,0,k,0,0,h*(1-k),0,1],st.body.flash);}}
+            if(st.body.show){const sp=st.body.spread&&M().reformMat&&gemRig(e.mesh),k=sp?1:st.body.scale,h=P.info.H*.5;drawEnt(e,t,mir,dim,[k,0,0,0,0,k,0,0,0,0,k,0,0,h*(1-k),0,1],st.body.flash,sp?st:null);}}
         drawTex(S.winQ,S.tex.win,mir?MIR:I4,mir?.4:1.08,mir?1:0);drawTex(S.hgQ,S.tex.hg,mir?MIR:I4,mir?.4:1,mir?1:0);
     }
     // Poof: S.poofs[chave] = {t0, info, ent (foto), src}. Poof de teste (API) se reforma em REFORM s; poof vindo do
