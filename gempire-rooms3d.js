@@ -278,7 +278,7 @@
         // Morganitas do Império (até 4): arquitetas da corte; passeiam e param diante dos pilares, da janela e do portão analisando a estrutura;
         // ao avistar uma rebelde recuam escondendo a boca nas mangas e fogem para trás da guarda, como as outras aristocratas
         // cada uma tem a sua guarda particular de Rubis (até 2, das Rubis que sobraram depois das guardas das Safiras)
-        {const nm=Math.min(4,Math.floor(Number(cz.morganite)||0));S.morgs=S.morgs||{};Object.keys(S.morgs).forEach(k=>{if(+k.split(':')[1]>=nm)delete S.morgs[k];});
+        {const nm=Math.max(0,Math.min(4,Math.floor(Number(cz.morganite)||0)-(offOn('mg')?1:0)));S.morgs=S.morgs||{};Object.keys(S.morgs).forEach(k=>{if(+k.split(':')[1]>=nm)delete S.morgs[k];});
             let rl=Math.max(0,Math.floor(Number(cz.ruby)||0)-Object.values(S.saph||{}).reduce((a,Q)=>a+(Q.rb?Q.rb.length:0),0));
             for(let i=0;i<nm;i++){const id='mg:'+i,[hx,hz]=morgSpot(i);let P=S.morgs[id];if(!P)P=S.morgs[id]={hx,hz,x:hx,z:hz,yaw:Math.PI,mode:'idle',until:performance.now()/1000+2+Math.random()*6,tx:null,tz:null};
                 P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const o=morgSlot(P,P.rb.length);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
@@ -292,6 +292,17 @@
                 P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const o=morgSlot(P,P.rb.length);P.rb.push({x:o[0],z:o[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
                 P.rb.forEach((r,k)=>{const rs='pyguard'+i+'_'+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.sp||1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:pyGSub(r),r:.55,top:gemTop('ruby',rs),hide:!!r.hid});});
                 const mv=P.mode==='walk'||P.mode==='flee';E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:mv,run:P.mode==='flee',speed:P.mode==='flee'?3:.7,phase:i*.71,mesh:gemOpt('pyrope','py'+i),name:'Piropo',sub:pyroSub(P),r:.6,top:gemTop('pyrope','py'+i)});}}
+        // Supervisoras (Hessonita, Demantoide, Morganita): ficam no salão com a sua Pérola e guarda de Rubis (se sobrarem);
+        // tocar numa delas → ela caminha até o trono (Pérola e guarda acompanham) e abre a aba dela
+        {S.offs=S.offs||{};const L=OFFS.filter(o=>offOn(o.k));Object.keys(S.offs).forEach(k=>{if(!L.some(o=>o.k===k))delete S.offs[k];});
+            let rl=Math.max(0,Math.floor(Number(cz.ruby)||0)-[S.saph,S.morgs,S.pyros].reduce((a,G)=>a+Object.values(G||{}).reduce((b,Q)=>b+(Q.rb?Q.rb.length:0),0),0));
+            L.forEach((o,i)=>{let P=S.offs[o.k];if(!P)P=S.offs[o.k]={hx:o.x,hz:o.z,x:o.x,z:o.z,yaw:o.yaw,mode:'idle'};const id='of:'+o.k;
+                if(!P.pl){const q=offSlot(P,OF_PL);P.pl={x:q[0],z:q[1],yaw:P.yaw,walk:false,run:false};}
+                P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const q=offSlot(P,OF_RB[P.rb.length]);P.rb.push({x:q[0],z:q[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
+                const ps='pl_'+o.k,po=gemOpt('pearl',ps,{color:o.pc});
+                E.push({id:id+':p',kind:'noble',x:P.pl.x,y:0,z:P.pl.z,yaw:P.pl.yaw,walk:P.pl.walk,run:P.pl.run,speed:P.pl.run?3:1.4,phase:i*.7+.3,mesh:po,name:'Pérola da '+o.n,sub:'Assistente da '+o.n+' · tocar: chamar a '+o.n,r:.5,top:gemTop('pearl',ps),act:()=>offCall(o.k)});
+                P.rb.forEach((r,k)=>{const rs='ofguard_'+o.k+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3.2:1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda particular da '+o.n,r:.55,top:gemTop('ruby',rs)});});
+                const os='of_'+o.c;E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:offMoving(P),speed:P.sp||.9,phase:i*.9,mesh:gemOpt(o.c,os),name:o.n,sub:offSub(o,P),r:.65,top:gemTop(o.c,os),act:()=>offCall(o.k)});});}
         // Nefritas (até 10): grupos de até 5 em naves de patrulha, a Capitã no centro; armeiros nas paredes
         {const nn=Math.min(10,Math.floor(Number(cz.nephrite)||0)),ns=Math.ceil(nn/5);S.nfs=S.nfs||[];if(S.nfs.length>ns)S.nfs.length=ns;
             if(ns)SCN.racks.forEach(([x,z,y],j)=>E.push({id:'nfr:'+j,kind:'rack',x,y:0,z,yaw:y,rack:1,name:'Armeiro',sub:'Armas ao alcance das Nefritas',r:1.3,top:2.4}));
@@ -486,6 +497,36 @@
                 else{r.walk=false;r.run=false;const lk=MG_SLOTS[k%2],out=P.mode==='inspect'||FEAR.includes(P.mode)?P.yaw+Math.PI+Math.atan2(lk[0],-lk[1])*.6:P.yaw;r.yaw=turnA(r.yaw,out,dt*3);}// parada: vigiando para trás e para os lados
                 const g=S.ents.find(x=>x.id===id+':r'+k);if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3.2:1.4;}});
             if(e){const mv=P.mode==='walk'||P.mode==='flee';e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=mv;e.run=P.mode==='flee';e.speed=P.mode==='flee'?3:.7;e.clip=morgClip(P);e.phase=P.mode==='inspect'?-(P.t0||0):(+id.split(':')[1])*.83;e.sub=morgSub(P);}}}
+    // ---- Supervisoras no salão real ----
+    const OFFS=[
+        {k:'hs',c:'hessonite',n:'Hessonita',role:'General dos Exércitos',sec:'hessonite',x:-4.8,z:-9,yaw:Math.PI/2,tx:-1.3,pc:'#f3b38c',on:()=>!!(window.isHessoniteCommandActive&&window.isHessoniteCommandActive())},
+        {k:'dm',c:'demantoid',n:'Demantoide',role:'Supervisora Científica',sec:'demantoid',x:4.8,z:-9,yaw:-Math.PI/2,tx:1.3,pc:'#a7e5bb',on:()=>typeof isInjectorManagerActive==='function'&&isInjectorManagerActive()},
+        {k:'mg',c:'morganite',n:'Morganita',role:'Arquiteta-chefe',sec:'morganite',x:-5.4,z:-13.4,yaw:Math.PI/2,tx:0,pc:'#f6bfd0',on:()=>typeof empireMorganites==='function'&&empireMorganites()>=1}];
+    const OF_PL=[-.85,-.25],OF_RB=[[.9,-.85],[-.9,-1.35]],OF_TZ=-5.9;
+    function offOn(k){const o=OFFS.find(x=>x.k===k);try{return !!(o&&o.on());}catch(e){return false;}}
+    function offSlot(P,l){const c=Math.cos(P.yaw),s=Math.sin(P.yaw);return [P.x+l[0]*c+l[1]*s,P.z-l[0]*s+l[1]*c];}
+    const offMoving=P=>P.mode==='go'||P.mode==='back';
+    function offSub(o,P){const n=(P.rb||[]).length,g=n?' · '+n+' Rubi'+(n>1?'s':'')+' de guarda':'';
+        return P.mode==='go'?o.n+' · a caminho do trono':P.mode==='arrive'||P.mode==='audience'?o.n+' · diante do trono':P.mode==='back'?o.n+' · voltando ao posto':o.role+' · com a sua Pérola'+g+' · tocar: chamar ao trono';}
+    function offOpen(o){try{switchScreen('governance');switchGovernanceSection(o.sec);}catch(e){console.error(e);}}
+    function offCall(k){const P=S.offs&&S.offs[k],o=OFFS.find(x=>x.k===k);if(!P||!o)return;try{if(S.dlg)closeDlg();}catch(e){}
+        if(P.mode==='arrive'||P.mode==='audience'){P.mode='audience';P.until=performance.now()/1000+2.5;offOpen(o);return;}
+        P.mode='go';P.tx=o.tx;P.tz=OF_TZ;}
+    function stepOffs(dt){if(!S.offs)return;const now=performance.now()/1000;
+        for(const k in S.offs){const P=S.offs[k],o=OFFS.find(x=>x.k===k);if(!o)continue;const id='of:'+k;
+            const fol=[P.pl].concat(P.rb||[]),sl=[OF_PL].concat(OF_RB);
+            if(offMoving(P)){const dx=P.tx-P.x,dz=P.tz-P.z,d=Math.hypot(dx,dz);
+                if(d<.12){if(P.mode==='go'){P.mode='arrive';P.until=now+1;}else P.mode='idle';P.sp=0;}
+                else{const lag=fol.reduce((m,r,j)=>{if(!r)return m;const q=offSlot(P,sl[j]);return Math.max(m,Math.hypot(q[0]-r.x,q[1]-r.z));},0),sp=(P.mode==='go'?1.5:.9)*(lag>2.5?.5:1);
+                    P.yaw=turnA(P.yaw,Math.atan2(dx,dz),dt*4);const f=Math.max(0,Math.cos(wrapA(Math.atan2(dx,dz)-P.yaw))),st=Math.min(d,sp*f*dt);P.x+=Math.sin(P.yaw)*st;P.z+=Math.cos(P.yaw)*st;P.sp=sp;}}
+            else if(P.mode==='arrive'){P.yaw=turnA(P.yaw,0,dt*4);if(now>P.until){P.mode='audience';P.until=now+2.5;offOpen(o);}}
+            else if(P.mode==='audience'){P.yaw=turnA(P.yaw,0,dt*4);if(now>P.until){P.mode='back';P.tx=P.hx;P.tz=P.hz;}}
+            else P.yaw=turnA(P.yaw,o.yaw,dt*2);
+            fol.forEach((r,j)=>{if(!r)return;const q=offSlot(P,sl[j]),dx=q[0]-r.x,dz=q[1]-r.z,d=Math.hypot(dx,dz);
+                if(d>.12){const sp=Math.min(d*2.5,d>2.5?3.2:1.6);r.x+=dx/d*Math.min(d,sp*dt);r.z+=dz/d*Math.min(d,sp*dt);r.walk=true;r.run=d>2.5;r.yaw=turnA(r.yaw,Math.atan2(dx,dz),dt*6);}
+                else{r.walk=false;r.run=false;r.yaw=turnA(r.yaw,P.yaw,dt*3);}
+                const g=S.ents.find(x=>x.id===(j?id+':r'+(j-1):id+':p'));if(g){g.x=r.x;g.z=r.z;g.yaw=r.yaw;g.walk=r.walk;g.run=r.run;g.speed=r.run?3.2:1.4;}});
+            const e=S.ents.find(x=>x.id===id);if(e){e.x=P.x;e.z=P.z;e.yaw=P.yaw;e.walk=offMoving(P);e.speed=P.sp||.9;e.sub=offSub(o,P);}}}
     function pyroSpot(i){const sd=i%2?1:-1,k=i>>1;return [sd*(4.8+k*1.2),-16-k*7];}
     function pyroSub(P){const n=(P.rb||[]).length,g=n?' · '+n+' Rubi'+(n>1?'s':'')+' de guarda':'';return P.mode==='command'?'Piropo · ordenando o ataque!':P.mode==='watch'?'Piropo · assistindo à guarda lutar':P.mode==='flee'?'Piropo · fugindo para a guarda!':P.mode==='recoil'?'Piropo · recuando':P.mode==='cower'?'Piropo · escondida atrás da guarda':'Piropo · Dama da Corte'+g;}
     function pyGSub(r){return r.mode==='rally'?'Guarda da Piropo · correndo para se fundir (+30% de velocidade)':r.mode==='charge'||r.mode==='fight'?'Guarda da Piropo · atacando sob ordens (+30% de velocidade)':'Guarda particular da Piropo';}
@@ -929,7 +970,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepNeph(dt);nfSync();
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepOffs(dt);stepNeph(dt);nfSync();
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
@@ -968,5 +1009,5 @@
     window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')startRaid({});}catch(e){}});
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={pearlAwaken,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
+    window.GempireRooms3D={pearlAwaken,offCall,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
 })();
