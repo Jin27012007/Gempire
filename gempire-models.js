@@ -1389,9 +1389,9 @@
             if(pers==='timida')ell(Hm,[e*s(.038),ey-s(.024),HS.z(e*s(.038),ey-s(.024))-s(.001)],s(.011),s(.006),s(.003),mix(skin,hex('#ff7fa8'),.45),0,{lat:3,lon:8});});
         const nY=ey-s(.022),nz=HS.z(0,nY),ND=V3.norm([0,-.22,1]),NL=s(.05);
         {// nariz: peça única de seção oval (mais larga que alta); a base nasce afundada no rosto e se abre em curva suave (sem emenda nem bolinha)
-            const NV2=16,NA2=18,u=[1,0,0],v=V3.norm(V3.cross(ND,u)),nb=[0,nY+s(.012),nz-s(.012)],LT=NL+s(.012),rings=[];
-            for(let k=0;k<=NV2;k++){const t=k/NV2,c=V3.add(nb,V3.mul(ND,LT*t)),fl=1+.22*Math.pow(Math.max(0,1-t/.25),2),w=s(.023)*Math.pow(1-t,.72)*fl+s(.0008),h=s(.0105)*Math.pow(1-t,.85)*(1+.5*Math.pow(Math.max(0,1-t/.3),2))+s(.0005),rg=[];
-                for(let i=0;i<=NA2;i++){const a=i/NA2*TAU,cs=Math.cos(a),sn=Math.sin(a),dn=sn<0?1.12:1;rg.push(V3.add(c,V3.add(V3.mul(u,cs*w),V3.mul(v,sn*h*dn))));}rings.push([c,rg]);}
+            const NV2=16,NA2=24,u=[1,0,0],v=V3.norm(V3.cross(ND,u)),nb=[0,nY+s(.012),nz-s(.012)],LT=NL+s(.012),rings=[];
+            for(let k=0;k<=NV2;k++){const t=k/NV2,c=V3.add(nb,V3.mul(ND,LT*t)),fl=1+.22*Math.pow(Math.max(0,1-t/.25),2),w=s(.021)*Math.pow(1-t,.8)*fl+s(.0008),h=s(.0185)*Math.pow(1-t,.8)*fl+s(.0008),rg=[];
+                for(let i=0;i<=NA2;i++){const a=i/NA2*TAU,cs=Math.cos(a),sn=Math.sin(a),dn=sn<0?.92:1;rg.push(V3.add(c,V3.add(V3.mul(u,cs*w),V3.mul(v,sn*h*dn))));}rings.push([c,rg]);}
             for(let k=0;k<NV2;k++)for(let i=0;i<NA2;i++){const [c0,r0]=rings[k],[c1,r1]=rings[k+1];face(Hm,V3.mul(V3.add(c0,c1),.5),[r0[i],r0[i+1],r1[i+1],r1[i]],shade(skin,-.02-.02*k/NV2));}
             const [ct,rt]=rings[NV2];for(let i=0;i<NA2;i++)face(Hm,V3.sub(ct,ND),[ct,rt[i],rt[i+1]],shade(skin,-.04));}
         {const my=ey-s(.052),cv=pers==='alegre'?.006:pers==='orgulhosa'||pers==='formal'?.0:.003;decal(Hm,HS,[[-s(.011),my+s(cv)],[s(.011),my+s(cv)],[s(.008),my],[-s(.008),my]],shade(skin,-.42),s(.0015));
@@ -1510,7 +1510,7 @@
         const so={stoneColor:gemC},gs=s(.026),LS=sd>0?'L':'R',nrm=V3.norm;
         if(gemAt==='forehead'){const y=hy+s(.045);setStone(Hm,'pearl',so,[0,y,HS.z(0,y)+s(.008)],nrm([0,.35,1]),gs*.62);}
         else if(gemAt==='eye'){const ex=sd*s(.03);setStone(Hm,'pearl',so,[ex,ey,HS.z(ex,ey)+s(.004)],nrm([sd*.25,0,1]),gs*.62);}
-        else if(gemAt==='nose'){const q=[0,nY+s(.012)+ND[1]*NL*.3+s(.009),nz-s(.012)+ND[2]*(NL+s(.012))*.3];setStone(Hm,'pearl',so,q,nrm([0,1,.35]),gs*.34);}
+        else if(gemAt==='nose'){const q=[0,nY+s(.012)+ND[1]*NL*.3+s(.009),nz-s(.012)+ND[2]*(NL+s(.012))*.3];q[1]+=s(.006);setStone(Hm,'pearl',so,q,nrm([0,1,.35]),gs*.34);}
         else if(gemAt==='cheek'){const x=sd*s(.04),y=hy-s(.03);setStone(Hm,'pearl',so,[x,y,HS.z(x,y)+s(.003)],nrm([sd*.55,0,1]),gs*.42);}
         else if(gemAt==='chest'){const y=SY-s(.04);setStone(B,'pearl',so,[0,y,zT(0,y)+s(.006)],[0,.1,1],gs*.72);}
         else if(gemAt==='navel'){const y=bodyY+s(.01);setStone(B,'pearl',so,[0,y,zT(0,y)+s(.004)],[0,0,1],gs*.62);}
