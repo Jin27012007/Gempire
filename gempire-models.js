@@ -3817,7 +3817,7 @@
                 for(const kk of JF){const d=(a[kk]||0)-(b[kk]||0);if(d)q[kk]=(q[kk]||0)+d*f;}
                 if(a.t||b.t){const ta=a.t||[0,0,0],tb=b.t||[0,0,0],t0=q.t||[0,0,0];q.t=[t0[0]+(ta[0]-tb[0])*f,t0[1]+(ta[1]-tb[1])*f,t0[2]+(ta[2]-tb[2])*f];}}}
         return Q||P;}
-    function poseOfBase0(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.aqua)return aquaPose(rig,clip,t,o);if(rig.lapis)return lapisPose(rig,clip,t,o);if(rig.pearl)return pearlPose(rig,clip,t,o);if(rig.morg)return morgPose(rig,clip,t,o);if(rig.pyro)return pyroPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.zircon)return zirPose(rig,clip,t,o);if(rig.obsidian)return obsPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    function poseOfBase0(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.dia3d)return diaPose(rig,clip,t,o);if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.aqua)return aquaPose(rig,clip,t,o);if(rig.lapis)return lapisPose(rig,clip,t,o);if(rig.pearl)return pearlPose(rig,clip,t,o);if(rig.morg)return morgPose(rig,clip,t,o);if(rig.pyro)return pyroPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.zircon)return zirPose(rig,clip,t,o);if(rig.obsidian)return obsPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -4421,6 +4421,131 @@
             // estilhaçada (morte): ao assentar no chão, a pedra se parte em pedaços
             if(I.shatter&&dt>tf+.3){out.stones[out.stones.length-1]=null;(out.shards=out.shards||[]).push({i,M:m4.T(x,0,z)});}});
         out.done=t>T0+2;return out;}
+    // ---------------- Diamantes 3D: a silhueta escolhida no criador vira volume.
+    // A frente é a própria silhueta (contorno e tons das faces); a profundidade vem da distância até a borda
+    // (perfil circular limitado), e cada região de tom ganha um leve relevo, como as facetas do desenho.
+    // Partes: root > body > upper > head, e body > hem (barra do vestido). A versão sentada é dobrada no quadril e
+    // nos joelhos uma vez só, na montagem, e vem com o trono.
+    const DIA_H=6.2,DIA_CACHE=new Map();
+    function diaBodies(){try{if(typeof window!=='undefined'&&window.GempireDiamondBodies)return window.GempireDiamondBodies;if(typeof GempireDiamondBodies!=='undefined')return GempireDiamondBodies;}catch(e){}return null;}
+    function diaStyles(){const B=diaBodies();return B?Object.keys(B):[];}
+    function edt1(f,n,d,v,z){let k=0;v[0]=0;z[0]=-1e20;z[1]=1e20;const S=(q,p)=>((f[q]+q*q)-(f[p]+p*p))/(2*q-2*p);
+        for(let q=1;q<n;q++){let s=S(q,v[k]);while(s<=z[k]){k--;s=S(q,v[k]);}k++;v[k]=q;z[k]=s;z[k+1]=1e20;}
+        k=0;for(let q=0;q<n;q++){while(z[k+1]<q)k++;d[q]=(q-v[k])*(q-v[k])+f[v[k]];}}
+    // distância euclidiana (em pixels) de cada pixel até o pixel mais próximo com alvo=false
+    function edt(tgt,w,h){const INF=1e12,g=new Float64Array(w*h),n=Math.max(w,h),f=new Float64Array(n),d=new Float64Array(n),v=new Int32Array(n),z=new Float64Array(n+1);
+        for(let i=0;i<w*h;i++)g[i]=tgt[i]?INF:0;
+        for(let x=0;x<w;x++){for(let y=0;y<h;y++)f[y]=g[y*w+x];edt1(f,h,d,v,z);for(let y=0;y<h;y++)g[y*w+x]=d[y];}
+        for(let y=0;y<h;y++){for(let x=0;x<w;x++)f[x]=g[y*w+x];edt1(f,w,d,v,z);for(let x=0;x<w;x++)g[y*w+x]=Math.sqrt(d[x]);}return g;}
+    function diaGrid(style){const B=diaBodies();if(!B)return null;const s=B[style]||B.regal;if(!s)return null;if(s._g)return s._g;
+        const bin=typeof atob==='function'?atob(s.rle):Buffer.from(s.rle,'base64').toString('binary'),w=s.w,h=s.h,code=new Uint8Array(w*h);let k=0;
+        for(let i=0;i<bin.length;i+=2){const c=bin.charCodeAt(i),n=bin.charCodeAt(i+1);code.fill(c,k,k+n);k+=n;}
+        const ins=code.map(c=>c?1:0),out=ins.map(c=>1-c),dIn=edt(ins,w,h),dOut=edt(out,w,h),sd=new Float32Array(w*h);
+        for(let i=0;i<w*h;i++)sd[i]=ins[i]?dIn[i]-.5:-(dOut[i]-.5);
+        let top=h,bot=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(code[y*w+x]){if(y<top)top=y;if(y>bot)bot=y;}
+        return s._g={w,h,code,sd,top,bot:bot+1,anchors:s.anchors||{},label:s.label};}
+    function diaMesh(o){const style=o.style||o.bodySilhouette||'regal',G=diaGrid(style);if(!G)return null;
+        const cols=[o.color,o.color2,o.color3].map((c,i)=>hex(c||o.color||'#f1f5f9')),seated=!!o.seated;
+        const K=[style,cols.map(c=>c.map(v=>v.toFixed(3)).join(',')).join('|'),seated?1:0,o.gemPos||'chest',o.gemSize||'medium'].join('#');if(DIA_CACHE.has(K))return DIA_CACHE.get(K);
+        const {w,h,code,sd,top,bot,anchors}=G,ST=2,NX=Math.floor((w-1)/ST)+1,NY=Math.floor((h-1)/ST)+1,H=DIA_H,KP=H/(bot-top);
+        const sdAt=(u,v)=>{const x=Math.max(0,Math.min(w-1.001,u-.5)),y=Math.max(0,Math.min(h-1.001,v-.5)),x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,i=y0*w+x0;
+            return sd[i]*(1-fx)*(1-fy)+sd[i+1]*fx*(1-fy)+sd[i+w]*(1-fx)*fy+sd[i+w+1]*fx*fy;};
+        const codeAt=(u,v)=>{const x=Math.max(0,Math.min(w-1,Math.floor(u))),y=Math.max(0,Math.min(h-1,Math.floor(v)));return code[y*w+x];};
+        const NV=NX*NY,vs=new Float32Array(NV),inc=new Uint8Array((NX-1)*(NY-1)),used=new Uint8Array(NV);
+        for(let i=0;i<NY;i++)for(let j=0;j<NX;j++)vs[i*NX+j]=sdAt(j*ST+.5,i*ST+.5);
+        for(let i=0;i<NY-1;i++)for(let j=0;j<NX-1;j++){const a=i*NX+j;if(vs[a]>0||vs[a+1]>0||vs[a+NX]>0||vs[a+NX+1]>0){inc[i*(NX-1)+j]=1;used[a]=used[a+1]=used[a+NX]=used[a+NX+1]=1;}}
+        // raio da maior bola interna que cobre cada vértice (pontos da crista carimbam o seu disco)
+        const capPx=.072*(bot-top),R=new Float32Array(NV);for(let i=0;i<NV;i++)R[i]=Math.max(0,vs[i]);
+        for(let i=1;i<NY-1;i++)for(let j=1;j<NX-1;j++){const a=i*NX+j,s=vs[a];if(s<=ST*.5)continue;let rid=true;
+            for(let di=-1;di<=1&&rid;di++)for(let dj=-1;dj<=1;dj++)if((di||dj)&&vs[a+di*NX+dj]>s){rid=false;break;}if(!rid)continue;
+            const r=s/ST,rr=Math.ceil(r);for(let di=-rr;di<=rr;di++){const ii=i+di;if(ii<0||ii>=NY)continue;for(let dj=-rr;dj<=rr;dj++){const jj=j+dj;if(jj<0||jj>=NX||di*di+dj*dj>r*r)continue;const b=ii*NX+jj;if(s>R[b])R[b]=s;}}}
+        // tom de cada vértice e distância (em vértices) até outro tom: relevo das facetas
+        const vc=new Uint8Array(NV);for(let i=0;i<NY;i++)for(let j=0;j<NX;j++){let c=codeAt(j*ST+.5,i*ST+.5);if(!c&&used[i*NX+j]){for(let r=1;r<=3&&!c;r++)for(let di=-r;di<=r&&!c;di++)for(let dj=-r;dj<=r&&!c;dj++)c=codeAt(j*ST+.5+dj,i*ST+.5+di);}vc[i*NX+j]=c||8;}
+        const shOf=c=>{const lum=(c-1)/14*255;return Math.max(.25,Math.min(1.42,1+((lum-128)/128)*.86));},vsh=new Float32Array(NV);
+        for(let i=0;i<NY;i++)for(let j=0;j<NX;j++){let s=0,n=0;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const c=codeAt(j*ST+.5+dj,i*ST+.5+di);if(c){s+=shOf(c)*(di||dj?1:2);n+=di||dj?1:2;}}vsh[i*NX+j]=n?s/n:shOf(vc[i*NX+j]);}
+        const td=new Uint8Array(NV).fill(3);for(let i=0;i<NY;i++)for(let j=0;j<NX;j++){const a=i*NX+j;if(vs[a]<=0){td[a]=0;continue;}
+            for(let r=1;r<3;r++){let hit=false;for(let di=-r;di<=r&&!hit;di++)for(let dj=-r;dj<=r;dj++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=NY||jj>=NX)continue;const b=ii*NX+jj;if(vs[b]>0&&Math.abs(vc[b]-vc[a])>1){hit=true;break;}}if(hit){td[a]=r;break;}}}
+        const anc=(k)=>{const m=/^custom:([\d.]+),([\d.]+)$/.exec(String(k||''));if(m)return [Number(m[1]),Number(m[2])];return anchors[k]||anchors.chest||[.5,.38];};
+        const AH=anc('head'),AC=anchors.chest||[.5,.38],AB=anchors.belly||[.5,.52],cxPx=AC[0]*w;
+        const X=u=>(u-cxPx)*KP,Y=v=>(bot-v)*KP;
+        // posições: vértices de fora encostam no contorno (gradiente da distância), com z=0
+        const P=new Float32Array(NV*3),Z=new Float32Array(NV);
+        for(let i=0;i<NY;i++)for(let j=0;j<NX;j++){const a=i*NX+j;if(!used[a])continue;let u=j*ST+.5,v=i*ST+.5,s=vs[a];
+            if(s<=0){const gx=sdAt(u+1,v)-sdAt(u-1,v),gy=sdAt(u,v+1)-sdAt(u,v-1),gl=Math.hypot(gx,gy)||1,mv=Math.max(-ST*1.5,s);u-=gx/gl*mv;v-=gy/gl*mv;Z[a]=0;}
+            else{const Rr=Math.max(.5,Math.min(R[a],capPx)),dd=Math.min(s,Rr),q=1-dd/Rr;let z=Rr*Math.sqrt(Math.max(0,1-q*q));if(s>capPx)z+=Math.min(s-capPx,capPx)*.3;
+                Z[a]=z*KP*.92;}
+            P[a*3]=X(u);P[a*3+1]=Y(v);P[a*3+2]=0;}
+        // suaviza o volume (tira os degraus da grade); a borda fica em z=0. Depois entra o relevo das facetas.
+        {const T=new Float32Array(NV);for(let it=0;it<8;it++){T.set(Z);for(let i=1;i<NY-1;i++)for(let j=1;j<NX-1;j++){const a=i*NX+j;if(vs[a]<=0)continue;
+                Z[a]=T[a]*.4+(T[a-1]+T[a+1]+T[a-NX]+T[a+NX])*.15;}}
+            const rl=new Float32Array(NV);for(let a=0;a<NV;a++)if(vs[a]>0)rl[a]=H*.0045*(td[a]/3)*(.55+.9*vc[a]/15);
+            for(let i=1;i<NY-1;i++)for(let j=1;j<NX-1;j++){const a=i*NX+j;if(vs[a]>0)Z[a]+=rl[a]*.5+(rl[a-1]+rl[a+1]+rl[a-NX]+rl[a+NX])*.125;}}
+        // cor: degradê vertical das três cores (como o vitral do criador) vezes o tom do desenho
+        const colOf=(a,back)=>{const i=Math.floor(a/NX),yf=Math.min(1,Math.max(0,i*ST/h)),seg=yf<.5?0:1,l=yf<.5?yf*2:(yf-.5)*2,base=cols[seg].map((c,k)=>c+(cols[seg+1][k]-c)*l);
+            const sh=vsh[a]*(back?.82:1);return base.map(c=>Math.min(1,c*sh));};
+        // juntas (em coordenadas da imagem) e partes por célula
+        const vNeck=(AH[1]+(AC[1]-AH[1])*.55)*h,vWaist=AB[1]*h,vHip=vWaist+.045*h,vKnee=vHip+(bot-vHip)*.46;
+        const lab=new Uint8Array((NX-1)*(NY-1));// 0 body 1 upper 2 head 3 hem
+        {const ci=Math.min(NY-2,Math.floor(AH[1]*h/ST)),cj=Math.min(NX-2,Math.floor(AH[0]*w/ST)),st=[];let best=-1,bd=1e9;
+            for(let i=0;i<NY-1;i++)for(let j=0;j<NX-1;j++)if(inc[i*(NX-1)+j]&&(i+.5)*ST<vNeck){const d=(i-ci)**2+(j-cj)**2;if(d<bd){bd=d;best=i*(NX-1)+j;}}
+            if(best>=0){lab[best]=2;st.push(best);while(st.length){const c=st.pop(),i=Math.floor(c/(NX-1)),j=c%(NX-1);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=NY-1||jj>=NX-1)return;const b=ii*(NX-1)+jj;if(inc[b]&&!lab[b]&&(ii+.5)*ST<vNeck){lab[b]=2;st.push(b);}});}}}
+        for(let i=0;i<NY-1;i++)for(let j=0;j<NX-1;j++){const c=i*(NX-1)+j;if(!inc[c]||lab[c]===2)continue;const v=(i+.5)*ST;lab[c]=v<vWaist?1:v>vKnee&&!seated?3:0;}
+        // normais suaves por lado (frente z>0, costas z<0)
+        const NF=new Float32Array(NV*3),NB=new Float32Array(NV*3),pos=(a,sg)=>[P[a*3],P[a*3+1],Z[a]*sg];
+        const tris=[];for(let i=0;i<NY-1;i++)for(let j=0;j<NX-1;j++){const c=i*(NX-1)+j;if(!inc[c])continue;const a=i*NX+j,b=a+1,d=a+NX,cc=d+1;tris.push([a,d,cc,lab[c]],[a,cc,b,lab[c]]);
+            // emendas: a célula da junta também entra na parte vizinha (sem fresta quando as partes giram)
+            const ex=new Set();[[1,0],[-1,0],[0,1],[0,-1]].forEach(([di,dj])=>{const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=NY-1||jj>=NX-1)return;const b2=ii*(NX-1)+jj;if(inc[b2]&&lab[b2]!==lab[c])ex.add(lab[b2]);});
+            ex.forEach(L=>tris.push([a,d,cc,L,1],[a,cc,b,L,1]));}
+        const acc=(N,t,sg)=>{const A=pos(t[0],sg),B=pos(t[1],sg),C=pos(t[2],sg),u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+            for(let k=0;k<3;k++){const q=t[k]*3;N[q]+=n[0]*sg;N[q+1]+=n[1]*sg;N[q+2]+=n[2]*sg;}};
+        tris.forEach(t=>{if(t[4])return;acc(NF,t,1);acc(NB,t,-1);});
+        // dobra para sentar: quadril e joelhos, só na faixa central (asas e capas apenas encolhem)
+        const yH=Y(vHip),yK=Y(vKnee),drop=yH-yK,bnd=H*.035,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+        let hw=0;{const r=Math.floor(vHip);let x0=Math.floor(cxPx),x1=x0;while(x0>0&&code[r*w+x0-1])x0--;while(x1<w-1&&code[r*w+x1+1])x1++;hw=Math.max(.06*(bot-top),(x1-x0)/2)*KP;}
+        const rotYZ=(p,cy,cz,al)=>{const y=p[1]-cy,z=p[2]-cz,c=Math.cos(al),s=Math.sin(al);return [p[0],cy+y*c-z*s,cz+y*s+z*c];};
+        const seatX=(p,n)=>{if(!seated)return [p,n];const y=p[1];if(y>=yH+bnd)return [[p[0],y-drop,p[2]],n];
+            const a2=Math.PI/2*sm((yK+bnd-y)/(2*bnd)),s1=sm((yH+bnd-y)/(2*bnd)),a1=-Math.PI/2*s1,kz=1-.5*s1,p2=[p[0],y,p[2]*kz],nl=Math.hypot(n[0],n[1],n[2]/kz)||1,n2=[n[0]/nl,n[1]/nl,n[2]/kz/nl];
+            let q=rotYZ(p2,yK,0,a2);q=rotYZ(q,yH,0,a1);q[1]-=drop;let m=rotYZ(n2,0,0,a2);m=rotYZ(m,0,0,a1);
+            const wx=1-sm((Math.abs(p[0])-hw*1.1)/(H*.08));if(wx>=1)return [q,m];
+            const c=[p[0],y>=yH?y-drop:y*(yH-drop)/yH,p[2]];return [[c[0]+(q[0]-c[0])*wx,c[1]+(q[1]-c[1])*wx,c[2]+(q[2]-c[2])*wx],[n[0]+(m[0]-n[0])*wx,n[1]+(m[1]-n[1])*wx,n[2]+(m[2]-n[2])*wx]];};
+        const zOff=seated?-drop*.42:0;
+        const PARTS=['body','upper','head','hem'],D={body:[],upper:[],head:[],hem:[]},E=.05;
+        const emit=(arr,a,sg)=>{const N=sg>0?NF:NB,q=a*3,l=Math.hypot(N[q],N[q+1],N[q+2])||1,[p,n]=seatX(pos(a,sg),[N[q]/l,N[q+1]/l,N[q+2]/l]),c=colOf(a,sg<0);arr.push(p[0],p[1],p[2]+zOff,n[0],n[1],n[2],c[0],c[1],c[2],E);};
+        tris.forEach(t=>{const arr=D[PARTS[t[3]]];[0,1,2].forEach(k=>emit(arr,t[k],1));[0,2,1].forEach(k=>emit(arr,t[k],-1));});
+        const J=(u,v)=>{const p=seatX([X(u),Y(v),0],[0,0,1])[0];return [p[0],p[1],p[2]+zOff];};
+        const pv={root:[0,0,0],body:J(cxPx,vHip),upper:J(cxPx,vWaist),head:J(AH[0]*w,vNeck),hem:J(cxPx,vKnee)};
+        const parts={root:{data:[],pivot:pv.root,parent:null}};
+        parts.body={data:D.body,pivot:pv.body,parent:'root'};parts.upper={data:D.upper,pivot:pv.upper,parent:'body'};parts.head={data:D.head,pivot:pv.head,parent:'upper'};
+        if(D.hem.length)parts.hem={data:D.hem,pivot:pv.hem,parent:'body'};
+        // gema de identidade, encravada na frente
+        {const ga=anc(o.gemPos||'chest'),gu=ga[0]*w,gv=ga[1]*h,j=Math.max(0,Math.min(NX-1,Math.round((gu-.5)/ST))),i=Math.max(0,Math.min(NY-1,Math.round((gv-.5)/ST))),a=i*NX+j;
+            const ci=Math.min(NY-2,i),cj=Math.min(NX-2,j),lb=inc[ci*(NX-1)+cj]?lab[ci*(NX-1)+cj]:1,pn=PARTS[lb]||'upper';
+            const [p,n]=seatX([X(gu),Y(gv),Math.max(Z[a],H*.01)],[0,0,1]),SZ={mini:.36,tiny:.5,small:.64,medium:.8,large:1}[o.gemSize]||.8;
+            const mb=mesh();setStone0(mb,'diamond',{color:o.color},[p[0],p[1],p[2]+zOff],n,H*.034*SZ);parts[pn].data=parts[pn].data.concat(mb.data);parts[pn].stones=[{caste:'diamond',p:[p[0],p[1],p[2]+zOff],n,s:H*.034*SZ,color:o.color}];}
+        // trono (só sentada): encosto alto e assento facetados na cor da Diamante
+        if(seated){let zb=0;for(let a=0;a<NV;a++)if(used[a]&&P[a*3+1]>yH)zb=Math.max(zb,Z[a]);const mb=mesh(),c0=cols[0],c1=c0.map(v=>v*.5+.06),c2=c0.map(v=>v*.34+.04),gold=mix(c0,[1,.96,.86],.62),glass=mix(c0,[1,1,1],.4);
+            const zB=-zb-.1+zOff,W=Math.max(hw*1.5,H*.17),ys=yK-H*.02,top=Math.max(H*.92,Y(AH[1]*h)-drop+H*.1),dz=drop*.9;
+            // encosto: painel com friso, moldura dourada e arco de pontas de cristal
+            mb.box(-W,0,zB-.3,W,top,zB,c2,.03,{col2:c1});mb.box(-W*.72,ys+H*.06,zB-.02,W*.72,top-H*.07,zB+.03,c1,.06,{col2:c2});
+            [-1,1].forEach(sg=>mb.box(sg*W-.12,0,zB-.34,sg*W+.12,top+.05,zB+.06,gold,.1));mb.box(-W-.12,top-.06,zB-.34,W+.12,top+.1,zB+.06,gold,.1);
+            mb.crystal(0,top+.1,zB-.14,W*.3,H*.16,0,4,glass,.14,{rot:Math.PI/4,col2:gold});[-1,1].forEach(sg=>{mb.crystal(sg*W*.55,top+.1,zB-.14,W*.15,H*.09,0,4,glass,.12,{rot:Math.PI/4,col2:gold});mb.crystal(sg*W,top+.1,zB-.14,W*.1,H*.06,0,4,gold,.12,{rot:Math.PI/4});});
+            // assento e braços
+            mb.box(-W*.95,0,zB,W*.95,ys,zB+dz,c1,.03,{col2:c2});mb.box(-W*.98,ys-.08,zB,W*.98,ys+.02,zB+dz+.05,gold,.08);
+            [-1,1].forEach(sg=>{mb.box(sg*W*.95-.16*sg,0,zB,sg*W*.95+.16*sg,ys+H*.12,zB+dz*.85,c2,.04,{col2:c1});mb.box(sg*W*.95-.2*sg,ys+H*.12,zB,sg*W*.95+.2*sg,ys+H*.13+.08,zB+dz*.9,gold,.1);
+                mb.crystal(sg*W*.95,ys+H*.13+.08,zB+dz*.85,.13,.32,0,4,glass,.14,{rot:Math.PI/4});});
+            parts.throne={data:mb.data,pivot:[0,0,0],parent:'root'};}
+        const r={caste:'diamond',style:'diamond3d',dia3d:true,diaStyle:style,seated,H:seated?(()=>{let m=H*.6;for(let i=1;i<D.head.length;i+=10)if(D.head[i]>m)m=D.head[i];return m;})():H,
+            parts,clips:['idle','walk','bow'],legLen:H*.3,smoke:cols[0],gemCol:mix(cols[0],[1,1,1],.35),gemAt:o.gemPos||'chest',variant:style,variantName:G.label};
+        DIA_CACHE.set(K,r);if(DIA_CACHE.size>24)DIA_CACHE.delete(DIA_CACHE.keys().next().value);return r;}
+    function diamondRig(o){o=o||{};let style=o.style||o.bodySilhouette;const B=diaBodies();if(!B)return null;
+        if(!style||!B[style]){const ks=Object.keys(B);style=ks[seedOf(o.seed??0)%ks.length];}
+        return diaMesh(Object.assign({},o,{style}));}
+    // poses: passos pesados e lentos (a barra do vestido balança), reverência e respiração; sentada só respira e olha em volta
+    function diaPose(rig,clip,t,o){o=o||{};const P={},f=o.freq||.55,ph=t*f*Math.PI*2,br=Math.sin(t*.9);
+        if(rig.seated){P.upper={rx:.012*br,rz:.008*Math.sin(t*.41)};P.head={ry:.16*Math.sin(t*.21),rx:.03*Math.sin(t*.33)};if(clip==='bow'){const k=Math.sin(Math.min(1,(t%3)/2.4)*Math.PI);P.upper.rx+=.12*k;P.head.rx+=.18*k;}return P;}
+        if(clip==='walk'||clip==='run'){const s=Math.sin(ph),c=Math.cos(ph);P.root={t:[0,Math.abs(c)*rig.H*.005,0]};P.body={rz:s*.016,ry:s*.025};P.upper={rx:.025,ry:-s*.035,rz:-s*.01};P.head={ry:s*.03,rx:-.02};P.hem={rx:-c*.06,rz:s*.025};return P;}
+        if(clip==='bow'){const k=Math.sin(Math.min(1,(t%3)/2.4)*Math.PI);P.upper={rx:.2*k};P.head={rx:.16*k};P.hem={rx:-.03*k};return P;}
+        P.upper={rx:.01*br,rz:.006*Math.sin(t*.37)};P.head={ry:.08*Math.sin(t*.19),rx:.02*Math.sin(t*.29)};P.hem={rz:.01*Math.sin(t*.5)};return P;}
     const RIG={zircon:zirconRig,obsidian:obsidianRig,snowflake_obsidian:obsidianRig,lapis:lapisRig,pearl:pearlRig,emerald:pyroRig,nephrite:peridotRig,pyrope:pyroRig,hessonite:pyroRig,demantoid:pyroRig,morganite:morgRig,aquamarine:aquaRig,bismuth:bismuthRig,peridot:peridotRig,jade:jadeRig,sapphire:sapphireRig,topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
     // off-color para as castas que não montam o defeito sozinhas: altura, cor e gema entram nas opções; as proporções são aplicadas no rig pronto
     const OFF_GEMS=['eye','knee','palm','nose','cheek','thigh','handback','forehead','back','neck','chest'];
@@ -4429,6 +4554,7 @@
         let r=null;if(OC.gemAt){const L=[OC.gemAt].concat(OFF_GEMS.filter(g=>g!==OC.gemAt));for(const g of L){const t=f(Object.assign({},base,{gemAt:g}));if(!r)r=t;if(t.gemAt===g){r=t;OC.gemAt=g;break;}}}else r=f(base);
         if(r.offcolor)return r;r.off=OC;r.opts=o;offify(r,{},OC);if(r.wMap){if(r.docC)r.docC=r.wMap(r.docC);if(r.screenC)r.screenC=r.wMap(r.screenC);}return r;};}
     Object.keys(RIG).forEach(k=>{if(RIG[k]!==quartzRig&&RIG[k]!==topazRig&&k!=='topaz')RIG[k]=offWrap(RIG[k],k);});
+    RIG.diamond=diamondRig;
     function topazBody(mb,o){const r=(RIG[o.caste]||quartzRig)(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
     const BODY={pearl:topazBody,zircon:topazBody,obsidian:topazBody,snowflake_obsidian:topazBody,lapis:topazBody,emerald:topazBody,nephrite:topazBody,pyrope:topazBody,hessonite:topazBody,demantoid:topazBody,morganite:topazBody,aquamarine:topazBody,bismuth:topazBody,peridot:topazBody,jade:topazBody,sapphire:topazBody,topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
 

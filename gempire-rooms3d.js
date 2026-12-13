@@ -181,7 +181,11 @@
     const ownerHex=()=>{try{return (state.firstDiamond&&state.firstDiamond.colorHex)||'#f1f5f9';}catch(e){return '#f1f5f9';}};
     const gemOpt=(caste,seed,extra)=>Object.assign({caste,seed:String(seed),diamondColor:ownerHex()},extra||{});
     const gemTop=(caste,seed)=>{try{return M().heightOf(caste,String(seed))+.25;}catch(e){return 2;}};
-    const topOf=e=>(e.top||0)*(e.mesh&&e.kind!=='diamond'?GEM_SCALE:1);
+    // Diamantes 3D: o corpo vem da silhueta do criador (a da Corte recebe uma, fixa, na primeira vez que aparece)
+    function diaStyleOf(m){const B=window.GempireDiamondBodies,ks=B?Object.keys(B):[];if(m&&m.bodySilhouette&&B&&B[m.bodySilhouette])return m.bodySilhouette;if(!ks.length)return 'regal';
+        let h=7;String(m&&m.id||'x').split('').forEach(c=>h=(h*31+c.charCodeAt(0))>>>0);const s=ks[h%ks.length];try{if(m)m.bodySilhouette=s;}catch(e){}return s;}
+    function diaOpt(m,seated){m=m||{};const c=m.colorHex||'#e2e8f0';return {caste:'diamond',style:diaStyleOf(m),seated:!!seated,color:c,color2:m.glowHex||c,color3:c,gemPos:m.gemPos||'chest',seed:String(m.id||'d')};}
+    const topOf=e=>(e.top||0)*(e.mesh&&e.kind!=='diamond'&&e.mesh.caste!=='diamond'?GEM_SCALE:1);
     const DIAMOND_SLOTS=[[-6.8,-6.5],[6.8,-6.5],[-8.8,-12.5],[8.8,-12.5],[-9.4,-19],[9.4,-19]];// corredor central largo, para o baile das Jades
     // Chão espelhado (desenhado translúcido sobre o reflexo)
     function buildFloor(){const mb=M().mesh(),H=HALL;mb.quad([-H.x,0,H.zb],[H.x,0,H.zb],[H.x,0,H.zf],[-H.x,0,H.zf],C.floor,0);return mb.data;}
@@ -241,7 +245,7 @@
         const E=[],T=window.GempireAristocracy&&GempireAristocracy._trial;
         // Diamantes presentes na Corte (as que governam longe ou estão isoladas não aparecem)
         let ds=[];try{ds=T&&T.presentDiamonds?T.presentDiamonds():(state.matriarchs||[]);}catch(e){ds=state.matriarchs||[];}
-        ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:{caste:'diamond',seed:String(m.id),color:m.colorHex||'#e2e8f0',diamondColor:m.colorHex||'#e2e8f0'},name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:6.3,
+        ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:diaOpt(m,true),name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:5.6,
             act:()=>{try{if(window.GempireCourt)GempireCourt.focus(m.id);}catch(e){}openDiamondCourt();}});});
         // Pérola do trono (se existir no sistema)
         // Pérola ainda não formada: a gem repousa numa almofada perto do trono; tocar desperta a Pérola (gem flutua e brilha → criação)
@@ -541,10 +545,10 @@
         if(!d.st){d.st='pearl';d.p=galaActor({dpearl:true,caste:'pearl',opt:gemOpt('pearl','dpearl_'+d.m.id,{color:d.m.colorHex||'#e2e8f0'}),name:'Pérola de '+(d.m.name||'Diamante'),x:0,z:GALA.gateZ,tx:0,tz:-55.5,fy:0});}
         const P=d.p;
         if(d.st==='pearl'&&gMove(P,dt)&&Math.abs(wrapA(P.yaw))<.1){d.st='ann';const nm=esc(d.m.name||'Diamante');d.dlg={who:esc(P.name),text:d.come?'Apresento a senhora '+nm+'! A '+nm+' chega para o baile da Corte.':'A '+nm+' envia os seus cumprimentos, Diamante, e lamenta não poder comparecer ao baile.',btns:[['Continuar',()=>{if(S.dlg===d.dlg)closeDlg();d.go=1;}]]};galaSay(d.dlg,0);d.t=now;}
-        else if(d.st==='ann'&&(d.go||now-d.t>(G.auto?2.6:9))){if(S.dlg===d.dlg)closeDlg();if(d.come){d.st='walk';d.D=galaActor({dia:true,sil:{c:d.m.colorHex||'#e2e8f0',seated:false},big:true,sp:3,name:d.m.name||'Diamante',x:0,z:GALA.gateZ,tx:0,tz:-10.5,fy:0});P.big=true;P.sp=3;P.tx=1.6;P.tz=-12.5;}else{d.st='out';galaLeave(P);P.dpearl=true;}}
-        else if(d.st==='walk'){gMove(P,dt);if(gMove(d.D,dt)){d.st='salute';d.t=now;galaSay({who:esc(d.D.name),text:'Saúdo a Diamante. Que o seu baile seja digno do seu trono.',btns:[]},2400);}}
-        else if(d.st==='salute'&&now-d.t>2.5){d.st='seat';const [sx,sz]=DIAMOND_SLOTS[d.slot]||DIAMOND_SLOTS[0];d.D.tx=sx;d.D.tz=sz;P.tx=sx+(sx<0?1.9:-1.9);P.tz=sz+.6;P.fy=0;}
-        else if(d.st==='seat'){gMove(P,dt);if(gMove(d.D,dt)){d.D.sil.seated=true;d.D.y=.55;d.done=true;}}
+        else if(d.st==='ann'&&(d.go||now-d.t>(G.auto?2.6:9))){if(S.dlg===d.dlg)closeDlg();if(d.come){d.st='walk';d.D=galaActor({dia:true,opt:diaOpt(d.m,false),big:true,sp:3,name:d.m.name||'Diamante',x:0,z:GALA.gateZ,tx:0,tz:-10.5,fy:0});P.big=true;P.sp=3;P.tx=1.6;P.tz=-12.5;}else{d.st='out';galaLeave(P);P.dpearl=true;}}
+        else if(d.st==='walk'){gMove(P,dt);if(gMove(d.D,dt)){d.st='salute';d.t=now;d.D.clip='bow';d.D.ph=-(now%3);galaSay({who:esc(d.D.name),text:'Saúdo a Diamante. Que o seu baile seja digno do seu trono.',btns:[]},2400);}}
+        else if(d.st==='salute'&&now-d.t>2.5){d.st='seat';d.D.clip=null;const [sx,sz]=DIAMOND_SLOTS[d.slot]||DIAMOND_SLOTS[0];d.D.tx=sx;d.D.tz=sz;P.tx=sx+(sx<0?1.9:-1.9);P.tz=sz+.6;P.fy=0;}
+        else if(d.st==='seat'){gMove(P,dt);if(gMove(d.D,dt)){d.D.opt=diaOpt(d.m,true);d.D.y=.55;d.done=true;}}
         else if(d.st==='out'){if(gMove(P,dt)){P.hidden=true;P.gone=true;d.done=true;}}}
     function galaActor(o){const G=S.gala,id='a'+Object.keys(G.A).length+'_'+Math.floor(Math.random()*1e4);G.A[id]=Object.assign({id,x:0,z:0,yaw:0,walk:false,run:false,hidden:false,dA:0,dT:0},o);rebuild();return G.A[id];}
     function stepGala(dt){const G=S.gala;if(!G)return;dt*=S.gTS||1;const now=performance.now()/1000,T=now-G.t0,A=G.A;
@@ -573,7 +577,7 @@
             if(a.sil){const ey=S.eye;e.yaw=Math.atan2(ey[0]-a.x,ey[2]-a.z);e.sil=a.sil;}else e.yaw=a.yaw;
             if(a.inB&&JB){const s=JB.stage;e.clip=s==='bow'||s==='bow2'?'bow':s==='chor'?'ball':s==='set'?'dance':null;e.phase=s==='bow'||s==='bow2'||s==='chor'?-JB.t0:0;}else{e.clip=null;e.phase=0;}});}
     function galaEnts(E){const G=S.gala;if(!G)return;E.forEach(e=>{if(GALA_HIDE.test(e.id))e.hide=true;});
-        Object.values(G.A).forEach(a=>{const e={id:'ga:'+a.id,kind:'gala',x:a.x,y:a.y||0,z:a.z,yaw:a.yaw,walk:a.walk,run:a.run,speed:a.v||GALA.spd,hide:!!(a.hidden||a.gone),dArms:a.dA,name:a.name,sub:a.dia?'Diamante convidada':a.door?'Pérola · aguardando junto ao portão':a.acc?'No baile da Corte':'Convidada do baile',r:a.sil?1.4:.6,top:a.sil?6:gemTop(a.caste||'quartz',a.opt?a.opt.seed:'x')};
+        Object.values(G.A).forEach(a=>{const e={id:'ga:'+a.id,kind:'gala',x:a.x,y:a.y||0,z:a.z,yaw:a.yaw,walk:a.walk,run:a.run,speed:a.v||GALA.spd,hide:!!(a.hidden||a.gone),dArms:a.dA,name:a.name,sub:a.dia?'Diamante convidada':a.door?'Pérola · aguardando junto ao portão':a.acc?'No baile da Corte':'Convidada do baile',r:a.dia?1.4:.6,top:a.dia?6:gemTop(a.caste||'quartz',a.opt?a.opt.seed:'x'),clip:a.clip||undefined,phase:a.ph||0};
             if(a.sil){e.sil=a.sil;e.top=6;}else e.mesh=a.opt;E.push(e);});}
     function endGala(abort){const G=S.gala;S.gala=null;if(G&&G.jb)G.jb=null;if(S.dlg&&!abort)closeDlg();rebuild();}
     // ------------------------------------------------------------ ataque rebelde no salão
@@ -1074,7 +1078,7 @@
         if(e.walk&&!calm&&!(e.mesh&&M().hasRig&&M().hasRig(e.mesh.caste)))y+=Math.abs(Math.sin(t*7))*.06;
         if(e.holo)y+=calm?0:Math.sin(t*1.3)*.08;
         if(e.ship&&!calm)y+=Math.sin(t*.8+e.x)*.25;
-        if(e.mesh&&e.kind!=='diamond')s=GEM_SCALE;
+        if(e.mesh&&e.kind!=='diamond'&&e.mesh.caste!=='diamond')s=GEM_SCALE;
         if(e.sc)s=e.sc;
         return model(e.x,y,e.z,yaw,s);
     }
