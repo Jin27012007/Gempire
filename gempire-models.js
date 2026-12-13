@@ -3744,7 +3744,24 @@
     function blendPose(A,B,k){if(k>=1)return B;const Q={};for(const n of new Set(Object.keys(A).concat(Object.keys(B)))){const a=A[n]||{},b=B[n]||{};if(b.W||b.L||b.aim||a.W||a.L||a.aim){Q[n]=b;continue;}const q={};
             for(const kk of new Set(Object.keys(a).concat(Object.keys(b)))){const d0=kk==='s'?1:0,va=a[kk],vb=b[kk];if(kk==='t'){const ta=va||[0,0,0],tb=vb||[0,0,0];q.t=[0,1,2].map(i=>ta[i]+(tb[i]-ta[i])*k);}
                 else if(typeof (vb??va)==='number'){const x=va==null?d0:va,y=vb==null?d0:vb;q[kk]=x+(y-x)*k;}else q[kk]=vb!==undefined?vb:va;}Q[n]=q;}return Q;}
-    function poseOf(rig,clip,t,o){o=o||{};if(o.xfrom&&o.xk<1){const o2=Object.assign({},o);delete o2.xfrom;return blendPose(o.xfrom,poseOf(rig,clip,t,o2),o.xk);}let P=poseOfBase(rig,clip,t,o);if(o.rawPose||o.noWeight)return P;
+    // Losango da autoridade Diamante (saudação e posição de baile): as mãos se unem diante do peito formando o losango, cotovelos abertos.
+    // Vale para qualquer gem com braço (armL/armR, com ou sem antebraço): cinemática inversa de dois ossos no espaço de repouso do rig,
+    // com o comprimento real do braço e do antebraço (até a ponta da mão); o resultado vira 'aim' das partes, misturado por k (0..1).
+    function diamondArms(rig){if(rig._dA!==undefined)return rig._dA;let R=null;try{const P=rig.parts,H=rig.H||1.8,sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=v=>Math.hypot(v[0],v[1],v[2]),nrm=v=>{const l=len(v)||1;return v.map(x=>x/l);},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+        const far=(n,from)=>{const d=P[n]&&P[n].data;let best=null,bd=-1;if(!d)return null;for(let i=0;i<d.length;i+=10){const q=[d[i],d[i+1],d[i+2]],l=len(sub(q,from));if(l>bd){bd=l;best=q;}}return best;};
+        R={};['L','R'].forEach(sd=>{const A=P['arm'+sd];if(!A)return;const Sh=A.pivot,sg=Math.sign(Sh[0])||(sd==='L'?1:-1),F=P['fore'+sd];
+            const T=[sg*.035*H,Sh[1]-.1*H,Sh[2]+.17*H];
+            if(!F){const tip=far('arm'+sd,Sh);if(!tip)return;R[sd]={u:{ax:nrm(sub(tip,Sh)),n:nrm(sub(T,Sh))}};return;}
+            const E0=F.pivot,tip=far('fore'+sd,E0);if(!tip)return;const a=len(sub(E0,Sh)),f=len(sub(tip,E0))*.9;
+            const D=sub(T,Sh),d=Math.min(len(D),(a+f)*.985),u=nrm(D),ca=Math.max(-1,Math.min(1,(a*a+d*d-f*f)/(2*a*d))),sa=Math.sqrt(1-ca*ca);
+            let pl=[sg,-.35,-.1];const pu=dot(pl,u);pl=nrm([pl[0]-pu*u[0],pl[1]-pu*u[1],pl[2]-pu*u[2]]);
+            const E=[Sh[0]+u[0]*a*ca+pl[0]*a*sa,Sh[1]+u[1]*a*ca+pl[1]*a*sa,Sh[2]+u[2]*a*ca+pl[2]*a*sa],Tt=[Sh[0]+u[0]*d,Sh[1]+u[1]*d,Sh[2]+u[2]*d];
+            R[sd]={u:{ax:nrm(sub(E0,Sh)),n:nrm(sub(E,Sh))},f:{ax:nrm(sub(tip,E0)),n:nrm(sub(Tt,E))}};});}catch(e){R=null;}
+        Object.defineProperty(rig,'_dA',{value:R,enumerable:false,configurable:true});return R;}
+    function applyDiamondArms(rig,P,k){const R=diamondArms(rig);if(!R||!(k>0))return P;P=Object.assign({},P);
+        for(const sd in R){const r=R[sd];P["arm"+sd]=Object.assign({},P["arm"+sd]||{},{W:null,dir:{ax:r.u.ax,n:r.u.n,k}});if(r.f)P["fore"+sd]=Object.assign({},P["fore"+sd]||{},{W:null,dir:{ax:r.f.ax,n:r.f.n,k}});}return P;}
+    function poseOf(rig,clip,t,o){o=o||{};if(o.dArms>0){const o2=Object.assign({},o);delete o2.dArms;return applyDiamondArms(rig,poseOf(rig,clip,t,o2),Math.min(1,o.dArms));}
+        if(o.xfrom&&o.xk<1){const o2=Object.assign({},o);delete o2.xfrom;return blendPose(o.xfrom,poseOf(rig,clip,t,o2),o.xk);}let P=poseOfBase(rig,clip,t,o);if(o.rawPose||o.noWeight)return P;
         const lo=o.loco,qz=!!(rig.parts&&rig.parts.shinL&&rig.parts.hips);
         if(!NOWEIGHT.has(clip)&&HITS[clip]&&(o.period||PER[clip]))P=weightLayer(rig,clip,t,o,P,qz);
         if(lo&&lo.w>0&&qz&&clip!==lo.clip&&!/^(walk|run|idle)$/.test(clip))P=locoBlend(rig,P,poseOfBase(rig,lo.clip,lo.t,{freq:lo.freq}),Math.min(1,lo.w));
@@ -4274,10 +4291,16 @@
         const Ry=[cy,0,-sy,0,0,1,0,0,sy,0,cy,0,0,0,0,1],Rx=[1,0,0,0,0,cx,sx,0,0,-sx,cx,0,0,0,0,1],Rz=[cz,sz,0,0,-sz,cz,0,0,0,0,1,0,0,0,0,1];
         const k=q.s==null?1:q.s,ct=Math.cos(q.tw||0),st=Math.sin(q.tw||0),Rm=mul4(Ry,mul4(Rx,mul4(Rz,mul4([ct,0,-st,0,0,1,0,0,st,0,ct,0,0,0,0,1],[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]))));return mul4([1,0,0,0,0,1,0,0,0,0,1,0,px+t[0],py+t[1],pz+t[2],1],mul4(Rm,[1,0,0,0,0,1,0,0,0,0,1,0,-px,-py,-pz,1]));}
     // orienta uma peça (escudo) para que a normal local +x aponte para n, com o eixo y local ao longo de 'up' (ou do antebraço)
+    // gira a parte em torno do próprio pivô (rotação mínima) para que a direção de repouso 'ax' aponte para 'n' (espaço do modelo); k mistura
+    function dirM(R0,piv,ax,n,k){const A=xf(R0,piv),d0=[R0[0]*ax[0]+R0[4]*ax[1]+R0[8]*ax[2],R0[1]*ax[0]+R0[5]*ax[1]+R0[9]*ax[2],R0[2]*ax[0]+R0[6]*ax[1]+R0[10]*ax[2]],dl=Math.hypot(...d0)||1,d=d0.map(v=>v/dl),nl=Math.hypot(...n)||1,N=n.map(v=>v/nl);
+        let a=[d[1]*N[2]-d[2]*N[1],d[2]*N[0]-d[0]*N[2],d[0]*N[1]-d[1]*N[0]];const sn=Math.hypot(...a),cs=d[0]*N[0]+d[1]*N[1]+d[2]*N[2];if(sn<1e-6)return R0;a=a.map(v=>v/sn);
+        const th=Math.atan2(sn,cs)*k,c=Math.cos(th),s=Math.sin(th),t=1-c,[x,y,z]=a;
+        const Q=[t*x*x+c,t*x*y+s*z,t*x*z-s*y,0, t*x*y-s*z,t*y*y+c,t*y*z+s*x,0, t*x*z+s*y,t*y*z-s*x,t*z*z+c,0, 0,0,0,1];
+        return mul4(tM(A),mul4(Q,mul4(tM([-A[0],-A[1],-A[2]]),R0)));}
     function aimM(Mp,A,piv,ax,n,up){const nl=Math.hypot(...n),N=n.map(v=>v/nl),d=up||[Mp[0]*ax[0]+Mp[4]*ax[1]+Mp[8]*ax[2],Mp[1]*ax[0]+Mp[5]*ax[1]+Mp[9]*ax[2],Mp[2]*ax[0]+Mp[6]*ax[1]+Mp[10]*ax[2]];
         const dn=d[0]*N[0]+d[1]*N[1]+d[2]*N[2];let U=[d[0]-dn*N[0],d[1]-dn*N[1],d[2]-dn*N[2]];let ul=Math.hypot(...U);if(ul<1e-4){U=Math.abs(N[1])<.9?[0,1,0]:[0,0,1];ul=1;}U=U.map(v=>v/ul);
         const Z=[N[1]*U[2]-N[2]*U[1],N[2]*U[0]-N[0]*U[2],N[0]*U[1]-N[1]*U[0]];return mul4(tM(A),mul4([N[0],N[1],N[2],0,U[0],U[1],U[2],0,Z[0],Z[1],Z[2],0,0,0,0,1],tM([-piv[0],-piv[1],-piv[2]])));}
-    function poseMatricesRaw(rig,clip,t,o,P){P=P||poseOf(rig,clip,t,o);const M={};const get=n=>{if(M[n])return M[n];const pt=rig.parts[n],q=P[n];if(q&&q.W)return M[n]=q.W;if(q&&q.aim){const Mp=get(pt.parent),R0=mul4(Mp,q.L||partLocal(pt.pivot,q)),A=xf(Mp,pt.pivot),W=aimM(Mp,A,pt.pivot,pt.axis||[0,-1,0],q.aim.n||[0,0,1],q.aim.up),k=q.aim.k==null?1:q.aim.k;return M[n]=R0.map((v,i)=>v+(W[i]-v)*k);}const loc=q&&q.L?q.L:partLocal(pt.pivot,q);return M[n]=pt.parent?mul4(get(pt.parent),loc):loc;};Object.keys(rig.parts).forEach(get);return M;}
+    function poseMatricesRaw(rig,clip,t,o,P){P=P||poseOf(rig,clip,t,o);const M={};const get=n=>{if(M[n])return M[n];const pt=rig.parts[n],q=P[n];if(q&&q.W)return M[n]=q.W;if(q&&q.dir){const Mp=pt.parent?get(pt.parent):null,R0=Mp?mul4(Mp,q.L||partLocal(pt.pivot,q)):(q.L||partLocal(pt.pivot,q));return M[n]=dirM(R0,pt.pivot,q.dir.ax,q.dir.n,q.dir.k==null?1:q.dir.k);}if(q&&q.aim){const Mp=get(pt.parent),R0=mul4(Mp,q.L||partLocal(pt.pivot,q)),A=xf(Mp,pt.pivot),W=aimM(Mp,A,pt.pivot,q.aim.ax||pt.axis||[0,-1,0],q.aim.n||[0,0,1],q.aim.up),k=q.aim.k==null?1:q.aim.k;return M[n]=R0.map((v,i)=>v+(W[i]-v)*k);}const loc=q&&q.L?q.L:partLocal(pt.pivot,q);return M[n]=pt.parent?mul4(get(pt.parent),loc):loc;};Object.keys(rig.parts).forEach(get);return M;}
     // ---------------- física do chicote (Verlet): o cabo segue a mão; a corda tem inércia, gravidade,
     // comprimento fixo e rigidez que diminui até a ponta. A ponta acelera quando a mão freia (o estalo).
     // A simulação de cada golpe é feita uma vez (de 0 até o período) e guardada no rig.

@@ -330,11 +330,11 @@
         fleet.slice(0,3).forEach((s,i)=>E.push({id:'s:'+i,kind:'ship',x:HALL.x+6+i*4.5,y:2.2+i*.6,z:-28+(i%2?3.5:-3.5),yaw:Math.PI/2,name:s.name,sub:'Nave · '+(s.type||''),r:2.2,top:1,ship:1,act:()=>switchScreen('starmap')}));
         // Visitante da petição
         syncVisitor(E);
-        S.ents=E;S.stamp=performance.now();
+        galaEnts(E);S.ents=E;S.stamp=performance.now();
         // A Diamante governante mudou de cor: reconstrói o salão com a nova paleta.
         if(built&&rulerColor()!==C.key){built=false;}
     }
-    function syncVisitor(E){
+    function syncVisitor(E){if(S.gala)return;// durante o baile as petições esperam lá fora
         const p=petition(),key=p?(p.speaker||'')+'|'+(p.text||'').slice(0,40):null;
         if(key&&key!==S.petKey){S.petKey=key;S.visitor={state:'arriving',z:HALL.zf+1,caste:casteFromText(p.speaker),name:p.speaker||'Visitante',announced:false};}
         if(!key&&S.visitor&&S.visitor.state!=='leaving'){S.visitor.state='leaving';S.petKey=null;}
@@ -381,7 +381,7 @@
     const JADE_LINES=['Que salão adorável hoje. Quase digno de mim.','Você reparou na minha saia? Claro que reparou.','Uma Jade nunca se apressa. As coisas é que se apressam até ela.','Ouvi dizer que uma Pérola derrubou um vaso. Que horror delicioso.','Ah, a Corte… tanta gente, tão pouca elegância.','Se a Diamante perguntar, eu estava aqui o tempo todo. Graciosamente.','Lutar? Querida, eu tenho Quartzos para isso.'];
     function jadeTalk(n){const nj=Object.keys(S.jades||{}).length,bl=S.ball;
         say({who:n,text:esc(bl?'Shh! Estamos no meio do baile, querida. Olhe as saias girando.':JADE_LINES[Math.floor(Math.random()*JADE_LINES.length)])+'<small>Aristocrata da Corte: leve, pomposa e nada interessada em lutar.'+(nj<2?' Para um baile são precisas ao menos duas Jades.':'')+'</small>',
-            btns:(!bl&&nj>=2?[['Pedir um baile',()=>{closeDlg();startBall();}]]:[]).concat([['Fechar',closeDlg]])});}
+            btns:(!bl&&!S.gala?[['Pedir um baile',()=>{closeDlg();startGala();}]]:[]).concat([['Fechar',closeDlg]])});}
     // ------------------------------------------------------------ Baile das Jades
     // As saias são engrenagens: em fila, cada Jade encosta a saia na da vizinha e gira no sentido contrário dela,
     // com os dentes (Estrela, Engrenagem) encaixados nos vãos.
@@ -399,43 +399,181 @@
     function ballCen(g,K){const L=Math.floor(g/3),c=Math.min(3,K-3*L),j=g-3*L;return [(j-(c-1)/2)*BALL_DX,BALL_Z-L*BALL_DZ];}
     function jadeGear(i,n){const g=gemRig(jadeMesh(i,n));return (g&&g.rig.gear)||{Rp:.25,Rt:.26,n:0,off:0};}
     function startBall(){const all=Object.keys(S.jades||{}).sort((a,b)=>+a.split(':')[1]-+b.split(':')[1]),nj=all.length;if(nj<2||S.ball)return;
-        const grp={};all.forEach(id=>{const i=+id.split(':')[1],g=jadeKind(i,nj).g;(grp[g]=grp[g]||[]).push(id);});
-        const GK=Object.keys(grp).filter(g=>grp[g].length>=2).sort((a,b)=>a-b),B={ids:[],gr:[],r0:[],groups:[],nj,stage:'gather',t0:performance.now()/1000};
-        GK.forEach((g,gi)=>{const ids=grp[g].slice(0,10),G=jadeGear(+ids[0].split(':')[1],nj),p=Math.PI/4,n=ids.length,nA=Math.ceil(n/2);
+        const B=makeBall(all.map(id=>[id,+id.split(':')[1]]),nj,null);if(!B)return;S.ball=B;B.ids.forEach((id,k)=>{const P=S.jades[id],w=ballPos(k,0,0);P.mode='ball';P.tx=w[0];P.tz=w[1];P.pause=0;});}
+    // monta o baile das Jades: L = [[id, índice da Jade]], cenFn(g,K) = centro do grupo (padrão: diante do trono); src = objetos com x,z,yaw
+    function makeBall(L,nj,cenFn,src){
+        const grp={};L.forEach(([id,i])=>{const g=jadeKind(i,nj).g;(grp[g]=grp[g]||[]).push([id,i]);});
+        const GK=Object.keys(grp).filter(g=>grp[g].length>=2).sort((a,b)=>a-b),B={ids:[],gr:[],r0:[],groups:[],nj,stage:'gather',t0:performance.now()/1000,src};
+        GK.forEach((g,gi)=>{const ids=grp[g].slice(0,10).map(x=>x[0]),G=jadeGear(grp[g][0][1],nj),p=Math.PI/4,n=ids.length,nA=Math.ceil(n/2);
             const R=G.n?G.Rp:G.Rt,d=G.n?2*G.Rp:2*G.Rt+.012,gs=G.n?3*G.Rp*p:2*G.Rt*1.05;
             // ângulo comum: com a parceira logo atrás (contato em −z), o encaixe pede 2y ≡ π−2·off−p/2 (mod p)
             let ys=0;if(G.n){const c=Math.PI-2*G.off-p/2;ys=c/2;ys-=Math.round(ys/(p/2))*(p/2);}
-            const GR={n,nA,L:2*nA,R,d,gs,ys,cen:ballCen(gi,GK.length)};B.groups.push(GR);
+            const GR={n,nA,L:2*nA,R,d,gs,ys,g:+g};GR.cen=cenFn?cenFn(gi,GK.length,GR):ballCen(gi,GK.length);B.groups.push(GR);
             ids.forEach((id,k)=>{B.ids.push(id);B.gr.push(GR);B.r0.push(k<nA?k:nA+(k-nA));});});
-        if(!B.ids.length)return;S.ball=B;B.ids.forEach((id,k)=>{const P=S.jades[id],w=ballPos(k,0,0);P.mode='ball';P.tx=w[0];P.tz=w[1];P.pause=0;});}
+        return B.ids.length?B:null;}
     // posição na esteira: r = lugar no loop (frente: da direita do salão +x para −x; trás: de −x para +x); sp = quanto se afastaram
     function ringXZ(G,r,sp){r=((r%G.L)+G.L)%G.L;const gs=G.gs*(1+.12*sp),h=G.d/2*(1+.6*sp),c=(G.nA-1)/2;
         return r<G.nA?[G.cen[0]+(c-r)*gs,G.cen[1]+h]:[G.cen[0]+(-c+(r-G.nA))*gs,G.cen[1]-h];}
-    function ballPos(k,step,sp){const B=S.ball,G=B.gr[k],r=B.r0[k]+Math.floor(step),u=step-Math.floor(step),a=ringXZ(G,r,sp);if(!u)return a;
+    function ballPos(k,step,sp,B){B=B||S.ball;const G=B.gr[k],r=B.r0[k]+Math.floor(step),u=step-Math.floor(step),a=ringXZ(G,r,sp);if(!u)return a;
         const b=ringXZ(G,r+1,sp),rr=((r%G.L)+G.L)%G.L,x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,bul=Math.sin(Math.PI*u)*G.gs*.55;
         // troca de fileira nas pontas: contorna por fora, num arco
         return rr===G.nA-1?[x-bul,z]:rr===G.L-1?[x+bul,z]:[x,z];}
-    function stepBall(dt,now){const B=S.ball;if(!B)return;const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k),T=now-B.t0;
-        if(B.ids.some(id=>!S.jades[id])){endBall();return;}
-        const Ps=B.ids.map(id=>S.jades[id]);
-        if(B.stage==='gather'){let ok=true;Ps.forEach((P,k)=>{const w=ballPos(k,0,0),dx=w[0]-P.x,dz=w[1]-P.z,d=Math.hypot(dx,dz);
+    function stepBall(dt,now,B){B=B||S.ball;if(!B)return;const SRC=B.src||S.jades;const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),turn=(a,b,k)=>a+wrap(b-a)*Math.min(1,k),T=now-B.t0;
+        if(B.ids.some(id=>!SRC[id])){if(B.src)B.done=true;else endBall();return;}
+        const Ps=B.ids.map(id=>SRC[id]);
+        if(B.stage==='gather'){let ok=true;Ps.forEach((P,k)=>{const w=ballPos(k,0,0,B),dx=w[0]-P.x,dz=w[1]-P.z,d=Math.hypot(dx,dz);
                 if(d>.04){ok=false;P.walk=true;const st=Math.min(d,1.8*dt);P.yaw=turn(P.yaw,Math.atan2(dx,dz),dt*3);P.x+=dx/d*st;P.z+=dz/d*st;}else{P.walk=false;P.x=w[0];P.z=w[1];P.yaw=turn(P.yaw,0,dt*2);}});
-            if(ok&&Ps.every(P=>Math.abs(wrap(P.yaw))<.05)||T>30){Ps.forEach((P,k)=>{const w=ballPos(k,0,0);P.x=w[0];P.z=w[1];P.walk=false;P.yaw=0;});B.stage='bow';B.t0=now;}}
+            if(ok&&Ps.every(P=>Math.abs(wrap(P.yaw))<.05)||T>30){Ps.forEach((P,k)=>{const w=ballPos(k,0,0,B);P.x=w[0];P.z=w[1];P.walk=false;P.yaw=0;});B.stage='bow';B.t0=now;}}
         else if(B.stage==='bow'){if(T>3.1){B.stage='set';B.t0=now;}}
         else if(B.stage==='set'){const e=ez(T/1);Ps.forEach((P,i)=>{P.yaw=B.gr[i].ys*e;});if(T>=1){B.stage='chor';B.t0=now;}}
         else if(B.stage==='chor'){const c=Math.floor(T/BALL_CYC),Tc=T-c*BALL_CYC,sp=Tc<2.2?ez(Tc/1.5):Tc<4.2?1-ez((Tc-2.2)/1.6):0,u=Tc>4.2?ez((Tc-4.2)/2.6):0;
-            if(c>=BALL_NC){Ps.forEach((P,i)=>{const w=ballPos(i,BALL_NC,0);P.x=w[0];P.z=w[1];});B.stage='bow2';B.t0=now;return;}
-            Ps.forEach((P,i)=>{const G=B.gr[i],w=ballPos(i,c+u,sp);P.x=w[0];P.z=w[1];P.yaw=G.ys-(G.gs/G.R)*(c+u);});}
-        else if(B.stage==='bow2'){if(T>3.1)endBall();}}
+            if(c>=BALL_NC){Ps.forEach((P,i)=>{const w=ballPos(i,BALL_NC,0,B);P.x=w[0];P.z=w[1];});B.stage='bow2';B.t0=now;return;}
+            Ps.forEach((P,i)=>{const G=B.gr[i],w=ballPos(i,c+u,sp,B);P.x=w[0];P.z=w[1];P.yaw=G.ys-(G.gs/G.R)*(c+u);});}
+        else if(B.stage==='bow2'){if(T>3.1){if(B.src){B.stage='done';B.done=true;}else endBall();}}}
     function endBall(){const B=S.ball;S.ball=null;S.ballNext=performance.now()/1000+60+Math.random()*40;if(!B)return;
         B.ids.forEach(id=>{const P=S.jades[id];if(!P)return;P.mode='walk';P.back=true;P.tx=P.hx;P.tz=P.hz;P.pause=performance.now()/1000+.8+Math.random()*1.5;});}
+    // ------------------------------------------------------------ Grande Baile da Corte
+    // Pedido de baile → as convidadas chegam em procissão pelo tapete, saúdam o trono no losango da autoridade Diamante e a Diamante
+    // aceita ou recusa a presença de cada uma: Jades (em duplas), Quartzos, Ágatas, Safiras (no meio das suas Rubis), Piropos, Hessonita,
+    // Demantoide, Água-marinhas, Morganitas e Esmeraldas. As Pérolas (menos as das Diamantes) se alinham junto à parede, ao lado do portão.
+    // Depois, as Diamantes convidadas: a Pérola de cada uma surge no portão e a anuncia; ela atravessa a passarela, saúda a Diamante e se
+    // senta no seu trono (silhueta 2D até existir o modelo). Resolvidas todas (comparecendo ou faltando), o baile começa: à esquerda da passarela
+    // as Operárias (Rubis, Quartzos, Ágatas), à direita as aristocratas, cada casta no seu grupo. As Jades fazem a dança das engrenagens;
+    // as demais, o passo padrão (frente, direita, trás, esquerda), sempre com os braços no losango.
+    const GALA={head:[0,-6.6],qd:2.9,gateZ:-61.5,doorZ:-60.2,spd:1.6,step:.42,cx:3.9,col:1.0,row:1.25,z0:-9.6,maxQ:16};
+    const GALA_CATS=[// k, nome, lado (−1 esquerda = Operárias, +1 direita = aristocratas), chega em duplas
+        ['jade','Jades',1,1],['quartz','Quartzos',-1,1],['agate','Ágatas',-1,1],['sapphire','Safira',1,0],['pyrope','Piropo',1,0],['hessonite','Hessonita',1,0],
+        ['demantoid','Demantoide',1,0],['aquamarine','Água-marinhas',1,1],['morganite','Morganita',1,0],['emerald','Esmeraldas',1,1]];
+    const GALA_LEFT=['ruby','quartz','agate'],GALA_RIGHT=['jade','sapphire','pyrope','hessonite','demantoid','aquamarine','morganite','emerald'];
+    const GALA_ESC=[[-.95,.35],[.95,.35],[-.95,-.7],[.95,-.7],[0,-1.15]],GALA_HIDE=/^(jd|sp|py|mg|aq|of|d):/;
+    const GALA_LINES={jade:['Ó Diamante radiante! O nosso baile só brilha porque a senhora brilha primeiro.','Viemos em dupla, Diamante: uma Jade sozinha não daria conta de tanta admiração.','Que honra pisar no seu salão! As nossas saias vão girar em sua homenagem.','Diamante, a senhora está deslumbrante. Nós estamos apenas… muito bem.'],
+        quartz:['Quartzos do Homeworld, às ordens da Diamante! Dançaremos como marchamos: com disciplina!','Pela Diamante! Nunca dançamos, mas aprendemos rápido.'],
+        agate:['As Ágatas se apresentam, Diamante. A ordem no salão está garantida, e o compasso também.','Viemos assegurar que ninguém erre o passo, Diamante.'],
+        sapphire:['Eu já sabia que a senhora me convidaria, Diamante. Esta noite será lembrada.','As minhas Rubis e eu saudamos a Diamante. O futuro diz que dançaremos bem.'],
+        pyrope:['A Piropo e a sua guarda saúdam a Diamante! Nenhum leque abana mais alto que a sua glória.'],
+        hessonite:['A Hessonita se apresenta, Diamante. Os exércitos esperam; esta noite, a pista de dança também.'],
+        demantoid:['Demantoide, Supervisora Científica. Calculei: este será o baile mais elegante do século, Diamante.'],
+        aquamarine:['Água-marinhas, Diamante! Viemos voando só para vê-la de perto.'],
+        morganite:['A Morganita saúda a Diamante. Projetei cada passo desta noite, e todos levam à senhora.'],
+        emerald:['As Esmeraldas saúdam a Diamante. As naves ficaram lá fora, mas o nosso brilho veio inteiro.']};
+    const gpick=L=>L[Math.floor(Math.random()*L.length)];
+    function galaCandidates(){let ms=[];try{ms=(state.matriarchs||[]).slice(0,DIAMOND_SLOTS.length);}catch(e){}return ms;}
+    function galaPresentIds(){try{const T=window.GempireAristocracy&&GempireAristocracy._trial;return new Set((T&&T.presentDiamonds?T.presentDiamonds():state.matriarchs||[]).map(m=>m.id));}catch(e){return new Set();}}
+    // pedido de baile: escolher as Diamantes convidadas (se houver), depois começa a chegada
+    function startGala(){if(S.gala||S.raid)return false;if(S.ball)endBall();const ms=galaCandidates();
+        if(!ms.length){galaBegin([]);return true;}
+        say({who:pearlName()||'Arauto do Palácio',wide:1,text:'Um baile na Corte! Quais Diamantes a senhora deseja convidar?<div class="r3-gala-inv" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px">'+ms.map(m=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gid="'+esc(String(m.id))+'" checked><span style="color:'+esc(m.colorHex||'#e2e8f0')+'">◆</span> '+esc(m.name||'Diamante')+'</label>').join('')+'</div><small>As Diamantes que governam longe podem não comparecer.</small>',
+            btns:[['Começar o baile',()=>{const ids=[...document.querySelectorAll('.r3-gala-inv input:checked')].map(x=>x.dataset.gid);closeDlg();galaBegin(ms.filter(m=>ids.includes(String(m.id))));}],['Cancelar',closeDlg]]});return true;}
+    function galaBegin(invited){if(S.gala||S.raid)return;rebuild();const cz=homeCensus(),A={},groups=[],door=[];let n=0;const now=performance.now()/1000;
+        const mk=o=>{const id='a'+(n++);return A[id]=Object.assign({id,x:0,z:0,yaw:0,walk:false,run:false,hidden:false,dA:0,dT:0,clip:null,tx:null,tz:null},o);};
+        const ent=id=>S.ents.find(e=>e.id===id);
+        const res=(eid,caste,o)=>{const e=ent(eid);if(!e||!e.mesh)return null;return mk(Object.assign({res:eid,caste,x:e.x,z:e.z,yaw:e.yaw||0,sx:e.x,sz:e.z,syaw:e.yaw||0,opt:e.mesh,name:e.name},o));};
+        const guest=(caste,seed,o)=>mk(Object.assign({guest:true,caste,x:(Math.random()-.5)*1.6,z:GALA.gateZ,yaw:0,hidden:true,opt:gemOpt(caste,seed,{weapon:'nenhuma'}),name:casteLabel(caste)},o));
+        const pairUp=(cat,list)=>{for(let i=0;i<list.length;i+=2){const mem=list.slice(i,i+2).filter(Boolean);if(mem.length)groups.push({cat,mem,esc:[],name:mem.length>1?GALA_CATS.find(c=>c[0]===cat)[1]:mem[0].name});}};
+        const lady=(cat,eid)=>{const L=res(eid,cat);if(!L)return;const es=[];for(let k=0;k<5;k++){const r=res(eid+':r'+k,'ruby');if(r)es.push(r);}groups.push({cat,mem:[L],esc:es,name:L.name});};
+        // Jades (até 16, em duplas pela ordem do salão)
+        const nj=Object.keys(S.jades||{}).length;pairUp('jade',Object.keys(S.jades||{}).map(k=>+k.split(':')[1]).sort((a,b)=>a-b).slice(0,16).map(i=>res('jd:'+i,'jade',{jade:i})).filter(Boolean));
+        pairUp('quartz',Array.from({length:Math.min(6,Math.floor(Number(cz.quartz)||0))},(_,k)=>guest('quartz','gala_q'+k)));
+        pairUp('agate',Array.from({length:Math.min(4,Math.floor(Number(cz.agate)||0))},(_,k)=>guest('agate','gala_a'+k)));
+        Object.keys(S.saph||{}).forEach(id=>lady('sapphire',id));Object.keys(S.pyros||{}).forEach(id=>lady('pyrope',id));
+        ['hs','dm'].forEach(k=>{if(S.offs&&S.offs[k])lady(k==='hs'?'hessonite':'demantoid','of:'+k);});
+        pairUp('aquamarine',Object.keys(S.aquas||{}).map(id=>res(id,'aquamarine')).filter(Boolean));
+        if(S.offs&&S.offs.mg)lady('morganite','of:mg');Object.keys(S.morgs||{}).forEach(id=>lady('morganite',id));
+        pairUp('emerald',Array.from({length:Math.min(4,Math.floor(Number(cz.emerald)||0))},(_,k)=>guest('emerald','gala_e'+k)));
+        // Pérolas das supervisoras e outras Pérolas do Homeworld: junto à parede, ao lado do portão
+        Object.keys(S.offs||{}).forEach(k=>{const p=res('of:'+k+':p','pearl');if(p)door.push(p);});
+        const np=Math.min(3,Math.max(0,Math.floor(Number(cz.pearl)||0)-(window.GempirePearl&&GempirePearl.has()?1:0)));for(let k=0;k<np;k++)door.push(guest('pearl','gala_p'+k,{opt:gemOpt('pearl','gala_p'+k)}));
+        door.forEach((p,k)=>{const sd=k%2?1:-1,j=k>>1;p.tx=sd*(3.4+j*.95);p.tz=GALA.doorZ;p.fy=0;p.door=true;p.hidden=false;});
+        if(!groups.length&&!invited.length){say({who:pearlName()||'Arauto do Palácio',text:'Não há gems no Homeworld para um baile ainda.',btns:[['Fechar',closeDlg]]});return;}
+        groups.forEach((g,i)=>{g.i=i;g.st='wait';g.lines=GALA_LINES[g.cat]||['Saudações, Diamante!'];});
+        const pres=galaPresentIds(),dia=invited.map(m=>({m,slot:Math.max(0,(state.matriarchs||[]).indexOf(m)),come:pres.has(m.id)||Math.random()<.55}));
+        S.gala={A,groups,door,dia,nj,stage:'proc',t0:now,auto:false,blocks:galaLayout(groups)};
+        if(S.ball)endBall();rebuild();
+        say({who:pearlName()||'Arauto do Palácio',text:'As convidadas estão chegando, Diamante! Cada uma vai se apresentar diante do trono; a senhora aceita ou recusa a presença dela no baile.',btns:[['Ver a chegada',closeDlg]]});}
+    // blocos de dança: um por casta (as Jades, um por tipo), em fileiras dos dois lados da passarela, a partir do trono
+    function galaLayout(groups){const cnt={},jt={};groups.forEach(g=>{g.mem.concat(g.esc).forEach(a=>{const k=a.caste;cnt[k]=(cnt[k]||0)+1;if(k==='jade'){const t=jadeKind(a.jade,S.gala?S.gala.nj:Object.keys(S.jades||{}).length).g;jt[t]=(jt[t]||0)+1;}});});
+        const B={},put=(side,keys)=>{let z=GALA.z0;keys.forEach(k=>{if(k==='jade'){Object.keys(jt).sort((a,b)=>a-b).forEach(t=>{B['jade'+t]={side,cx:side*GALA.cx,cz:z-.7,n:jt[t],jade:true};z-=3.2;});return;}
+            const c=cnt[k]||0;if(!c)return;const cols=Math.min(4,c),rows=Math.ceil(c/cols);B[k]={side,cx:side*GALA.cx,z0:z,cols,n:c,used:0};z-=rows*GALA.row+.9;});};
+        put(-1,GALA_LEFT);put(1,GALA_RIGHT);return B;}
+    function galaSlot(a){const G=S.gala,bk=a.caste==='jade'?G.blocks['jade'+jadeKind(a.jade,G.nj).g]:G.blocks[a.caste];if(!bk)return [a.sx||0,a.sz||-20];
+        if(bk.jade){bk.used=(bk.used||0)+1;const k=bk.used-1,nA=Math.ceil(bk.n/2),r=k%nA,f=k<nA?1:-1;return [bk.cx+(r-(nA-1)/2)*.62,bk.cz+f*.45];}
+        const k=bk.used++,c=k%bk.cols,r=Math.floor(k/bk.cols);return [bk.cx+(c-(bk.cols-1)/2)*GALA.col,bk.z0-r*GALA.row];}
+    // um passo de caminhada; devolve true ao chegar
+    function gMove(a,dt){if(a.tx==null)return true;const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
+        if(d<.05){a.x=a.tx;a.z=a.tz;a.walk=false;a.run=false;a.yaw=turnA(a.yaw,a.fy==null?0:a.fy,dt*3);return true;}
+        const far=d>6&&!a.big,v=(a.sp||GALA.spd)*(far?1.9:1);a.walk=true;a.run=far;a.v=v;const st=Math.min(d,v*dt);a.x+=dx/d*st;a.z+=dz/d*st;a.yaw=turnA(a.yaw,Math.atan2(dx,dz),dt*6);return false;}
+    const gMem=g=>g.mem.concat(g.esc);
+    function galaPlace(g,ax,az){g.mem.forEach((a,k)=>{const ox=g.mem.length>1?(k?.6:-.6):0;a.tx=ax+ox;a.tz=az;a.fy=0;});g.esc.forEach((a,k)=>{const o=GALA_ESC[k%5];a.tx=ax+o[0];a.tz=az+o[1];a.fy=0;});}
+    function galaAsk(g){const G=S.gala;g.st='ask';g.asked=performance.now()/1000;if(G.auto){g.autoAt=g.asked+1.1;return;}
+        const who=g.mem.length>1?g.name+' · '+g.mem.map(a=>a.name).join(' e '):g.name;
+        g.dlg={who:esc(who),text:esc(gpick(g.lines))+'<small>Aceitar a presença '+(g.mem.length>1?'delas':'dela')+(g.esc.length?' e da sua guarda':'')+' no baile?</small>',
+            btns:[['Aceitar',()=>galaDecide(g,true)],['Recusar',()=>galaDecide(g,false)],['Aceitar todas',()=>{G.auto=true;galaDecide(g,true);}]]};say(g.dlg);}
+    function galaDecide(g,ok){const G=S.gala;if(!G||g.st!=='ask')return;if(S.dlg===g.dlg)closeDlg();g.st=ok?'acc':'ref';
+        gMem(g).forEach(a=>{a.dT=0;if(ok){const s=galaSlot(a);a.tx=s[0];a.tz=s[1];a.fy=0;a.acc=true;}else galaLeave(a);});}
+    function galaLeave(a){a.acc=false;a.fy=null;if(a.guest||a.dia||a.dpearl){a.tx=(a.x<0?-1:1)*.9;a.tz=GALA.gateZ;a.leaving=true;}else{a.tx=a.sx;a.tz=a.sz;a.fy=a.syaw;}}
+    function galaSay(o,ms){say(o);if(ms)setTimeout(()=>{if(S.dlg===o)closeDlg();},ms);}
+    // silhueta 2D da Diamante (recorte plano em pé ou sentada no trono), sempre virada para a câmera
+    function silMesh(hex,seated){const K='sil|'+hex+'|'+(seated?1:0);let m=meshCache.get(K);if(m)return m;
+        const h=hex.replace('#',''),c=[0,2,4].map(i=>parseInt(h.substr(i,2),16)/255||.9),dk=c.map(v=>v*.72),hair=c.map(v=>v*.86),gem=c.map(v=>Math.min(1,v*.5+.55)),D=[];
+        const tri=(a,b,cc,col,e,z)=>{[[a,b,cc,1],[a,cc,b,-1]].forEach(([p,q,r,sg])=>{[p,q,r].forEach(v=>D.push(v[0],v[1],z,0,0,sg,col[0],col[1],col[2],e));});};
+        const poly=(P,col,e,z)=>{for(let i=1;i<P.length-1;i++)tri(P[0],P[i],P[i+1],col,e,z||0);};
+        const ell=(cx,cy,rx,ry,col,e,z)=>{const P=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;P.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry]);}poly(P,col,e,z);};
+        const dy=seated?-1.25:0;
+        if(seated){poly([[-1.55,0],[1.55,0],[1.55,4.7],[-1.55,4.7]],[.3,.3,.38],.02,-.03);poly([[-1.55,4.7],[1.55,4.7],[0,5.9]],[.36,.36,.44],.04,-.03);
+            poly([[-1.25,0],[1.25,0],[1.05,1.45],[-1.05,1.45]],c,.22);poly([[-1.08,1.2],[1.08,1.2],[1.0,1.7],[-1.0,1.7]],dk,.22,.005);}
+        else poly([[-1.25,0],[1.25,0],[.5,2.55],[-.5,2.55]],c,.22);
+        poly([[-.44,2.45+dy],[.44,2.45+dy],[.6,3.85+dy],[-.6,3.85+dy]],c,.24,.004);
+        [-1,1].forEach(s=>{poly([[s*.8,3.82+dy],[s*1.08,3.68+dy],[s*.9,2.45+dy],[s*.66,2.55+dy]],dk,.2,.002);ell(s*.8,3.86+dy,.44,.3,c,.24,.006);});
+        poly([[-.13,3.78+dy],[.13,3.78+dy],[.13,4.18+dy],[-.13,4.18+dy]],dk,.2,.003);ell(0,4.78+dy,.64,.64,hair,.2,-.01);ell(0,4.47+dy,.3,.36,c,.24,.008);
+        poly([[0,3.58+dy],[.13,3.36+dy],[0,3.14+dy],[-.13,3.36+dy]],gem,.9,.012);
+        m=upload(D);meshCache.set(K,m);return m;}
+    // diamantes: a Pérola surge no portão e anuncia; a Diamante atravessa a passarela, saúda e se senta no seu trono
+    function galaDiaStep(dt,now){const G=S.gala,d=G.dia.find(x=>!x.done);if(!d){G.stage='arrange';G.t0=now;return;}
+        if(!d.st){d.st='pearl';d.p=galaActor({dpearl:true,caste:'pearl',opt:gemOpt('pearl','dpearl_'+d.m.id,{color:d.m.colorHex||'#e2e8f0'}),name:'Pérola de '+(d.m.name||'Diamante'),x:0,z:GALA.gateZ,tx:0,tz:-55.5,fy:0});}
+        const P=d.p;
+        if(d.st==='pearl'&&gMove(P,dt)&&Math.abs(wrapA(P.yaw))<.1){d.st='ann';const nm=esc(d.m.name||'Diamante');d.dlg={who:esc(P.name),text:d.come?'Apresento a senhora '+nm+'! A '+nm+' chega para o baile da Corte.':'A '+nm+' envia os seus cumprimentos, Diamante, e lamenta não poder comparecer ao baile.',btns:[['Continuar',()=>{if(S.dlg===d.dlg)closeDlg();d.go=1;}]]};galaSay(d.dlg,0);d.t=now;}
+        else if(d.st==='ann'&&(d.go||now-d.t>(G.auto?2.6:9))){if(S.dlg===d.dlg)closeDlg();if(d.come){d.st='walk';d.D=galaActor({dia:true,sil:{c:d.m.colorHex||'#e2e8f0',seated:false},big:true,sp:3,name:d.m.name||'Diamante',x:0,z:GALA.gateZ,tx:0,tz:-10.5,fy:0});P.big=true;P.sp=3;P.tx=1.6;P.tz=-12.5;}else{d.st='out';galaLeave(P);P.dpearl=true;}}
+        else if(d.st==='walk'){gMove(P,dt);if(gMove(d.D,dt)){d.st='salute';d.t=now;galaSay({who:esc(d.D.name),text:'Saúdo a Diamante. Que o seu baile seja digno do seu trono.',btns:[]},2400);}}
+        else if(d.st==='salute'&&now-d.t>2.5){d.st='seat';const [sx,sz]=DIAMOND_SLOTS[d.slot]||DIAMOND_SLOTS[0];d.D.tx=sx;d.D.tz=sz;P.tx=sx+(sx<0?1.9:-1.9);P.tz=sz+.6;P.fy=0;}
+        else if(d.st==='seat'){gMove(P,dt);if(gMove(d.D,dt)){d.D.sil.seated=true;d.D.y=.55;d.done=true;}}
+        else if(d.st==='out'){if(gMove(P,dt)){P.hidden=true;P.gone=true;d.done=true;}}}
+    function galaActor(o){const G=S.gala,id='a'+Object.keys(G.A).length+'_'+Math.floor(Math.random()*1e4);G.A[id]=Object.assign({id,x:0,z:0,yaw:0,walk:false,run:false,hidden:false,dA:0,dT:0},o);rebuild();return G.A[id];}
+    function stepGala(dt){const G=S.gala;if(!G)return;dt*=S.gTS||1;const now=performance.now()/1000,T=now-G.t0,A=G.A;
+        if(G.stage==='proc'){const und=G.groups.filter(g=>g.st==='wait'||g.st==='ask');
+            und.forEach((g,p)=>{if(p>GALA.maxQ){gMem(g).forEach(a=>{if(!a.guest)a.tx=null;});return;}galaPlace(g,GALA.head[0],GALA.head[1]-p*GALA.qd);gMem(g).forEach(a=>{a.hidden=false;});});
+            const h=und[0];if(h&&h.st==='wait'&&gMem(h).every(a=>Math.hypot(a.tx-a.x,a.tz-a.z)<.08&&Math.abs(wrapA(a.yaw))<.15)){if(!h.sal)h.sal=now;gMem(h).forEach(a=>a.dT=1);if(now-h.sal>.9)galaAsk(h);}
+            if(h&&h.st==='ask'){if(h.autoAt&&now>h.autoAt)galaDecide(h,true);else if(!G.auto&&!S.dlg&&now-h.asked>1)say(h.dlg);}
+            if(!und.length){G.stage=G.dia.length?'dia':'arrange';G.t0=now;}}
+        else if(G.stage==='dia')galaDiaStep(dt,now);
+        else if(G.stage==='arrange'){const acc=Object.values(A).filter(a=>a.acc);
+            if(acc.every(a=>a.tx==null||Math.hypot(a.tx-a.x,a.tz-a.z)<.08)||T>40){
+                const jl=acc.filter(a=>a.caste==='jade').map(a=>[a.id,a.jade]);G.jb=jl.length>=2?makeBall(jl,G.nj,(gi,K,GR)=>{const bk=G.blocks['jade'+GR.g];return bk?[bk.cx,bk.cz]:[GALA.cx,GALA.z0];},A):null;
+                const inB=new Set(G.jb?G.jb.ids:[]);acc.forEach(a=>{a.inB=inB.has(a.id);a.bx=a.x;a.bz=a.z;a.fy=0;});G.stage='dance';G.t0=now;
+                galaSay({who:pearlName()||'Arauto do Palácio',text:'Que comece o baile!',btns:[]},2200);}}
+        else if(G.stage==='dance'){const JB=G.jb;if(JB)stepBall(dt,now,JB);
+            const st=JB?JB.stage:T<3.1?'bow':T<4.1?'set':T<4.1+BALL_NC*BALL_CYC?'chor':T<7.2+BALL_NC*BALL_CYC?'bow2':'done',t0=JB?JB.t0:G.t0+(st==='set'?3.1:st==='chor'?4.1:st==='bow2'?4.1+BALL_NC*BALL_CYC:0),Tc=now-t0;
+            Object.values(A).forEach(a=>{if(!a.acc||a.inB)return;a.dT=1;if(st==='chor'){const c=Tc%BALL_CYC,s=Math.floor(c/1.7),u=c-s*1.7,pr=ez(Math.min(1,u/1.05)),L=GALA.step,D=[[0,L],[-L,0],[0,-L],[L,0]];let ox=0,oz=0;for(let j=0;j<s;j++){ox+=D[j][0];oz+=D[j][1];}ox+=D[s][0]*pr;oz+=D[s][1]*pr;a.x=a.bx+ox;a.z=a.bz+oz;a.walk=u<1.05;a.v=.5;a.yaw=turnA(a.yaw,0,dt*4);}else{const k=Math.min(1,dt*4);a.x+=(a.bx-a.x)*k;a.z+=(a.bz-a.z)*k;a.walk=false;a.yaw=turnA(a.yaw,0,dt*3);}});
+            if(st==='done'||(JB&&JB.done)){G.stage='farewell';G.t0=now;galaSay({who:pearlName()||'Arauto do Palácio',text:'O baile terminou! As convidadas se despedem da Diamante.',btns:[]},3000);
+                Object.values(A).forEach(a=>{a.dT=0;if(a.dia){a.sil.seated=false;a.y=0;a.big=true;}if(a.acc||a.door||a.dia||a.dpearl)galaLeave(a);});}}
+        else if(G.stage==='farewell'){if(T>2)Object.values(A).forEach(a=>{if(a.gone)return;if(gMove(a,dt)&&a.leaving){a.hidden=true;a.gone=true;}});if(Object.values(A).every(a=>a.gone||a.tx==null||Math.hypot(a.tx-a.x,a.tz-a.z)<.08)||T>60){endGala();return;}}
+        if(G.stage!=='farewell'&&G.stage!=='dance')Object.values(A).forEach(a=>{if(a.gone||(G.stage==='dia'&&(a.dia||a.dpearl)))return;if(gMove(a,dt)&&a.leaving){a.hidden=true;a.gone=true;}});
+        if(G.stage==='dance')Object.values(A).forEach(a=>{if(!a.acc&&!a.gone&&gMove(a,dt)&&a.leaving){a.hidden=true;a.gone=true;}});
+        // braços no losango: sobe/desce suave; sincroniza as entidades
+        const JB=G.stage==='dance'&&G.jb;Object.values(A).forEach(a=>{a.dA+=(a.dT-a.dA)*Math.min(1,dt*4);const e=S.ents.find(x=>x.id==='ga:'+a.id);if(!e)return;
+            e.x=a.x;e.z=a.z;e.y=a.y||0;e.hide=!!(a.hidden||a.gone);e.walk=a.walk;e.run=a.run;e.speed=a.walk?(a.v||GALA.spd):1;e.dArms=a.inB?0:a.dA;
+            if(a.sil){const ey=S.eye;e.yaw=Math.atan2(ey[0]-a.x,ey[2]-a.z);e.sil=a.sil;}else e.yaw=a.yaw;
+            if(a.inB&&JB){const s=JB.stage;e.clip=s==='bow'||s==='bow2'?'bow':s==='chor'?'ball':s==='set'?'dance':null;e.phase=s==='bow'||s==='bow2'||s==='chor'?-JB.t0:0;}else{e.clip=null;e.phase=0;}});}
+    function galaEnts(E){const G=S.gala;if(!G)return;E.forEach(e=>{if(GALA_HIDE.test(e.id))e.hide=true;});
+        Object.values(G.A).forEach(a=>{const e={id:'ga:'+a.id,kind:'gala',x:a.x,y:a.y||0,z:a.z,yaw:a.yaw,walk:a.walk,run:a.run,speed:a.v||GALA.spd,hide:!!(a.hidden||a.gone),dArms:a.dA,name:a.name,sub:a.dia?'Diamante convidada':a.door?'Pérola · aguardando junto ao portão':a.acc?'No baile da Corte':'Convidada do baile',r:a.sil?1.4:.6,top:a.sil?6:gemTop(a.caste||'quartz',a.opt?a.opt.seed:'x')};
+            if(a.sil){e.sil=a.sil;e.top=6;}else e.mesh=a.opt;E.push(e);});}
+    function endGala(abort){const G=S.gala;S.gala=null;if(G&&G.jb)G.jb=null;if(S.dlg&&!abort)closeDlg();rebuild();}
     // ------------------------------------------------------------ ataque rebelde no salão
     // Rebeldes armadas entram pelo portão, avançam e ameaçam; a guarda se vira para elas e, passado o tempo, elas recuam e somem.
     // As aristocratas (Jades e Safiras) reagem ao que VEEM: ao avistar uma rebelde (ou perceber uma vizinha apavorada),
     // recuam, depois fogem para trás da guarda mais próxima; sem rebelde à vista por alguns segundos, voltam ao seu lugar.
     const RAID_GEMS=[['quartz','r_espada'],['demantoid','r_canhao'],['nephrite','r_arco'],['jasper','r_lanca'],['amethyst','r_machado'],['ruby','r_maca'],['peridot','r_martelo'],['jade','r_espada'],['jade','r_lanca'],['quartz','r_escudo'],['agate','r_maca'],['bismuth','b_martelo'],['bismuth','b_machado'],['bismuth','b_maca'],['bismuth','b_barricada'],['aquamarine','r_arco'],['aquamarine','r_espada'],['morganite','r_lanca'],['morganite','r_espada'],['morganite','r_arco'],['pyrope','r_espada'],['pyrope','r_lanca'],['pyrope','r_arco']];
     const FEAR=['recoil','flee','cower'];
-    function startRaid(o){o=o||{};const now=performance.now()/1000;if(S.raid)return false;const n=o.n||3+Math.floor(Math.random()*3),seed=Math.floor(Math.random()*1e6);
+    function startRaid(o){o=o||{};const now=performance.now()/1000;if(S.raid)return false;if(S.gala)endGala(true);const n=o.n||3+Math.floor(Math.random()*3),seed=Math.floor(Math.random()*1e6);
         S.raid={t0:now,until:now+(o.dur||22),reb:[]};S.fcnt={};
         for(let k=0;k<n;k++){const [c,w]=RAID_GEMS[(seed+k)%RAID_GEMS.length],x=(k-(n-1)/2)*1.6;S.raid.reb.push({id:'rb:'+k,caste:c,w,seed:'reb'+seed+'_'+k,x,z:HALL.zf+.5,yaw:0,tx:x*1.5+(Math.random()-.5),tz:-50+Math.random()*4,mode:'enter',next:now+4+Math.random()*3});}
         S.stamp=0;return true;}
@@ -796,7 +934,7 @@
         sh.crew.forEach(c=>{const g=S.ents.find(x=>x.id==='nf:'+sh.k+':'+c.i);if(!g)return;g.x=c.x;g.y=c.y;g.z=c.z;g.yaw=c.yaw;g.walk=!!c.walk;g.run=!!c.run;g.speed=c.sp||1;g.clip=c.clip;g.sub=nfSub(sh,c);g.hide=off;});});}
     function stepPatrol(dt){const p=S.patrol,e=S.ents.find(x=>x.id==='patrol');if(!p||!e)return;p.z+=p.dir*(e.speed||1.1)*dt;if(p.z<-52){p.z=-52;p.dir=1;}if(p.z>-14){p.z=-14;p.dir=-1;}e.z=p.z;e.yaw=p.dir<0?Math.PI:0;}
     function stepVisitor(dt){
-        const v=S.visitor;if(!v)return;const sp=prefs().calm?14:6.5;
+        const v=S.visitor;if(!v||S.gala)return;const sp=prefs().calm?14:6.5;
         if(v.state==='arriving'){v.z=Math.min(HALL.aud,v.z+sp*dt);if(v.z>=HALL.aud){v.state='waiting';if(!v.announced){v.announced=true;announce();}}}
         else if(v.state==='leaving'){v.z-=sp*dt;if(v.z<HALL.zf+.5){S.visitor=null;}}
         const e=S.ents.find(x=>x.id==='visitor');if(e&&S.visitor){e.z=v.z;e.yaw=v.state==='leaving'?Math.PI:0;e.walk=v.state!=='waiting';e.sub=v.state==='waiting'?'Pede audiência':v.state==='leaving'?'Saindo':'Chegando';}
@@ -807,7 +945,7 @@
     function pearlName(){try{return window.GempirePearl&&GempirePearl.has()?GempirePearl.name():null;}catch(e){return null;}}
     function say(o){S.dlg=o;renderDlg();}
     function closeDlg(){S.dlg=null;renderDlg();}
-    function announce(){const p=petition();if(!p)return;const pn=pearlName();
+    function announce(){const p=petition();if(!p||S.gala)return;const pn=pearlName();
         say({who:pn||'Arauto do Palácio',text:(pn?'Outra delegação se aproxima, Diamante. ':'')+esc(p.speaker||'Uma Gem')+' pede audiência'+(p.arcTag?' · <b>'+esc(p.arcTag)+'</b>':'')+'. Deseja conceder?',
             btns:[['Conceder audiência',()=>audience()],['Ver no painel',()=>{switchDrawerTab('context');closeDlg();}],['Depois',closeDlg]]});}
     function audience(){
@@ -934,12 +1072,12 @@
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
     function drawEnt(e,t,mir,dim,BS,flash,PSr){let m=null;if(e.fus){drawFusing(e,t,dim);return;}const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
-                const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,canRun=e.run&&rg.rig.clips&&(rg.rig.clips.includes('run')||!!rg.rig.parts.shinL),lc=canRun?'run':'walk',PO={freq:canRun?Math.min(2.3,sp/(L*2.5)):Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?lc:'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0);if(ck&&e.walk&&!calm)PO.loco={clip:lc,t:t+(e.phase||0),freq:PO.freq,w:1};// golpe em movimento: pernas da corrida, tronco e braços do golpe
+                const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,canRun=e.run&&rg.rig.clips&&(rg.rig.clips.includes('run')||!!rg.rig.parts.shinL),lc=canRun?'run':'walk',PO={freq:canRun?Math.min(2.3,sp/(L*2.5)):Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?lc:'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0);if(ck&&e.walk&&!calm)PO.loco={clip:lc,t:t+(e.phase||0),freq:PO.freq,w:1};if(e.dArms>0)PO.dArms=e.dArms;// golpe em movimento: pernas da corrida, tronco e braços do golpe
                 const PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
                 const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
-            m=gemMesh(e.mesh);}else if(e.pgem){drawPearlGem(e,t,mir,dim,hov);return;}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();if(!m)return;
+            m=gemMesh(e.mesh);}else if(e.pgem){drawPearlGem(e,t,mir,dim,hov);return;}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();else if(e.sil)m=silMesh(e.sil.c,e.sil.seated);if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     // ------------------------------------------------------------ gem da Pérola na almofada
     function pgemInfo(){let key='';try{key=JSON.stringify(GempirePearl.look());}catch(e){}if(S.pgK===key&&S.pgC)return S.pgC;S.pgK=key;let col=[.97,.93,.9];
@@ -1012,7 +1150,7 @@
         const sm=prefs().calm?1:Math.min(1,dt*12);S.yaw+=(S.tyaw-S.yaw)*sm;S.pitch+=(S.tpitch-S.pitch)*sm;
         // Respiração sutil da câmera (desligável)
         const br=prefs().calm?0:Math.sin(t*.7)*.012;
-        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepOffs(dt);stepGuardSwap(dt);stepNeph(dt);nfSync();
+        if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);if(S.gala)stepGala(dt);else{stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepOffs(dt);}stepGuardSwap(dt);stepNeph(dt);nfSync();
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
@@ -1051,5 +1189,5 @@
     window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')startRaid({});}catch(e){}});
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={pearlAwaken,offCall,_stepGuard:stepGuardSwap,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
+    window.GempireRooms3D={pearlAwaken,offCall,gala:startGala,_ball:startBall,galaBegin,endGala,_stepGuard:stepGuardSwap,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
 })();
