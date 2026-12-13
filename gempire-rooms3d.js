@@ -299,7 +299,7 @@
             L.forEach((o,i)=>{let P=S.offs[o.k];if(!P)P=S.offs[o.k]={hx:o.x,hz:o.z,x:o.x,z:o.z,yaw:o.yaw,mode:'idle'};const id='of:'+o.k;
                 if(!P.pl){const q=offSlot(P,OF_PL);P.pl={x:q[0],z:q[1],yaw:P.yaw,walk:false,run:false};}
                 P.rb=P.rb||[];const nr=Math.min(2,rl);rl-=nr;while(P.rb.length<nr){const q=offSlot(P,OF_RB[P.rb.length]);P.rb.push({x:q[0],z:q[1],yaw:P.yaw,walk:false,run:false});}P.rb.length=nr;
-                const ps='pl_'+o.k,po=gemOpt('pearl',ps,{color:o.pc});
+                const po=offPearlOpt(o),ps=po.seed;
                 E.push({id:id+':p',kind:'noble',x:P.pl.x,y:0,z:P.pl.z,yaw:P.pl.yaw,walk:P.pl.walk,run:P.pl.run,speed:P.pl.run?3:1.4,phase:i*.7+.3,mesh:po,name:'Pérola da '+o.n,sub:'Assistente da '+o.n+' · tocar: chamar a '+o.n,r:.5,top:gemTop('pearl',ps),act:()=>offCall(o.k)});
                 P.rb.forEach((r,k)=>{const rs='ofguard_'+o.k+k;E.push({id:id+':r'+k,kind:'guard',x:r.x,y:0,z:r.z,yaw:r.yaw,walk:r.walk,run:r.run,speed:r.run?3.2:1.4,phase:k*.7+i,mesh:gemOpt('ruby',rs),name:'Rubi',sub:'Guarda particular da '+o.n,r:.55,top:gemTop('ruby',rs)});});
                 const os='of_'+o.c;E.push({id,kind:'noble',x:P.x,y:0,z:P.z,yaw:P.yaw,walk:offMoving(P),speed:P.sp||.9,phase:i*.9,mesh:gemOpt(o.c,os),name:o.n,sub:offSub(o,P),r:.65,top:gemTop(o.c,os),act:()=>offCall(o.k)});});}
@@ -503,6 +503,15 @@
         {k:'dm',c:'demantoid',n:'Demantoide',role:'Supervisora Científica',sec:'demantoid',x:4.8,z:-9,yaw:-Math.PI/2,tx:1.3,pc:'#a7e5bb',on:()=>typeof isInjectorManagerActive==='function'&&isInjectorManagerActive()},
         {k:'mg',c:'morganite',n:'Morganita',role:'Arquiteta-chefe',sec:'morganite',x:-5.4,z:-13.4,yaw:Math.PI/2,tx:0,pc:'#f6bfd0',on:()=>typeof empireMorganites==='function'&&empireMorganites()>=1}];
     const OF_PL=[-.85,-.25],OF_RB=[[.9,-.85],[-.9,-1.35]],OF_TZ=-5.9;
+    // Pérola de cada supervisora: visual completo do sistema de customização (penteado, franja, roupas), sorteado uma vez por império
+    // e guardado no save; a paleta inteira (pele, cabelo, roupas, gem) nasce da cor da dona, como o tom "Cor da dona" da Pérola da Diamante
+    const toHex=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+    function offOwnerHex(o){S.ofHex=S.ofHex||{};if(!S.ofHex[o.k]){let h='#ffffff';try{h=toHex(M().rig(gemOpt(o.c,'of_'+o.c)).gemCol);}catch(e){}S.ofHex[o.k]=h;}return S.ofHex[o.k];}
+    function offPearlOpt(o){const own=offOwnerHex(o),all=state.officialPearls=state.officialPearls&&typeof state.officialPearls==='object'?state.officialPearls:{};let L=all[o.k];
+        if(!L||!L.look||L.own!==own){const seed=L&&L.seed!=null?L.seed:Math.floor(Math.random()*1e6);let look={color:own,gemColor:own};
+            try{const r=M().rig({caste:'pearl',seed:String(seed),color:own,gemColor:own});look=Object.assign(JSON.parse(JSON.stringify(r.custom||{})),{color:own,gemColor:own});}catch(e){}
+            L=all[o.k]={seed,own,look};}
+        return gemOpt('pearl','plo_'+o.k+'_'+L.seed,L.look);}
     function offOn(k){const o=OFFS.find(x=>x.k===k);try{return !!(o&&o.on());}catch(e){return false;}}
     function offSlot(P,l){const c=Math.cos(P.yaw),s=Math.sin(P.yaw);return [P.x+l[0]*c+l[1]*s,P.z-l[0]*s+l[1]*c];}
     const offMoving=P=>P.mode==='go'||P.mode==='back';
