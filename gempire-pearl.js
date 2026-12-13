@@ -45,6 +45,16 @@
     // Aparência (modelo 3D): o que a tela de customização definir fica em state.pearl.look; a primeira Pérola nasce com a gem no mesmo lugar que a dona.
     function look(){const s=P(),L=s.look&&typeof s.look==='object'?s.look:{};return Object.assign({first:true,ownerGemPos:state.firstDiamond?.gemPos||'chest',color:color()},L);}
     function setLook(o){const s=P();s.look=Object.assign({},s.look||{},o||{});refresh();}
+    // A Pérola nasce como gem: repousa numa almofada ao lado do trono até a Suprema despertá-la (tela de criação).
+    function formed(){return !!P().formed;}
+    function needsForm(){return has()&&!formed();}
+    function seed(){const s=P();if(s.seed==null)s.seed=Math.floor(Math.random()*1e6);return s.seed;}
+    function formPearl(lk,nm){const s=P();s.look=Object.assign({},lk||{});s.look.seed=s.look.seed??seed();s.formed=true;s.formedAt=now();if(nm!=null){const t=String(nm).trim().slice(0,32);s.name=t&&t!==('Pérola '+colorWord())?t:null;}
+        say('Minha Diamante. Estou formada e pronta para servi-la.',true,{cat:'report'});
+        try{if(typeof addChronicle==='function')addChronicle('Uma Pérola se formou',name()+' saiu da sua gem diante do trono e se apresentou à '+sup()+'.','Salão do Trono');}catch(e){}
+        try{if(window.GempireRooms3D)GempireRooms3D.rebuild();}catch(e){}refresh();}
+    // Abre a tela de criação (com a tela de carregamento); usada pela almofada do trono e pelo painel.
+    function awaken(){if(!needsForm())return false;if(window.GempirePearlCreator){GempirePearlCreator.open();return true;}return false;}
     function rename(v){const t=String(v||'').trim().slice(0,32);P().name=t||null;refresh();}
     function say(text,ok,extra){const s=P();s.log.unshift(Object.assign({at:now(),text,ok:ok!==false},extra||{}));s.log.length=Math.min(s.log.length,30);s.last={text,ok:ok!==false,at:now()};}
 
@@ -222,6 +232,7 @@
     }
     function render(container){
         if(!container)return;const s=P();
+        if(needsForm()){container.innerHTML='<section class="card card-cyan pl-unformed"><div class="card-header"><span class="card-title title-font">A Pérola ainda é uma gem</span></div><p>A gem da sua Pérola repousa numa almofada ao lado do trono, esperando ser despertada. Ao despertá-la você escolhe como ela vai se formar: cabelo, franja, roupas, cores, personalidade e a cor da gem.</p><button class="btn btn-cyan btn-block" onclick="GempirePearl.awaken()">✦ Despertar a Pérola</button></section>';return;}
         let h='<section class="card card-cyan"><div class="card-header"><span class="card-title title-font">Painel de ordens</span><span class="badge">'+esc(name())+'</span></div>';
         h+='<div class="pl-cats">'+Object.entries(CATS).map(([k,c])=>{const off=c.need&&!present[c.need]();return '<button class="pl-cat'+(s.cat===k?' on':'')+'"'+(off?' disabled title="Não há '+esc(label(c.need))+' no Império"':'')+' onclick="GempirePearl.setCat(\''+k+'\')"><b>'+c.icon+'</b>'+esc(c.label)+'</button>';}).join('')+'</div>';
         h+='<div class="pl-form">'+form(s.cat)+'</div><button class="btn btn-cyan btn-block" onclick="GempirePearl.send()">'+(s.cat==='report'?'Pedir relatório':'Transmitir ordem')+'</button></section>';
@@ -230,6 +241,6 @@
     }
     function refresh(){try{if(state.currentScreen==='governance'&&GROUP.includes(state.governanceSection))switchGovernanceSection(state.governanceSection);}catch(e){}}
     function askRename(){if(window.GempireUI&&GempireUI.prompt)GempireUI.prompt('Nome da sua Pérola',name()).then(v=>{if(v!=null)rename(v);});else{const v=window.prompt('Nome da sua Pérola',name());if(v!=null)rename(v);}}
-    window.GempirePearl={has,name,color,look,setLook,frame,render,send,update,report,rename,askRename,GROUP,present,
+    window.GempirePearl={has,name,color,colorWord,look,setLook,formed,needsForm,form:formPearl,awaken,seed,sup,frame,render,send,update,report,rename,askRename,GROUP,present,
         setCat:c=>{if(CATS[c]){P().cat=c;refresh();}},setExc:k=>{if(EXC[k]){P().exc=k;refresh();}},setMgPlanet:id=>{P().mgPlanet=id;refresh();},log:()=>P().log};
 })();

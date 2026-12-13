@@ -243,7 +243,9 @@
         ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:{caste:'diamond',seed:String(m.id),color:m.colorHex||'#e2e8f0',diamondColor:m.colorHex||'#e2e8f0'},name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:6.3,
             act:()=>{try{if(window.GempireCourt)GempireCourt.focus(m.id);}catch(e){}openDiamondCourt();}});});
         // Pérola do trono (se existir no sistema)
-        try{if(window.GempirePearl&&GempirePearl.has())E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:gemOpt('pearl','pearl',GempirePearl.look?GempirePearl.look():{color:GempirePearl.color()}),name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:gemTop('pearl','pearl'),bob:1,act:()=>pearlTalk()});}catch(e){}
+        // Pérola ainda não formada: a gem repousa numa almofada perto do trono; tocar desperta a Pérola (gem flutua e brilha → criação)
+        try{if(window.GempirePearl&&GempirePearl.needsForm&&GempirePearl.needsForm())E.push({id:'pearlgem',kind:'pgem',pgem:1,x:-2.9,y:1.04,z:-.9,yaw:.55,name:'Gem da Pérola',sub:S.pAw?'Despertando…':'Tocar: despertar a sua Pérola',r:.55,top:1.05,act:()=>pearlAwaken()});}catch(e){}
+                try{if(window.GempirePearl&&GempirePearl.has()&&!(GempirePearl.needsForm&&GempirePearl.needsForm()))E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:gemOpt('pearl','pearl',GempirePearl.look?GempirePearl.look():{color:GempirePearl.color()}),name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:gemTop('pearl','pearl'),bob:1,act:()=>pearlTalk()});}catch(e){}
         // Nobres na Corte
         let nobles=[];try{nobles=T&&T.activeNobles?T.activeNobles().filter(n=>n.status==='court'):[];}catch(e){}
         nobles.slice(0,12).forEach((n,i)=>{const s=i%2?1:-1,row=Math.floor(i/2),x=s*(9.6-(row%2)*1.1),z=-23-row*3.2;
@@ -759,7 +761,7 @@
         vp.appendChild(ui);
         const q=s=>ui.querySelector(s);
         q('.r3-panel').onclick=()=>toggleDrawer();
-        q('.r3-pearl').onclick=()=>{const e=S.ents.find(x=>x.id==='pearl');if(e)pearlTalk();else{say({who:'Console do trono',text:'Não há uma Pérola designada para a Primeira Diamante. O painel continua acessível pelo console.',btns:[['Abrir o painel',()=>{toggleDrawer(true);closeDlg();}],['Fechar',closeDlg]]});}};
+        q('.r3-pearl').onclick=()=>{const e=S.ents.find(x=>x.id==='pearl');if(S.ents.some(x=>x.pgem))pearlAwaken();else if(e)pearlTalk();else{say({who:'Console do trono',text:'Não há uma Pérola designada para a Primeira Diamante. O painel continua acessível pelo console.',btns:[['Abrir o painel',()=>{toggleDrawer(true);closeDlg();}],['Fechar',closeDlg]]});}};
         q('.r3-center').onclick=()=>{S.tyaw=0;S.tpitch=-.2;S.fov=62;};
         q('.r3-gear').onclick=()=>{const o=q('.r3-opts');o.classList.toggle('hidden');q('.r3-sens').value=prefs().sens;q('.r3-calm').checked=!!prefs().calm;};
         q('.r3-sens').oninput=e=>{prefs().sens=+e.target.value;};
@@ -852,8 +854,19 @@
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
                 const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
-            m=gemMesh(e.mesh);}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();if(!m)return;
+            m=gemMesh(e.mesh);}else if(e.pgem){drawPearlGem(e,t,mir,dim,hov);return;}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
+    // ------------------------------------------------------------ gem da Pérola na almofada
+    function pgemInfo(){let key='';try{key=JSON.stringify(GempirePearl.look());}catch(e){}if(S.pgK===key&&S.pgC)return S.pgC;S.pgK=key;let col=[.97,.93,.9];
+        try{const r=M().rig(Object.assign({caste:'pearl',seed:String(GempirePearl.seed())},GempirePearl.look()));if(r&&r.gemCol)col=r.gemCol;}catch(e){console.warn('Pérola (gem):',e);}S.pgC=col;return col;}
+    function cushionMesh(){const K='cushion|'+C.key;let m=meshCache.get(K);if(!m){const rgb=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');m=upload(M().pearlCushion({color:rgb(C.banner),color2:rgb(C.throne2),gold:rgb(C.gold)}).data);meshCache.set(K,m);}return m;}
+    function pgemMesh(){const col=pgemInfo(),K='pgem|'+col.join(',');let m=meshCache.get(K);if(!m){m=upload(M().stoneMesh({caste:'pearl',color:col,s:.11}).data);meshCache.set(K,m);}return m;}
+    // altura (acima da almofada) e giro da gem; aw = 0..1 do despertar
+    function pgemPose(t){const A=S.pAw,aw=A?Math.min(1,(t-A.t0)/2.4):0,ez=aw*aw*(3-2*aw),calm=prefs().calm;return {aw,lift:.06+ez*.85+(calm?0:Math.sin(t*1.8)*(.012+ez*.04)),spin:calm?0:(t*.4+(A?Math.pow(Math.max(0,t-A.t0),2)*1.6:0))};}
+    function drawPearlGem(e,t,mir,dim,hov){const EM=entMatrix(e,t);drawMesh(cushionMesh(),EM,dim,hov?[.06,.05,.1]:null,1);
+        const P=pgemPose(t),G=mul(EM,model(0,.56+P.lift,0,P.spin,1)),gl0=.08+.07*Math.sin(t*2.4),k=P.aw;drawMesh(pgemMesh(),G,dim,[gl0+k*.35,gl0+k*.32,gl0+k*.3+.02],1);}
+    function pearlAwaken(){if(S.pAw)return;S.pAw={t0:performance.now()/1000};closeDlg&&S.dlg&&closeDlg();
+        setTimeout(()=>{try{if(window.GempirePearlCreator)GempirePearlCreator.open({onClose:()=>{S.pAw=null;rebuild();}});else S.pAw=null;}catch(e){console.error(e);S.pAw=null;}},2600);}
     // formação de fusão das Rubis (cena do GempireModels.rubyFusion: caminhada, pirâmide, brilho, clarão e a fusão crescendo)
     function drawFusing(e,t,dim){const G=e.fus;if(!G.scene)return;const sc=G.scene.at(t-G.t0),EM=entMatrix(e,t);e._fs=sc;
         sc.items.forEach(it=>{const rg=gemRig(it.k<0?G.fopt:G.opts[it.k]);if(!rg)return;const PM=M().poseMatrices(rg.rig,it.clip,it.t,it.o||{}),WM=mul(EM,it.W),tn=it.o&&it.o.tint;
@@ -888,6 +901,9 @@
     function drawSmoke(t){const L=poofList(t).map(P=>({EM:entMatrix(P.ent,t),puffs:P.st.puffs}));if(!M().SMOKE_VS)return;
         if((S.atkC||S.pow)&&M().fxOf)for(const e of S.ents){const ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t;if(!ck&&!pw)continue;const rg=gemRig(e.mesh);if(!rg)continue;const F=M().fxOf(rg.rig,ck?ck.c:e.walk?'walk':'idle',ck?ck.dt:t+(e.phase||0),{dash:rg.rig.H*1.3,power:pw});if(F.puffs.length)L.push({EM:entMatrix(e,t),puffs:F.puffs});}
         for(const e of S.ents)if(e.fus&&e._fs&&e._fs.puffs.length)L.push({EM:entMatrix(e,t),puffs:e._fs.puffs});
+        {const e=S.ents.find(x=>x.pgem);if(e&&!prefs().calm){const P=pgemPose(t),EM=entMatrix(e,t),c=[EM[12],EM[13]+.56+P.lift,EM[14]],k=P.aw,pf=[{p:c,r:.22+.1*Math.sin(t*2.4)+k*.9,c:[1,.95,.9],a:.16+k*.5,add:true,sd:1}];
+            if(k>0)for(let i=0;i<8;i++){const a=t*1.4+i*.785,rr=.25+.35*k;pf.push({p:[c[0]+Math.cos(a)*rr,c[1]+Math.sin(t*3+i)*.15*k,c[2]+Math.sin(a)*rr],r:.07+.05*k,c:[1,.97,.92],a:.5*k,add:true,sd:i+2});}
+            L.push({EM:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],puffs:pf});}}
         if(!L.length)return;
         if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
         const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);
@@ -950,5 +966,5 @@
     window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')startRaid({});}catch(e){}});
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
+    window.GempireRooms3D={pearlAwaken,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
 })();

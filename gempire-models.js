@@ -1539,6 +1539,16 @@
             outfit:tv,personality:pers,personalityName:PEARL_PERS[pers],gemAt,gemSide:sd,gemCol:gemC,gemPal:gp,gemSpot:GSP,pts:PTS,first:!!o.first,
             custom:Object.assign({variant:vk,torsoAlpha:tAl,waistAlpha:wAl,color:o.color||null,skinColor:toHex(skin),eyeColor:toHex(eyeC),gemColor:toHex(gemC),gemPal:gp,personality:pers,gemAt,gemSide:sd,colors},pieces),
             clips:RB.clips.filter(k=>!['powerup','summon','swingH','swingV','slam','chargeH','spindash','slide','stomp','leappunch','flykick','runpunch','headbutt'].includes(k)).concat(['run','pearlBow','pearlDance'])});}
+    // Almofada onde a gem da Pérola repousa ao lado do trono (antes de ser despertada): banquinho de cristal, almofada fofa com debrum e borlas
+    function pearlCushion(o){o=o||{};const mb=mesh(),c1=o.color?hex(o.color):hex('#7c5cc4'),c2=o.color2?hex(o.color2):shade(c1,.25),g=o.gold?hex(o.gold):[.92,.8,.52],SH=.5;
+        mb.prism(0,0,0,.2,.26,SH*.12,8,shade(c2,-.1),.05,{rot:Math.PI/8});mb.prism(0,SH*.12,0,.12,.14,SH*.76,8,c2,.08,{rot:Math.PI/8});mb.prism(0,SH*.88,0,.27,.2,SH*.12,8,shade(c2,-.05),.05,{rot:Math.PI/8});
+        const y0=SH+.06,sq=(a,r)=>{const c=Math.cos(a),sn=Math.sin(a),k=1/Math.pow(Math.pow(Math.abs(c),4)+Math.pow(Math.abs(sn),4),.25);return [c*r*k,sn*r*k];};
+        const NU=40,NV=10,pt=(i,j)=>{const a=i/NU*Math.PI*2,v=j/NV,ph=v*Math.PI,rr=Math.sin(ph),[x,z]=sq(a,.3*Math.pow(rr,.55)),bul=1-.25*Math.pow(Math.abs(Math.sin(a*2)),2)*0;return [x,y0+Math.cos(ph)*.075*(1-.35*Math.pow(1-rr,2))*(.7+.3*Math.cos(a*4)*0)+(v>.5?0:0)-.0*(1-rr),z];};
+        for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const q=[pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1)],cc=[0,y0,0];const m=q.reduce((u,p)=>[u[0]+p[0]/4,u[1]+p[1]/4,u[2]+p[2]/4],[0,0,0]),n=V3.cross(V3.sub(q[1],q[0]),V3.sub(q[2],q[0])),out=V3.sub(m,cc),Q=V3.dot3(n,out)>0?q.slice().reverse():q;mb.quad(Q[0],Q[1],Q[2],Q[3],shade(c1,.05*Math.cos(i*.5)-.06*Math.abs(j/NV-.5)),0);}
+        const rim=[];for(let i=0;i<=NU;i++){const [x,z]=sq(i/NU*Math.PI*2,.3);rim.push([x,y0,z,.012]);}tube(mb,rim,6,()=>g,{e:.2});
+        ell(mb,[0,y0+.068,0],.025,.012,.025,shade(c1,-.15),0,{lat:4,lon:8});
+        [0,1,2,3].forEach(k=>{const a=Math.PI/4+k*Math.PI/2,[x,z]=sq(a,.3);tube(mb,[[x,y0,z,.01],[x*1.06,y0-.05,z*1.06,.008]],6,()=>g,{});ell(mb,[x*1.07,y0-.07,z*1.07],.018,.03,.018,g,.15,{lat:5,lon:8});});
+        smoothNormals(mb,50);return mb;}
     // opções da tela de customização (o jogo monta a interface a partir daqui): encaixes de peças (cada uma com 2 cores), paletas da gem, personalidade e lugar da gem
     const PEARL_CUSTOM={variants:Object.fromEntries(Object.entries(PEARL_VAR).map(([k,v])=>[k,v.n])),slots:{hair:'cabelo',fringe:'franja',shoulder:'ombros',torso:'tronco',waist:'cintura',legs:'pernas',shoes:'sapatos'},
         alpha:{torsoAlpha:'opacidade da roupa de tronco',waistAlpha:'opacidade da roupa de cintura',min:.15,max:1},
@@ -5257,7 +5267,7 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
         iceWallMesh,propMesh,rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
-        poofInfo,poofAt,reformMat,pearlCustom:PEARL_CUSTOM,pearlGemFromOwner,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
+        poofInfo,poofAt,reformMat,pearlCustom:PEARL_CUSTOM,pearlGemFromOwner,pearlCushion,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
         register(kind,fn){if(typeof fn==='function'){REG[kind]=fn;try{window.dispatchEvent(new CustomEvent('gempire-models',{detail:kind}));}catch(e){}}},
         has:k=>!!REG[k],
