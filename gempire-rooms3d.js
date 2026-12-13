@@ -243,7 +243,7 @@
         ds.slice(0,DIAMOND_SLOTS.length).forEach((m,i)=>{const [x,z]=DIAMOND_SLOTS[i];E.push({id:'d:'+m.id,kind:'diamond',x,y:.55,z,yaw:Math.atan2(-x,-(z-HALL.aud)*.4)+(x<0?0:0),mesh:{caste:'diamond',seed:String(m.id),color:m.colorHex||'#e2e8f0',diamondColor:m.colorHex||'#e2e8f0'},name:m.name,sub:'Diamante · '+(m.personalityName||'Corte'),r:1.4,top:6.3,
             act:()=>{try{if(window.GempireCourt)GempireCourt.focus(m.id);}catch(e){}openDiamondCourt();}});});
         // Pérola do trono (se existir no sistema)
-        try{if(window.GempirePearl&&GempirePearl.has())E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:gemOpt('pearl','pearl',{color:GempirePearl.color()}),name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:gemTop('pearl','pearl'),bob:1,act:()=>pearlTalk()});}catch(e){}
+        try{if(window.GempirePearl&&GempirePearl.has())E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:gemOpt('pearl','pearl',GempirePearl.look?GempirePearl.look():{color:GempirePearl.color()}),name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:gemTop('pearl','pearl'),bob:1,act:()=>pearlTalk()});}catch(e){}
         // Nobres na Corte
         let nobles=[];try{nobles=T&&T.activeNobles?T.activeNobles().filter(n=>n.status==='court'):[];}catch(e){}
         nobles.slice(0,12).forEach((n,i)=>{const s=i%2?1:-1,row=Math.floor(i/2),x=s*(9.6-(row%2)*1.1),z=-23-row*3.2;

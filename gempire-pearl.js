@@ -42,6 +42,9 @@
     }
     function name(){const s=P();return s.name||('Pérola '+colorWord());}
     function color(){return state.firstDiamond?.colorHex||'#f8fafc';}
+    // Aparência (modelo 3D): o que a tela de customização definir fica em state.pearl.look; a primeira Pérola nasce com a gem no mesmo lugar que a dona.
+    function look(){const s=P(),L=s.look&&typeof s.look==='object'?s.look:{};return Object.assign({first:true,ownerGemPos:state.firstDiamond?.gemPos||'chest',color:color()},L);}
+    function setLook(o){const s=P();s.look=Object.assign({},s.look||{},o||{});refresh();}
     function rename(v){const t=String(v||'').trim().slice(0,32);P().name=t||null;refresh();}
     function say(text,ok,extra){const s=P();s.log.unshift(Object.assign({at:now(),text,ok:ok!==false},extra||{}));s.log.length=Math.min(s.log.length,30);s.last={text,ok:ok!==false,at:now()};}
 
@@ -227,6 +230,6 @@
     }
     function refresh(){try{if(state.currentScreen==='governance'&&GROUP.includes(state.governanceSection))switchGovernanceSection(state.governanceSection);}catch(e){}}
     function askRename(){if(window.GempireUI&&GempireUI.prompt)GempireUI.prompt('Nome da sua Pérola',name()).then(v=>{if(v!=null)rename(v);});else{const v=window.prompt('Nome da sua Pérola',name());if(v!=null)rename(v);}}
-    window.GempirePearl={has,name,color,frame,render,send,update,report,rename,askRename,GROUP,present,
+    window.GempirePearl={has,name,color,look,setLook,frame,render,send,update,report,rename,askRename,GROUP,present,
         setCat:c=>{if(CATS[c]){P().cat=c;refresh();}},setExc:k=>{if(EXC[k]){P().exc=k;refresh();}},setMgPlanet:id=>{P().mgPlanet=id;refresh();},log:()=>P().log};
 })();
