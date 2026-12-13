@@ -76,6 +76,7 @@
 
     // ------------------------------------------------------------ o salão (estático)
     // Unidades: uma Gem comum mede ~1,7. Chão em y=0; o trono fica em z≈+2 olhando para -z (portão).
+    const PGPOS=[-2.05,0,-4.4,.4,1.45]; // à frente-esquerda do trono, fora da sombra do braço
     const HALL={x:16,zf:-62,zb:8,wall:22,ridge:31,window:{z0:-40,z1:-14,y0:3,y1:19},hangar:{z0:-36,z1:-20,y1:13},gate:{w:5,h:15},aud:-13};
     // ------------------------------------------------------------ paleta da Diamante governante
     // O salão inteiro herda o matiz da Diamante que governa este palácio. Para não estourar: a saturação
@@ -244,7 +245,7 @@
             act:()=>{try{if(window.GempireCourt)GempireCourt.focus(m.id);}catch(e){}openDiamondCourt();}});});
         // Pérola do trono (se existir no sistema)
         // Pérola ainda não formada: a gem repousa numa almofada perto do trono; tocar desperta a Pérola (gem flutua e brilha → criação)
-        try{if(window.GempirePearl&&GempirePearl.needsForm&&GempirePearl.needsForm())E.push({id:'pearlgem',kind:'pgem',pgem:1,x:-2.9,y:1.04,z:-.9,yaw:.55,name:'Gem da Pérola',sub:S.pAw?'Despertando…':'Tocar: despertar a sua Pérola',r:.55,top:1.05,act:()=>pearlAwaken()});}catch(e){}
+        try{if(window.GempirePearl&&GempirePearl.needsForm&&GempirePearl.needsForm()){const P=S.pgPos||PGPOS;E.push({id:'pearlgem',kind:'pgem',pgem:1,x:P[0],y:P[1],z:P[2],yaw:P[3],sc:P[4]||1,name:'Gem da Pérola',sub:S.pAw?'Despertando…':'Tocar: despertar a sua Pérola',r:.55,top:1.05,act:()=>pearlAwaken()});}}catch(e){}
                 try{if(window.GempirePearl&&GempirePearl.has()&&!(GempirePearl.needsForm&&GempirePearl.needsForm()))E.push({id:'pearl',kind:'pearl',x:-2.9,y:1.04,z:-.9,yaw:.55,mesh:gemOpt('pearl','pearl',GempirePearl.look?GempirePearl.look():{color:GempirePearl.color()}),name:GempirePearl.name(),sub:'Pérola da Primeira Diamante',r:.7,top:gemTop('pearl','pearl'),bob:1,act:()=>pearlTalk()});}catch(e){}
         // Nobres na Corte
         let nobles=[];try{nobles=T&&T.activeNobles?T.activeNobles().filter(n=>n.status==='court'):[];}catch(e){}
@@ -844,6 +845,7 @@
         if(e.holo)y+=calm?0:Math.sin(t*1.3)*.08;
         if(e.ship&&!calm)y+=Math.sin(t*.8+e.x)*.25;
         if(e.mesh&&e.kind!=='diamond')s=GEM_SCALE;
+        if(e.sc)s=e.sc;
         return model(e.x,y,e.z,yaw,s);
     }
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
@@ -901,7 +903,7 @@
     function drawSmoke(t){const L=poofList(t).map(P=>({EM:entMatrix(P.ent,t),puffs:P.st.puffs}));if(!M().SMOKE_VS)return;
         if((S.atkC||S.pow)&&M().fxOf)for(const e of S.ents){const ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t;if(!ck&&!pw)continue;const rg=gemRig(e.mesh);if(!rg)continue;const F=M().fxOf(rg.rig,ck?ck.c:e.walk?'walk':'idle',ck?ck.dt:t+(e.phase||0),{dash:rg.rig.H*1.3,power:pw});if(F.puffs.length)L.push({EM:entMatrix(e,t),puffs:F.puffs});}
         for(const e of S.ents)if(e.fus&&e._fs&&e._fs.puffs.length)L.push({EM:entMatrix(e,t),puffs:e._fs.puffs});
-        {const e=S.ents.find(x=>x.pgem);if(e&&!prefs().calm){const P=pgemPose(t),EM=entMatrix(e,t),c=[EM[12],EM[13]+.56+P.lift,EM[14]],k=P.aw,pf=[{p:c,r:.22+.1*Math.sin(t*2.4)+k*.9,c:[1,.95,.9],a:.16+k*.5,add:true,sd:1}];
+        {const e=S.ents.find(x=>x.pgem);if(e&&!prefs().calm){const P=pgemPose(t),EM=entMatrix(e,t),c=[EM[12],EM[13]+(.56+P.lift)*(e.sc||1),EM[14]],k=P.aw,pf=[{p:c,r:.22+.1*Math.sin(t*2.4)+k*.9,c:[1,.95,.9],a:.16+k*.5,add:true,sd:1}];
             if(k>0)for(let i=0;i<8;i++){const a=t*1.4+i*.785,rr=.25+.35*k;pf.push({p:[c[0]+Math.cos(a)*rr,c[1]+Math.sin(t*3+i)*.15*k,c[2]+Math.sin(a)*rr],r:.07+.05*k,c:[1,.97,.92],a:.5*k,add:true,sd:i+2});}
             L.push({EM:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],puffs:pf});}}
         if(!L.length)return;
