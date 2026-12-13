@@ -545,7 +545,7 @@
         if(!d.st){d.st='pearl';d.p=galaActor({dpearl:true,caste:'pearl',opt:gemOpt('pearl','dpearl_'+d.m.id,{color:d.m.colorHex||'#e2e8f0'}),name:'Pérola de '+(d.m.name||'Diamante'),x:0,z:GALA.gateZ,tx:0,tz:-55.5,fy:0});}
         const P=d.p;
         if(d.st==='pearl'&&gMove(P,dt)&&Math.abs(wrapA(P.yaw))<.1){d.st='ann';const nm=esc(d.m.name||'Diamante');d.dlg={who:esc(P.name),text:d.come?'Apresento a senhora '+nm+'! A '+nm+' chega para o baile da Corte.':'A '+nm+' envia os seus cumprimentos, Diamante, e lamenta não poder comparecer ao baile.',btns:[['Continuar',()=>{if(S.dlg===d.dlg)closeDlg();d.go=1;}]]};galaSay(d.dlg,0);d.t=now;}
-        else if(d.st==='ann'&&(d.go||now-d.t>(G.auto?2.6:9))){if(S.dlg===d.dlg)closeDlg();if(d.come){d.st='walk';d.D=galaActor({dia:true,opt:diaOpt(d.m,false),big:true,sp:3,name:d.m.name||'Diamante',x:0,z:GALA.gateZ,tx:0,tz:-10.5,fy:0});P.big=true;P.sp=3;P.tx=1.6;P.tz=-12.5;}else{d.st='out';galaLeave(P);P.dpearl=true;}}
+        else if(d.st==='ann'&&(d.go||now-d.t>(G.auto?2.6:9))){if(S.dlg===d.dlg)closeDlg();if(d.come){d.st='walk';d.D=galaActor({dia:true,m:d.m,opt:diaOpt(d.m,false),big:true,sp:3,name:d.m.name||'Diamante',x:0,z:GALA.gateZ,tx:0,tz:-10.5,fy:0});P.big=true;P.sp=3;P.tx=1.6;P.tz=-12.5;}else{d.st='out';galaLeave(P);P.dpearl=true;}}
         else if(d.st==='walk'){gMove(P,dt);if(gMove(d.D,dt)){d.st='salute';d.t=now;d.D.clip='bow';d.D.ph=-(now%3);galaSay({who:esc(d.D.name),text:'Saúdo a Diamante. Que o seu baile seja digno do seu trono.',btns:[]},2400);}}
         else if(d.st==='salute'&&now-d.t>2.5){d.st='seat';d.D.clip=null;const [sx,sz]=DIAMOND_SLOTS[d.slot]||DIAMOND_SLOTS[0];d.D.tx=sx;d.D.tz=sz;P.tx=sx+(sx<0?1.9:-1.9);P.tz=sz+.6;P.fy=0;}
         else if(d.st==='seat'){gMove(P,dt);if(gMove(d.D,dt)){d.D.opt=diaOpt(d.m,true);d.D.y=.55;d.done=true;}}
@@ -567,7 +567,7 @@
             const st=JB?JB.stage:T<3.1?'bow':T<4.1?'set':T<4.1+BALL_NC*BALL_CYC?'chor':T<7.2+BALL_NC*BALL_CYC?'bow2':'done',t0=JB?JB.t0:G.t0+(st==='set'?3.1:st==='chor'?4.1:st==='bow2'?4.1+BALL_NC*BALL_CYC:0),Tc=now-t0;
             Object.values(A).forEach(a=>{if(!a.acc||a.inB)return;a.dT=1;if(st==='chor'){const c=Tc%BALL_CYC,s=Math.floor(c/1.7),u=c-s*1.7,pr=ez(Math.min(1,u/1.05)),L=GALA.step,D=[[0,L],[-L,0],[0,-L],[L,0]];let ox=0,oz=0;for(let j=0;j<s;j++){ox+=D[j][0];oz+=D[j][1];}ox+=D[s][0]*pr;oz+=D[s][1]*pr;a.x=a.bx+ox;a.z=a.bz+oz;a.walk=u<1.05;a.v=.5;a.yaw=turnA(a.yaw,0,dt*4);}else{const k=Math.min(1,dt*4);a.x+=(a.bx-a.x)*k;a.z+=(a.bz-a.z)*k;a.walk=false;a.yaw=turnA(a.yaw,0,dt*3);}});
             if(st==='done'||(JB&&JB.done)){G.stage='farewell';G.t0=now;galaSay({who:pearlName()||'Arauto do Palácio',text:'O baile terminou! As convidadas se despedem da Diamante.',btns:[]},3000);
-                Object.values(A).forEach(a=>{a.dT=0;if(a.dia){a.sil.seated=false;a.y=0;a.big=true;}if(a.acc||a.door||a.dia||a.dpearl)galaLeave(a);});}}
+                Object.values(A).forEach(a=>{a.dT=0;if(a.dia){a.opt=diaOpt(a.m,false);a.y=0;a.big=true;}if(a.acc||a.door||a.dia||a.dpearl)galaLeave(a);});}}
         else if(G.stage==='farewell'){if(T>2)Object.values(A).forEach(a=>{if(a.gone)return;if(gMove(a,dt)&&a.leaving){a.hidden=true;a.gone=true;}});if(Object.values(A).every(a=>a.gone||a.tx==null||Math.hypot(a.tx-a.x,a.tz-a.z)<.08)||T>60){endGala();return;}}
         if(G.stage!=='farewell'&&G.stage!=='dance')Object.values(A).forEach(a=>{if(a.gone||(G.stage==='dia'&&(a.dia||a.dpearl)))return;if(gMove(a,dt)&&a.leaving){a.hidden=true;a.gone=true;}});
         if(G.stage==='dance')Object.values(A).forEach(a=>{if(!a.acc&&!a.gone&&gMove(a,dt)&&a.leaving){a.hidden=true;a.gone=true;}});
@@ -575,7 +575,7 @@
         const JB=G.stage==='dance'&&G.jb;Object.values(A).forEach(a=>{a.dA+=(a.dT-a.dA)*Math.min(1,dt*4);const e=S.ents.find(x=>x.id==='ga:'+a.id);if(!e)return;
             e.x=a.x;e.z=a.z;e.y=a.y||0;e.hide=!!(a.hidden||a.gone);e.walk=a.walk;e.run=a.run;e.speed=a.walk?(a.v||GALA.spd):1;e.dArms=a.inB?0:a.dA;
             if(a.sil){const ey=S.eye;e.yaw=Math.atan2(ey[0]-a.x,ey[2]-a.z);e.sil=a.sil;}else e.yaw=a.yaw;
-            if(a.inB&&JB){const s=JB.stage;e.clip=s==='bow'||s==='bow2'?'bow':s==='chor'?'ball':s==='set'?'dance':null;e.phase=s==='bow'||s==='bow2'||s==='chor'?-JB.t0:0;}else{e.clip=null;e.phase=0;}});}
+            if(a.inB&&JB){const s=JB.stage;e.clip=s==='bow'||s==='bow2'?'bow':s==='chor'?'ball':s==='set'?'dance':null;e.phase=s==='bow'||s==='bow2'||s==='chor'?-JB.t0:0;}else{e.clip=a.clip||null;e.phase=a.ph||0;}});}
     function galaEnts(E){const G=S.gala;if(!G)return;E.forEach(e=>{if(GALA_HIDE.test(e.id))e.hide=true;});
         Object.values(G.A).forEach(a=>{const e={id:'ga:'+a.id,kind:'gala',x:a.x,y:a.y||0,z:a.z,yaw:a.yaw,walk:a.walk,run:a.run,speed:a.v||GALA.spd,hide:!!(a.hidden||a.gone),dArms:a.dA,name:a.name,sub:a.dia?'Diamante convidada':a.door?'Pérola · aguardando junto ao portão':a.acc?'No baile da Corte':'Convidada do baile',r:a.dia?1.4:.6,top:a.dia?6:gemTop(a.caste||'quartz',a.opt?a.opt.seed:'x'),clip:a.clip||undefined,phase:a.ph||0};
             if(a.sil){e.sil=a.sil;e.top=6;}else e.mesh=a.opt;E.push(e);});}
