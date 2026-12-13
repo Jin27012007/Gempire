@@ -444,6 +444,7 @@
     const GALA_CATS=[// k, nome, lado (−1 esquerda = Operárias, +1 direita = aristocratas), chega em duplas
         ['jade','Jades',1,1],['quartz','Quartzos',-1,1],['agate','Ágatas',-1,1],['sapphire','Safira',1,0],['pyrope','Piropo',1,0],['hessonite','Hessonita',1,0],
         ['demantoid','Demantoide',1,0],['aquamarine','Água-marinhas',1,1],['morganite','Morganita',1,0],['emerald','Esmeraldas',1,1]];
+    const GALA_CAP={quartz:12,agate:8,sapphire:6,pyrope:6,hessonite:4,demantoid:4,aquamarine:6,morganite:6,emerald:8,ruby:18,pearl:6};// limites do baile por casta (além das Jades, até 60)
     const GALA_LEFT=['ruby','quartz','agate'],GALA_RIGHT=['jade','sapphire','pyrope','hessonite','demantoid','aquamarine','morganite','emerald'];
     const GALA_ESC=[[-.95,.35],[.95,.35],[-.95,-.7],[.95,-.7],[0,-1.15]],GALA_HIDE=/^(jd|sp|py|mg|aq|of|d):/;
     const GALA_LINES={jade:['Ó Diamante radiante! O nosso baile só brilha porque a senhora brilha primeiro.','Viemos em dupla, Diamante: uma Jade sozinha não daria conta de tanta admiração.','Que honra pisar no seu salão! As nossas saias vão girar em sua homenagem.','Diamante, a senhora está deslumbrante. Nós estamos apenas… muito bem.'],
@@ -473,16 +474,24 @@
         const lady=(cat,eid)=>{const L=res(eid,cat);if(!L)return;const es=[];for(let k=0;k<5;k++){const r=res(eid+':r'+k,'ruby');if(r)es.push(r);}groups.push({cat,mem:[L],esc:es,name:L.name});};
         // Jades: todas as do salão (até 60, em até 6 tipos de 10); entram em duplas só para a apresentação, saindo do seu lugar no salão
         const nj=Object.keys(S.jades||{}).length;pairUp('jade',Object.keys(S.jades||{}).map(k=>+k.split(':')[1]).sort((a,b)=>a-b).slice(0,60).map(i=>res('jd:'+i,'jade',{jade:i})).filter(Boolean));
-        pairUp('quartz',Array.from({length:Math.min(6,Math.floor(Number(cz.quartz)||0))},(_,k)=>guest('quartz','gala_q'+k)));
-        pairUp('agate',Array.from({length:Math.min(4,Math.floor(Number(cz.agate)||0))},(_,k)=>guest('agate','gala_a'+k)));
-        Object.keys(S.saph||{}).forEach(id=>lady('sapphire',id));Object.keys(S.pyros||{}).forEach(id=>lady('pyrope',id));
-        ['hs','dm'].forEach(k=>{if(S.offs&&S.offs[k])lady(k==='hs'?'hessonite':'demantoid','of:'+k);});
-        pairUp('aquamarine',Object.keys(S.aquas||{}).map(id=>res(id,'aquamarine')).filter(Boolean));
-        if(S.offs&&S.offs.mg)lady('morganite','of:mg');Object.keys(S.morgs||{}).forEach(id=>lady('morganite',id));
-        pairUp('emerald',Array.from({length:Math.min(4,Math.floor(Number(cz.emerald)||0))},(_,k)=>guest('emerald','gala_e'+k)));
+        // as que moram no salão vêm primeiro; as demais do censo do Homeworld chegam de fora pelo portão (até o limite de cada casta);
+        // cada dama convidada de fora traz a sua guarda de Rubis, enquanto houver Rubis livres
+        const cnt=k=>Math.max(0,Math.floor(Number(cz[k])||0)),want=k=>Math.min(GALA_CAP[k],cnt(k)),nOf=c=>groups.filter(g=>g.cat===c).reduce((a,g)=>a+g.mem.length,0);
+        let rubyPool=Math.max(0,Math.min(GALA_CAP.ruby,cnt('ruby')-[S.saph,S.pyros,S.morgs,S.offs].reduce((a,Gr)=>a+Object.values(Gr||{}).reduce((b,Q)=>b+(Q.rb?Q.rb.length:0),0),0)));
+        const gLady=(cat,nEsc)=>{const k=nOf(cat),L=guest(cat,'gala_'+cat+k),es=[];for(let j=0;j<nEsc&&rubyPool>0;j++,rubyPool--)es.push(guest('ruby','gala_r_'+cat+k+'_'+j));groups.push({cat,mem:[L],esc:es,name:L.name});};
+        const gPairs=cat=>{const n=Math.max(0,want(cat)-nOf(cat));pairUp(cat,Array.from({length:n},(_,k)=>guest(cat,'gala_'+cat+k)));};
+        const gLadies=(cat,ne)=>{while(nOf(cat)<want(cat))gLady(cat,ne);};
+        gPairs('quartz');gPairs('agate');
+        Object.keys(S.saph||{}).forEach(id=>lady('sapphire',id));gLadies('sapphire',3);
+        Object.keys(S.pyros||{}).forEach(id=>lady('pyrope',id));gLadies('pyrope',2);
+        if(S.offs&&S.offs.hs)lady('hessonite','of:hs');gLadies('hessonite',2);
+        if(S.offs&&S.offs.dm)lady('demantoid','of:dm');gLadies('demantoid',2);
+        pairUp('aquamarine',Object.keys(S.aquas||{}).map(id=>res(id,'aquamarine')).filter(Boolean));gPairs('aquamarine');
+        if(S.offs&&S.offs.mg)lady('morganite','of:mg');Object.keys(S.morgs||{}).forEach(id=>lady('morganite',id));gLadies('morganite',2);
+        gPairs('emerald');
         // Pérolas das supervisoras e outras Pérolas do Homeworld: junto à parede, ao lado do portão
         Object.keys(S.offs||{}).forEach(k=>{const p=res('of:'+k+':p','pearl');if(p)door.push(p);});
-        const np=Math.min(3,Math.max(0,Math.floor(Number(cz.pearl)||0)-(window.GempirePearl&&GempirePearl.has()?1:0)));for(let k=0;k<np;k++)door.push(guest('pearl','gala_p'+k,{opt:gemOpt('pearl','gala_p'+k)}));
+        const np=Math.min(GALA_CAP.pearl,Math.max(0,Math.floor(Number(cz.pearl)||0)-(window.GempirePearl&&GempirePearl.has()?1:0)));for(let k=0;k<np;k++)door.push(guest('pearl','gala_p'+k,{opt:gemOpt('pearl','gala_p'+k)}));
         door.forEach((p,k)=>{const sd=k%2?1:-1,j=k>>1;p.tx=sd*(3.4+j*.95);p.tz=GALA.doorZ;p.fy=0;p.door=true;p.hidden=false;});
         if(!groups.length&&!invited.length){say({who:pearlName()||'Arauto do Palácio',text:'Não há gems no Homeworld para um baile ainda.',btns:[['Fechar',closeDlg]]});return;}
         groups.forEach((g,i)=>{g.i=i;g.st='wait';g.lines=GALA_LINES[g.cat]||['Saudações, Diamante!'];});
@@ -493,7 +502,7 @@
     // blocos de dança: um por casta (as Jades, um por tipo), em fileiras dos dois lados da passarela, a partir do trono
     function galaLayout(groups){const cnt={},jt={};groups.forEach(g=>{g.mem.concat(g.esc).forEach(a=>{const k=a.caste;cnt[k]=(cnt[k]||0)+1;if(k==='jade'){const t=jadeKind(a.jade,S.gala?S.gala.nj:Object.keys(S.jades||{}).length).g;jt[t]=(jt[t]||0)+1;}});});
         const B={},put=(side,keys)=>{let z=GALA.z0;keys.forEach(k=>{if(k==='jade'){Object.keys(jt).sort((a,b)=>a-b).forEach(t=>{B['jade'+t]={side,cx:side*GALA.cx,cz:z-.7,n:jt[t],jade:true};z-=3.2;});return;}
-            const c=cnt[k]||0;if(!c)return;const cols=Math.min(4,c),rows=Math.ceil(c/cols);B[k]={side,cx:side*GALA.cx,z0:z,cols,n:c,used:0};z-=rows*GALA.row+.9;});};
+            const c=cnt[k]||0;if(!c)return;const cols=Math.min(z>-21?4:6,c),rows=Math.ceil(c/cols);B[k]={side,cx:side*(2.4+(cols-1)/2*GALA.col),z0:z,cols,n:c,used:0};z-=rows*GALA.row+.9;});};
         put(-1,GALA_LEFT);put(1,GALA_RIGHT);return B;}
     function galaSlot(a){const G=S.gala,bk=a.caste==='jade'?G.blocks['jade'+jadeKind(a.jade,G.nj).g]:G.blocks[a.caste];if(!bk)return [a.sx||0,a.sz||-20];
         if(bk.jade){bk.used=(bk.used||0)+1;const k=bk.used-1,nA=Math.ceil(bk.n/2),r=k%nA,f=k<nA?1:-1;return [bk.cx+(r-(nA-1)/2)*.62,bk.cz+f*.45];}
