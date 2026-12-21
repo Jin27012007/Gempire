@@ -256,10 +256,9 @@
         for(const s of [-1,1]){mb.box(s*6.6-.9,FY,-3.2,s*6.6+.9,FY+1.2,-1.8,m.trim,0);obox(mb,s*6.6,FY+1.3,-2.5,1,.12,.8,0,m.stone2,0);if(E.session)ents.push({o:gOpt('zircon','z'+s),x:s*6.6,y:FY,z:-3.6+(s>0?0:0),yaw:Math.atan2(-s*6.6,1.6),clip:'zrExplain',ph:s,id:'zr'+s});}
         for(const [x,z] of [[-12,-19],[12,-19],[-12,8],[12,8]]){cyl(mb,x,FY,z,.5,.35,2.2,6,m.dark,0);mb.crystal(x,FY+2.6,z,.45,.9,.4,6,m.glow,.85);}
         // guardas na porta e, em sessão, a ré e a plateia
-        const gc=(()=>{try{const cz=getPlanetCensus(E.pid)||{};return (cz.ruby||0)>(cz.quartz||0)?'ruby':'quartz';}catch(e){return 'quartz';}})();
-        ents.push({o:gOpt(gc,'tg1',gc==='quartz'?{weapon:'escudo'}:null),x:-5.3,y:FY,z:-20.5,yaw:0,id:'g1'},{o:gOpt(gc,'tg2',gc==='quartz'?{weapon:'escudo'}:null),x:5.3,y:FY,z:-20.5,yaw:0,id:'g2'});
+        const gc=guardCaste(E.pid);
+        ents.push(...guards(E.pid,[[-5.3,-20.5,0],[5.3,-20.5,0]],FY));E.court={floor:FY,walk:E.session?null:{kind:'rect',x0:-8,x1:8,z0:-19,z1:9,obs:[[0,-2,3.6],[-6.6,-2.5,1.6],[6.6,-2.5,1.6]]},pearls:[[-13.2,-20.5,.9],[13.2,-20.5,-.9],[-10.5,10.2,Math.PI*.8],[10.5,10.2,-Math.PI*.8]]};
         if(E.session){const c=E.session,cs=(c.defendant&&c.defendant.caste)||'jade';let o=null;try{o=M().hasRig(cs)?gOpt(cs,'re_'+c.id):null;}catch(e){}if(o)ents.push({o,x:0,y:FY+.56,z:-2,yaw:0,id:'re',name:c.defendant.name});
-            ents.push({o:gOpt(gc,'tg3'),x:-3.2,y:FY,z:-4.6,yaw:.5,id:'g3'},{o:gOpt(gc,'tg4'),x:3.2,y:FY,z:-4.6,yaw:-.5,id:'g4'});
             const pick=crowdCols(E.pid),R=rng(E.seed^7);for(const s of [-1,1])for(let k=0;k<3;k++)for(let z=-16;z<7.5;z+=1.05)if(R()<.75)pawn(mb,s*(10.2+k*1.5),FY+.7*(k+1),z+(R()-.5)*.2,s>0?-Math.PI/2:Math.PI/2,pick(R),.95);}
         scatter(mb,E,T,{avoid:46});mountains(mb,E,T,{avoid:60});
         E.sunDir=norm([-.5,.62,-.35]);
@@ -355,8 +354,8 @@
             const c=Math.cos(yw),s=Math.sin(yw),fx=x+(-.2)*s,fz=z+(-.2)*c;obox(mb,fx,Y+1.5,fz,1.15,.55,.05,yw,shade(glow,-.1),.85);obox(mb,x+.25*s,Y+1.5,z+.25*c,1.25,.65,.12,yw,dark,0);
             if(k%2===0)ents.push({o:gOpt('peridot','lp'+k),x:x-Math.sin(yw)*1.4,y:Y,z:z-Math.cos(yw)*1.4,yaw:yw,clip:'screen',ph:k,id:'pe'+k});}
         for(const s of [-1,1]){const x=s*8.5,z=-4;cyl(mb,x,Y,z,1.3,1.3,.5,10,metal2,0);cyl(gl_,x,Y+.5,z,1.15,1.15,5,14,mix(glow,[1,1,1],.4),.25);cyl(mb,x,Y+.6,z,.75,.75,3.6,10,m.glow0,.9);cyl(mb,x,Y+5.5,z,1.3,1.1,.5,10,metal2,0);}
-        ents.push({o:gOpt('quartz','lq1',{weapon:'espada'}),x:Math.cos(0)*(RR-2.5),y:Y,z:Math.sin(0)*(RR-2.5),yaw:-Math.PI/2,id:'q1'});
-        ents.push({o:gOpt('quartz','lq2',{weapon:'escudo'}),x:Math.cos(TAU/3)*(RR-2.5),y:Y,z:Math.sin(TAU/3)*(RR-2.5),yaw:Math.atan2(-Math.cos(TAU/3),-Math.sin(TAU/3)),id:'q2'});
+        {const a=TAU/48;ents.push(...guards(E.pid,[[Math.cos(a)*(RR-1.4)-.2,Math.sin(a)*(RR-1.4)-2.3,-Math.PI/2],[Math.cos(a)*(RR-1.4)-.2,Math.sin(a)*(RR-1.4)+2.3,-Math.PI/2]],Y));}
+        E.court={floor:Y,walk:{kind:'ring',r0:5,r1:7.6,obs:[]},pearls:[[-RR+2,0,Math.PI/2],[0,RR-2,Math.PI]]};
         // lá fora: módulos, antenas e coletores de cristal
         for(let k=0;k<5;k++){const a=R()*TAU,d=30+R()*28,x=Math.cos(a)*d,z=Math.sin(a)*d,y=T.heightAt(x,z),r=3+R()*3;cyl(mb,x,y-.3,z,r,r,2.5,10,metal2,0);dome(mb,x,y+2.2,z,r,r*.7,metal,10,4,0);cyl(mb,x,y+2.2+r*.7,z,.3,.05,4,4,metal2,0);mb.crystal(x,y+6.4+r*.7,z,.25,.4,.2,4,acc,.9);}
         for(let k=0;k<12;k++){const a=R()*TAU,d=26+R()*40,x=Math.cos(a)*d,z=Math.sin(a)*d,y=T.heightAt(x,z);mb.crystal(x,y+.2,z,.6,3+R()*3,.2,6,glow,.45,{tx:.15,tz:.1});}
@@ -411,7 +410,8 @@
     const INSIDE={temple:'Nave do Templo',arena:'Salão das Campeãs',tower_sea:'Salão da Maré',tower_celest:'Salão do Orrery',tower_incand:'Salão da Chama Eterna',tower_sky:'Salão dos Ventos'};
     // parede circular com janelas (ou seteiras) e pilastras
     function ringWall(mb,m,F,R,H,n,o){o=o||{};for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU,p0=[Math.cos(a0)*R,Math.sin(a0)*R],p1=[Math.cos(a1)*R,Math.sin(a1)*R],col=i%2?m.stone:shade(m.stone,-.05);
-        if(o.win&&i%o.win===0){slab(mb,p0,p1,F,F+o.w0,1,col,0);slab(mb,p0,p1,F+o.w1,F+H,1,col,0);slab(mb,[p0[0]*.97,p0[1]*.97],[p1[0]*.97,p1[1]*.97],F+o.w0-.3,F+o.w0,1.1,m.trim,0);slab(mb,[p0[0]*.97,p0[1]*.97],[p1[0]*.97,p1[1]*.97],F+o.w1,F+o.w1+.3,1.1,m.trim,0);if(o.glass)o.glass.quad([p0[0],F+o.w0,p0[1]],[p1[0],F+o.w0,p1[1]],[p1[0],F+o.w1,p1[1]],[p0[0],F+o.w1,p0[1]],o.glassC||mix(m.glow,[1,1,1],.6),.3);}
+        if(o.door===i){slab(mb,p0,p1,F+6,F+H,1,col,0);slab(mb,[p0[0]*1.02,p0[1]*1.02],[p1[0]*1.02,p1[1]*1.02],F,F+6,.3,shade(m.dark,-.35),0);slab(mb,[p0[0]*.97,p0[1]*.97],[p1[0]*.97,p1[1]*.97],F+5.7,F+6.1,1.1,m.gold,.15);diamondSign(mb,(p0[0]+p1[0])/2*.955,F+7.4,(p0[1]+p1[1])/2*.955,Math.atan2(-(p0[1]+p1[1]),-(p0[0]+p1[0]))*0+(-Math.atan2(p1[1]-p0[1],p1[0]-p0[0])),.6,.9,m.accent,.5);}
+        else if(o.win&&i%o.win===0){slab(mb,p0,p1,F,F+o.w0,1,col,0);slab(mb,p0,p1,F+o.w1,F+H,1,col,0);slab(mb,[p0[0]*.97,p0[1]*.97],[p1[0]*.97,p1[1]*.97],F+o.w0-.3,F+o.w0,1.1,m.trim,0);slab(mb,[p0[0]*.97,p0[1]*.97],[p1[0]*.97,p1[1]*.97],F+o.w1,F+o.w1+.3,1.1,m.trim,0);if(o.glass)o.glass.quad([p0[0],F+o.w0,p0[1]],[p1[0],F+o.w0,p1[1]],[p1[0],F+o.w1,p1[1]],[p0[0],F+o.w1,p0[1]],o.glassC||mix(m.glow,[1,1,1],.6),.3);}
         else slab(mb,p0,p1,F,F+H,1,col,0);
         cyl(mb,p0[0]*.95,F,p0[1]*.95,.45,.4,H,8,m.trim,0);if(o.band)slab(mb,[p0[0]*.955,p0[1]*.955],[p1[0]*.955,p1[1]*.955],F+o.band,F+o.band+.35,.2,m.accent,.35);}}
     function mosaic(mb,m,F,R,rings,cols){for(let k=0;k<rings;k++){const r0=k*R/rings,r1=(k+1)*R/rings,n=8+k*6;for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU;mb.quad([Math.cos(a0)*r0,F+.02,Math.sin(a0)*r0],[Math.cos(a1)*r0,F+.02,Math.sin(a1)*r0],[Math.cos(a1)*r1,F+.02,Math.sin(a1)*r1],[Math.cos(a0)*r1,F+.02,Math.sin(a0)*r1],cols[(i+k)%cols.length],0);}}}
@@ -431,7 +431,8 @@
             // suportes de armas, troféus das campeãs e bonecos de treino
             const WP=[[.04,1.5],[.05,1.3],[.12,.8]];for(const s of [-1,1])for(const z of [-16,-4,8]){obox(mb,s*7.4,F+1.2,z,.25,1.2,1.6,0,hx('#5b4632'),0);for(let q=0;q<4;q++){const [w,h]=WP[q%3];obox(mb,s*7.1,F+1.1+h*.2,z-1.2+q*.8,w,h,w,0,hx('#aab4bf'),.05);}}
             for(let k=0;k<4;k++){const z=-20+k*4.5;for(const s of [-1,1]){const x=s*4.2;cyl(mb,x,F,z,.6,.5,1.6,8,m.trim,0);cyl(mb,x,F+1.6,z,.75,.75,.15,8,m.gold,.1);mb.crystal(x,F+2.2,z,.3,.45,.3,6,[mix(m.glow,[1,.4,.4],.5),m.glow,m.glow2,mix(m.glow,[1,.9,.3],.5)][k],.7);}}
-            for(let k=0;k<5;k++)ents.push({o:gOpt(['quartz','jasper','amethyst','agate','quartz'][k],'sc'+k,{weapon:['espada','machado','martelo','chicote','escudo'][k]}),x:(k%2?2:-2)*(1+k*.2),y:F,z:6+k*3.4,yaw:k%2?-1.8:1.8,clip:'idle',ph:k,id:'c'+k});
+            mb.box(-2.2,F,-25.5,2.2,F+5,-25.3,shade(m.dark,-.3),0);mb.box(-2.2,F,25.3,2.2,F+5,25.5,shade(m.dark,-.3),0);ents.push(...guards(E.pid,[[-3.2,-24.4,0],[3.2,-24.4,0],[-3.2,24.4,Math.PI],[3.2,24.4,Math.PI]],F));
+            E.court={floor:F,walk:{kind:'rect',x0:-3,x1:3,z0:-21,z1:21,obs:[]},pearls:[[-6.2,-22.5,.6],[6.2,22.5,Math.PI+.6]]};
             cam={t:[0,F+3,0],yaw:Math.PI+.15,pitch:-.08,dist:12,min:3,max:30};E.sunDir=norm([-.45,.6,.55]);}
         else if(kind==='temple'){T=buildTerrain(E,{padR:30,padR2:56});F=T.padY+3.1;
             mb.box(-14,F-3.1,-24,14,F,24,m.stone2,0);for(let i=0;i<8;i++)for(let j=0;j<16;j++){const x0=-12+i*3,z0=-22+j*2.75;mb.quad([x0,F+.01,z0],[x0+3,F+.01,z0],[x0+3,F+.01,z0+2.75],[x0,F+.01,z0+2.75],(i+j)%2?m.floor:m.floor2,0);}
@@ -454,7 +455,7 @@
             mb.box(-2,F+1,14.6,2,F+2.2,16,m.trim,0);mb.box(-2.1,F+2.2,14.5,2.1,F+2.4,16.1,m.cloth,.1);mb.crystal(0,F+3.2,15.3,.5,1.2,.8,6,m.glow,.95);
             for(const s of [-1,1]){cyl(mb,s*4.5,F+1,15.5,.6,.4,2.2,6,m.dark,0);cyl(mb,s*4.5,F+3.2,15.5,.9,1,.4,6,m.gold,.1);mb.crystal(s*4.5,F+3.8,15.5,.45,1.1,.3,6,m.glow,.95);banner(mb,s*6,F+15,21.3,Math.PI,1.2,6,m.cloth,m.gold);banner(mb,s*11.3,F+12.5,-8+s*0,s>0?-Math.PI/2:Math.PI/2,1,4.5,m.cloth2,m.accent);}
             for(const z of [-14,-4,6])for(const s of [-1,1]){cyl(mb,s*10.4,F,z,.5,.35,1.8,6,m.dark,0);mb.crystal(s*10.4,F+2.2,z,.38,.8,.3,6,m.glow0,.9);}
-            const W=[['pearl','pearlBow'],['jade','bow'],['peridot','salute'],['pearl','pearlBow']];W.forEach(([c,cl],k)=>ents.push({o:gOpt(c,'ti'+k),x:(k%2?1:-1)*(2.6+(k>>1)*1.6),y:F,z:9-(k>>1)*2,yaw:0,clip:'idle',rit:cl,ph:k,id:'w'+k}));
+            ents.push(...guards(E.pid,[[-3.4,-20.8,0],[3.4,-20.8,0]],F));E.court={floor:F,walk:{kind:'rect',x0:-5.4,x1:5.4,z0:-18,z1:11.5,obs:[]},pearls:[[-10.4,-18,Math.PI/2],[10.4,-18,-Math.PI/2],[-8.5,12.6,Math.PI*.75],[8.5,12.6,-Math.PI*.75]]};
             ents.push({o:gOpt('morganite','arqT'),x:-9,y:F,z:-12,yaw:Math.PI*.7,clip:'inspect',id:'mg'});
             cam={t:[0,F+5.5,-2],yaw:Math.PI,pitch:-.06,dist:17,min:3,max:30};E.sunDir=norm([.55,.55,-.6]);}
         else{// salões redondos das torres
@@ -465,7 +466,7 @@
                 tower_sky:{c:[mix(hx('#f4f6ff'),m.stone,.2),mix(hx('#cfe2ff'),m.stone,.2),m.trim],win:2,gc:mix(hx('#ffffff'),m.glow,.15)}}[kind];
             const tm=Object.assign({},m,{stone:th.c[0],trim:mix(th.c[1],[1,1,1],.25)});
             mb.box(-RR-1.5,F-1,-RR-1.5,RR+1.5,F,RR+1.5,m.stone2,0);mosaic(mb,tm,F,RR,5,th.c);
-            ringWall(mb,tm,F,RR,HH,24,{win:th.win,w0:3.5,w1:13,glass,glassC:th.gc,band:HH-2});
+            ringWall(mb,tm,F,RR,HH,24,{win:th.win,w0:3.5,w1:13,glass,glassC:th.gc,band:HH-2,door:18});
             // galeria (balcão) e escada em espiral
             const BY=F+10.5;for(let i=0;i<24;i++){const a0=i/24*TAU,a1=(i+1)/24*TAU;const P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];mb.quad([P(a0,10.6)[0],BY,P(a0,10.6)[1]],[P(a1,10.6)[0],BY,P(a1,10.6)[1]],[P(a1,RR-.4)[0],BY,P(a1,RR-.4)[1]],[P(a0,RR-.4)[0],BY,P(a0,RR-.4)[1]],tm.trim,0);slab(mb,P(a0,10.6),P(a1,10.6),BY-.6,BY,.3,tm.stone,0);slab(mb,P(a0,10.7),P(a1,10.7),BY+1,BY+1.15,.15,m.gold,.1);
                 if(i%2===0){cyl(mb,P(a0,10.7)[0],F,P(a0,10.7)[1],.32,.28,BY-F,8,tm.trim,0);}for(let q=0;q<3;q++){const a=a0+(a1-a0)*q/3;cyl(mb,Math.cos(a)*10.7,BY,Math.sin(a)*10.7,.07,.07,1,4,m.gold,.1);}}
@@ -490,12 +491,52 @@
                 const ch=piece({anim:{spin:.15}});for(let k=0;k<12;k++){const a=k/12*TAU,r=3+(k%3);ch.crystal(Math.cos(a)*r,F+HH-3-(k%4)*1.6,Math.sin(a)*r,.18,.3,1.2,4,k%2?m.glow0:m.glow,.8);cyl(ch,Math.cos(a)*r,F+HH-3-(k%4)*1.6+.3,Math.sin(a)*r,.02,.02,(k%4)*1.6+3,3,m.gold,.1);}
                 cyl(mb,0,F,0,4,4,.3,16,m.gold,.1);cyl(mb,0,F+.3,0,3.6,3.6,.05,16,m.glow,.8);}
             ents.push({o:gOpt('morganite','arqI'+kind),x:-8,y:F,z:-6,yaw:Math.atan2(8,6),clip:'inspect',id:'mg'});
-            const cz=censusOf(E.pid),G=TOWER_GEMS[kind].filter(g=>(Number(cz[g])||0)>0);G.slice(0,3).forEach((g,i)=>{for(let j=0;j<2;j++){const a=-Math.PI/2+(i-1)*.5+j*.22,r=7.4;ents.push({o:gOpt(g,'ti_'+kind+i+j),x:Math.cos(a)*r,y:F,z:Math.sin(a)*r,yaw:Math.atan2(-Math.cos(a),-Math.sin(a)),clip:'idle',ph:i+j,id:'d'+i+j});}});
+            {const a=18.5/24*TAU,c=Math.cos(a),n=Math.sin(a),RG=RR-1.5,yw=Math.atan2(-c,-n);ents.push(...guards(E.pid,[[c*RG-n*2.6,n*RG+c*2.6,yw],[c*RG+n*2.6,n*RG-c*2.6,yw]],F));}
+            E.court={floor:F,walk:{kind:'ring',r0:{tower_sea:6.6,tower_celest:4.2,tower_incand:5.6,tower_sky:4.8}[kind],r1:9.6,obs:[]},pearls:[[-RR+1.6,2,Math.PI/2],[RR-1.6,2,-Math.PI/2]]};
             cam={t:[0,F+5.5,0],yaw:Math.PI*1.25,pitch:-.04,dist:9,min:2,max:13};E.sunDir=norm([.5,.6,-.55]);}
         scatter(mb,E,T,{avoid:kind==='arena'?0:44,n:kind==='arena'?60:110});mountains(mb,E,T,{avoid:60});
         statics=[{data:T.data},{data:mb.data},fluidMesh(E,T)].concat(extra.map(x=>({data:x.data,alpha:x.alpha,anim:x.anim})),gl_.data.length?[{data:gl_.data,alpha:.35}]:[]);
         return {statics:statics.filter(Boolean),ents,cam,inside:true,desc:'Por dentro: '+INSIDE[kind]+'. '+descOf(E,kind)};
     }
+
+    // ------------------------------------------------------------ a Corte dentro dos salões
+    // Só as aristocratas passeiam e conversam (em duplas); as guardas ficam à porta e as Pérolas, paradas.
+    const ARIS=['jade','sapphire','pyrope','hessonite','demantoid','aquamarine','morganite','emerald','zircon'];
+    const ARIS_N={jade:'Jade',sapphire:'Safira',pyrope:'Piropo',hessonite:'Hessonita',demantoid:'Demantoide',aquamarine:'Água-marinha',morganite:'Morganita',emerald:'Esmeralda',zircon:'Zircônia'};
+    function empireCensus(){const t={};try{Object.keys(PLANETS).forEach(id=>{const c=censusOf(id);for(const k in c)t[k]=(t[k]||0)+(Number(c[k])||0);});}catch(e){}return t;}
+    function guardCaste(pid){const cz=censusOf(pid),ez=empireCensus();if((cz.topaz||ez.topaz||0)>0)return 'topaz';return (cz.ruby||0)>(cz.quartz||0)?'ruby':'quartz';}
+    function guards(pid,pos,y){const gc=guardCaste(pid);return pos.map(([x,z,yaw],i)=>({o:gOpt(gc,'gd'+i+pid,gc==='quartz'?{weapon:i%2?'escudo':'espada'}:null),x,y,z,yaw,id:'gd'+i,guard:true}));}
+    const CHAT=['Dizem que as Morganitas refizeram este teto três vezes.','Você viu o estandarte novo? A cor está quase certa.','Uma Pérola me contou um segredo. Bom, eu ouvi.','A Diamante vai passar por aqui hoje? Preciso estar impecável.','Lindo salão. O da Corte é maior, claro.','Fale baixo: as guardas escutam tudo.','Ouvi que haverá outro torneio de campeãs.','Sabia que esta pedra veio do próprio planeta?','As Safiras já sabem como esta conversa termina.','Que tédio mais elegante.','Minha facetada ficou perfeita hoje, não acha?','Quem deixou a Pérola parada ali? Ah, ela sempre fica ali.','As colônias deviam ter mais salões assim.','Cuidado com aquela Jade: ela elogia antes de morder.'];
+    function addCourt(sc,E){const C=E.court;if(!C)return;const cz=empireCensus(),R=rng(E.seed^0xc0),own=censusOf(E.pid);
+        // Pérolas paradas, de prontidão junto às paredes
+        const pn=Math.min(C.pearls.length,Math.max(1,Math.min(4,Number(cz.pearl)||0)));C.pearls.slice(0,pn).forEach(([x,z,yaw],i)=>sc.ents.push({o:gOpt('pearl','pv'+i+E.pid),x,y:C.floor,z,yaw,clip:'idle',rit:'pearlBow',ph:i*.9,id:'pr'+i}));
+        if(!C.walk)return;
+        let pool=ARIS.filter(k=>(Number(cz[k])||0)>0&&M().hasRig(k));if(!pool.length)pool=['morganite'];
+        const want=sc.inside||E.kind==='tribunal'?8:6,n=Math.min(want,Math.max(2,pool.reduce((a,k)=>a+Math.min(3,Number(cz[k])||0),0)));
+        const W=[];for(let i=0;i<n;i++){const k=pool[Math.floor(R()*pool.length)];const p=randPt(C.walk,R);W.push({o:gOpt(k,'ar'+i+E.pid),x:p[0],y:C.floor,z:p[1],yaw:R()*TAU,clip:'idle',ph:R()*5,id:'ar'+i,name:ARIS_N[k],walker:true,sp:.8+R()*.25});}
+        const pairs=[];for(let i=0;i<W.length;i+=2)pairs.push({m:W.slice(i,i+2),mode:'chat',until:performance.now()/1000+3+R()*5,said:performance.now()/1000+.5+R()*2.5,line:null});
+        pairs.forEach(P=>{if(P.m.length===2){P.m[1].x=P.m[0].x+.9;P.m[1].z=P.m[0].z;P.m[0].yaw=Math.PI/2;P.m[1].yaw=-Math.PI/2;}});
+        sc.ents.push(...W);sc.court={pairs,walk:C.walk};}
+    function inObs(w,x,z,pad){return (w.obs||[]).some(([ox,oz,r])=>Math.hypot(x-ox,z-oz)<r+(pad||.5));}
+    function randPt(w,R){for(let t=0;t<40;t++){let x,z;if(w.kind==='ring'){const a=R()*TAU,r=w.r0+R()*(w.r1-w.r0);x=Math.cos(a)*r;z=Math.sin(a)*r;}else{x=w.x0+R()*(w.x1-w.x0);z=w.z0+R()*(w.z1-w.z0);}if(!inObs(w,x,z,.8))return [x,z];}return w.kind==='ring'?[w.r0+.5,0]:[(w.x0+w.x1)/2,(w.z0+w.z1)/2];}
+    function segClear(w,a,b){for(let k=1;k<10;k++){const u=k/10;if(inObs(w,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,.4))return false;}return true;}
+    // no salão redondo o caminho segue o anel (interpolação polar) para não atravessar o centro
+    function pathAt(w,P,u){if(w.kind!=='ring')return [P.ax+(P.bx-P.ax)*u,P.az+(P.bz-P.az)*u];const a0=Math.atan2(P.az,P.ax),a1=a0+Math.atan2(Math.sin(Math.atan2(P.bz,P.bx)-a0),Math.cos(Math.atan2(P.bz,P.bx)-a0)),r0=Math.hypot(P.ax,P.az),r1=Math.hypot(P.bx,P.bz),a=a0+(a1-a0)*u,r=r0+(r1-r0)*u;return [Math.cos(a)*r,Math.sin(a)*r];}
+    function pathLen(w,P){if(w.kind!=='ring')return Math.hypot(P.bx-P.ax,P.bz-P.az);let L=0,q=pathAt(w,P,0);for(let k=1;k<=12;k++){const r=pathAt(w,P,k/12);L+=Math.hypot(r[0]-q[0],r[1]-q[1]);q=r;}return L;}
+    const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),turnTo=(a,b,k)=>a+wrapA(b-a)*Math.min(1,k);
+    function stepCourt(dt,now){const C=V.scene&&V.scene.court;if(!C)return;const w=C.walk;
+        C.pairs.forEach(P=>{const A=P.m[0],B=P.m[1];
+            if(P.mode==='chat'){if(B){const ya=Math.atan2(B.x-A.x,B.z-A.z);A.yaw=turnTo(A.yaw,ya,dt*3);B.yaw=turnTo(B.yaw,ya+Math.PI,dt*3);}
+                if(B&&now>P.said&&(!P.line||now>P.line.until+.5)&&now<P.until-1.5){const L0=P.line;let tx;do tx=CHAT[Math.floor(Math.random()*CHAT.length)];while(L0&&tx===L0.text&&CHAT.length>1);P.line={who:L0?1-L0.who:(Math.random()<.5?0:1),text:tx,until:now+3.2};}
+                if(now>P.until){let t=null;const R=Math.random;for(let k=0;k<12&&!t;k++){const q=randPt(w,R);if(Math.hypot(q[0]-A.x,q[1]-A.z)>3&&(w.kind==='ring'||segClear(w,[A.x,A.z],q)))t=q;}
+                    if(t){P.mode='walk';P.ax=A.x;P.az=A.z;P.bx=t[0];P.bz=t[1];P.L=Math.max(.1,pathLen(w,P));P.u=0;P.line=null;}else P.until=now+2;}}
+            else{const sp=A.sp||.85;P.u=Math.min(1,P.u+sp*dt/P.L);const p=pathAt(w,P,P.u),q=pathAt(w,P,Math.min(1,P.u+.02)),dir=Math.atan2(q[0]-p[0],q[1]-p[1]),c=Math.cos(dir),s=Math.sin(dir);
+                A.x=p[0]-c*.48;A.z=p[1]+s*.48;if(P.u<1)A.yaw=turnTo(A.yaw,dir,dt*5);if(B){B.x=p[0]+c*.48;B.z=p[1]-s*.48;if(P.u<1)B.yaw=turnTo(B.yaw,dir,dt*5);}
+                A.clip='walk';if(B)B.clip='walk';if(P.u>=1){P.mode='chat';A.clip='idle';if(B)B.clip='idle';P.until=now+5+Math.random()*7;P.said=now+.6+Math.random()*1.5;}}});}
+    function drawBubbles(){const host=root.querySelector('.vn-bubbles');const C=V.scene&&V.scene.court;if(!C||!V.vp){host.innerHTML='';return;}const now=performance.now()/1000;let h='';
+        C.pairs.forEach(P=>{const L=P.line;if(!L||now>L.until||P.mode!=='chat')return;const e=P.m[L.who];if(!e)return;const r=rigOf(e.o),top=(r&&r.rig.H||1.8)+.45,m=V.vp,x=e.x,y=e.y+top,z=e.z;
+            const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cw<.3||cw>30)return;const sx=(cx/cw*.5+.5)*canvas.clientWidth,sy=(1-(cy/cw*.5+.5))*canvas.clientHeight;
+            h+='<div class="vn-bub" style="left:'+sx.toFixed(0)+'px;top:'+sy.toFixed(0)+'px"><b>'+esc(e.name||'')+'</b>'+esc(L.text)+'</div>';});host.innerHTML=h;}
     function descOf(E,kind){const p=E.p,nm=(p&&p.shortName)||'a colônia',st=E.moon?'regolito fundido':LOOK_STONE[E.look]||'rocha local';
         let where=E.fluid==='lava'&&E.site.coast?'à margem de um mar de lava':E.site.coast&&E.fluid==='water'?'à beira-mar':E.site.coast&&E.fluid==='ice'?'à beira de um mar congelado':kind==='temple'&&E.site.mean>.4?'no alto de um planalto':E.relief&&E.relief.has('mountains')?'entre montanhas':E.relief&&E.relief.has('canyons')?'entre cânions':'numa planície';
         if(kind==='arena')where='sobre '+(E.fluid==='water'&&E.site.coast?'o litoral':E.fluid==='lava'?'campos de lava':'a paisagem')+' de '+nm;
@@ -539,9 +580,9 @@
         '.vn-title b{display:block;font-size:15px}.vn-title small{display:block;opacity:.82;font-size:12px;line-height:1.35;margin-top:2px}.vn-x{pointer-events:auto;width:38px;height:38px;border-radius:10px;border:1px solid rgba(201,166,255,.45);background:rgba(14,8,30,.8);color:#fff;font-size:20px;cursor:pointer}'+
         '.vn-bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.vn-bar button{border:1px solid rgba(201,166,255,.45);background:rgba(14,8,30,.8);color:#f3e8ff;border-radius:10px;padding:8px 12px;font:600 13px "Exo 2",system-ui,sans-serif;cursor:pointer}.vn-bar button.on{background:rgba(124,58,237,.55);border-color:#c4b5fd}.vn-bar button:disabled{opacity:.45;cursor:default}'+
         '.vn-duel{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;align-items:center;background:rgba(14,8,30,.72);border:1px solid rgba(201,166,255,.35);border-radius:12px;padding:6px 12px;font-size:12px;pointer-events:none;max-width:calc(100% - 24px)}.vn-duel i{display:inline-block;width:90px;height:7px;background:#3a2d5c;border-radius:4px;vertical-align:middle;margin-left:6px;overflow:hidden}.vn-duel i b{display:block;height:100%;background:#7ee08a}'+
-        '.vn-duel[hidden]{display:none}.vn-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.85;pointer-events:none}@media (max-width:600px){.vn-title small{font-size:11px}.vn-bar button{padding:7px 9px;font-size:12px}}';
+        '.vn-duel[hidden]{display:none}.vn-bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}.vn-bub{position:absolute;transform:translate(-50%,-100%);max-width:220px;background:rgba(255,250,255,.92);color:#2a1840;border-radius:10px;padding:5px 9px;font-size:12px;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.25)}.vn-bub b{display:block;font-size:10px;color:#7c3aed}.vn-bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,250,255,.92)}.vn-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.85;pointer-events:none}@media (max-width:600px){.vn-title small{font-size:11px}.vn-bar button{padding:7px 9px;font-size:12px}}';
     function ensureDom(){if(root)return true;const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-        root=document.createElement('div');root.className='venue3d';root.id='venue3d';root.style.display='none';root.innerHTML='<canvas></canvas><div class="vn-load">Preparando o cenário…</div><div class="vn-top"><div class="vn-title"></div><button class="vn-x" aria-label="Fechar">×</button></div><div class="vn-duel" hidden></div><div class="vn-bar"></div>';
+        root=document.createElement('div');root.className='venue3d';root.id='venue3d';root.style.display='none';root.innerHTML='<canvas></canvas><div class="vn-bubbles"></div><div class="vn-load">Preparando o cenário…</div><div class="vn-top"><div class="vn-title"></div><button class="vn-x" aria-label="Fechar">×</button></div><div class="vn-duel" hidden></div><div class="vn-bar"></div>';
         document.body.appendChild(root);canvas=root.querySelector('canvas');gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl){root.remove();root=null;return false;}
         try{prog=compile(VS,FS);tprog=compile(TVS,TFS);}catch(e){console.error(e);root.remove();root=null;return false;}
         root.querySelector('.vn-x').onclick=close;
@@ -566,7 +607,7 @@
         setTimeout(()=>{try{build(opts||{});}catch(e){console.error(e);}root.querySelector('.vn-load').style.display='none';title();bar();if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},30);return true;}
     function build(opts){const E=envOf(V.pid,V.kind);if(!E)return;E.session=V.kind==='tribunal'?trialCase():null;V.E=E;
         const sc=V.inside&&INSIDE[V.kind]?buildInterior(E,V.kind):V.kind==='tribunal'?buildTribunal(E):V.kind==='temple'?buildTemple(E):V.kind==='arena'?buildArena(E):V.kind==='lunar'?buildLunar(E):buildTower(E,V.kind);V.scene=sc;
-        sc.statics.forEach(s=>{if(s&&s.data&&s.data.length)V.bufs.push({buf:upload(s.data),alpha:s.alpha,anim:s.anim});});V.sky=upload(skyMesh(E));
+        E.court=E.court||null;addCourt(sc,E);sc.statics.forEach(s=>{if(s&&s.data&&s.data.length)V.bufs.push({buf:upload(s.data),alpha:s.alpha,anim:s.anim});});V.sky=upload(skyMesh(E));
         sc.ents.forEach(e=>rigOf(e.o));V.cam=sc.cam;V.t=sc.cam.t.slice();V.yaw=sc.cam.yaw;V.pitch=sc.cam.pitch;V.dist=sc.cam.dist;V.auto=true;
         if(sc.planet)makePlanetTex(E);if(opts.tour&&V.kind==='arena'){V.tour=Object.assign({i:0,done:false},opts.tour);tourBout();}else V.tour=null;if(opts.duel&&V.kind==='arena')startDuel();}
     function makePlanetTex(E){try{const p=E.p,surf=getPlanetArtSurface(p),c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
@@ -618,7 +659,7 @@
         if(V.auto&&!V.duel)V.yaw+=dt*.05;
         let tgt=V.t;if(V.duel){const F=V.duel.D.F.filter(f=>!f.gone);if(F.length){const mx=F.reduce((a,f)=>a+f.pos[0],0)/F.length,mz=F.reduce((a,f)=>a+f.pos[1],0)/F.length;V.dt=V.dt||[mx,2,mz];V.dt[0]+=(mx-V.dt[0])*.06;V.dt[2]+=(mz-V.dt[2])*.06;tgt=[V.dt[0],2.2,V.dt[2]];}stepDuel(dt);}else V.dt=null;
         const cp=Math.cos(V.pitch),f=[-Math.sin(V.yaw)*cp,Math.sin(V.pitch),-Math.cos(V.yaw)*cp],eye=[tgt[0]-f[0]*V.dist,tgt[1]-f[1]*V.dist,tgt[2]-f[2]*V.dist];
-        const VP=mul(persp(.95,w/Math.max(1,h),.15,4000),lookAt(eye,tgt));gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+        const VP=mul(persp(.95,w/Math.max(1,h),.15,4000),lookAt(eye,tgt));V.vp=VP;stepCourt(dt,t);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
         gl.useProgram(prog.p);const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,E.amb0);gl.uniform3fv(u.uAmb1,E.amb1);gl.uniform3fv(u.uKey,E.key);gl.uniform3fv(u.uKeyDir,E.sunDir||[0,1,0]);
         gl.uniform1f(u.uFogD,0);gl.depthMask(false);drawBuf(V.sky,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]);gl.depthMask(true);
         if(V.planetTex){gl.useProgram(tprog.p);gl.uniformMatrix4fv(tprog.u.uVP,false,mul(VP,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,V.planetTex.tex);gl.uniform1i(tprog.u.uS,0);gl.bindBuffer(gl.ARRAY_BUFFER,V.planetTex.b);const a=tprog.a;
@@ -626,9 +667,9 @@
         gl.uniform1f(u.uFogD,E.fogD);
         V.bufs.forEach(b=>{if(!(b.alpha<1))drawBuf(b.buf,animM(b,t));});
         const rite=V.rit&&t-V.rit<9;
-        V.scene.ents.forEach(e=>{const r=rigOf(e.o);if(!r)return;let clip=e.clip||'idle';if(e.rit&&rite)clip=e.rit;if(!r.rig.clips||!r.rig.clips.includes(clip))clip='idle';const s=e.s||1,EM=model(e.x,e.y,e.z,e.yaw||0,s);let PM;try{PM=M().poseMatrices(r.rig,clip,t+(e.ph||0),{});}catch(er){return;}
+        V.scene.ents.forEach(e=>{const r=rigOf(e.o);if(!r)return;let clip=e.clip||'idle';if(e.rit&&rite)clip=e.rit;if(!r.rig.clips||!r.rig.clips.includes(clip))clip='idle';const s=e.s||1,EM=model(e.x,e.y,e.z,e.yaw||0,s);let PM;try{const L=r.rig.legLen||.6;PM=M().poseMatrices(r.rig,clip,t+(e.ph||0),clip==='walk'?{freq:Math.min(2.6,(e.sp||.85)/(4*L*.41))}:{});}catch(er){return;}
             const glow=e.id==='statue'&&rite?[.08,.06,.12]:null;for(const n in r.b){const al=r.rig.parts[n].alpha;if(al)continue;drawBuf(r.b[n],mul(EM,PM[n]),1,e.mono||null,glow);}});
-        drawDuel(t);
+        drawDuel(t);drawBubbles();
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);V.bufs.forEach(b=>{if(b.alpha<1)drawBuf(b.buf,animM(b,t),b.alpha);});gl.depthMask(true);gl.disable(gl.BLEND);
     }
 
