@@ -4644,6 +4644,75 @@
         if(PB.throne)parts.throne={data:PB.throne.data,pivot:[0,0,0],parent:null};
         const r={caste:'diamond',style:'diamond3d',dia3d:true,sculpt:true,diaStyle:style,seated,H:H-drop,parts,clips:['idle','walk','bow'],legLen:H*.3,armLen:LA+LF,smoke:cols[0],gemCol:mix(cols[0],[1,1,1],.35),gemAt:o.gemPos||'chest',variant:style,variantName:G.label};
         DIA_CACHE.set(KEY,r);if(DIA_CACHE.size>24)DIA_CACHE.delete(DIA_CACHE.keys().next().value);return r;}
+    // Diamantes geométricas: modelos low-poly facetados (assets/diamond-models, ~1,80 m) em escala de Diamante.
+    // Cada grupo do .obj vira uma parte do esqueleto (saia, corpo, cabeça, braços divididos no cotovelo) e ganha um papel de cor.
+    const diaModels=()=>(typeof window!=='undefined'&&window.GempireDiamondModels)||(typeof globalThis!=='undefined'&&globalThis.GempireDiamondModels)||null;
+    const DGEO_PART=[[/Cabeca|Cabelo|Coroa|Elmo|Capuz|Halo|Orbita/,'head'],[/Bracos|Bracadeira/,'arm'],[/Vestido|Painel|Paineis|Tunica|Manto|Capa|Cauda|Saia/,'skirt']];
+    const DGEO_ROLE=[[/^Cabeca|^Bracos/,'skin'],[/Capuz|Capa|Manto|Cauda/,'cape'],[/Cabelo|Elmo|Escuro/,'hair'],[/Coroa|Broche|Halo|Orbita|Raios/,'crystal'],[/Asas/,'wing'],
+        [/Painel|Paineis|Corpete|Gola|Ombreira|Bracadeira|Cinto|Bufos/,'accent']];
+    function diaGeo(o){const MD=diaModels(),style=o.style,D=MD&&MD[style];if(!D)return null;
+        const cols=[o.color,o.color2,o.color3].map(c=>hex(c||o.color||'#f1f5f9')),seated=!!o.seated;
+        const KEY=['G',style,cols.map(c=>c.map(v=>v.toFixed(3)).join(',')).join('|'),seated?1:0,o.gemPos||'chest',o.gemSize||'medium'].join('#');if(DIA_CACHE.has(KEY))return DIA_CACHE.get(KEY);
+        const H=DIA_H,K=H/1.8,V=[];for(let i=0;i<D.v.length;i+=3)V.push([D.v[i]/1e3*K,D.v[i+1]/1e3*K,D.v[i+2]/1e3*K]);
+        const c0=cols[0],gl=cols[1],W=[1,1,1],dk=(c,k)=>c.map(v=>v*k);
+        const ROLE={main:c0,skin:mix(c0,W,.5),cape:dk(c0,.66),hair:dk(c0,.5),crystal:mix(gl,W,.35),wing:mix(gl,W,.2),accent:mix(mix(c0,gl,.45),W,.22)},EMI={crystal:.3,wing:.16,skin:.05};
+        const partOf=n=>{for(const [re,p] of DGEO_PART)if(re.test(n))return p;return 'body';},roleOf=n=>{for(const [re,r] of DGEO_ROLE)if(re.test(n))return r;return 'main';};
+        const yMin=(re,f)=>{let m=f;D.g.forEach(([n,F])=>{if(re.test(n))F.forEach(fc=>fc.forEach(i=>{m=Math.min(m,V[i][1]);}));});return m;};
+        const yTorso=yMin(/^Torso/,1e9),yWaist=yTorso<1e8?yTorso:.55*H,yHip=yWaist-.06*H,yNeck=yMin(/^Cabeca/,.79*H);
+        // braços: centro das tampas (leque) de cada tubo; ombro = o mais interno, mão = o mais distante; cotovelo no anel do meio
+        const arms={};{const fanC=new Map();D.g.forEach(([n,F])=>{if(!/Bracos/.test(n))return;F.forEach(fc=>{if(fc.length===3){fanC.set(fc[0],(fanC.get(fc[0])||0)+1);}});});
+            for(const s of [1,-1]){const C=[...fanC].filter(([i,c])=>c>=4&&V[i][0]*s>0).map(([i])=>V[i]);if(!C.length)continue;
+                const S=C.reduce((a,b)=>Math.abs(b[0])<Math.abs(a[0])?b:a),Hd=C.reduce((a,b)=>Math.hypot(...V3.sub(b,S))>Math.hypot(...V3.sub(a,S))?b:a),ax=V3.sub(Hd,S),L2=ax[0]**2+ax[1]**2+ax[2]**2||1;
+                const tOf=p=>((p[0]-S[0])*ax[0]+(p[1]-S[1])*ax[1]+(p[2]-S[2])*ax[2])/L2,ts=[];D.g.forEach(([n,F])=>{if(!/Bracos|Bracadeira/.test(n))return;F.forEach(fc=>fc.forEach(i=>{if(V[i][0]*s>0)ts.push(tOf(V[i]));}));});
+                ts.sort((a,b)=>a-b);const cl=[];ts.forEach(t=>{const c=cl[cl.length-1];if(c&&t-c[1]<.02){c[1]=t;c[2]+=t;c[3]++;}else cl.push([t,t,t,1]);});
+                const cm=cl.map(c=>c[2]/c[3]).filter(t=>t>.2&&t<.8);const tE=cm.length?cm.reduce((a,b)=>Math.abs(b-.5)<Math.abs(a-.5)?b:a):.5;
+                let E=[0,0,0],ne=0;D.g.forEach(([n,F])=>{if(!/Bracos/.test(n))return;const seen=new Set();F.forEach(fc=>fc.forEach(i=>{if(seen.has(i)||V[i][0]*s<=0)return;seen.add(i);if(Math.abs(tOf(V[i])-tE)<.02){E=V3.add(E,V[i]);ne++;}}));});
+                E=ne?V3.mul(E,1/ne):V3.add(S,V3.mul(ax,tE));arms[s>0?'L':'R']={S:S.slice(),E,Hd,tOf,tE};}}
+        const PB={hips:mesh(),body:mesh(),head:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh(),skirt:mesh()};
+        // vizinhança por componente (para a normal apontar para fora) e cor levemente variada por face, como pedra lapidada
+        const RN=rng(seedOf(style)*31+7),dropE=seated?yHip-Math.max(.2*H,yHip-.22*H):0;
+        // sentada, as asas encolhem para cima para não atravessar o chão
+        let wMin=1e9;D.g.forEach(([n,F])=>{if(/Asas/.test(n))F.forEach(fc=>fc.forEach(i=>{wMin=Math.min(wMin,V[i][1]);}));});const wTop=yWaist+.2*H,wK=seated&&wMin<1e8?Math.min(1,(wTop-dropE-.02*H)/(wTop-wMin)):1;
+        const WP=p=>wK<1&&p[1]<wTop?[p[0],wTop-(wTop-p[1])*wK,p[2]]:p;
+        D.g.forEach(([n,F])=>{const pt=partOf(n),role=roleOf(n),col=ROLE[role],E=EMI[role]||.03;
+            const par=new Int32Array(V.length).fill(-1),fd=i=>{while(par[i]!==i&&par[i]>=0){par[i]=par[par[i]]>=0?par[par[i]]:par[i];i=par[i];}return i;};
+            F.forEach(fc=>fc.forEach(i=>{if(par[i]<0)par[i]=i;}));F.forEach(fc=>{const r=fd(fc[0]);fc.forEach(i=>{const q=fd(i);if(q!==r)par[q]=r;});});
+            const cen=new Map();F.forEach(fc=>fc.forEach(i=>{const r=fd(i);let c=cen.get(r);if(!c)cen.set(r,c=[0,0,0,0,new Set()]);if(!c[4].has(i)){c[4].add(i);c[0]+=V[i][0];c[1]+=V[i][1];c[2]+=V[i][2];c[3]++;}}));
+            F.forEach(fc=>{let tg=pt;if(pt==='arm'){const cx=fc.reduce((a,i)=>a+V[i][0],0);const sd=cx>0?'L':'R',A=arms[sd];if(!A)tg='body';else{const mt=Math.min(...fc.map(i=>A.tOf(V[i])));tg=(mt>=A.tE-.01?'fore':'arm')+sd;}}
+                const c=cen.get(fd(fc[0])),cc=[c[0]/c[3],c[1]/c[3],c[2]/c[3]],sh=.93+RN()*.12,fcol=col.map(v=>Math.min(1,v*sh));
+                const wf=role==='wing'?WP:(p=>p);for(let k=1;k<fc.length-1;k++){let a=wf(V[fc[0]]),b=wf(V[fc[k]]),d=wf(V[fc[k+1]]);const nn=V3.cross(V3.sub(b,a),V3.sub(d,a)),m=V3.mul(V3.add(V3.add(a,b),d),1/3);
+                    if(nn[0]*(m[0]-cc[0])+nn[1]*(m[1]-cc[1])+nn[2]*(m[2]-cc[2])<0){const t=b;b=d;d=t;}PB[tg].tri(a,b,d,fcol,E);}});});
+        // gema: raio vindo da frente no ponto do criador (âncora da silhueta levada à altura do modelo)
+        {const G=diaGrid(style),an=G?G.anchors:{},ga=(()=>{const m=/^custom:([\d.]+),([\d.]+)$/.exec(String(o.gemPos||''));return m?[+m[1],+m[2]]:an[o.gemPos||'chest']||an.chest||[.5,.38];})();
+            const top=G?G.top/G.h:0,bot=G?G.bot/G.h:1,gy=(bot-ga[1])/(bot-top)*1.8*K*.97,gx=G?(ga[0]-(an.chest||[.5])[0])*G.w/((G.bot-G.top)||1)*1.8*K:0;
+            let best=null;for(const k of ['head','body','skirt','foreL','foreR','armL','armR']){const d=PB[k].data;for(let i=0;i<d.length;i+=30){const A=[d[i],d[i+1],d[i+2]],B=[d[i+10],d[i+11],d[i+12]],C=[d[i+20],d[i+21],d[i+22]];
+                    const e1=V3.sub(B,A),e2=V3.sub(C,A),det=e1[0]*e2[1]-e1[1]*e2[0];if(Math.abs(det)<1e-9)continue;const u=((gx-A[0])*e2[1]-(gy-A[1])*e2[0])/det,v=(e1[0]*(gy-A[1])-e1[1]*(gx-A[0]))/det;
+                    if(u<0||v<0||u+v>1)continue;const z=A[2]+e1[2]*u+e2[2]*v;if(!best||z>best.z)best={z,k,n:[d[i+3],d[i+4],d[i+5]]};}}
+            const SZ={mini:.36,tiny:.5,small:.64,medium:.8,large:1}[o.gemSize]||.8;if(best){const n=best.n[2]<0?V3.mul(best.n,-1):best.n;setStone0(PB[best.k],'diamond',{color:o.color},[gx,gy,best.z],n,H*.03*SZ);}}
+        // sentada: o vestido (subdividido para dobrar) gira no quadril e no joelho; o resto desce junto; vem o trono
+        let drop=0,zOff=0;const sh={L:arms.L?arms.L.S:[.1*H,yWaist+.1*H,0],R:arms.R?arms.R.S:[-.1*H,yWaist+.1*H,0]},el={L:arms.L?arms.L.E:sh.L.slice(),R:arms.R?arms.R.E:sh.R.slice()};
+        if(seated){const d0=PB.skirt.data;let hw=0;for(let i=0;i<d0.length;i+=10)if(Math.abs(d0[i+1]-yHip)<.15*H&&d0[i+2]>-.05*H)hw=Math.max(hw,Math.abs(d0[i]));hw=Math.min(hw||.12*H,.16*H);
+            const yH=yHip,yK=Math.max(.2*H,yHip-.22*H),bnd=H*.035,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};drop=yH-yK;zOff=-drop*.45;
+            const rot=(p,cy,cz,al)=>{const y=p[1]-cy,z=p[2]-cz,c=Math.cos(al),sn=Math.sin(al);return [p[0],cy+y*c-z*sn,cz+y*sn+z*c];};
+            const seatX=p=>{const y=p[1];if(y>=yH+bnd)return [p[0],y-drop,p[2]];const s1=sm((yH+bnd-y)/(2*bnd)),a2=Math.PI/2*sm((yK+bnd-y)/(2*bnd)),a1=-Math.PI/2*s1,p2=[p[0],y,p[2]*(1-.45*s1)];
+                let q=rot(p2,yK,0,a2);q=rot(q,yH,0,a1);q[1]-=drop;const wx=1-sm((Math.abs(p[0])-hw*1.1)/(H*.08));if(wx>=1)return q;const c=[p[0],y>=yH?y-drop:y*(yH-drop)/yH,p[2]];return [c[0]+(q[0]-c[0])*wx,c[1]+(q[1]-c[1])*wx,c[2]+(q[2]-c[2])*wx];};
+            // subdivide os triângulos do vestido até lado < L para que a dobra fique lisa por facetas pequenas
+            const L=.09*H,out=[],put=(a,b,c,s)=>{const l=Math.max(Math.hypot(...V3.sub(a,b)),Math.hypot(...V3.sub(b,c)),Math.hypot(...V3.sub(c,a)));
+                if(l>L&&Math.min(a[1],b[1],c[1])<yH+bnd*2){const ab=V3.mul(V3.add(a,b),.5),bc=V3.mul(V3.add(b,c),.5),ca=V3.mul(V3.add(c,a),.5);put(a,ab,ca,s);put(ab,b,bc,s);put(ca,bc,c,s);put(ab,bc,ca,s);return;}out.push([a,b,c,s]);};
+            for(let i=0;i<d0.length;i+=30)put([d0[i],d0[i+1],d0[i+2]],[d0[i+10],d0[i+11],d0[i+12]],[d0[i+20],d0[i+21],d0[i+22]],[d0[i+3],d0[i+4],d0[i+5],d0[i+6],d0[i+7],d0[i+8],d0[i+9]]);
+            const sk=mesh();out.forEach(([a,b,c,s])=>{const A=seatX(a),B=seatX(b),C=seatX(c);[A,B,C].forEach(p=>p[2]+=zOff);const n0=V3.cross(V3.sub(B,A),V3.sub(C,A));const fl=n0[0]*s[0]+n0[1]*s[1]+n0[2]*s[2];
+                const nb=V3.cross(V3.sub(b,a),V3.sub(c,a)),or=nb[0]*s[0]+nb[1]*s[1]+nb[2]*s[2];(fl*or>=0?sk.tri(A,B,C,[s[3],s[4],s[5]],s[6]):sk.tri(A,C,B,[s[3],s[4],s[5]],s[6]));});PB.skirt=sk;
+            for(const k in PB){if(k==='skirt')continue;const d=PB[k].data;for(let i=0;i<d.length;i+=10){d[i+1]-=drop;d[i+2]+=zOff;}}
+            [sh.L,sh.R,el.L,el.R].forEach(q=>{q[1]-=drop;q[2]+=zOff;});
+            let zB=0;for(const k of ['body','skirt']){const d=PB[k].data;for(let i=0;i<d.length;i+=10)if(d[i+1]>yK)zB=Math.min(zB,d[i+2]);}
+            const tb=mesh();diaThrone(tb,cols,H,hw,Math.max(zB,-.3*H)-.06,yK-H*.02,Math.max(H*.92,yNeck-drop+H*.2),drop*.9+(-zOff)*.3);PB.throne=tb;}
+        const parts={hips:{data:PB.hips.data,pivot:[0,yHip-drop,zOff],parent:null},skirt:{data:PB.skirt.data,pivot:[0,yHip-drop,zOff],parent:'hips'},body:{data:PB.body.data,pivot:[0,yWaist-drop,zOff],parent:'hips'},
+            head:{data:PB.head.data,pivot:[0,yNeck-drop,zOff],parent:'body'},armL:{data:PB.armL.data,pivot:sh.L,parent:'body'},armR:{data:PB.armR.data,pivot:sh.R,parent:'body'},
+            foreL:{data:PB.foreL.data,pivot:el.L,parent:'armL'},foreR:{data:PB.foreR.data,pivot:el.R,parent:'armR'}};
+        if(PB.throne)parts.throne={data:PB.throne.data,pivot:[0,0,0],parent:null};
+        const B=diaBodies(),r={caste:'diamond',style:'diamond3d',dia3d:true,sculpt:true,geo:true,diaStyle:style,seated,H:H-drop,parts,clips:['idle','walk','bow'],legLen:H*.3,armLen:arms.L?Math.hypot(...V3.sub(arms.L.Hd,arms.L.S)):H*.3,
+            smoke:cols[0],gemCol:mix(cols[0],[1,1,1],.35),gemAt:o.gemPos||'chest',variant:style,variantName:(B&&B[style]&&B[style].label)||style};
+        DIA_CACHE.set(KEY,r);if(DIA_CACHE.size>24)DIA_CACHE.delete(DIA_CACHE.keys().next().value);return r;}
     // Diamantes modeladas: corpo articulado (o mesmo esqueleto elegante da Pérola, em escala de Diamante) vestido com o
     // "kit" de cada silhueta do criador. A versão de relevo (diaMesh) fica para o modo o.relief.
     const DIA_KIT={regal:{hair:'coque',torso:'collant_losango',waist:'saia_longa',shoulder:'capa',acc:['halo']},
@@ -4658,6 +4727,7 @@
     function diamondRig(o){o=o||{};let style=o.style||o.bodySilhouette;const B=diaBodies(),ks=B?Object.keys(B):Object.keys(DIA_KIT);
         if(!style||!DIA_KIT[style])style=ks[seedOf(o.seed??0)%ks.length];
         if(o.relief)return B?diaMesh(Object.assign({},o,{style})):null;
+        if(!o.kit&&!o.sculpt){const g=diaGeo(Object.assign({},o,{style}));if(g)return g;}
         if(B&&!o.kit)return diaSculpt(Object.assign({},o,{style}));
         const K=DIA_KIT[style],c=o.color||'#e2e8f0';
         const r=pearlRig({seed:'dia|'+(o.seed??style),height:DIA_H*.86,color:c,hair:K.hair,fringe:'nenhuma',torso:K.torso,waist:K.waist,shoulder:K.shoulder,legs:'meia_calca',shoes:'salto',
