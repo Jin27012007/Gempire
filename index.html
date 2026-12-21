@@ -2857,7 +2857,7 @@
             const total=Object.entries(state.census||{}).filter(([k])=>k!=='prime'&&k!=='offcolor').reduce((a,[,v])=>a+(Number(v)||0),0);
             return '<div class="card"><div class="card-header"><span class="card-title title-font">🌍 '+escapeHTML(p.shortName)+'</span><span class="badge">'+total.toLocaleString('pt-BR')+' Gems</span></div>'+
                 '<div class="ov-stats"><span>Minerais <b>'+Math.floor(state.minerals||0).toLocaleString('pt-BR')+'</b></span><span>Tecnologia <b>'+Math.floor(state.tech||0)+'</b></span><span>Dissidência <b>'+Math.round(Number(p.dissent)||0)+'%</b>'+(Number.isFinite(p.dissentTarget)&&Math.abs(p.dissentTarget-(Number(p.dissent)||0))>=2?' <small>→ '+p.dissentTarget+'%</small>':'')+'</span></div>'+buildDissentBreakdown(p)+
-                (typeof buildDiamondColonyCommandHTML==='function'?buildDiamondColonyCommandHTML():'')+'</div>';
+                (typeof buildDiamondColonyCommandHTML==='function'?buildDiamondColonyCommandHTML():'')+(window.GempireVenues?GempireVenues.card(p.id):'')+'</div>';
         }
         function buildDissentBreakdown(p){
             const census=typeof getPlanetCensus==='function'?getPlanetCensus(p.id):state.census;const t=computeDissentTarget(p,census);
@@ -8255,6 +8255,7 @@ function drawColony(time){
     <script src="gempire-diamond-models.js"></script>
     <script src="gempire-models.js"></script>
     <script src="gempire-rooms3d.js"></script>
+    <script src="gempire-venues3d.js"></script>
     <script src="gempire-pearl-creator.js"></script>
 </body>
 </html>
