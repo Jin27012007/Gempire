@@ -4644,6 +4644,72 @@
         if(PB.throne)parts.throne={data:PB.throne.data,pivot:[0,0,0],parent:null};
         const r={caste:'diamond',style:'diamond3d',dia3d:true,sculpt:true,diaStyle:style,seated,H:H-drop,parts,clips:['idle','walk','bow'],legLen:H*.3,armLen:LA+LF,smoke:cols[0],gemCol:mix(cols[0],[1,1,1],.35),gemAt:o.gemPos||'chest',variant:style,variantName:G.label};
         DIA_CACHE.set(KEY,r);if(DIA_CACHE.size>24)DIA_CACHE.delete(DIA_CACHE.keys().next().value);return r;}
+    // Marching cubes (tabela de triângulos de Paul Bourke, via three.js, MIT): suaviza malhas facetadas.
+    // Cada sólido fechado é preenchido em voxels por paridade de raios ao longo de Z; a casca também é marcada
+    // (peças finas não somem). O volume é borrado (gaussiana separável) e a superfície iso 0,5 é extraída com
+    // normais do gradiente e cores interpoladas dos voxels.
+    const MC_TRI=',083,019,183981,12a,08312a,92a029,2832a8a98,3b2,0b28b0,19023b,1b219b98b,3a1ba3,0a108a8ba,3903b9ba9,98aa8b,478,430734,019847,419471731,12a847,34730412a,92a902847,2a9297273794,8473b2,b47b24204,90184723b,47b94b9b2921,3a13ba784,1ba14b1047b4,47890b9bab03,47b4b99ba,954,954083,054150,854835315,12a954,30812a495,52a542402,2a5325354348,95423b,0b208b495,05401523b,21525828b485,a3ba13954,4950818a18ba,54050b5bab03,54858aa8b,978579,930953573,078017157,153357,978957a12,a12950530573,802825857a52,2a5253357,7957893b2,95797292027b,23b018178157,b21b17715,958857a13a3b,5705097b010aba0,ba0b03a50807570,ba57b5,a65,0835a6,9015a6,1831985a6,165261,165126308,965906026,598582526328,23ba65,b08b20a65,01923b5a6,5a61929b298b,63b653513,08b0b50515b6,3b6036065059,65969bb98,5a6478,43047365a,1905a6847,a65197173794,612651478,125526304347,847905065026,739794329596269,3b2784a65,5a647242027b,01947823b5a6,9219b294b7b45a6,8473b53515b6,51b5b610b7b404b,059065036b63847,65969b4797b9,a4964a,4a649a083,a01a60640,83181686461a,149124264,308129249264,024426,832824426,a49a64b23,08228b49a4a6,3b201606461a,64161a48121b8b1,964936913b63,8b1810b61914641,3b6360064,648b68,7a678a89a,0730a709a67a,a671a7178180,a67a71173,126168189867,269291679093739,780706602,732672,23ba68a89867,20727b09767a9a7,1801781a767a23b,b21b17a61671,896867916b63136,091b67,7807063b0b60,7b6,76b,308b76,019b76,819831b76,a126b7,12a3086b7,2902a96b7,6b72a3a83a98,723627,708760620,276237019,162186198876,a76a17137,a7617a187108,03707a0a96a7,76a7a88a9,684b86,36b306046,86b846901,946963931b36,6846b82a1,12a30b06b046,4b846b0292a9,a93a32943b36463,823842462,042462,190234246438,194142246,8138618466a1,a10a06604,4634386a3039a93,a946a4,49576b,083495b76,50154076b,b76834354315,954a1276b,6b712a083495,76b54a42a402,348354325a52b76,723762549,954086062687,362376150540,628687218485158,954a16176137,16a176107870954,40a4a503a6a737a,76a7a854a48a,6956b9b89,36b063056095,0b805b01556b,6b3635531,12a95b9b8b56,0b306b09656912a,b85b56805a52025,6b36352a3a53,589528562382,956960062,158180568382628,156216,13616a386569896,a10a06950560,03856a,a56,b5a75b,b5ab75830,5b75ab190,a75ab7981831,b12b71751,08312717572b,9759279022b7,75272b592328982,25a235375,820852875a25,9015a35373a2,982921872a25752,135375,087071175,903935537,987597,5845a8ab8,5045b05abb30,01984a8aba45,ab4a45b34941314,2512852b8458,04b0b345b2b151b,0250592b5458b85,9452b3,25a352345384,5a2524420,3a235a385458019,5a2524192942,845853351,045105,845853905035,945,4b749b9ab,0834979b79ab,1ab1b414074b,3143481a474bab4,4b79b492b912,9749b791b2b1083,b74b42240,b74b42834324,29a279237749,9a7974a27870207,37a3a274a1a040a,1a2874,491417713,491417081871,403743,487,9a8ab8,30939bb9a,01a0a88ab,31ab3a,12b1b99b8,30939b1292b9,02b80b,32b,23828aa89,9a2092,23828a0181a8,1a2,138918,091,038,'.split(',').map(c=>[...c].map(ch=>parseInt(ch,16)));
+    const MC_C=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],MC_E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    // distância de um ponto a um triângulo (Ericson, Real-Time Collision Detection 5.1.5); devolve [dist², ...]
+    function ptTri2(p,a,b,c){const ab=V3.sub(b,a),ac=V3.sub(c,a),ap=V3.sub(p,a),D=V3.dot3,d1=D(ab,ap),d2=D(ac,ap);let q;
+        if(d1<=0&&d2<=0)q=a;else{const bp=V3.sub(p,b),d3=D(ab,bp),d4=D(ac,bp);if(d3>=0&&d4<=d3)q=b;else{const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0)q=V3.add(a,V3.mul(ab,d1/(d1-d3)));
+        else{const cp=V3.sub(p,c),d5=D(ab,cp),d6=D(ac,cp);if(d6>=0&&d5<=d6)q=c;else{const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0)q=V3.add(a,V3.mul(ac,d2/(d2-d6)));
+        else{const va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0)q=V3.add(b,V3.mul(V3.sub(c,b),(d4-d3)/((d4-d3)+(d5-d6))));else{const dn=1/(va+vb+vc);q=V3.add(a,V3.add(V3.mul(ab,vb*dn),V3.mul(ac,vc*dn)));}}}}}}
+        const d=V3.sub(p,q);return d[0]*d[0]+d[1]*d[1]+d[2]*d[2];}
+    // Campo de distância com sinal: dentro/fora pela paridade de raios em Z (sólidos fechados), distância exata
+    // aos triângulos numa faixa estreita; borrado de leve e extraído um pouco para fora (peças finas continuam lá).
+    function marchSmooth(solids,h0,o){o=o||{};const out=[];let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+        solids.forEach(s=>s.tris.forEach(t=>t.forEach(p=>{for(let a=0;a<3;a++){if(p[a]<mn[a])mn[a]=p[a];if(p[a]>mx[a])mx[a]=p[a];}})));if(mn[0]>mx[0])return out;
+        // voxel adaptado ao tamanho da parte: partes pequenas (cabeça, braços) ganham grade mais fina
+        const vol=(mx[0]-mn[0]+.2)*(mx[1]-mn[1]+.2)*(mx[2]-mn[2]+.2),h=Math.max(h0*.55,Math.min(h0*1.25,Math.cbrt(vol/(o.cells||420000))));
+        const pad=4*h,O=mn.map(v=>v-pad),NX=Math.ceil((mx[0]-mn[0]+2*pad)/h)+1,NY=Math.ceil((mx[1]-mn[1]+2*pad)/h)+1,NZ=Math.ceil((mx[2]-mn[2]+2*pad)/h)+1,NXY=NX*NY,N=NXY*NZ;
+        const BAND=2.5*h,F=new Float32Array(N).fill(BAND*BAND),CD=new Float32Array(N).fill(1e9),C=new Float32Array(N*4),IN=new Uint8Array(N),id=(i,j,k)=>k*NXY+j*NX+i,clipOK=(s,i,j,k)=>!s.clip||s.clip([O[0]+i*h,O[1]+j*h,O[2]+k*h]);
+        // dentro/fora por paridade de raios nos três eixos; vale a maioria (2 de 3), o que apaga riscos de raios rasantes
+        const NN=[NX,NY,NZ],ST=[1,NX,NXY];
+        for(const s of solids){const VT=new Uint8Array(N);
+            for(const ax of [2,1,0]){const ua=(ax+1)%3,va=(ax+2)%3,hits=new Map();
+                for(const T of s.tris){const [a,b,c]=T,u0=Math.max(0,Math.ceil((Math.min(a[ua],b[ua],c[ua])-O[ua])/h)),u1=Math.min(NN[ua]-1,Math.floor((Math.max(a[ua],b[ua],c[ua])-O[ua])/h)),
+                        v0=Math.max(0,Math.ceil((Math.min(a[va],b[va],c[va])-O[va])/h)),v1=Math.min(NN[va]-1,Math.floor((Math.max(a[va],b[va],c[va])-O[va])/h)),
+                        d=(b[ua]-a[ua])*(c[va]-a[va])-(c[ua]-a[ua])*(b[va]-a[va]);if(Math.abs(d)<1e-12)continue;
+                    for(let jv=v0;jv<=v1;jv++)for(let iu=u0;iu<=u1;iu++){const x=O[ua]+iu*h+1.3e-5,y=O[va]+jv*h+2.7e-5,u=((b[ua]-x)*(c[va]-y)-(c[ua]-x)*(b[va]-y))/d,v=((c[ua]-x)*(a[va]-y)-(a[ua]-x)*(c[va]-y))/d,w=1-u-v;
+                        if(u<0||v<0||w<0)continue;const z=u*a[ax]+v*b[ax]+w*c[ax],key=jv*NN[ua]+iu;let L=hits.get(key);if(!L)hits.set(key,L=[]);L.push(z);}}
+                hits.forEach((L,key)=>{if(L.length<2)return;L.sort((p,q)=>p-q);const iu=key%NN[ua],jv=(key-iu)/NN[ua],base=iu*ST[ua]+jv*ST[va];
+                    for(let p=0;p+1<L.length;p+=2){const k0=Math.max(0,Math.ceil((L[p]-O[ax])/h)),k1=Math.min(NN[ax]-1,Math.floor((L[p+1]-O[ax])/h));for(let k=k0;k<=k1;k++)VT[base+k*ST[ax]]++;}});}
+            for(let k=0;k<NZ;k++)for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const v=id(i,j,k);if(VT[v]>=2&&clipOK(s,i,j,k))IN[v]=1;}
+            // faixa: distância exata ao triângulo mais próximo, que também dá a cor do voxel
+            for(const [a,b,c] of s.tris){const lo=[0,1,2].map(q=>Math.max(0,Math.floor((Math.min(a[q],b[q],c[q])-BAND-O[q])/h))),hi=[0,1,2].map((q,r)=>Math.min([NX,NY,NZ][r]-1,Math.ceil((Math.max(a[q],b[q],c[q])+BAND-O[q])/h)));
+                for(let k=lo[2];k<=hi[2];k++)for(let j=lo[1];j<=hi[1];j++)for(let i=lo[0];i<=hi[0];i++){const v=id(i,j,k),P=[O[0]+i*h,O[1]+j*h,O[2]+k*h],d2=ptTri2(P,a,b,c),cd=Math.sqrt(d2)-(s.bias||0)*h;if(d2>=F[v]&&cd>=CD[v])continue;
+                    if(s.clip&&!s.clip(P))continue;if(d2<F[v])F[v]=d2;if(cd>=CD[v])continue;CD[v]=cd;const q=v*4;C[q]=s.col[0];C[q+1]=s.col[1];C[q+2]=s.col[2];C[q+3]=s.e||0;}}}
+        const rmin=(o.thin??.65)*h;for(let v=0;v<N;v++){const d=Math.sqrt(F[v]);F[v]=(IN[v]?-d:d)-rmin;}// peças finas viram casca de espessura mínima
+        // um corte (o cotovelo) também é borda: fora do lado da parte, o campo sobe
+        // borra: gaussiana separável
+        const K=[.06,.24,.4,.24,.06],T=new Float32Array(N);for(let it=0;it<(o.blur??1);it++)for(const [st,nn] of [[1,NX],[NX,NY],[NXY,NZ]]){T.set(F);
+            for(let v=0;v<N;v++){const pos=Math.floor(v/st)%nn;let s=0;for(let r=-2;r<=2;r++){const p=Math.max(0,Math.min(nn-1,pos+r));s+=K[r+2]*T[v+(p-pos)*st];}F[v]=s;}}
+        const iso=(o.grow??.3)*h,G=(i,j,k,a)=>{const v=id(i,j,k),st=a===0?1:a===1?NX:NXY,p=a===0?i:a===1?j:k,nn=a===0?NX:a===1?NY:NZ;return (p+1<nn?F[v+st]:F[v])-(p>0?F[v-st]:F[v]);};
+        // marching cubes com vértices soldados (um por aresta da grade), depois suavização de Taubin (λ/μ, não encolhe)
+        const VI=new Map(),P=[],CO=[],TR=[],f=new Float32Array(8),ax=[0,0,0];
+        const vert=(i,j,k,e)=>{const [p0,p1]=MC_E[e],A=MC_C[p0],B=MC_C[p1];let a=0;if(A[1]!==B[1])a=1;else if(A[2]!==B[2])a=2;
+            const lo=[i+Math.min(A[0],B[0]),j+Math.min(A[1],B[1]),k+Math.min(A[2],B[2])],key=id(lo[0],lo[1],lo[2])*3+a;let r=VI.get(key);if(r!==undefined)return r;
+            const t=Math.max(0,Math.min(1,(iso-f[p0])/((f[p1]-f[p0])||1e-9))),va=id(i+A[0],j+A[1],k+A[2]),vb=id(i+B[0],j+B[1],k+B[2]);
+            P.push(O[0]+(i+A[0]+(B[0]-A[0])*t)*h,O[1]+(j+A[1]+(B[1]-A[1])*t)*h,O[2]+(k+A[2]+(B[2]-A[2])*t)*h);
+            const qa=va*4,qb=vb*4,ha=C[qa]+C[qa+1]+C[qa+2]>0,hb=C[qb]+C[qb+1]+C[qb+2]>0,wa=ha?1-t:0,wb=hb?t:0,ws=wa+wb||1;for(let c=0;c<4;c++)CO.push((C[qa+c]*wa+C[qb+c]*wb)/ws);
+            r=P.length/3-1;VI.set(key,r);return r;};
+        for(let k=0;k<NZ-1;k++)for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){let ci=0;for(let n=0;n<8;n++){const c=MC_C[n],x=F[id(i+c[0],j+c[1],k+c[2])];f[n]=x;if(x<iso)ci|=1<<n;}
+            const L=MC_TRI[ci];if(!L.length)continue;for(let q=0;q<L.length;q+=3){const a=vert(i,j,k,L[q]),b=vert(i,j,k,L[q+1]),c=vert(i,j,k,L[q+2]);if(a!==b&&b!==c&&a!==c)TR.push(a,b,c);}}
+        const NV=P.length/3,deg=new Uint16Array(NV),nb=[];for(let v=0;v<NV;v++)nb.push([]);
+        for(let t=0;t<TR.length;t+=3)for(let e=0;e<3;e++){const a=TR[t+e],b=TR[t+(e+1)%3];if(!nb[a].includes(b)){nb[a].push(b);nb[b].push(a);}}
+        const Q=new Float32Array(NV*3);for(let it=0;it<(o.smoothIt??40)*2;it++){const lam=it%2?(o.mu||-.63):.6;
+            for(let v=0;v<NV;v++){const N0=nb[v];if(!N0.length){Q[v*3]=P[v*3];Q[v*3+1]=P[v*3+1];Q[v*3+2]=P[v*3+2];continue;}let x=0,y=0,z=0;for(const u of N0){x+=P[u*3];y+=P[u*3+1];z+=P[u*3+2];}const n=N0.length;
+                Q[v*3]=P[v*3]+lam*(x/n-P[v*3]);Q[v*3+1]=P[v*3+1]+lam*(y/n-P[v*3+1]);Q[v*3+2]=P[v*3+2]+lam*(z/n-P[v*3+2]);}
+            for(let q=0;q<NV*3;q++)P[q]=Q[q];}
+        const NO=new Float32Array(NV*3);for(let t=0;t<TR.length;t+=3){const a=TR[t]*3,b=TR[t+1]*3,c=TR[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+            const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const q of [a,b,c]){NO[q]+=nx;NO[q+1]+=ny;NO[q+2]+=nz;}}
+        // a orientação da tabela é a mesma em todo o volume; o gradiente do campo diz qual lado é fora
+        let sgn=0;for(let v=0;v<NV&&v<400;v++){const i=Math.round((P[v*3]-O[0])/h),j=Math.round((P[v*3+1]-O[1])/h),k=Math.round((P[v*3+2]-O[2])/h);if(i<1||j<1||k<1||i>=NX-1||j>=NY-1||k>=NZ-1)continue;
+            const g=[F[id(i+1,j,k)]-F[id(i-1,j,k)],F[id(i,j+1,k)]-F[id(i,j-1,k)],F[id(i,j,k+1)]-F[id(i,j,k-1)]];sgn+=g[0]*NO[v*3]+g[1]*NO[v*3+1]+g[2]*NO[v*3+2];}const fl=sgn<0?-1:1;
+        for(let v=0;v<NV;v++){const l=Math.hypot(NO[v*3],NO[v*3+1],NO[v*3+2])||1;NO[v*3]*=fl/l;NO[v*3+1]*=fl/l;NO[v*3+2]*=fl/l;}
+        for(let t=0;t<TR.length;t++){const v=TR[t];out.push(P[v*3],P[v*3+1],P[v*3+2],NO[v*3],NO[v*3+1],NO[v*3+2],CO[v*4],CO[v*4+1],CO[v*4+2],CO[v*4+3]);}
+        return out;}
     // Diamantes geométricas: modelos low-poly facetados (assets/diamond-models, ~1,80 m) em escala de Diamante.
     // Cada grupo do .obj vira uma parte do esqueleto (saia, corpo, cabeça, braços divididos no cotovelo) e ganha um papel de cor.
     const diaModels=()=>(typeof window!=='undefined'&&window.GempireDiamondModels)||(typeof globalThis!=='undefined'&&globalThis.GempireDiamondModels)||null;
@@ -4652,8 +4718,8 @@
         [/Painel|Paineis|Corpete|Gola|Ombreira|Bracadeira|Cinto|Bufos/,'accent']];
     function diaGeo(o){const MD=diaModels(),style=o.style,D=MD&&MD[style];if(!D)return null;
         const cols=[o.color,o.color2,o.color3].map(c=>hex(c||o.color||'#f1f5f9')),seated=!!o.seated;
-        const KEY=['G',style,cols.map(c=>c.map(v=>v.toFixed(3)).join(',')).join('|'),seated?1:0,o.gemPos||'chest',o.gemSize||'medium'].join('#');if(DIA_CACHE.has(KEY))return DIA_CACHE.get(KEY);
-        const H=DIA_H,K=H/1.8,V=[];for(let i=0;i<D.v.length;i+=3)V.push([D.v[i]/1e3*K,D.v[i+1]/1e3*K,D.v[i+2]/1e3*K]);
+        const KEY=['G',style,cols.map(c=>c.map(v=>v.toFixed(3)).join(',')).join('|'),seated?1:0,o.gemPos||'chest',o.gemSize||'medium',o.smooth===false?0:1,o.blur,o.thin,o.cells,o.smoothIt].join('#');if(DIA_CACHE.has(KEY))return DIA_CACHE.get(KEY);
+        const smooth=o.smooth!==false,H=DIA_H,K=H/1.8,V=[];for(let i=0;i<D.v.length;i+=3)V.push([D.v[i]/1e3*K,D.v[i+1]/1e3*K,D.v[i+2]/1e3*K]);
         const c0=cols[0],gl=cols[1],W=[1,1,1],dk=(c,k)=>c.map(v=>v*k);
         const ROLE={main:c0,skin:mix(c0,W,.5),cape:dk(c0,.66),hair:dk(c0,.5),crystal:mix(gl,W,.35),wing:mix(gl,W,.2),accent:mix(mix(c0,gl,.45),W,.22)},EMI={crystal:.3,wing:.16,skin:.05};
         const partOf=n=>{for(const [re,p] of DGEO_PART)if(re.test(n))return p;return 'body';},roleOf=n=>{for(const [re,r] of DGEO_ROLE)if(re.test(n))return r;return 'main';};
@@ -4674,42 +4740,54 @@
         // sentada, as asas encolhem para cima para não atravessar o chão
         let wMin=1e9;D.g.forEach(([n,F])=>{if(/Asas/.test(n))F.forEach(fc=>fc.forEach(i=>{wMin=Math.min(wMin,V[i][1]);}));});const wTop=yWaist+.2*H,wK=seated&&wMin<1e8?Math.min(1,(wTop-dropE-.02*H)/(wTop-wMin)):1;
         const WP=p=>wK<1&&p[1]<wTop?[p[0],wTop-(wTop-p[1])*wK,p[2]]:p;
-        D.g.forEach(([n,F])=>{const pt=partOf(n),role=roleOf(n),col=ROLE[role],E=EMI[role]||.03;
+        const SOL={};D.g.forEach(([n,F])=>{const pt=partOf(n),role=roleOf(n),col=ROLE[role],E=EMI[role]||.03,sol=new Map();
             const par=new Int32Array(V.length).fill(-1),fd=i=>{while(par[i]!==i&&par[i]>=0){par[i]=par[par[i]]>=0?par[par[i]]:par[i];i=par[i];}return i;};
             F.forEach(fc=>fc.forEach(i=>{if(par[i]<0)par[i]=i;}));F.forEach(fc=>{const r=fd(fc[0]);fc.forEach(i=>{const q=fd(i);if(q!==r)par[q]=r;});});
             const cen=new Map();F.forEach(fc=>fc.forEach(i=>{const r=fd(i);let c=cen.get(r);if(!c)cen.set(r,c=[0,0,0,0,new Set()]);if(!c[4].has(i)){c[4].add(i);c[0]+=V[i][0];c[1]+=V[i][1];c[2]+=V[i][2];c[3]++;}}));
             F.forEach(fc=>{let tg=pt;if(pt==='arm'){const cx=fc.reduce((a,i)=>a+V[i][0],0);const sd=cx>0?'L':'R',A=arms[sd];if(!A)tg='body';else{const mt=Math.min(...fc.map(i=>A.tOf(V[i])));tg=(mt>=A.tE-.01?'fore':'arm')+sd;}}
                 const c=cen.get(fd(fc[0])),cc=[c[0]/c[3],c[1]/c[3],c[2]/c[3]],sh=.93+RN()*.12,fcol=col.map(v=>Math.min(1,v*sh));
                 const wf=role==='wing'?WP:(p=>p);for(let k=1;k<fc.length-1;k++){let a=wf(V[fc[0]]),b=wf(V[fc[k]]),d=wf(V[fc[k+1]]);const nn=V3.cross(V3.sub(b,a),V3.sub(d,a)),m=V3.mul(V3.add(V3.add(a,b),d),1/3);
-                    if(nn[0]*(m[0]-cc[0])+nn[1]*(m[1]-cc[1])+nn[2]*(m[2]-cc[2])<0){const t=b;b=d;d=t;}PB[tg].tri(a,b,d,fcol,E);}});});
+                    if(nn[0]*(m[0]-cc[0])+nn[1]*(m[1]-cc[1])+nn[2]*(m[2]-cc[2])<0){const t=b;b=d;d=t;}PB[tg].tri(a,b,d,fcol,E);
+                    const st=pt==='arm'&&arms[tg.slice(-1)]?'arm'+tg.slice(-1):tg,sk=st+'|'+fd(fc[0]);let S0=sol.get(sk);if(!S0)sol.set(sk,S0={tg:st,tris:[],col,e:E,bias:role==='main'||role==='cape'?0:.8});S0.tris.push([a,b,d]);}});
+            // cada sólido vai para a sua parte; o braço inteiro vai para braço e antebraço, cortado no cotovelo
+            sol.forEach(S0=>{if(pt==='arm'&&/^arm/.test(S0.tg)){const sd=S0.tg.slice(-1),A=arms[sd];(SOL['arm'+sd]=SOL['arm'+sd]||[]).push(Object.assign({},S0,{clip:p=>A.tOf(p)<A.tE}));(SOL['fore'+sd]=SOL['fore'+sd]||[]).push(Object.assign({},S0,{clip:p=>A.tOf(p)>=A.tE}));}
+                else (SOL[S0.tg]=SOL[S0.tg]||[]).push(S0);});});
+        let GEM=null;
         // gema: raio vindo da frente no ponto do criador (âncora da silhueta levada à altura do modelo)
         {const G=diaGrid(style),an=G?G.anchors:{},ga=(()=>{const m=/^custom:([\d.]+),([\d.]+)$/.exec(String(o.gemPos||''));return m?[+m[1],+m[2]]:an[o.gemPos||'chest']||an.chest||[.5,.38];})();
             const top=G?G.top/G.h:0,bot=G?G.bot/G.h:1,gy=(bot-ga[1])/(bot-top)*1.8*K*.97,gx=G?(ga[0]-(an.chest||[.5])[0])*G.w/((G.bot-G.top)||1)*1.8*K:0;
             let best=null;for(const k of ['head','body','skirt','foreL','foreR','armL','armR']){const d=PB[k].data;for(let i=0;i<d.length;i+=30){const A=[d[i],d[i+1],d[i+2]],B=[d[i+10],d[i+11],d[i+12]],C=[d[i+20],d[i+21],d[i+22]];
                     const e1=V3.sub(B,A),e2=V3.sub(C,A),det=e1[0]*e2[1]-e1[1]*e2[0];if(Math.abs(det)<1e-9)continue;const u=((gx-A[0])*e2[1]-(gy-A[1])*e2[0])/det,v=(e1[0]*(gy-A[1])-e1[1]*(gx-A[0]))/det;
                     if(u<0||v<0||u+v>1)continue;const z=A[2]+e1[2]*u+e2[2]*v;if(!best||z>best.z)best={z,k,n:[d[i+3],d[i+4],d[i+5]]};}}
-            const SZ={mini:.36,tiny:.5,small:.64,medium:.8,large:1}[o.gemSize]||.8;if(best){const n=best.n[2]<0?V3.mul(best.n,-1):best.n;setStone0(PB[best.k],'diamond',{color:o.color},[gx,gy,best.z],n,H*.03*SZ);}}
+            const SZ={mini:.36,tiny:.5,small:.64,medium:.8,large:1}[o.gemSize]||.8;if(best){const n=best.n[2]<0?V3.mul(best.n,-1):best.n;GEM={k:best.k,p:[gx,gy,best.z],n,s:H*.03*SZ};}}
+        // suaviza cada parte com marching cubes (a pedra e o trono continuam lapidados)
+        if(smooth)for(const k in SOL){const m=mesh(),d=marchSmooth(SOL[k],H*(o.voxel||.009),{blur:o.blur??0,grow:0,cells:o.cells||140000,thin:o.thin??.5,smoothIt:o.smoothIt});for(let i=0;i<d.length;i++)m.data.push(d[i]);PB[k]=m;}
         // sentada: o vestido (subdividido para dobrar) gira no quadril e no joelho; o resto desce junto; vem o trono
         let drop=0,zOff=0;const sh={L:arms.L?arms.L.S:[.1*H,yWaist+.1*H,0],R:arms.R?arms.R.S:[-.1*H,yWaist+.1*H,0]},el={L:arms.L?arms.L.E:sh.L.slice(),R:arms.R?arms.R.E:sh.R.slice()};
+        let seatP=p=>p.slice();
         if(seated){const d0=PB.skirt.data;let hw=0;for(let i=0;i<d0.length;i+=10)if(Math.abs(d0[i+1]-yHip)<.15*H&&d0[i+2]>-.05*H)hw=Math.max(hw,Math.abs(d0[i]));hw=Math.min(hw||.12*H,.16*H);
             const yH=yHip,yK=Math.max(.2*H,yHip-.22*H),bnd=H*.035,sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};drop=yH-yK;zOff=-drop*.45;
             const rot=(p,cy,cz,al)=>{const y=p[1]-cy,z=p[2]-cz,c=Math.cos(al),sn=Math.sin(al);return [p[0],cy+y*c-z*sn,cz+y*sn+z*c];};
             const seatX=p=>{const y=p[1];if(y>=yH+bnd)return [p[0],y-drop,p[2]];const s1=sm((yH+bnd-y)/(2*bnd)),a2=Math.PI/2*sm((yK+bnd-y)/(2*bnd)),a1=-Math.PI/2*s1,p2=[p[0],y,p[2]*(1-.45*s1)];
                 let q=rot(p2,yK,0,a2);q=rot(q,yH,0,a1);q[1]-=drop;const wx=1-sm((Math.abs(p[0])-hw*1.1)/(H*.08));if(wx>=1)return q;const c=[p[0],y>=yH?y-drop:y*(yH-drop)/yH,p[2]];return [c[0]+(q[0]-c[0])*wx,c[1]+(q[1]-c[1])*wx,c[2]+(q[2]-c[2])*wx];};
             // subdivide os triângulos do vestido até lado < L para que a dobra fique lisa por facetas pequenas
+            if(smooth){for(let i=0;i<d0.length;i+=10){const p=[d0[i],d0[i+1],d0[i+2]],q=seatX(p),e=seatX([p[0]+d0[i+3]*.02,p[1]+d0[i+4]*.02,p[2]+d0[i+5]*.02]),nn=V3.norm(V3.sub(e,q));d0[i]=q[0];d0[i+1]=q[1];d0[i+2]=q[2]+zOff;d0[i+3]=nn[0];d0[i+4]=nn[1];d0[i+5]=nn[2];}}else{
             const L=.09*H,out=[],put=(a,b,c,s)=>{const l=Math.max(Math.hypot(...V3.sub(a,b)),Math.hypot(...V3.sub(b,c)),Math.hypot(...V3.sub(c,a)));
                 if(l>L&&Math.min(a[1],b[1],c[1])<yH+bnd*2){const ab=V3.mul(V3.add(a,b),.5),bc=V3.mul(V3.add(b,c),.5),ca=V3.mul(V3.add(c,a),.5);put(a,ab,ca,s);put(ab,b,bc,s);put(ca,bc,c,s);put(ab,bc,ca,s);return;}out.push([a,b,c,s]);};
             for(let i=0;i<d0.length;i+=30)put([d0[i],d0[i+1],d0[i+2]],[d0[i+10],d0[i+11],d0[i+12]],[d0[i+20],d0[i+21],d0[i+22]],[d0[i+3],d0[i+4],d0[i+5],d0[i+6],d0[i+7],d0[i+8],d0[i+9]]);
             const sk=mesh();out.forEach(([a,b,c,s])=>{const A=seatX(a),B=seatX(b),C=seatX(c);[A,B,C].forEach(p=>p[2]+=zOff);const n0=V3.cross(V3.sub(B,A),V3.sub(C,A));const fl=n0[0]*s[0]+n0[1]*s[1]+n0[2]*s[2];
-                const nb=V3.cross(V3.sub(b,a),V3.sub(c,a)),or=nb[0]*s[0]+nb[1]*s[1]+nb[2]*s[2];(fl*or>=0?sk.tri(A,B,C,[s[3],s[4],s[5]],s[6]):sk.tri(A,C,B,[s[3],s[4],s[5]],s[6]));});PB.skirt=sk;
+                const nb=V3.cross(V3.sub(b,a),V3.sub(c,a)),or=nb[0]*s[0]+nb[1]*s[1]+nb[2]*s[2];(fl*or>=0?sk.tri(A,B,C,[s[3],s[4],s[5]],s[6]):sk.tri(A,C,B,[s[3],s[4],s[5]],s[6]));});PB.skirt=sk;}
+            seatP=p=>{const q=seatX(p);q[2]+=zOff;return q;};
             for(const k in PB){if(k==='skirt')continue;const d=PB[k].data;for(let i=0;i<d.length;i+=10){d[i+1]-=drop;d[i+2]+=zOff;}}
-            [sh.L,sh.R,el.L,el.R].forEach(q=>{q[1]-=drop;q[2]+=zOff;});
+            [sh.L,sh.R,el.L,el.R].forEach(q=>{q[1]-=drop;q[2]+=zOff;});if(GEM&&GEM.k!=='skirt'){GEM.p[1]-=drop;GEM.p[2]+=zOff;}else if(GEM)GEM.p=seatP(GEM.p);
             let zB=0;for(const k of ['body','skirt']){const d=PB[k].data;for(let i=0;i<d.length;i+=10)if(d[i+1]>yK)zB=Math.min(zB,d[i+2]);}
             const tb=mesh();diaThrone(tb,cols,H,hw,Math.max(zB,-.3*H)-.06,yK-H*.02,Math.max(H*.92,yNeck-drop+H*.2),drop*.9+(-zOff)*.3);PB.throne=tb;}
+        if(GEM)setStone0(PB[GEM.k],'diamond',{color:o.color},V3.add(GEM.p,V3.mul(GEM.n,smooth?H*.006:0)),GEM.n,GEM.s);
         const parts={hips:{data:PB.hips.data,pivot:[0,yHip-drop,zOff],parent:null},skirt:{data:PB.skirt.data,pivot:[0,yHip-drop,zOff],parent:'hips'},body:{data:PB.body.data,pivot:[0,yWaist-drop,zOff],parent:'hips'},
             head:{data:PB.head.data,pivot:[0,yNeck-drop,zOff],parent:'body'},armL:{data:PB.armL.data,pivot:sh.L,parent:'body'},armR:{data:PB.armR.data,pivot:sh.R,parent:'body'},
             foreL:{data:PB.foreL.data,pivot:el.L,parent:'armL'},foreR:{data:PB.foreR.data,pivot:el.R,parent:'armR'}};
         if(PB.throne)parts.throne={data:PB.throne.data,pivot:[0,0,0],parent:null};
+        if(smooth)for(const k in parts)parts[k].data=Float32Array.from(parts[k].data);// malhas grandes: guarda em float32
         const B=diaBodies(),r={caste:'diamond',style:'diamond3d',dia3d:true,sculpt:true,geo:true,diaStyle:style,seated,H:H-drop,parts,clips:['idle','walk','bow'],legLen:H*.3,armLen:arms.L?Math.hypot(...V3.sub(arms.L.Hd,arms.L.S)):H*.3,
             smoke:cols[0],gemCol:mix(cols[0],[1,1,1],.35),gemAt:o.gemPos||'chest',variant:style,variantName:(B&&B[style]&&B[style].label)||style};
         DIA_CACHE.set(KEY,r);if(DIA_CACHE.size>24)DIA_CACHE.delete(DIA_CACHE.keys().next().value);return r;}
