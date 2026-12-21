@@ -325,10 +325,10 @@
     }
     function runDuel(ids){
         const log=[];let alive=ids.slice(),champ={};ids.forEach(id=>champ[id]=champion(id));
-        let winner=alive[0];
-        if(alive.length===2)winner=bout(alive[0],alive[1],log);
-        else{const order=alive.slice().sort(()=>Math.random()-.5);const w1=bout(order[0],order[1],log);log.push({t:'intro',text:'Final: a campeã de '+short(ownerName(w1))+' enfrenta a de '+short(ownerName(order[2]))+'.'});winner=bout(w1,order[2],log);}
-        return {log,winner,champ};
+        let winner=alive[0];const bouts=[],B=(a,b)=>{const w=bout(a,b,log);bouts.push({a,b,w});return w;};
+        if(alive.length===2)winner=B(alive[0],alive[1]);
+        else{const order=alive.slice().sort(()=>Math.random()-.5);const w1=B(order[0],order[1]);log.push({t:'intro',text:'Final: a campeã de '+short(ownerName(w1))+' enfrenta a de '+short(ownerName(order[2]))+'.'});winner=B(w1,order[2]);}
+        return {log,winner,champ,bouts};
     }
 
     // ------------------------------------------------------------ audiência conjunta
@@ -468,14 +468,19 @@
     function set(key,val){if(!view)return;if(key==='gift'){const [k,s]=String(val).split(':');view.gift={kind:k,size:Number(s)||0};}else if(key==='tribute')view.tribute=Number(val);else view[key]=view[key]===val&&['setting','stance','agenda'].includes(key)?null:val;if(key==='agenda'){view.gift=null;view.title=null;view.tribute=null;}view.result=null;render();}
     function toggle(id){if(!view)return;const i=view.ids.indexOf(id);if(i>=0)view.ids.splice(i,1);else if(view.ids.length<3)view.ids.push(id);if(!view.ids.includes(view.fav))view.fav=view.ids[0]||null;view.result=null;render();}
     function go(){
-        if(!view)return;
+        if(!view)return;const prevRes=view.result;
         if(view.mode==='single'){const m=byId(view.mid);const r=hold(m,view);if(r){view.result=r;view.setting=view.stance=view.agenda=null;view.gift=view.title=view.tribute=null;}render();}
         else if(view.mode==='joint'){const r=holdJoint(view.ids,view.kind,view.fav);if(r)view.result=r;render();}
+        if(view&&view.result&&view.result!==prevRes&&view.result.duel){lastDuel=view.result.duel;setTimeout(()=>arena(lastDuel),400);}
     }
+    // O torneio acontece na arena flutuante (se alguma colônia tiver uma): as lutas 3D seguem o resultado já decidido.
+    let lastDuel=null;
+    function arenaTour(d){if(!d||!d.bouts)return null;const cs=c=>({gem:c.gem,color:c.color,weapon:c.weapon,name:c.name});return {bouts:d.bouts.map(b=>({a:Object.assign(cs(champion(b.a)),{owner:short(ownerName(b.a))}),b:Object.assign(cs(champion(b.b)),{owner:short(ownerName(b.b))}),win:b.w===b.a?0:1})),winner:Object.assign(cs(champion(d.winner)),{owner:short(ownerName(d.winner))})};}
+    function arena(d){try{if(window.GempireVenues&&GempireVenues.arenaPlanet())GempireVenues.tournament(arenaTour(d||lastDuel));}catch(e){console.error(e);}}
     const chip=(on,html,onclick,dis,title)=>'<button class="aud-chip'+(on?' on':'')+'" '+(dis?'disabled ':'')+(title?'title="'+esc(title)+'" ':'')+'onclick="'+onclick+'">'+html+'</button>';
     function resultBox(r){
         if(!r)return '';const t=r.tier?TIER[r.tier]:null;
-        return '<div class="aud-result" style="border-color:'+(t?t.color:'#c9a6ff')+'">'+(t?'<b style="color:'+t.color+'">Audiência '+t.label.toLowerCase()+'</b> · ':'')+'<small>'+esc(r.title)+'</small>'+(r.duel?'<div class="aud-duel">'+r.duel.log.map((l,i)=>'<div class="aud-duel-line '+l.t+'" style="animation-delay:'+(i*.45).toFixed(2)+'s'+(l.side?';border-color:'+esc((r.duel.champ[l.side]||{}).color||'#c9a6ff'):'')+'">'+esc(l.text)+'</div>').join('')+'</div>':'')+(r.reply?'<div class="aud-reply">“'+esc(r.reply)+'”</div>':'')+(r.lines||[]).filter(x=>x!==r.reply).map(x=>'<div class="aud-reply">'+esc(x)+'</div>').join('')+'<div class="dlg-chips">'+r.chips.map(c=>{const bad=/tensão|queixa|vazou|perdeu/.test(c),up=/^\+/.test(c),down=/^−|^-/.test(c);return '<span class="'+((up&&!bad)||(down&&bad)?'up':(down&&!bad)||(up&&bad)?'down':'')+'">'+esc(c)+'</span>';}).join('')+'</div></div>';
+        return '<div class="aud-result" style="border-color:'+(t?t.color:'#c9a6ff')+'">'+(t?'<b style="color:'+t.color+'">Audiência '+t.label.toLowerCase()+'</b> · ':'')+'<small>'+esc(r.title)+'</small>'+(r.duel?(window.GempireVenues&&GempireVenues.arenaPlanet()?'<button class="dlg-choice" onclick="GempireAudiences.arena()">🏟️ Rever o torneio na arena flutuante</button>':'<small class="aud-hint">Nenhuma colônia tem arena flutuante: o torneio foi no pátio.</small>')+'<div class="aud-duel">'+r.duel.log.map((l,i)=>'<div class="aud-duel-line '+l.t+'" style="animation-delay:'+(i*.45).toFixed(2)+'s'+(l.side?';border-color:'+esc((r.duel.champ[l.side]||{}).color||'#c9a6ff'):'')+'">'+esc(l.text)+'</div>').join('')+'</div>':'')+(r.reply?'<div class="aud-reply">“'+esc(r.reply)+'”</div>':'')+(r.lines||[]).filter(x=>x!==r.reply).map(x=>'<div class="aud-reply">'+esc(x)+'</div>').join('')+'<div class="dlg-chips">'+r.chips.map(c=>{const bad=/tensão|queixa|vazou|perdeu/.test(c),up=/^\+/.test(c),down=/^−|^-/.test(c);return '<span class="'+((up&&!bad)||(down&&bad)?'up':(down&&!bad)||(up&&bad)?'down':'')+'">'+esc(c)+'</span>';}).join('')+'</div></div>';
     }
     function shell(title,sub,color,body){
         let el=document.getElementById('aud-overlay');
@@ -541,5 +546,5 @@
         return (t||oath?'<small class="aud-badges">'+(t?TITLES[t].icon+' '+esc(TITLES[t].label):'')+(t&&oath?' · ':'')+(oath?'🜃 sob juramento ('+dur((A().oaths[m.id]-now())/1000)+')':'')+'</small>':'')+
             '<button class="btn btn-cyan" '+(present(m)?'':'disabled')+' onclick="GempireAudiences.open(\''+m.id+'\')">🏛 Audiência no salão'+(left>0?' · '+dur(left):'')+'</button>';
     }
-    window.GempireAudiences={open,openJoint,openPetitions,close,set,toggle,go,grant:grantPetition,closePetitions,update,courtCard,cardButton,titleOf,_hold:hold,_holdJoint:holdJoint,_score:scoreOf,_block:blockOf,_forecast:forecast,_A:A,SETTINGS,STANCES,AGENDA,TITLES};
+    window.GempireAudiences={arena,open,openJoint,openPetitions,close,set,toggle,go,grant:grantPetition,closePetitions,update,courtCard,cardButton,titleOf,_hold:hold,_holdJoint:holdJoint,_score:scoreOf,_block:blockOf,_forecast:forecast,_A:A,SETTINGS,STANCES,AGENDA,TITLES};
 })();
