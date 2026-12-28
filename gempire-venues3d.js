@@ -174,11 +174,13 @@
         const fluidAt=(x,z)=>{const i=Math.round(clamp((x/S+.5)*N,0,N)),j=Math.round(clamp((z/S+.5)*N,0,N));return F[j*n1+i];};
         return {data:R.data,heightAt,fluidAt,padY:padH+Y,Y,S,anyF};
     }
-    function fluidMesh(E,T,skip){if(!E.fluid||!T.anyF)return null;const mb=M().mesh(),S=T.S,Y=T.Y,B=E.B,K=48;
+    function fluidMesh(E,T,skip){if(!E.fluid||!T.anyF)return null;const mb=M().mesh(),S=T.S,Y=T.Y,B=E.B,K=E.fluid==='water'?96:48;
         for(let j=0;j<K;j++)for(let i=0;i<K;i++){const x0=(i/K-.5)*S,x1=((i+1)/K-.5)*S,z0=(j/K-.5)*S,z1=((j+1)/K-.5)*S;let c,e=0;
             if(E.fluid==='lava'){const t=fbm2(x0*.05,z0*.05,E.seed+5,3);c=mix(hx('#ff5a22'),hx('#ffd86a'),sm(.35,.75,t));e=.9;}
             else if(E.fluid==='ice'){c=mix(hx('#eaf6ff'),hx(B.shallow),.25+fbm2(x0*.03,z0*.03,E.seed+5,2)*.3);}
-            else c=mix(hx(B.shallow),hx(B.mid||B.shallow),fbm2(x0*.03,z0*.03,E.seed+5,2));
+            else{const xm=(x0+x1)/2,zm=(z0+z1)/2,dp=Math.max(0,Y-T.heightAt(xm,zm)),sh=hx(B.shallow),md=hx(B.mid||B.shallow),dk=mix(md,[.04,.06,.2],.45),n=fbm2(x0*.03,z0*.03,E.seed+5,2);
+                // a profundidade manda na cor: raso claro e turquesa, fundo saturado e escuro; borda com espuma clara
+                c=dp<.7?mix([.92,.97,1],sh,sm(0,.7,dp)):mix(mix(sh,md,sm(.7,6,dp)),dk,sm(6,22,dp));c=mix(c,shade(c,.06),n*.5);}
             if(skip&&skip((x0+x1)/2,(z0+z1)/2))continue;mb.quad([x0,Y,z0],[x1,Y,z0],[x1,Y,z1],[x0,Y,z1],c,e);}
         return {data:mb.data,alpha:E.fluid==='water'?.72:1};}
     function scatter(mb,E,T,o){const R=rng(E.seed^0x5151),m=E.mat,B=E.B,look=E.look,cr=(B.crystal||['#fff','#ccc','#999']).map(hx),n=o.n||170,avoid=o.avoid||40,lim=T.S*.46;
@@ -213,7 +215,20 @@
         // luas do planeta no céu (planetas com lua)
         if(!E.moon)moonsOf(E.p).forEach((mo,i)=>{const a=.45+i*.35,b=1.2+i*1.7,d=[Math.cos(b)*Math.cos(a),Math.sin(a),Math.sin(b)*Math.cos(a)],c=d.map(x=>x*1500),u=norm(cross(d,[0,1,.001])),v=cross(u,d),r=(mo.size||8)*7,col=mix(hx(mo.color||'#cbd5e1'),E.sky.hor,.35);
             for(let k=0;k<18;k++){const a0=k/18*TAU,a1=(k+1)/18*TAU,P=t=>[c[0]+(u[0]*Math.cos(t)+v[0]*Math.sin(t))*r,c[1]+(u[1]*Math.cos(t)+v[1]*Math.sin(t))*r,c[2]+(u[2]*Math.cos(t)+v[2]*Math.sin(t))*r];R.v(c,[0,1,0],col,2);R.v(P(a0),[0,1,0],shade(col,-.12),2);R.v(P(a1),[0,1,0],shade(col,-.12),2);}});
+        if(!E.moon&&!S.stars)cloudsInto(R,E);
         return R.data;}
+    // Nuvens estilizadas: aglomerados de volumes arredondados com base achatada; topo pega a luz do sol,
+    // a base fica numa sombra colorida (a cor de sombra da cena), e tudo se funde um pouco ao horizonte.
+    function cloudsInto(R,E){const S=E.sky,Rn=rng(E.seed^0xc10d),sun=E.sunDir||[0,1,0],tint=GempireLook.shadowTint(mix(S.zen,E.amb1||S.zen,.35));
+        const top=mix(mix([1,1,1],E.key,.3),[1,1,1],.25),bot=mix(mix(S.hor,S.zen,.35),[0,0,0],0).map((v,i)=>Math.min(1,v*.55+tint[i]*.42)),cnt=6+Math.floor(Rn()*6),RR=1350;
+        const puff=(c,rx,ry,rz,base,U,W)=>{const la=6,lo=11,P=(i,j)=>{const th=i/la*Math.PI,ph=j/lo*TAU,n=[Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)];let y=n[1]*ry;let nn=n;if(y<base){y=base;nn=[0,-1,0];}
+                const lx=n[0]*rx,lz=n[2]*rz,pos=[c[0]+U[0]*lx+W[0]*lz,c[1]+y,c[2]+U[2]*lx+W[2]*lz],wn=norm([U[0]*nn[0]/rx+W[0]*nn[2]/rz,nn[1]/ry,U[2]*nn[0]/rx+W[2]*nn[2]/rz]);
+                const k=sm(-.35,.8,wn[1]+(y-base)/(ry*3)),sd=Math.max(0,dot3(wn,sun));let col=mix(bot,top,k).map((v,q)=>Math.min(1,v+sd*.07));col=mix(col,S.hor,.18);return [pos,wn,col];};
+            for(let i=0;i<la;i++)for(let j=0;j<lo;j++){const a=P(i,j),b=P(i+1,j),c2=P(i+1,j+1),d=P(i,j+1);for(const v of [a,b,c2,a,c2,d])R.v(v[0],v[1],v[2],2);}};
+        for(let k=0;k<cnt;k++){const b=k/cnt*TAU+Rn()*.5,el=.07+Rn()*.2,d=[Math.cos(b)*Math.cos(el),Math.sin(el),Math.sin(b)*Math.cos(el)],c=d.map(x=>x*RR),U=norm([-d[2],0,d[0]]),W=norm([d[0],0,d[2]]),sc=(.7+Rn()*.8)*(1-el*1.2);
+            const n=4+Math.floor(Rn()*4),base=-12*sc;for(let q=0;q<n;q++){const t=(q/(n-1)-.5)*2,off=t*95*sc+(Rn()-.5)*20*sc,mid=1-Math.abs(t)*.55,r=(42+Rn()*26)*sc*mid;
+                const cc=[c[0]+U[0]*off,c[1]+r*.25,c[2]+U[2]*off];puff(cc,r*1.25,r*(.75+Rn()*.25),r*.9,base-r*.25,U,W);}}}
+    const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
     const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
 
     // ------------------------------------------------------------ Diamantes e Gems
@@ -708,14 +723,14 @@
     const V={on:false,pid:null,kind:null,E:null,scene:null,bufs:[],ents:[],yaw:0,pitch:-.2,dist:30,t:[0,0,0],drag:null,ptr:new Map(),auto:true,duel:null,rit:0,planetTex:null};
     const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
         'void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
-    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+
+    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+window.GempireLook.EMIT_ALPHA+
         'uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uKeyDir;uniform float uAlpha;uniform float uFogD;uniform vec3 uTint;uniform vec4 uMono;uniform vec3 uShTint;uniform vec3 uRim;'+
         'void main(){if(vE>1.5){gl_FragColor=vec4(vC,1.0);return;}vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
         'vec3 c=vC;float l=dot(c,vec3(0.3,0.55,0.15));c=mix(c,uMono.rgb*(0.5+0.7*l),uMono.a);'+
         'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);float ndl=dot(n,uKeyDir),b=gK(ndl);vec3 col=gLit(c,amb,uKey*0.85,ndl,uShTint);'+
         'col+=c*gPoint(n,vW);vec3 H=normalize(uKeyDir+V);col+=smoothstep(0.35,0.7,pow(max(dot(n,H),0.0),24.0))*0.14*uKey*b;col+=gRim(n,V,uRim,hemi)*0.12;'+
         'col=mix(col,gEmit(c,n,V),clamp(vE,0.0,1.0));col=gGrade(col);'+
-        'col=gFog(col,uFog,uKey,uKeyDir,uEye,vW,uFogD);gl_FragColor=vec4(col+uTint,uAlpha);}';
+        'col=gFog(col,uFog,uKey,uKeyDir,uEye,vW,uFogD);gl_FragColor=vec4(col+uTint,gA(uAlpha,vE));}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;varying vec2 vT;void main(){vT=aT;gl_Position=uVP*vec4(aP,1.0);}';
     const TFS='precision mediump float;varying vec2 vT;uniform sampler2D uS;void main(){vec4 c=texture2D(uS,vT);if(c.a<0.02)discard;gl_FragColor=c;}';
     const persp=(fy,a,n,f)=>{const t=1/Math.tan(fy/2),nf=1/(n-f);return [t/a,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0];};
@@ -815,23 +830,25 @@
     // ------------------------------------------------------------ quadro
     function frame(now){raf=V.on?requestAnimationFrame(frame):0;if(!V.on)return;const dt=Math.min(.1,(now-last)/1000);last=now;const t=now/1000;
         const dpr=Math.min(window.devicePixelRatio||1,1.75),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-        gl.viewport(0,0,w,h);const E=V.E;const fog=E?E.fog:[.05,.03,.1];gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!E||!V.scene)return;
+        if(V.post===undefined)V.post=GempireLook.post(gl);const PP=V.post,usePost=!!(PP&&PP.begin(w,h));
+        gl.viewport(0,0,w,h);const E=V.E;const fog=E?E.fog:[.05,.03,.1];gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!E||!V.scene){if(usePost)PP.end({ao:0,bloom:0});return;}
         if(V.auto&&!V.duel)V.yaw+=dt*.05;
         let tgt=V.t;if(V.duel){const F=V.duel.D.F.filter(f=>!f.gone);if(F.length){const mx=F.reduce((a,f)=>a+f.pos[0],0)/F.length,mz=F.reduce((a,f)=>a+f.pos[1],0)/F.length;V.dt=V.dt||[mx,2,mz];V.dt[0]+=(mx-V.dt[0])*.06;V.dt[2]+=(mz-V.dt[2])*.06;tgt=[V.dt[0],2.2,V.dt[2]];}stepDuel(dt);}else V.dt=null;
         const cp=Math.cos(V.pitch),f=[-Math.sin(V.yaw)*cp,Math.sin(V.pitch),-Math.cos(V.yaw)*cp],eye=[tgt[0]-f[0]*V.dist,tgt[1]-f[1]*V.dist,tgt[2]-f[2]*V.dist];
         const VP=mul(persp(.95,w/Math.max(1,h),.15,4000),lookAt(eye,tgt));V.vp=VP;stepCourt(dt,t);stepKG(dt,t);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
         gl.useProgram(prog.p);const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,E.amb0);gl.uniform3fv(u.uAmb1,E.amb1);gl.uniform3fv(u.uKey,E.key);gl.uniform3fv(u.uKeyDir,E.sunDir||[0,1,0]);
         gl.uniform3fv(u.uShTint,E.shTint||[.7,.65,1]);gl.uniform3fv(u.uRim,E.rim||[.5,.5,.6]);GempireLook.setLights(gl,prog,V.lights);
-        gl.uniform1f(u.uFogD,0);gl.depthMask(false);drawBuf(V.sky,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]);gl.depthMask(true);
+        gl.uniform1f(u.uFogD,0);drawBuf(V.sky,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]);gl.clear(gl.DEPTH_BUFFER_BIT);
         if(V.planetTex){gl.useProgram(tprog.p);gl.uniformMatrix4fv(tprog.u.uVP,false,mul(VP,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,V.planetTex.tex);gl.uniform1i(tprog.u.uS,0);gl.bindBuffer(gl.ARRAY_BUFFER,V.planetTex.b);const a=tprog.a;
-            gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(a.aT);gl.vertexAttribPointer(a.aT,2,gl.FLOAT,false,20,12);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND);gl.disableVertexAttribArray(a.aT);gl.useProgram(prog.p);}
+            gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(a.aT);gl.vertexAttribPointer(a.aT,2,gl.FLOAT,false,20,12);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND);gl.disableVertexAttribArray(a.aT);gl.useProgram(prog.p);}
         gl.uniform1f(u.uFogD,E.fogD);
         V.bufs.forEach(b=>{if(!(b.alpha<1))drawBuf(b.buf,animM(b,t));});
         const rite=V.rit&&t-V.rit<9;
         V.scene.ents.forEach(e=>{if(e.hide)return;const r=rigOf(e.o);if(!r)return;let clip=e.clip||'idle';if(e.rit&&rite)clip=e.rit;if(!r.rig.clips||!r.rig.clips.includes(clip))clip='idle';const s=e.s||1,EM=model(e.x,e.y,e.z,e.yaw||0,s);let PM;try{const L=r.rig.legLen||.6;PM=M().poseMatrices(r.rig,clip,t+(e.ph||0),clip==='walk'?{freq:Math.min(2.6,(e.sp||.85)/(4*L*.41))}:{});}catch(er){return;}
             const glow=e.id==='statue'&&rite?[.08,.06,.12]:null;for(const n in r.b){const al=r.rig.parts[n].alpha;if(al)continue;drawBuf(r.b[n],mul(EM,PM[n]),1,e.mono||null,glow);}});
         drawDuel(t);drawBubbles();
-        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);V.bufs.forEach(b=>{if(b.alpha<1)drawBuf(b.buf,animM(b,t),b.alpha);});gl.depthMask(true);gl.disable(gl.BLEND);
+        gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);V.bufs.forEach(b=>{if(b.alpha<1)drawBuf(b.buf,animM(b,t),b.alpha);});gl.depthMask(true);gl.disable(gl.BLEND);
+        if(usePost)PP.end({near:.15,far:4000,fov:.95,aoWorld:1.1,ao:.85,tint:E.shTint,bloom:.5});
     }
 
     // ------------------------------------------------------------ cartão na Crosta

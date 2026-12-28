@@ -45,7 +45,7 @@
     const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;uniform mat4 uR;'+
         'varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
         'void main(){vec4 w=uR*(uM*vec4(aP,1.0));vW=w.xyz;vN=mat3(uR)*mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
-    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+
+    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+window.GempireLook.EMIT_ALPHA+
         'uniform vec3 uShTint;uniform vec3 uRim;uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uFill;uniform vec3 uLamp;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
         'void main(){if(uMirror>0.5&&vW.y>0.02)discard;vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
         'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);'+
@@ -55,7 +55,7 @@
         'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*uLamp*11.0/(pd*pd+16.0);'+
         'col=mix(col,gEmit(vC,n,V)*1.04,vE);col=min(gGrade(col),vec3(0.97));'+
         'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.45);'+
-        'gl_FragColor=vec4(col*uDim+uTint,uAlpha);}';
+        'gl_FragColor=vec4(col*uDim+uTint,gA(uAlpha,vE));}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uR;varying vec2 vT;varying float vY;void main(){vec4 w=uR*vec4(aP,1.0);vY=w.y;vT=aT;gl_Position=uVP*w;}';
     const TFS='precision mediump float;varying vec2 vT;varying float vY;uniform sampler2D uS;uniform float uDim;uniform float uMirror;void main(){if(uMirror>0.5&&vY>0.02)discard;vec4 c=texture2D(uS,vT);gl_FragColor=vec4(c.rgb*uDim,1.0);}';
     function compile(vs,fs){
@@ -1089,7 +1089,7 @@
                 const PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
                 const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
-                if(AP.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
+                if(AP.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
             m=gemMesh(e.mesh);}else if(e.pgem){drawPearlGem(e,t,mir,dim,hov);return;}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();else if(e.sil)m=silMesh(e.sil.c,e.sil.seated);if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     // ------------------------------------------------------------ gem da Pérola na almofada
@@ -1144,9 +1144,9 @@
         if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
         const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);
         gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.enableVertexAttribArray(a.aQ);gl.vertexAttribPointer(a.aQ,2,gl.FLOAT,false,8,0);
-        for(const pass of [0,1]){if(pass)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);for(const P of L){const EM=P.EM;for(const p of P.puffs){if(!p.add!==!pass)continue;const q=p.p,w=[EM[0]*q[0]+EM[4]*q[1]+EM[8]*q[2]+EM[12],EM[1]*q[0]+EM[5]*q[1]+EM[9]*q[2]+EM[13],EM[2]*q[0]+EM[6]*q[1]+EM[10]*q[2]+EM[14]];
+        for(const pass of [0,1]){if(pass)gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);for(const P of L){const EM=P.EM;for(const p of P.puffs){if(!p.add!==!pass)continue;const q=p.p,w=[EM[0]*q[0]+EM[4]*q[1]+EM[8]*q[2]+EM[12],EM[1]*q[0]+EM[5]*q[1]+EM[9]*q[2]+EM[13],EM[2]*q[0]+EM[6]*q[1]+EM[10]*q[2]+EM[14]];
             gl.uniform3fv(u.uC,w);gl.uniform1f(u.uS,p.r);gl.uniform3fv(u.uCol,p.c);gl.uniform1f(u.uA,p.a);gl.uniform1f(u.uSeed,p.sd||0);gl.drawArrays(gl.TRIANGLES,0,6);}}}
-        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disableVertexAttribArray(a.aQ);}
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.disableVertexAttribArray(a.aQ);}
     // Gems que o jogo poofa ou estilhaça no Homeworld: a Gem certa do salão faz o poof.
     window.addEventListener('gempire-gem-fate',ev=>{try{const d=ev.detail||{};if(d.planet!=='homeworld'||!active())return;
         let n=Math.max(1,Math.min(4,d.n|0));const cand=S.ents.filter(e=>e.mesh&&e.mesh.caste===d.caste).reverse();
@@ -1167,19 +1167,21 @@
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
         S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
+        if(S.post===undefined)S.post=GempireLook.post(gl);const PP=S.post,usePost=!!(PP&&PP.begin(canvas.width,canvas.height));
         gl.viewport(0,0,canvas.width,canvas.height);
         const fog=C.fog;gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
         gl.useProgram(prog.p);S.cur=prog.p;const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uEye,S.eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,C.amb0);gl.uniform3fv(u.uAmb1,C.amb1);gl.uniform3fv(u.uKey,C.key);gl.uniform3fv(u.uFill,C.fill);if(!C.shTint){C.shTint=GempireLook.shadowTint(C.amb1);C.rim=C.amb1.map(v=>Math.min(1,v*.7+.25));}gl.uniform3fv(u.uShTint,C.shTint);gl.uniform3fv(u.uRim,C.rim);GempireLook.setLights(gl,prog,S.lights);gl.uniform3fv(u.uLamp,C.lamp);gl.uniform1f(u.uTime,t);
         // 1) reflexo no piso; 2) piso translúcido; 3) salão
         scene(t,true);
-        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+        gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
         gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,0);gl.uniformMatrix4fv(u.uR,false,I4);drawMesh(S.floor,I4,1,null,.66);
         gl.depthMask(true);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
         // o piso volta a escrever profundidade para o resto da cena
         gl.colorMask(false,false,false,false);drawMesh(S.floor,I4,1,null,1);gl.colorMask(true,true,true,true);
         scene(t,false);
         gl.enable(gl.BLEND);gl.depthMask(false);drawSmoke(t);gl.useProgram(prog.p);S.cur=prog.p;const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
+        if(usePost)PP.end({near:.1,far:240,fov:fy,aoWorld:.55,ao:.8,tint:C.shTint,bloom:.55});
         tagUpdate();
         raf=requestAnimationFrame(frame);
     }
