@@ -4370,7 +4370,7 @@
         'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'+
         'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1.0,0.0)),f.x),mix(h(i+vec2(0.0,1.0)),h(i+vec2(1.0,1.0)),f.x),f.y);}'+
         'void main(){float d=length(vQ);if(d>1.0)discard;vec2 q=vQ*1.8+vec2(uSeed,uSeed*.7);float z=n(q)*.62+n(q*2.7+5.0)*.38;'+
-        'float a=smoothstep(1.0,0.25,d+(z-.5)*.45)*uA;vec3 c=uCol*(.78+.32*(vQ.y*.5+.5))*(.86+.24*z);gl_FragColor=vec4(min(c,vec3(1.0)),a);}';
+        'float a=smoothstep(1.0,0.25,d+(z-.5)*.45)*uA;float t=smoothstep(-0.75,0.8,vQ.y+(z-.5)*.5);float l=dot(uCol,vec3(.3,.59,.11));vec3 sh=mix(vec3(l),uCol,1.3)*vec3(.72,.66,.98);vec3 c=mix(sh*.82,uCol*1.06+.04,t)*(.9+.2*z);gl_FragColor=vec4(min(c,vec3(1.0)),a);}';
     function puffMesh(){const mb=mesh();ell(mb,[0,0,0],1,1,1,[1,1,1],0,{lat:9,lon:14});return smoothNormals(mb,80);}
     const m4={T:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],S:k=>[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]};
     function basisMat(n,up){const [u,v,w]=basis(n);return [u[0],u[1],u[2],0,w[0],w[1],w[2],0,v[0],v[1],v[2],0,0,0,0,1];}// eixo y da pedra = normal

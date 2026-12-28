@@ -714,8 +714,8 @@
         'vec3 c=vC;float l=dot(c,vec3(0.3,0.55,0.15));c=mix(c,uMono.rgb*(0.5+0.7*l),uMono.a);'+
         'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);float ndl=dot(n,uKeyDir),b=gK(ndl);vec3 col=gLit(c,amb,uKey*0.85,ndl,uShTint);'+
         'col+=c*gPoint(n,vW);vec3 H=normalize(uKeyDir+V);col+=smoothstep(0.35,0.7,pow(max(dot(n,H),0.0),24.0))*0.14*uKey*b;col+=gRim(n,V,uRim,hemi)*0.12;'+
-        'col=mix(col,c*1.1+0.06,clamp(vE,0.0,1.0));col=gGrade(col);'+
-        'float f=1.0-exp(-length(uEye-vW)*uFogD);col=mix(col,uFog,f);gl_FragColor=vec4(col+uTint,uAlpha);}';
+        'col=mix(col,gEmit(c,n,V),clamp(vE,0.0,1.0));col=gGrade(col);'+
+        'col=gFog(col,uFog,uKey,uKeyDir,uEye,vW,uFogD);gl_FragColor=vec4(col+uTint,uAlpha);}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;varying vec2 vT;void main(){vT=aT;gl_Position=uVP*vec4(aP,1.0);}';
     const TFS='precision mediump float;varying vec2 vT;uniform sampler2D uS;void main(){vec4 c=texture2D(uS,vT);if(c.a<0.02)discard;gl_FragColor=c;}';
     const persp=(fy,a,n,f)=>{const t=1/Math.tan(fy/2),nf=1/(n-f);return [t/a,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0];};

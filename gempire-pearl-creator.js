@@ -183,10 +183,10 @@
     // ------------------------------------------------------------ prévia 3D (o mesmo modelo do jogo)
     const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
         'void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
-    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;uniform vec3 uEye;uniform float uA;uniform float uGlow;'+
+    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;uniform vec3 uEye;uniform float uA;uniform float uGlow;'+window.GempireLook.GLSL+
         'void main(){vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;vec3 L1=normalize(vec3(-.55,.65,.6));vec3 L2=normalize(vec3(.7,.2,.4));'+
-        'float hemi=.5+.5*n.y;vec3 amb=mix(vec3(.24,.2,.34),vec3(.52,.48,.62),hemi);vec3 col=vC*(amb+max(dot(n,L1),0.)*vec3(.9,.86,.82)+max(dot(n,L2),0.)*vec3(.3,.32,.45));'+
-        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.),32.)*.3;col+=pow(1.-max(dot(n,V),0.),3.)*vec3(.35,.3,.55)*.6;col=mix(col,vC*1.12+.08,vE);col+=uGlow;gl_FragColor=vec4(min(col,vec3(1.)),uA);}';
+        'float hemi=.5+.5*n.y;vec3 amb=mix(vec3(.24,.2,.34),vec3(.52,.48,.62),hemi);float ndl=dot(n,L1);vec3 col=gLit(vC,amb*.9,vec3(.8,.76,.72),ndl,vec3(.58,.48,1.))+vC*max(dot(n,L2),0.)*vec3(.3,.32,.45);'+
+        'vec3 H=normalize(L1+V);col+=smoothstep(.3,.75,pow(max(dot(n,H),0.),32.))*.26*gK(ndl);col+=gRim(n,V,vec3(.62,.54,.95),hemi)*.45;col=mix(col,gEmit(vC,n,V),vE);col=gGrade(col)+uGlow;gl_FragColor=vec4(min(col,vec3(1.)),uA);}';
     function initGL(){gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false});if(!gl)return;
         const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
         const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);

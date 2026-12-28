@@ -53,7 +53,7 @@
         'float ndl=dot(n,L1),b=gK(ndl);vec3 col=gLit(vC,amb,uKey*0.8,ndl,uShTint)+vC*max(dot(n,L2),0.0)*uFill*0.42;'+
         'vec3 H=normalize(L1+V);col+=smoothstep(0.3,0.75,pow(max(dot(n,H),0.0),30.0))*0.3*uKey*b+pow(max(dot(n,V),0.0),6.0)*0.05*uKey;col+=vC*gPoint(n,vW)+gRim(n,V,uRim,hemi)*0.12;'+
         'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*uLamp*11.0/(pd*pd+16.0);'+
-        'col=mix(col,vC*1.12+0.08,vE);col=min(gGrade(col),vec3(0.97));'+
+        'col=mix(col,gEmit(vC,n,V)*1.04,vE);col=min(gGrade(col),vec3(0.97));'+
         'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.45);'+
         'gl_FragColor=vec4(col*uDim+uTint,uAlpha);}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uR;varying vec2 vT;varying float vY;void main(){vec4 w=uR*vec4(aP,1.0);vY=w.y;vT=aT;gl_Position=uVP*w;}';

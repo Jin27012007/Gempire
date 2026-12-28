@@ -53,7 +53,7 @@
         // Da convenção da textura (linha 0 = sul) para a vista, sem espelhar.
         'vR=length(p);vec3 q=uRot*vec3(p.x,-p.y,-p.z);vN=uRot*vec3(n.x,-n.y,-n.z);'+
         'gl_Position=vec4(q.xy*uView,-q.z*0.2,1.0);}';
-    const FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'+'uniform sampler2D uTex;uniform sampler2D uClouds;uniform float uCloudShift;uniform float uHasClouds;uniform float uGloom;uniform float uRimK;'+
+    const FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'+window.GempireLook.GLSL+'uniform sampler2D uTex;uniform sampler2D uClouds;uniform float uCloudShift;uniform float uHasClouds;uniform float uGloom;uniform float uRimK;'+
         'uniform float uSurf;uniform vec3 uRim;uniform vec3 uCloudCol;uniform vec3 uShadow;uniform vec3 uRock;uniform vec3 uCrust;uniform vec3 uMantle;uniform vec3 uDeep;uniform vec3 uLava;uniform float uLavaK;uniform vec3 uGlow;uniform float uGlowK;uniform float uTime;'+
         'varying vec3 vDir;varying vec3 vN;varying float vKind;varying float vRad;varying float vR;varying vec3 vP;'+
         'float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}'+
@@ -76,11 +76,11 @@
         'if(uHasClouds>0.5){float cl=texture2D(uClouds,vec2(uv.x+uCloudShift,uv.y)).r;col=mix(col,uCloudCol,cl*0.8*(1.0-uGloom*0.6));}}'+
         'col=gloom(col);'+
         'vec3 L=normalize(vec3(-0.55,0.55,0.65));float d=dot(n,L);float lit=smoothstep(-0.25,0.5,d);float band=floor(lit*3.0+0.5)/3.0;lit=mix(lit,band,0.3);'+
-        'if(vKind>0.5&&vKind<2.5)lit=mix(0.58,lit,0.25);'+'vec3 shaded=mix(col*0.24+uShadow*0.12,col,lit);'+'if(vKind<2.5||vKind>3.5)shaded*=mix(0.34,1.0,smoothstep(uSurf-0.48,uSurf-0.015,vR));'+
+        'if(vKind>0.5&&vKind<2.5)lit=mix(0.58,lit,0.25);'+'vec3 tnt=clamp(mix(vec3(0.55,0.48,1.0),uShadow*1.8+0.25,0.45),0.0,1.0);vec3 shaded=mix(gShadow(col,tnt)*0.27+uShadow*0.09,col,lit);'+'if(vKind<2.5||vKind>3.5)shaded*=mix(0.34,1.0,smoothstep(uSurf-0.48,uSurf-0.015,vR));'+
         'if(vKind<0.5){shaded+=vec3(pow(max(dot(reflect(-L,n),vec3(0.0,0.0,1.0)),0.0),24.0)*0.16*(1.0-uGloom));'+
         'float rim=pow(1.0-max(n.z,0.0),2.6);shaded=mix(shaded,uRim,rim*0.55*uRimK);}'+
         'if(vKind<2.5||vKind>3.5)heat+=(1.0-smoothstep(0.45,uSurf-0.1,vR))*0.75;heat=min(heat,1.2);'+
-        'gl_FragColor=vec4(shaded+em+uLava*uLavaK*heat*(0.8+0.2*pulse),1.0);}';
+        'gl_FragColor=vec4(gGrade(shaded)+em+uLava*uLavaK*heat*(0.8+0.2*pulse),1.0);}';
     let gl=null,canvas=null,prog=null,ok=null,loc={},blackTex=null,body=null,rockBuf=null,rockBase=null;
     const texCache=new Map(),geoCache=new Map();
     // ------------------------------------------------------------ geometria

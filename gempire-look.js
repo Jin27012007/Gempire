@@ -2,7 +2,7 @@
  * GEMPIRE · Linguagem visual comum dos cenários 3D
  *
  * Um pedaço de GLSL compartilhado pelos shaders (salão do trono, cenários das
- * colônias, criação da Pérola, globo) para que tudo pareça a mesma animação:
+ * colônias, criação da Pérola, globo, fumaça) para que tudo pareça a mesma animação:
  *  · sombras coloridas (a sombra é a cor local mais saturada e puxada para uma
  *    tonalidade da cena, nunca preto ou cinza);
  *  · luz principal em faixa suave (meio-tom estreito, leitura de volume clara);
@@ -25,6 +25,10 @@
         'vec3 gLit(vec3 c,vec3 amb,vec3 key,float ndl,vec3 tint){return mix(gShadow(c,tint)*amb,c*amb,gK(ndl))+c*key*gD(ndl);}'+
         // grading: saturação leve, contraste suave e ombro nos claros
         'vec3 gGrade(vec3 c){c=gSat(c,1.08);c=mix(c,c*c*(3.0-2.0*c),0.22);vec3 o=max(c-0.82,0.0);return min(c-o+o/(1.0+o*2.6),vec3(1.0));}'+
+        // emissivo facetado: cada face plana do cristal tem um valor de luz próprio e a borda brilha um pouco mais
+        'vec3 gEmit(vec3 c,vec3 n,vec3 V){float h=fract(sin(dot(floor(n*4.0+0.5),vec3(12.9898,78.233,37.719)))*43758.5453);float r=1.0-max(dot(n,V),0.0);return c*(1.04+0.22*(h-0.5))+0.06+c*r*r*0.25;}'+
+        // neblina atmosférica: mais densa perto do chão, rala no alto, e tingida pela luz do sol quando se olha para ele
+        'vec3 gFog(vec3 col,vec3 fog,vec3 sun,vec3 sunDir,vec3 eye,vec3 w,float dens){vec3 d=w-eye;float L=length(d);float f=1.0-exp(-L*dens);f*=mix(1.0,0.6,smoothstep(4.0,45.0,w.y));float s=pow(max(dot(d/max(L,1e-3),sunDir),0.0),6.0);return mix(col,mix(fog,fog+sun*0.25,s),f);}'+
         // luzes dos emissivos (xyz = posição, w = alcance)
         'uniform vec4 uPL[4];uniform vec3 uPC[4];'+
         'vec3 gPoint(vec3 n,vec3 w){vec3 s=vec3(0.0);for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-w;float r=uPL[i].w;if(r<=0.0)continue;float l=length(d);float a=clamp(1.0-l/r,0.0,1.0);s+=uPC[i]*a*a*(0.35+0.65*max(dot(n,d/max(l,1e-3)),0.0));}return s;}'+
