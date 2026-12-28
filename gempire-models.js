@@ -637,7 +637,7 @@
             hairC=shade(hex(V.hair),lum*.3),visor=mix(hex(V.visor),[1,1,1],.45),dc=hex(o.diamondColor||'#f1f5f9'),ink=mix(skin,[.04,.09,.05],.82),bandC=NEP?accC:hairC;
         // esqueleto: o das Quartzo, na altura da Peridoto, com ombros e quadris estreitados
         const armed=SAP_REB.includes(o.weapon),reb=armed&&!(NEP&&o.loyal);// Nefrita leal pode pegar uma arma do armeiro sem virar rebelde
-        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:armed?o.weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),kx=NEP?.68:.76,sx=p=>[p[0]*kx,p[1],p[2]];
+        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:armed?o.weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),kx=NEP?.62:.76,sx=p=>[p[0]*kx,p[1],p[2]];
         // peças da arma (rebeldes): andam junto com o pivô estreitado, sem deformar
         const WPN=Object.keys(RB.parts).filter(n=>['weapon','shield','shieldF','bow','bstr','arrowN','quiver'].includes(n)||/^whip\d+$/.test(n));
         for(const n in RB.parts){const pp=RB.parts[n];if(pp.pivot){const q=sx(pp.pivot);if(WPN.includes(n)){const dx=q[0]-pp.pivot[0],d=pp.data;for(let i=0;i<d.length;i+=10)d[i]+=dx;}pp.pivot=q;}}
@@ -657,7 +657,7 @@
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         // ---------------- tronco (collant escuro) e quadril
         const SY=S0[1],TR=[[bodyY-s(.03),s(.078),s(.056)],[bodyY+s(.02),s(.06),s(.046)],[(bodyY+SY)/2+s(.012),s(.078),s(.054)],[SY-s(.04),sw*.84,s(.062)],[SY+s(.008),sw*.72,s(.058)],[SY+s(.03),s(.045),s(.038)],[neckY+s(.03),s(.033),s(.031)]];
-        if(NEP){TR[0][1]*=.86;TR[1][1]*=.84;TR[2][1]*=.88;TR[0][2]*=.92;TR[1][2]*=.9;TR[2][2]*=.92;TR[5][1]=s(.04);TR[6][1]=s(.024);TR[6][2]=s(.023);}
+        if(NEP){TR[0][1]*=.86;TR[1][1]*=.84;TR[2][1]*=.88;TR[0][2]*=.92;TR[1][2]*=.9;TR[2][2]*=.92;TR[2][1]=s(.074);TR[3][1]=sw*.95;TR[3][2]=s(.06);TR[4][1]=sw*.86;TR[5][1]=s(.045);TR[6][1]=s(.024);TR[6][2]=s(.023);}// caixa torácica até os ombros (sem T)
         const nTorso=k=>nPanel==='barriga'?(k<=1?top:suit):nPanel==='cinto'?(k===1?top:suit):(k>=2&&k<5?top:suit);
         const TS=lathe(B,TR,24,k=>vest?suit:NEP?nTorso(k):k>=2&&k<5?top:suit),hw=NEP?.85:1;
         const HPS=lathe(P.hips,[[hipY-s(.045),s(.07)*hw,s(.048)],[hipY-s(.02),s(.09)*hw,s(.062)*hw],[hipY+s(.01),s(.092)*hw,s(.064)*hw],[bodyY-s(.02),s(.078)*hw,s(.056)*hw]],28,()=>suit);
@@ -860,14 +860,14 @@
         const FRG=['reta','lado','repartida','curta','mechas','aberta'],frg=hv==='franja'?'reta':hv==='topete'?'aberta':FRG.includes(o.fringe)?o.fringe:FRG[Math.floor(R()*FRG.length)%FRG.length],frk=o.freckles!=null?!!o.freckles:R()<.4,band=tOut==='vestido'||R()<.35,lPose=LP_POSE.includes(o.pose)?o.pose:LP_POSE[Math.floor(R()*3)%3],hsd=R()<.5?-1:1;
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),hairC=shade(hex(V.hair),lum*.5),top=hex(V.top),topD=hex(V.topD),skC=hex(V.skirt),skI=hex(V.skirtIn),eyeC=hex(V.eye);
         const reb=SAP_REB.includes(o.weapon)||o.weapon==='rebelde'||o.rebel===true;// a rebelde não usa arma forjada: luta com a água, como as do Império
-        const RB=slimRig(quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),.64),WPN=RB.wpn;
+        const RB=slimRig(quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:'nenhuma',swordVar:o.swordVar,outfit:'macacao',marks:false}),.57),WPN=RB.wpn;
         const s=v=>v*H,pv=n=>RB.parts[n].pivot,hipY=pv('hips')[1],bodyY=pv('body')[1],neckY=pv('head')[1],AR=RB.armRest,SY=AR.L.S[1],sw=AR.L.S[0];
         const P={hips:mesh(),body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),shinL:mesh(),shinR:mesh(),footL:mesh(),footR:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh(),wingL:mesh(),wingR:mesh(),bow:mesh(),skirt:mesh()};
         Object.keys(P).forEach(k=>{if(!/^wing/.test(k))P[k].solid=true;});const B=P.body,Hm=P.head,Hp=P.hips;
         const face=(mb,C,pts,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]),n=V3.cross(V3.sub(pts[1],pts[0]),V3.sub(pts[2],pts[0])),out=V3.sub(c,C);
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         // ---------------- tronco fininho (pele) e o cropped por cima
-        const TR=[[bodyY-s(.035),s(.056),s(.042)],[bodyY+s(.01),s(.046),s(.035)],[(bodyY+SY)/2,s(.05),s(.038)],[SY-s(.04),sw*.92,s(.046)],[SY-s(.008),sw*1.0,s(.045)],[SY+s(.012),sw*.92,s(.04)],[SY+s(.026),sw*.64,s(.03)],[SY+s(.034),sw*.3,s(.02)],[SY+s(.038),s(.016),s(.015)]];
+        const TR=[[bodyY-s(.035),s(.056),s(.042)],[bodyY+s(.01),s(.046),s(.035)],[(bodyY+SY)/2,s(.052),s(.039)],[SY-s(.06),s(.062),s(.044)],[SY-s(.035),sw*.9,s(.046)],[SY-s(.008),sw*1.0,s(.045)],[SY+s(.012),sw*.92,s(.04)],[SY+s(.026),sw*.64,s(.03)],[SY+s(.034),sw*.3,s(.02)],[SY+s(.038),s(.016),s(.015)]];
         const TS=lathe(B,TR,24,()=>skin);
         const trAt=y=>{if(y<=TR[0][0])return [TR[0][1],TR[0][2]];for(let k=0;k<TR.length-1;k++)if(y<=TR[k+1][0]){const f=(y-TR[k][0])/(TR[k+1][0]-TR[k][0]);return [TR[k][1]+(TR[k+1][1]-TR[k][1])*f,TR[k][2]+(TR[k+1][2]-TR[k][2])*f];}const L=TR[TR.length-1];return [L[1],L[2]];};
         const yTb=tOut==='vestido'?bodyY-s(.03):SY-s(.085),TY=[yTb,yTb+s(.015),(yTb+SY)/2,SY-s(.02),SY,SY+s(.012)].filter((y,i,a)=>i===0||y>a[i-1]+1e-6);
@@ -2524,7 +2524,7 @@
         const skin=shade(o.color?hex(o.color):hex(V.skin),lum),hairC=shade(hex(V.hair),lum*.5),dress=shade(hex(V.dress),lum*.4),dressD=hex(V.dressD),band=hex(V.band),lining=hex(V.lining),liningL=hex(V.liningL),
             collar=hex(V.collar),visorC=hex(V.visor),shoe=hex(V.shoe),leg=darkLeg?shade(dressD,-.35):hex('#fbe6ef'),shorts=shade(dressD,-.3),ink=hex('#3a0a1c'),cuff=shade(dressD,-.4),lip=mix(skin,hex('#b0124a'),.45);
         // esqueleto das Quartzo, um pouco reduzido (o cabelo armado completa a altura), com ombros mais estreitos
-        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:HSN?'r_espada':reb&&o.weapon!=='r_canhao'?o.weapon:'nenhuma',swordVar:HSN?(o.swordVar||'sabre'):o.swordVar,diamondColor:o.diamondColor,outfit:'macacao',marks:false}),U=.86,kx=.79,KL=1.16,yL0=RB.parts.legL.pivot[1],ly=y=>y<yL0?y*KL:y+yL0*(KL-1);
+        const RB=quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:HSN?'r_espada':reb&&o.weapon!=='r_canhao'?o.weapon:'nenhuma',swordVar:HSN?(o.swordVar||'sabre'):o.swordVar,diamondColor:o.diamondColor,outfit:'macacao',marks:false}),U=.86,kx=EMR?.68:.79,KL=1.16,yL0=RB.parts.legL.pivot[1],ly=y=>y<yL0?y*KL:y+yL0*(KL-1);
         const G=q=>[q[0]*kx*U,ly(q[1])*U,q[2]*U],S0={L:RB.armRest.L.S.slice(),R:RB.armRest.R.S.slice()},AM=(sd,q)=>V3.add(G(S0[sd]),V3.mul(V3.sub(q,S0[sd]),U)),anc=n=>{let k=n,g=0;while(k&&g++<12){if(/^(arm|fore)[LR]$/.test(k))return k;k=RB.parts[k]&&RB.parts[k].parent;}return n;},TF=(n0,q)=>{const n=anc(n0);return /^(arm|fore)L$/.test(n)?AM('L',q):/^(arm|fore)R$/.test(n)?AM('R',q):G(q);};
         // armas da rebelde (espada, lança ou arco): as malhas acompanham o braço que as segura
         const WPN=Object.keys(RB.parts).filter(n=>['weapon','shield','shieldF','bow','bstr','arrowN','quiver'].includes(n)||/^whip\d+$/.test(n));
@@ -2623,6 +2623,7 @@
         // ---------------- corpete: cintura fina, gola em V branca, faixa rosa na cintura
         const TR=[[hipY-s(.01),s(.068),s(.056)],[hipY+s(.04),s(.054),s(.046)],[(hipY+SY)/2,s(.062),s(.05)],[SY-s(.035),sw*.66,s(.055)],[SY-s(.005),sw*.68,s(.05)],[SY+s(.018),sw*.6,s(.042)],[SY+s(.032),sw*.44,s(.034)],[SY+s(.04),sw*.25,s(.027)],[SY+s(.043),s(.019),s(.018)]];
         if(GN){TR[0]=[hipY-s(.01),s(.08),s(.064)];TR[1]=[hipY+s(.04),s(.06),s(.05)];TR[3]=[SY-s(.035),sw*.72,s(.062)];}
+        if(EMR){TR[2][1]=s(.066);TR[3][1]=sw*.86;TR[4][1]=sw*.84;TR[5][1]=sw*.7;TR[6][1]=sw*.5;}// Esmeralda: tronco que alarga até os ombros (sem T)
         const TS=lathe(B,TR,28,()=>EMR?eTor:dress);
         if(HSN){const L2=hex(V.suitL);// V claro no peito (dos ombros até abaixo da pedra) e as faixas claras que descem para a cintura
             decal(B,TS,[[-sw*.5,SY+s(.008)],[sw*.5,SY+s(.008)],[s(.016),SY-s(.13)],[-s(.016),SY-s(.13)]],L2,s(.003));
