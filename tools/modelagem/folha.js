@@ -36,7 +36,7 @@ const POSES=H=>({
   'torção do tronco':{body:{ry:.75,rz:.08},head:{ry:-.3},armL:{rx:.45},armR:{rx:-.6}},
   'movimento de cabeça':{head:{ry:.85,rx:.32,rz:.18}},
 });
-function rigFor(caste,seed){const hv=Q.get('hair');const r=M.rig(Object.assign({caste,seed,weapon:'nenhuma'},hv?{hairVar:hv}:{}));r.desc={caste,seed};return r;}
+function rigFor(caste,seed,raw){if(Q.get('sc')!=null&&M.SCULPT){const L=Q.get('sc').split(',');['hair','face','neck'].forEach(k=>M.SCULPT[k]=L.includes(k));}const hv=Q.get('hair');const r=M.rig(Object.assign({caste,seed,weapon:'nenhuma',noSculpt:!!raw},hv?{hairVar:hv}:{}));r.desc={caste,seed};return r;}
 function upload(rig,skin){const B={},jw=skin&&M.joints?M.joints(rig):null;for(const n in rig.parts){const d0=rig.parts[n].data;if(!d0||!d0.length)continue;const d=d0 instanceof Float32Array?d0:new Float32Array(d0);const o={b:buf(d),n:d.length/10,J:jw&&jw[n]?{b:buf(jw[n].J),nb:jw[n].nb}:null};
     // arestas (malha): cada triângulo vira 3 segmentos
     const E=new Float32Array(d.length*2),EJ=jw&&jw[n]?new Float32Array(d.length/10*4):null;for(let t=0;t<d.length/30;t++)for(let k=0;k<3;k++){const i0=t*3+k,i1=t*3+(k+1)%3,q=(t*3+k)*2;E.set(d.subarray(i0*10,i0*10+10),q*10);E.set(d.subarray(i1*10,i1*10+10),(q+1)*10);if(EJ){EJ.set(jw[n].J.subarray(i0*2,i0*2+2),q*2);EJ.set(jw[n].J.subarray(i1*2,i1*2+2),(q+1)*2);}}
@@ -45,7 +45,7 @@ function draw(rig,B,P,cam,mode){const H=rig.H;gl.viewport(0,0,W,HH);gl.clearColo
   const base=M.poseOf(rig,'idle',0,{}),hid={};for(const k in base)if(base[k]&&base[k].s!=null&&base[k].s<.01)hid[k]=base[k];// partes escondidas no repouso (ex.: a bola do Quartzo)
   const PM=P&&P.__pm?P.__pm:M.poseMatrices(rig,'idle',0,{xfrom:Object.assign({},hid,P||{}),xk:0});
   if(cam.focus&&!rig.parts[cam.focus])cam=Object.assign({},cam,{focus:rig.parts.body?'body':null});
-  if(cam.focus){const pt=rig.parts[cam.focus],m=PM[cam.focus],v=pt.pivot;cam=Object.assign({},cam,{t:[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]]});}
+  if(cam.focus){const pt=rig.parts[cam.focus],m=PM[cam.focus],v=pt.pivot;const T=[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]];let sc=1;if(cam.fo){const d=pt.data;let top=-1e9;for(let i=1;i<d.length;i+=10)top=Math.max(top,d[i]);const sp=Math.max(.05,top-v[1]);T[1]+=cam.fo[1]*sp;sc=sp/(H*.16);}cam=Object.assign({},cam,{t:T,d:cam.d*(cam.fo?Math.min(2.2,Math.max(.45,sc)):1)});}
   const eye=[cam.t[0]+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.d,cam.t[1]+Math.sin(cam.pitch)*cam.d,cam.t[2]+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.d],VP=mul(persp(cam.fov||.5,W/HH,.01,50),look(eye,cam.t));
   gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uEye,eye);
   const pass=(lines)=>{for(const n in B){if(rig.parts[n].alpha)continue;const o=B[n],J=lines?o.eJ:o.J&&o.J.b;
@@ -57,7 +57,7 @@ function draw(rig,B,P,cam,mode){const H=rig.H;gl.viewport(0,0,W,HH);gl.clearColo
   if(mode==='malha'){gl.uniform1f(u.uMode,2);gl.uniform3fv(u.uLine,[.12,.08,.2]);pass(true);}}
 function cell(title,fn){const d=document.createElement('div');d.className='cell';const c=document.createElement('canvas');c.width=W;c.height=HH;d.appendChild(c);const b=document.createElement('b');b.textContent=title;d.appendChild(b);document.getElementById('grid').appendChild(d);fn();c.getContext('2d').drawImage(cv,0,0);}
 function sheet(){const caste=document.getElementById('caste').value,seed=document.getElementById('seed').value,skin=document.getElementById('skin').checked;document.getElementById('grid').innerHTML='';
-  const rig=rigFor(caste,seed),H=rig.H,B=upload(rig,skin),PS=POSES(H),body={t:[0,H*.52,0],d:H*2.35,pitch:.05},face={t:[0,H*.9,0],d:H*.55,pitch:.03},hair={t:[0,H*.86,0],d:H*.9,pitch:.35};
+  const rig=rigFor(caste,seed,!skin),H=rig.H,B=upload(rig,skin),PS=POSES(H),body={t:[0,H*.52,0],d:H*2.35,pitch:.05},face={focus:'head',fo:[0,.5,0],d:H*.55,pitch:.03},hair={focus:'head',fo:[0,.4,0],d:H*.9,pitch:.35};
   const views=[['frente',{},Object.assign({yaw:0},body)],['lado',{},Object.assign({yaw:Math.PI/2},body)],['costas',{},Object.assign({yaw:Math.PI},body)],['três quartos',{},Object.assign({yaw:.65},body)],
     ['rosto',{},Object.assign({yaw:.18},face)],['cabelo',{},Object.assign({yaw:2.4},hair)],['mão',{},{yaw:1.25,t:[H*.23,H*.4,H*.02],d:H*.42,pitch:.1}],['pé',{},{yaw:.9,t:[H*.076,H*.06,H*.03],d:H*.45,pitch:.25}],['malha','malha',Object.assign({yaw:.5},body)],['juntas (pesos)','pesos',Object.assign({yaw:.5},body)]];
   views.forEach(([t,m,c])=>cell(t,()=>draw(rig,B,{},c,typeof m==='string'?m:null)));

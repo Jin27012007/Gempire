@@ -3495,19 +3495,20 @@
             HB.acc=acc;}
         else if(hsK==='juba'){// juba longa e armada: volume que se abre nas costas + mechas grossas de pontas irregulares
             const rg=mkHull([1.03,1.015,.985,.95,.9,.84,.76,.66,.58,.52],[[.02,.02,-.02],[.08,.07,-.02],[.13,.1,-.025],[.16,.105,-.035],[.195,.105,-.06],[.23,.1,-.1],[.26,.09,-.14],[.27,.085,-.155],[.235,.075,-.155],[.15,.05,-.15]],long);rg.push([long-s(.07),X(.045),s(.02),s(-.14)]);
-            hull(rg,hc(0),24);
+            hull(rg.map(([y,rx,rz,zc])=>[y,rx*.95,rz*.95,zc]),shade(hc(0),-.2),24);
             for(let i=0;i<34;i++){const th=Math.PI*.44+i/33*Math.PI*1.12+(R()-.5)*.08,r=scalp(th,.25+R()*.65),ym=s(.82)-R()*s(.1),cB=(1+Math.cos(th-Math.PI))/2,ye=long+s(.05)+(1-cB)*s(.1)-cB*s(.07)-R()*s(.04);
                 const m=onHull(rg,th,ym,1.08),e=onHull(rg,th+(R()-.5)*.25,ye,1.04+R()*.1);e[0]*=1-.35*cB;lock([r,onHull(rg,th,(r[1]+ym)/2,1.12),m,e],s(.05+.022*R()),hc(i),{sub:3,n:8,flat:.7,blunt:1});}
             }
         else if(hsK==='lisa'||hsK==='ondulada'||hsK==='cachosLongos'){// longas: lisa (reta), ondulada (ondas) ou cachos longos (espirais)
             const wav=hsK==='ondulada',cl=hsK==='cachosLongos',ys=[1.02,1.0,.95,.9,.84,.78,.72,.66,.6,.54,.5],base=[[.03,.03,-.01],[.09,.08,-.015],[.118,.092,-.03],[.125,.09,-.05],[.13,.07,-.1],[.135,.06,-.125],[.14,.055,-.13],[.14,.05,-.13],[.13,.048,-.13],[.11,.042,-.125],[.08,.032,-.12]];
-            const rg=mkHull(ys,base.map((b,i)=>wav&&ys[i]<.9?[b[0]+Math.sin(i*1.9)*.02,b[1]+.008,b[2]]:cl?[b[0]*.9,b[1]*.85,b[2]]:b),long);rg.push([long-s(.07),X(.028),s(.014),s(-.115)]);hull(rg,hc(0),20);
-            const nl=cl?20:16;for(let i=0;i<nl;i++){const th=Math.PI*.46+i/(nl-1)*Math.PI*1.08,pts=[scalp(th,.55)],cB=(1+Math.cos(th-Math.PI))/2,yEnd=long+(1-cB)*s(.13)-cB*s(.06);
+            const rg=mkHull(ys,base.map((b,i)=>wav&&ys[i]<.9?[b[0]+Math.sin(i*1.9)*.02,b[1]+.008,b[2]]:cl?[b[0]*.9,b[1]*.85,b[2]]:b),long);rg.push([long-s(.07),X(.028),s(.014),s(-.115)]);hull(rg.map(([y,rx,rz,zc])=>[y,rx*.95,rz*.95,zc]),shade(hc(0),-.2),20);// casca só por baixo, mais escura (preenche os vãos)
+            // mechas em duas camadas: a de baixo nasce mais baixa no couro, a de cima nasce no alto e cobre a raiz das outras
+            const nl=cl?24:36;for(let i=0;i<nl;i++){const ly=i%2,th=Math.PI*.44+(i+(ly?.5:0))/(nl-1)*Math.PI*1.12+(R()-.5)*.05,pts=[scalp(th,ly?.75:.42)],cB=(1+Math.cos(th-Math.PI))/2,yEnd=long+(1-cB)*s(.13)-cB*s(.06);
                 // cauda: as mechas das costas descem mais e todas convergem para o meio (ponta em V)
-                for(let k=1;k<=10;k++){const f=k/10,y=s(.92)-(s(.92)-yEnd)*f,p=onHull(rg,th,y,1.04);p[0]*=1-.4*f*f;const tg=[Math.cos(th),0,-Math.sin(th)],nm=[Math.sin(th),0,Math.cos(th)];
+                for(let k=1;k<=10;k++){const f=k/10,y=s(.92)-(s(.92)-yEnd)*f,p=onHull(rg,th,y,1.04);p[0]*=1-.4*f*f;const tg=[Math.cos(th),0,-Math.sin(th)],nm=[Math.sin(th),0,Math.cos(th)];if(ly){const g=s(.006)*(1-f);p[0]+=nm[0]*g;p[2]+=nm[2]*g;}
                     if(wav){const wv=Math.sin(f*Math.PI*3.2+i*.7)*s(.02);p[0]+=tg[0]*wv;p[2]+=tg[2]*wv;}
                     if(cl){const a=f*TAU*4+i,rr=s(.03);p[0]+=(tg[0]*Math.cos(a)+nm[0]*(1+Math.sin(a)))*rr;p[2]+=(tg[2]*Math.cos(a)+nm[2]*(1+Math.sin(a)))*rr;}pts.push(p);}
-                lock(pts,s(cl?.02:wav?.028:.022),hc(i),{sub:cl?4:2,n:6});}
+                lock(pts,s((cl?.02:wav?.03:.027)*(.85+.3*R())),hc(i),{sub:cl?4:2,n:7,flat:.7});}
             }
         else if(hsK==='cachos'){// cachos: nuvem de cachos bem armada
             const RR=s(.125+.035*R()),c=[0,s(.945),hc0[2]-s(.035)],N=95;
@@ -5263,12 +5264,119 @@
         for(let t=0;t<N/3;t++){const a=find(t*3),b=find(t*3+1),c=find(t*3+2);par[b]=a;par[find(c)]=a;}
         const C=new Map();for(let i=0;i<N;i++){const r=find(i);let c=C.get(r);if(!c){c={n:0,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};C.set(r,c);}c.n++;for(let k=0;k<3;k++){c.mn[k]=Math.min(c.mn[k],d[i*10+k]);c.mx[k]=Math.max(c.mx[k],d[i*10+k]);}}
         const small=new Set();C.forEach((c,r)=>{const dg=Math.hypot(c.mx[0]-c.mn[0],c.mx[1]-c.mn[1],c.mx[2]-c.mn[2]),cz=(c.mn[2]+c.mx[2])/2,cy=(c.mn[1]+c.mx[1])/2;if(c.n<900&&dg<H*.07&&cz>ctr[2]&&cy>chin-span*.05&&cy<pv[1]+span*.8)small.add(r);});
-        for(let i=0;i<N;i++){if(!small.has(find(i)))continue;const k=i*10;if(d[k+9]>.6)continue;let rx=d[k]-ctr[0],ry=d[k+1]-ctr[1],rz=d[k+2]-ctr[2];const l=Math.hypot(rx,ry,rz)||1;rx/=l;ry/=l;rz/=l;
-            const w=.62,nx=d[k+3]*(1-w)+rx*w,ny=d[k+4]*(1-w)+ry*w,nz=d[k+5]*(1-w)+rz*w,m=Math.hypot(nx,ny,nz)||1;d[k+3]=nx/m;d[k+4]=ny/m;d[k+5]=nz/m;}
+        // (as peças do rosto seguem a superfície pela escultura; aqui não se mexe mais nas normais delas)
         // partes de cabelo separadas (hairL, hairR, …): o trecho que cai abaixo do queixo também segue o tronco
         for(const n in P){if(!/^hair/i.test(n)||P[n].parent!=='head'||!P[n].data||!P[n].data.length)continue;const M=P[n].data.length/10;best[n]=best[n]||{k:new Int16Array(M).fill(-1),w:new Float32Array(M),nb:[]};
             // vizinho 0 = a própria cabeça (para a mistura), vizinho 1 = tronco
             hang(n,P[n].data);}}
+    // ------------------------------------------------------------ escultura (todas as castas, no rig pronto)
+    // Uma passada de campos suaves sobre a malha já montada, igual para qualquer casta:
+    //  · cabelo: as cascas de cabelo (cabelo longo, chanel, juba…) viram mechas — sulcos que descem do alto da cabeça,
+    //    mechas arredondadas com fios menores por cima, pontas que se separam na barra, sombra nos sulcos;
+    //  · rosto: arco das sobrancelhas, maçãs, leve afundamento abaixo delas, focinho/boca e queixo, mandíbula afinando;
+    //  · pescoço→ombros: trapézio subindo até o pescoço, clavículas e a fossa entre elas.
+    // Como os campos dependem só da posição, vértices repetidos andam juntos (sem rachar a malha), e as peças coladas
+    // (olhos, boca, nariz, joias) acompanham a superfície. As normais são corrigidas pela jacobiana do campo.
+    function warpData(d,F,colF,W){const N=d.length/10,e=1e-4;for(let i=0;i<N;i++){const k=i*10,x=d[k],y=d[k+1],z=d[k+2],w=W?W[i]:1;if(!(w>0))continue;let f0=F(x,y,z);if(!f0)continue;
+        const sc=v=>v?[v[0]*w,v[1]*w,v[2]*w]:[0,0,0];f0=sc(f0);const fx=sc(F(x+e,y,z)),fy=sc(F(x,y+e,z)),fz=sc(F(x,y,z+e));
+        // J = I + dF/dp ; n' = J^{-T} n (via cofatores)
+        const a=1+(fx[0]-f0[0])/e,b=(fy[0]-f0[0])/e,c=(fz[0]-f0[0])/e,dd=(fx[1]-f0[1])/e,ee=1+(fy[1]-f0[1])/e,ff=(fz[1]-f0[1])/e,g=(fx[2]-f0[2])/e,h=(fy[2]-f0[2])/e,ii=1+(fz[2]-f0[2])/e;
+        const C=[ee*ii-ff*h,-(dd*ii-ff*g),dd*h-ee*g,-(b*ii-c*h),a*ii-c*g,-(a*h-b*g),b*ff-c*ee,-(a*ff-c*dd),a*ee-b*dd],nx=d[k+3],ny=d[k+4],nz=d[k+5];
+        let mx=C[0]*nx+C[3]*ny+C[6]*nz,my=C[1]*nx+C[4]*ny+C[7]*nz,mz=C[2]*nx+C[5]*ny+C[8]*nz;const l=Math.hypot(mx,my,mz);
+        d[k]=x+f0[0];d[k+1]=y+f0[1];d[k+2]=z+f0[2];if(l>1e-9){d[k+3]=mx/l;d[k+4]=my/l;d[k+5]=mz/l;}if(colF)colF(d,k,x,y,z);}}
+    const pkey=(x,y,z)=>{const a=Math.round(x*5000),b=Math.round(y*5000),c=Math.round(z*5000);return (a*73856093)^(b*19349663)^(c*83492791)^((a+b*7+c*13)*2654435761);};
+    function compsOf(d){const N=d.length/10,par=new Int32Array(N).map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},first=new Map();
+        for(let i=0;i<N;i++){const kk=pkey(d[i*10],d[i*10+1],d[i*10+2]),f=first.get(kk);if(f===undefined)first.set(kk,i);else par[find(i)]=find(f);}
+        for(let t=0;t<N/3;t++){const a=find(t*3);par[find(t*3+1)]=a;par[find(t*3+2)]=a;}
+        const C=new Map(),id=new Int32Array(N);for(let i=0;i<N;i++){const r=find(i);id[i]=r;let c=C.get(r);if(!c){c={n:0,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9],col:[0,0,0],r};C.set(r,c);}c.n++;for(let k=0;k<3;k++){c.mn[k]=Math.min(c.mn[k],d[i*10+k]);c.mx[k]=Math.max(c.mx[k],d[i*10+k]);c.col[k]+=d[i*10+6+k];}}
+        C.forEach(c=>{c.col=c.col.map(v=>v/c.n);c.dg=Math.hypot(c.mx[0]-c.mn[0],c.mx[1]-c.mn[1],c.mx[2]-c.mn[2]);});return {id,C};}
+    // a cor c é da "família" de h (h clareado ou escurecido)?
+    function hsv(c){const mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]),dl=mx-mn;let h=0;if(dl>1e-6){if(mx===c[0])h=((c[1]-c[2])/dl)%6;else if(mx===c[1])h=(c[2]-c[0])/dl+2;else h=(c[0]-c[1])/dl+4;h/=6;if(h<0)h+=1;}return [h,mx>0?dl/mx:0,mx];}
+    function famOf(c,h){const A=hsv(c),B=hsv(h);if(A[1]<.14||B[1]<.14)return A[1]<.14&&B[1]<.14?Math.abs(A[2]-B[2])*.25:1;let dh=Math.abs(A[0]-B[0]);dh=Math.min(dh,1-dh);return dh*1.1+Math.abs(A[1]-B[1])*.25;}
+    const SCULPT={hair:true,face:true,neck:true};
+    function sculpt(rig){if(rig._sculpted||!rig.parts)return;const P=rig.parts,hd=P.head;if(!hd||!hd.data||hd.data.length<300||!hd.pivot||rig.caste==='diamond')return;
+        Object.defineProperty(rig,'_sculpted',{value:1,enumerable:false});
+        const sm=(x0,x1,x)=>{const t=Math.max(0,Math.min(1,(x-x0)/(x1-x0)));return t*t*(3-2*t);},G=(v,r)=>Math.exp(-(v*v)/(r*r));
+        const d=hd.data,N=d.length/10,pv=hd.pivot;let top=-1e9,zs=0;for(let i=0;i<N;i++){top=Math.max(top,d[i*10+1]);zs+=d[i*10+2];}const span=top-pv[1];if(!(span>0))return;
+        const {id,C}=compsOf(d);
+        // cor do cabelo: a cor que mais cobre o alto da cabeça
+        const SK0=Array.isArray(rig.smoke)?rig.smoke:null,tally=new Map();for(let t=0;t<N/3;t++){if(SK0&&famOf([d[t*30+6],d[t*30+7],d[t*30+8]],SK0)<.05)continue;const k=t*30,cy=(d[k+1]+d[k+11]+d[k+21])/3;if(cy<pv[1]+span*.78)continue;const ax=d[k+10]-d[k],ay=d[k+11]-d[k+1],az=d[k+12]-d[k+2],bx=d[k+20]-d[k],by=d[k+21]-d[k+1],bz=d[k+22]-d[k+2],A=Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx);
+            const key=Math.round(d[k+6]*12)*169+Math.round(d[k+7]*12)*13+Math.round(d[k+8]*12);const v=tally.get(key)||{a:0,c:[d[k+6],d[k+7],d[k+8]]};v.a+=A;tally.set(key,v);}
+        let hc=null,ba=0;tally.forEach(v=>{if(v.a>ba){ba=v.a;hc=v.c;}});
+        // pele: a cor mais comum na frente do rosto, à meia altura
+        const t2=new Map();for(let i=0;i<N;i++){const k=i*10,y=d[k+1];if(y<pv[1]+span*.25||y>pv[1]+span*.6||d[k+5]<.5)continue;const key=Math.round(d[k+6]*12)*169+Math.round(d[k+7]*12)*13+Math.round(d[k+8]*12);const v=t2.get(key)||{n:0,c:[d[k+6],d[k+7],d[k+8]]};v.n++;t2.set(key,v);}
+        let skin=null,bn=0;t2.forEach(v=>{if(v.n>bn&&!(hc&&famOf(v.c,hc)<.05)&&Math.min(v.c[0],v.c[1],v.c[2])<.93){bn=v.n;skin=v.c;}});if(Array.isArray(rig.smoke)&&!(hc&&famOf(rig.smoke,hc)<.05))skin=rig.smoke;
+        const hairSet=new Set();if(hc&&!(skin&&famOf(skin,hc)<.04&&famOf(hc,skin)<.04))C.forEach(c=>{if(c.n>=24&&famOf(c.col,hc)<.07&&!(skin&&famOf(c.col,skin)<.035))hairSet.add(c.r);});
+        // centro e raio da cabeça (pela pele)
+        let cx=0,cy=0,cz=0,cn=0;for(let i=0;i<N;i++){if(hairSet.has(id[i]))continue;const k=i*10;if(d[k+1]<pv[1]+span*.2)continue;cx+=d[k];cy+=d[k+1];cz+=d[k+2];cn++;}
+        if(cn<30){cx=pv[0];cy=pv[1]+span*.5;cz=zs/N;}else{cx/=cn;cy/=cn;cz/=cn;}
+        let R=0;{const v=[];for(let i=0;i<N;i++){if(hairSet.has(id[i]))continue;const k=i*10;if(d[k+1]<cy-span*.1)continue;v.push(Math.hypot(d[k]-cx,d[k+1]-cy,d[k+2]-cz));}v.sort((a,b)=>a-b);R=v.length?v[Math.floor(v.length*.8)]:span*.4;}
+        const H=rig.H||1.4;const DBG={hc,skin,hair:hairSet.size,comps:C.size,R,span};Object.defineProperty(rig,'_sc',{value:DBG,enumerable:false});
+        const KA=(CASTE[rig.caste]||{}).hair,GEOM=/^(block|tri|helm|crystal|diamond)$/.test(KA||'')||rig.caste==='nephrite'||rig.caste==='diamond';
+        const CVC=new Map(),cover=(dd,ids,r)=>{let m=CVC.get(dd);if(!m){m=new Map();for(let i=0;i<ids.length;i++){const x=dd[i*10]-cx,z=dd[i*10+2]-cz;if(x*x+z*z<=R*R*.5625)continue;const b=Math.floor((Math.atan2(x,z)+Math.PI)/(Math.PI/6))%12;let v=m.get(ids[i]);if(!v)m.set(ids[i],v=new Set());v.add(b);}CVC.set(dd,m);}const v=m.get(r);return v?v.size:0;};
+        const shells0=hairSet.size&&!GEOM?[...hairSet].map(r=>C.get(r)).filter(c=>c.n>=260&&c.dg>R*.9&&cover(d,id,c.r)>=5):[],shellSet=new Set(shells0.map(c=>c.r));
+        // ---- rosto
+        if(SCULPT.face){const feats=[];C.forEach(c=>{if(hairSet.has(c.r))return;const mz=(c.mn[2]+c.mx[2])/2,my=(c.mn[1]+c.mx[1])/2,mx=(c.mn[0]+c.mx[0])/2;if(c.n<900&&c.dg<R*.75&&mz>cz+R*.35&&my>cy-R*1.1&&my<cy+R*.9)feats.push([mx,my,mz,c.dg]);});
+            let eyeY=null,mouthY=null,ex=R*.38;if(feats.length>=2){const ys=feats.map(f=>f[1]).sort((a,b)=>a-b),med=ys[Math.floor(ys.length/2)],up=feats.filter(f=>f[1]>=med&&Math.abs(f[0])>R*.12),lo=feats.filter(f=>Math.abs(f[0])<R*.35);
+                if(up.length){eyeY=up.reduce((a,f)=>a+f[1],0)/up.length;ex=Math.max(R*.22,Math.min(R*.6,up.reduce((a,f)=>a+Math.abs(f[0]),0)/up.length));}
+                if(lo.length){const m=lo.reduce((a,f)=>f[1]<a[1]?f:a);mouthY=m[1];}}
+            DBG.feats=feats.length;DBG.eye=eyeY;DBG.mouth=mouthY;DBG.cy=cy;if(eyeY==null)eyeY=cy+R*.05;if(mouthY==null||eyeY-mouthY<R*.25)mouthY=eyeY-R*.55;const Fu=Math.min(R*.9,eyeY-mouthY),neckTop=pv[1]+span*.05;
+            const Ff=(x,y,z)=>{if(y<neckTop)return null;const rx=x-cx,ry=y-cy,rz=z-cz,rl=Math.hypot(rx,ry,rz)||1,wF=sm(cz-R*.05,cz+R*.55,z);if(wF<=0)return null;const ax=Math.abs(rx);
+                let m=.090*Fu*G(y-(eyeY+.34*Fu),.17*Fu)*G(rx,1.6*ex)// sobrancelha
+                    +.117*Fu*G(Math.hypot(ax-1.05*ex,y-(eyeY-.4*Fu)),.32*Fu)// maçãs
+                    -.015*Fu*G(Math.hypot(ax-1.2*ex,y-(mouthY+.06*Fu)),.26*Fu)// abaixo das maçãs
+                    +.054*Fu*G(Math.hypot(rx,y-mouthY),.42*Fu)// boca
+                    +.081*Fu*G(Math.hypot(rx,y-(mouthY-.44*Fu)),.24*Fu)// queixo
+                    -.008*Fu*G(Math.hypot(ax-.55*ex,y-(eyeY+.02*Fu)),.2*Fu);// fundo dos olhos
+                m*=wF;const jaw=-.126*Fu*sm(mouthY+.15*Fu,mouthY-.55*Fu,y)*sm(.25*ex,1.7*ex,ax)*sm(cz-R*.6,cz+R*.2,z)*sm(neckTop,neckTop+.15*Fu,y);
+                return [rx/rl*m+Math.sign(rx)*jaw,ry/rl*m,rz/rl*m];};
+            const tmp=[];for(let i=0;i<N;i++)if(!shellSet.has(id[i]))tmp.push(i);
+            // aplica só fora do cabelo
+            const sub=new Float32Array(tmp.length*10);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)sub[j*10+q]=d[i*10+q];});warpData(sub,Ff);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)d[i*10+q]=sub[j*10+q];});}
+        // ---- cabelo
+        if(SCULPT.hair&&shells0.length){const shells=shells0;
+            const parts=[{d,ids:id,set:new Set(shells.map(c=>c.r)),own:hd}];
+            for(const n in P){if(!/^hair/i.test(n)||!P[n].data||P[n].data.length<3000)continue;const cc=compsOf(P[n].data),st=new Set();cc.C.forEach(c=>{if(c.n>=260&&c.dg>R*.9&&(!hc||famOf(c.col,hc)<.09)&&cover(P[n].data,cc.id,c.r)>=3)st.add(c.r);});if(st.size)parts.push({d:P[n].data,ids:cc.id,set:st,own:P[n]});}
+            DBG.shells=shells.map(c=>c.n);const K=Math.max(9,Math.min(15,Math.round(R/H*120))),A=R*.085,tgt=2*Math.PI*R/(K*5);
+            parts.forEach(pp=>{{// subdivide as cascas até as arestas ficarem menores que um quinto de mecha
+                    const src=pp.d,T=src.length/30,keep=[],sh=[];let el=0,ne=0;for(let t=0;t<T;t++){if(pp.set.has(pp.ids[t*3])){sh.push(t);for(let a=0;a<3;a++){const i=t*30+a*10,j=t*30+((a+1)%3)*10;el+=Math.hypot(src[i]-src[j],src[i+1]-src[j+1],src[i+2]-src[j+2]);ne++;}}else keep.push(t);}
+                    let lv=0,me=ne?el/ne:0,nv=sh.length*3;while(me>tgt&&lv<2&&nv*4<=36000){me/=2;lv++;nv*=4;}
+                    if(lv){let tri=sh.map(t=>[0,1,2].map(a=>Array.from(src.subarray?src.subarray(t*30+a*10,t*30+a*10+10):src.slice(t*30+a*10,t*30+a*10+10))));
+                        const mid=(a,b)=>{const m=a.map((v,q)=>(v+b[q])/2),l=Math.hypot(m[3],m[4],m[5])||1;m[3]/=l;m[4]/=l;m[5]/=l;return m;};
+                        for(let L=0;L<lv;L++){const nt=[];tri.forEach(([a,b,c])=>{const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);nt.push([a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]);});tri=nt;}
+                        const out=[],ids=[];keep.forEach(t=>{for(let q=0;q<30;q++)out.push(src[t*30+q]);ids.push(-1,-1,-1);});const tag=[...pp.set][0];tri.forEach(T3=>T3.forEach(v=>{for(let q=0;q<10;q++)out.push(v[q]);ids.push(tag);}));
+                        pp.d=out;pp.ids=Int32Array.from(ids);pp.set=new Set([tag]);pp.own.data=out;}}
+                const dd=pp.d,M=dd.length/10;
+                // barra do cabelo por ângulo (para as pontas)
+                const NB=72,yb=new Float32Array(NB).fill(1e9),ph=(x,z)=>Math.atan2(x-cx,z-cz),bin=f=>((Math.floor((f+Math.PI)/(2*Math.PI)*NB)%NB)+NB)%NB;
+                for(let i=0;i<M;i++){if(!pp.set.has(pp.ids[i]))continue;const k=i*10;const b=bin(ph(dd[k],dd[k+2]));yb[b]=Math.min(yb[b],dd[k+1]);}
+                for(let b=0;b<NB;b++)if(yb[b]>1e8){let j=1;while(j<NB&&yb[(b+j)%NB]>1e8&&yb[(b-j+NB)%NB]>1e8)j++;yb[b]=Math.min(yb[(b+j)%NB],yb[(b-j+NB)%NB]);}
+                const ybAt=f=>{const u=(f+Math.PI)/(2*Math.PI)*NB-.5,i0=Math.floor(u),t=u-i0,a=yb[((i0%NB)+NB)%NB],b=yb[(((i0+1)%NB)+NB)%NB];return a+(b-a)*t;};
+                const prof=u=>{const s1=Math.abs(Math.sin(u/2));return Math.sqrt(s1);};
+                const Fh=(x,y,z)=>{const rx=x-cx,ry=y-cy,rz=z-cz,f=Math.atan2(rx,rz),rl=Math.hypot(rx,ry,rz)||1,hr=Math.hypot(rx,rz),crown=sm(.2*R,.7*R,hr)*(1-(1-sm(.5,1.1,Math.abs(f)))*(1-sm(.15*R,.45*R,ry)));
+                    const u=K*f+1.1*Math.sin(ry/R*1.6+f*2),u2=(2*K+1)*f+1.6*Math.sin(ry/R*2.1+f);
+                    const h=prof(u),h2=prof(u2),m=(A*h+A*.18*h2)*crown*(1+.7*sm(0,-2*R,ry));
+                    const yb0=ybAt(f),band=R*.55,tb=(y-yb0)/band,tip=(tb<1?(1-sm(0,1,tb)):0)*sm(.3*R,.8*R,hr)*sm(.9,1.5,Math.abs(f));
+                    const lift=tip*R*.3*(1-h)*(1-h)*(.6+.4*Math.abs(Math.sin(f*7.3)));// mechas pontudas na barra
+                    const pull=tip*R*.06*h;// as pontas se juntam para dentro
+                    return [rx/rl*(m-pull),ry/rl*(m-pull)+lift,rz/rl*(m-pull)];};
+                const colF=(D,k,x,y,z)=>{const rx=x-cx,ry=y-cy,rz=z-cz,f=Math.atan2(rx,rz),u=K*f+1.1*Math.sin(ry/R*1.6+f*2),h=prof(u),cl=Math.floor((u+Math.PI*40)/(2*Math.PI)),j=Math.sin(cl*12.9898)*43758.5453,jr=(j-Math.floor(j))-.5;
+                    const cw=sm(.2*R,.7*R,Math.hypot(rx,rz)),kk=1+((.7+.3*h)*(1+.1*jr)-1)*cw;for(let q=6;q<9;q++)D[k+q]=Math.max(0,Math.min(1,D[k+q]*kk));};
+                const idx=[];for(let i=0;i<M;i++)if(pp.set.has(pp.ids[i]))idx.push(i);const sub=new Float32Array(idx.length*10);idx.forEach((i,j)=>{for(let q=0;q<10;q++)sub[j*10+q]=dd[i*10+q];});
+                // só os vértices com cor de cabelo; onde encostam na pele (mesma posição) ficam parados, para não rachar
+                const CF=new Map(),isH=j=>{const ck=Math.round(sub[j*10+6]*255)*65536+Math.round(sub[j*10+7]*255)*256+Math.round(sub[j*10+8]*255);let v=CF.get(ck);if(v===undefined){const c=[sub[j*10+6],sub[j*10+7],sub[j*10+8]];v=famOf(c,hc)<.08&&!(skin&&famOf(c,skin)<.05)?1:0;CF.set(ck,v);}return v;},KW=new Map(),Wt=new Float32Array(idx.length),KK=new Float64Array(idx.length);
+                for(let j=0;j<idx.length;j++){const kk=pkey(sub[j*10],sub[j*10+1],sub[j*10+2]);KK[j]=kk;const hv=isH(j);KW.set(kk,Math.min(KW.has(kk)?KW.get(kk):1,hv));}
+                for(let j=0;j<idx.length;j++)Wt[j]=KW.get(KK[j]);
+                DBG.hw=(DBG.hw||[]).concat([Wt.reduce((a,v)=>a+(v>0),0)+'/'+Wt.length]);const colW=(D,k,x,y,z)=>{if(Wt[k/10]>0)colF(D,k,x,y,z);};warpData(sub,Fh,colW,Wt);idx.forEach((i,j)=>{for(let q=0;q<10;q++)dd[i*10+q]=sub[j*10+q];});});}
+        // ---- pescoço → ombros
+        const B=P.body;if(SCULPT.neck&&B&&B.data&&B.data.length>300&&P.armL&&P.armR&&P.armL.pivot&&P.armR.pivot){const bd=B.data,BN=bd.length/10,sw=Math.abs(P.armL.pivot[0]-P.armR.pivot[0])/2,bx=(P.armL.pivot[0]+P.armR.pivot[0])/2;
+            let rn=R*.4;{const v=[];for(let i=0;i<N;i++){const k=i*10,y=d[k+1];if(y>pv[1]&&y<pv[1]+span*.15)v.push(Math.hypot(d[k]-pv[0],d[k+2]-pv[2]));}v.sort((a,b)=>a-b);if(v.length>8)rn=v[Math.floor(v.length*.3)];}
+            let topY=-1e9,bz0=0,bzn=0;for(let i=0;i<BN;i++){const k=i*10;if(Math.abs(bd[k]-bx)<sw*.8){topY=Math.max(topY,bd[k+1]);bz0+=bd[k+2];bzn++;}}const bzc=bzn?bz0/bzn:pv[2];
+            if(sw>rn*1.4&&topY>-1e8&&topY-pv[1]<span*.6){const Fb=(x,y,z)=>{const ax=Math.abs(x-pv[0]),dn=Math.hypot(ax,(z-pv[2])*1.25),wy=sm(topY-rn*1.3,topY,y);if(wy<=0&&y<topY-rn*2)return null;
+                    const lift=rn*.42*(1-sm(rn*.9,sw*.92,dn))*sm(rn*.55,rn*1.05,dn)*wy;// trapézio
+                    const fr=sm(bzc,bzc+rn*1.2,z),clav=rn*.16*G(y-(topY-rn*.55),rn*.22)*sm(rn*.7,rn*1.3,ax)*(1-sm(sw*.5,sw*.8,ax))*fr,notch=-rn*.12*G(Math.hypot(ax,y-(topY-rn*.3)),rn*.32)*fr;
+                    return [0,lift,clav+notch];};
+                warpData(bd,Fb);}}}
     function joints(rig){if(!rig||!rig.parts)return null;if(rig._jw!==undefined)return rig._jw;const cs=rig.caste||(rig.desc&&rig.desc.caste);
         const def=v=>Object.defineProperty(rig,'_jw',{value:v,enumerable:false,configurable:true});
         if(!(SKIN.all||SKIN.on.has(cs)||SKIN.on.has(rig.desc&&rig.desc.caste))){def(null);return null;}
@@ -5780,9 +5888,9 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         version:'anatomia-1',
         mesh,hex,mix,shade,CASTE,casteOf,heightOf,seedOf,TOPAZ_VAR,QZ_VAR,
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
-        iceWallMesh,propMesh,rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
+        iceWallMesh,propMesh,rig(o){o=o||{};const f=RIG[o.caste];const r=f&&!o.generic?f(o):null;if(r&&!o.noSculpt)try{sculpt(r);}catch(e){if(typeof console!=='undefined')console.warn('sculpt',o.caste,e);}return r;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Articulações contínuas: joints(rig), jointMats(jw,n,M), SKIN_VS; SKIN.on = castas ligadas (SKIN.all liga todas)
-        joints,jointMats,SKIN_VS,SKIN,
+        joints,jointMats,SKIN_VS,SKIN,SCULPT,sculpt,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
         poofInfo,poofAt,reformMat,pearlCustom:PEARL_CUSTOM,pearlGemFromOwner,pearlCushion,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
