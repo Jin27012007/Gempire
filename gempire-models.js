@@ -1158,7 +1158,7 @@
         const col=(k,i)=>{const v=o[k+'Color'+(i?'2':'')]||(o.colors&&o.colors[k]&&o.colors[k][i]);return v?hex(v):DEF[k][i];};
         const C={};Object.keys(DEF).forEach(k=>C[k]=[col(k,0),col(k,1)]);if(o.hairColor&&!o.colors)C.hair[0]=hairC;if(!o.fringeColor&&!(o.colors&&o.colors.fringe))C.fringe=C.hair.slice();
         const sd=o.gemSide===1||o.gemSide===-1?o.gemSide:R()<.5?-1:1,gemAt=o.gemAt&&PEARL_GEMS.includes(o.gemAt)?o.gemAt:o.first&&o.ownerGemPos!=null?pearlGemFromOwner(o.ownerGemPos):PEARL_GEMS[Math.floor(R()*PEARL_GEMS.length)%PEARL_GEMS.length];
-        const RB=slimRig(quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:'nenhuma',outfit:'macacao',marks:false}),.6);
+        const RB=slimRig(quartzRig({caste:'quartz',seed:o.seed,height:H,weapon:'nenhuma',outfit:'macacao',marks:false}),.52);// ombros mais estreitos: o braço encosta na caixa torácica (sem tronco em T)
         // pernas mais longas: remapeia a altura das juntas (pés no chão, ombros e pescoço sobem um pouco)
         const YM=[[0,0],[.07,.07],[.245,.28],[.46,.515],[.5,.55],[.555,.6],[.71,.745],[.79,.79],[9,9]],ym=y=>{const u=y/H;for(let k=0;k<YM.length-1;k++)if(u<=YM[k+1][0]){const f=(u-YM[k][0])/(YM[k+1][0]-YM[k][0]);return H*(YM[k][1]+(YM[k+1][1]-YM[k][1])*f);}return y;},sy=p=>[p[0],ym(p[1]),p[2]];
         for(const n in RB.parts){const pp=RB.parts[n];if(pp.pivot)pp.pivot=sy(pp.pivot);}
@@ -1188,7 +1188,7 @@
             pts.push([p[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*r,p[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*r,p[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*r,s(th)]);}tube(mb,pts,5,()=>cl,{});};
         const stripes=(c1,c2,w)=>p=>Math.floor(p[1]/s(w||.022))%2?c1:c2;
         // ---------------- tronco estreito (cintura fina, curva suave do peito) e quadril em gota
-        const TR=[[bodyY-s(.04),s(.05),s(.038)],[bodyY,s(.041),s(.032)],[bodyY+s(.05),s(.044),s(.034)],[SY-s(.065),s(.05),s(.04)],[SY-s(.035),s(.053),s(.039)],[SY-s(.016),sw*.88,s(.035)],[SY-s(.002),sw*.82,s(.031)],[SY+s(.01),sw*.66,s(.026)],[SY+s(.02),sw*.46,s(.021)],[SY+s(.029),sw*.27,s(.017)],[SY+s(.037),s(.017),s(.0135)],[SY+s(.046),s(.0128),s(.0118)]];// ombros: o trapézio desce em curva do pescoço até a ponta do ombro (sem prateleira reta)
+        const TR=[[bodyY-s(.04),s(.05),s(.038)],[bodyY,s(.041),s(.032)],[bodyY+s(.05),s(.045),s(.035)],[SY-s(.075),s(.053),s(.041)],[SY-s(.045),s(.06),s(.042)],[SY-s(.028),sw*.84,s(.04)],[SY-s(.016),sw*.9,s(.036)],[SY-s(.002),sw*.82,s(.031)],[SY+s(.01),sw*.66,s(.026)],[SY+s(.02),sw*.46,s(.021)],[SY+s(.029),sw*.27,s(.017)],[SY+s(.037),s(.017),s(.0135)],[SY+s(.046),s(.0128),s(.0118)]];// ombros: o trapézio desce em curva do pescoço até a ponta do ombro (sem prateleira reta)
         const TS=lathe(B,TR,24,()=>skin);
         const trAt=y=>{if(y<=TR[0][0])return [TR[0][1],TR[0][2]];for(let k=0;k<TR.length-1;k++)if(y<=TR[k+1][0]){const f=(y-TR[k][0])/(TR[k+1][0]-TR[k][0]);return [TR[k][1]+(TR[k+1][1]-TR[k][1])*f,TR[k][2]+(TR[k+1][2]-TR[k][2])*f];}const L=TR[TR.length-1];return [L[1],L[2]];};
         const HR=[[hipY-s(.065),s(.026),s(.024)],[hipY-s(.045),s(.047),s(.038)],[hipY-s(.012),s(.058),s(.043)],[hipY+s(.022),s(.054),s(.04)],[bodyY-s(.03),s(.05),s(.038)]];
@@ -1337,9 +1337,9 @@
         [-1,1].forEach(e=>{const L=e>0?'L':'R',S=AR[L].S,E=AR[L].E,F=AR[L].F,d=V3.norm(V3.sub(F,E)),am=P['arm'+L],fm=P['fore'+L];
             // ombro: o deltoide sai da curva do tronco e afina para dentro do braço (sem bola solta)
             const da=V3.norm(V3.sub(E,S)),dS=(k)=>V3.add(S,V3.mul(da,s(k))),M1=V3.add(S,V3.mul(V3.sub(E,S),.45)),c0=[S[0]-e*s(.007),S[1]-s(.012),S[2]],
-                UA=[[S[0]-e*s(.001),S[1]-s(.014),S[2],s(.0172)],[...dS(.03),s(.019)],[...dS(.075),s(.0165)],[M1[0],M1[1],M1[2],s(.015)],[E[0],E[1],E[2],s(.0125)]],
+                UA=[[S[0]-e*s(.001),S[1]-s(.014),S[2],s(.0195)],[...dS(.03),s(.0205)],[...dS(.075),s(.0175)],[M1[0],M1[1],M1[2],s(.0155)],[E[0],E[1],E[2],s(.0128)]],
                 M2=V3.add(E,V3.mul(V3.sub(F,E),.35)),FA=[[E[0],E[1],E[2],s(.0125)],[M2[0],M2[1],M2[2],s(.012)],[F[0],F[1],F[2],s(.0085)]];
-            ell(am,[S[0]-e*s(.002),S[1]-s(.012),S[2]],s(.016),s(.016),s(.017),skin,0,{lat:7,lon:12});tube(am,[[c0[0],c0[1],c0[2],s(.012)]].concat(UA),14,()=>skin,{});
+            ell(am,[S[0]-e*s(.002),S[1]-s(.012),S[2]],s(.019),s(.018),s(.019),skin,0,{lat:7,lon:12});tube(am,[[c0[0],c0[1],c0[2],s(.014)]].concat(UA),14,()=>skin,{});
             ell(fm,E,s(.0125),s(.0125),s(.0125),skin,0,{lat:6,lon:10});tube(fm,FA,12,()=>skin,{});
             const hc=V3.add(F,V3.mul(d,s(.026)));tube(fm,[[F[0],F[1],F[2],s(.0085)],[hc[0],hc[1]+s(.008),hc[2],s(.0085)]],8,()=>handC,{});
             ell(fm,hc,s(.0075),s(.02),s(.015),handC,0,{lat:6,lon:10});
