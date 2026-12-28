@@ -181,8 +181,8 @@
         else if(a==='name')st.name=t.value;}
 
     // ------------------------------------------------------------ prévia 3D (o mesmo modelo do jogo)
-    const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
-        'void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
+    const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireModels.SKIN_VS+
+        'void main(){mat4 Mx=gSkin(uM);vec4 w=Mx*vec4(aP,1.0);vW=w.xyz;vN=mat3(Mx)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
     const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;uniform vec3 uEye;uniform float uA;uniform float uGlow;'+window.GempireLook.GLSL+
         'void main(){vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;vec3 L1=normalize(vec3(-.55,.65,.6));vec3 L2=normalize(vec3(.7,.2,.4));'+
         'float hemi=.5+.5*n.y;vec3 amb=mix(vec3(.24,.2,.34),vec3(.52,.48,.62),hemi);float ndl=dot(n,L1);vec3 col=gLit(vC,amb*.9,vec3(.8,.76,.72),ndl,vec3(.58,.48,1.))+vC*max(dot(n,L2),0.)*vec3(.3,.32,.45);'+
@@ -190,15 +190,16 @@
     function initGL(){gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false});if(!gl)return;
         const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
         const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);
-        const u={},a={};['uVP','uM','uEye','uA','uGlow'].forEach(n=>u[n]=gl.getUniformLocation(p,n));['aP','aN','aC','aE'].forEach(n=>a[n]=gl.getAttribLocation(p,n));prog={p,u,a};}
+        const u={},a={};['uVP','uM','uEye','uA','uGlow','uJ[0]'].forEach(n=>u[n]=gl.getUniformLocation(p,n));['aP','aN','aC','aE','aJ'].forEach(n=>{const l=gl.getAttribLocation(p,n);if(l>=0)a[n]=l;});prog={p,u,a};}
     function upload(d){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return {b,n:d.length/10};}
-    function rebuild(){const r=rigOf(st.L,st.seed);if(!r)return;if(st.bufs&&gl)Object.values(st.bufs).forEach(x=>gl.deleteBuffer(x.b));st.rig=r;st.bufs={};if(gl)Object.keys(r.parts).forEach(n=>st.bufs[n]=upload(r.parts[n].data));st.dirty=false;}
+    function rebuild(){const r=rigOf(st.L,st.seed);if(!r)return;if(st.bufs&&gl)Object.values(st.bufs).forEach(x=>gl.deleteBuffer(x.b));st.rig=r;st.bufs={};let jw=null;try{jw=M().joints&&M().joints(r);}catch(e){}if(gl)Object.keys(r.parts).forEach(n=>{st.bufs[n]=upload(r.parts[n].data);if(jw&&jw[n]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,jw[n].J,gl.STATIC_DRAW);st.bufs[n].J={b,nb:jw[n].nb};}});st.dirty=false;}
     const persp=(fy,a,n,f)=>{const t=1/Math.tan(fy/2),nf=1/(n-f);return [t/a,0,0,0,0,t,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0];};
     const mul=(a,b)=>{const o=new Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
     function lookAt(e,t){const f=norm([t[0]-e[0],t[1]-e[1],t[2]-e[2]]),sv=norm(cross(f,[0,1,0])),u=cross(sv,f);
         return [sv[0],u[0],-f[0],0,sv[1],u[1],-f[1],0,sv[2],u[2],-f[2],0,-dot(sv,e),-dot(u,e),dot(f,e),1];}
     const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-    function draw(b,Mx,alpha,glow){const a=prog.a,u=prog.u;gl.bindBuffer(gl.ARRAY_BUFFER,b.b);
+    let SKM=null;const JF=new Float32Array(64);
+    function draw(b,Mx,alpha,glow){const a=prog.a,u=prog.u;if(a.aJ!==undefined){if(b.J&&SKM){gl.bindBuffer(gl.ARRAY_BUFFER,b.J.b);gl.enableVertexAttribArray(a.aJ);gl.vertexAttribPointer(a.aJ,2,gl.FLOAT,false,8,0);JF.fill(0);b.J.nb.forEach((m,k)=>{const q=SKM[m];if(q)JF.set(q,k*16);});gl.uniformMatrix4fv(u['uJ[0]'],false,JF);}else{gl.disableVertexAttribArray(a.aJ);gl.vertexAttrib2f(a.aJ,0,0);}}gl.bindBuffer(gl.ARRAY_BUFFER,b.b);
         gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(a.aN);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,40,12);
         gl.enableVertexAttribArray(a.aC);gl.vertexAttribPointer(a.aC,3,gl.FLOAT,false,40,24);gl.enableVertexAttribArray(a.aE);gl.vertexAttribPointer(a.aE,1,gl.FLOAT,false,40,36);
         gl.uniformMatrix4fv(u.uM,false,Mx);gl.uniform1f(u.uA,alpha);gl.uniform1f(u.uGlow,glow||0);gl.drawArrays(gl.TRIANGLES,0,b.n);}
@@ -211,7 +212,7 @@
         gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
         gl.useProgram(prog.p);gl.uniformMatrix4fv(prog.u.uVP,false,VP);gl.uniform3fv(prog.u.uEye,eye);
         const clip=st.rig.clips&&st.rig.clips.includes(st.anim)?st.anim:'idle',ct=st.anim==='idle'||st.anim==='walk'?t:t-st.t0;let PM;try{PM=M().poseMatrices(st.rig,clip,ct,{});}catch(e){PM={};}
-        const ap=[];for(const n in st.bufs){const pt=st.rig.parts[n];if(!PM[n])continue;if(pt.alpha)ap.push(n);else draw(st.bufs[n],PM[n],1,0);}
+        SKM=PM;const ap=[];for(const n in st.bufs){const pt=st.rig.parts[n];if(!PM[n])continue;if(pt.alpha)ap.push(n);else draw(st.bufs[n],PM[n],1,0);}
         if(ap.length){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);ap.forEach(n=>draw(st.bufs[n],PM[n],st.rig.parts[n].alpha,0));gl.depthMask(true);gl.disable(gl.BLEND);}}
 
     // ------------------------------------------------------------ abrir, formar e fechar

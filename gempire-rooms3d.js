@@ -228,7 +228,7 @@
     // ------------------------------------------------------------ malhas das Gems (cache)
     const meshCache=new Map();
     // Modelos articulados (rig): uma malha por parte, animadas por GempireModels.poseMatrices.
-    function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));attachJ(rig,b);r={rig,b,n:0};meshCache.set(k,r);}return r;}
+    function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;try{M().joints&&M().joints(rig);}catch(e){}const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));attachJ(rig,b);r={rig,b,n:0};meshCache.set(k,r);}return r;}
     function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
     function shipMesh(){const K='ship|'+C.key;let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,C.pillar,.1,{col2:C.pillar2});mb.box(-2.4,-.15,-.6,2.4,.15,.6,C.dais,.05);mb.crystal(0,.1,-2,.3,.4,.4,4,C.glow,.7);
         // girar para ficar deitada (eixo z)

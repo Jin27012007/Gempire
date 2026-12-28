@@ -5225,7 +5225,50 @@
     // que nasce dentro do tronco acompanha o tronco (não fura a pele quando o braço sobe).
     // joints(rig) → {parte:{nb:[nomes até 4], J:Float32Array(2 por vértice: índice do vizinho, peso)}} ou null.
     const FLESH=new Set(['hips','body','head','legL','legR','shinL','shinR','footL','footR','armL','armR','foreL','foreR','handL','handR']);
-    const SKIN={on:new Set(['quartz','ruby','agate','amethyst','jasper']),all:false};
+    const SKIN={on:new Set(['quartz','ruby','agate','amethyst','jasper']),all:true};
+    // Costura da junta: deixa a superfície contínua onde duas partes se encontram (sem "linha de encaixe").
+    // 1) mede o raio de cada lado no plano da junta; 2) iguala os raios ali (a do pai só se for um tubo em volta do eixo);
+    // 3) recolhe para dentro o trecho de cada parte que passa para o lado da outra (fica escondido); 4) as normais perto do
+    // plano viram radiais ao eixo nos dois lados, então a luz não marca a emenda; 5) no pescoço, o alto do tronco sobe num
+    // filete que abraça o pescoço (trapézio), em vez de um cilindro espetado num plano.
+    function seam(P,c,pn,j,a,r,H){const sm=(x0,x1,x)=>{const t=Math.max(0,Math.min(1,(x-x0)/(x1-x0)));return t*t*(3-2*t);};
+        const geo=d=>{const N=d.length/10,out=[];for(let i=0;i<N;i++){const k=i*10,vx=d[k]-j[0],vy=d[k+1]-j[1],vz=d[k+2]-j[2],t=vx*a[0]+vy*a[1]+vz*a[2],px=vx-t*a[0],py=vy-t*a[1],pz=vz-t*a[2],pp=Math.hypot(px,py,pz);out.push([t,pp,px,py,pz]);}return out;};
+        const med=(G,f)=>{const v=G.filter(f).map(g=>g[1]).sort((x,y)=>x-y);return v.length>=6?{m:v[Math.floor(v.length*.5)],cv:(v[Math.floor(v.length*.85)]-v[Math.floor(v.length*.15)])/(v[Math.floor(v.length*.5)]||1),n:v.length}:null;};
+        const dc=P[c].data,dp=P[pn].data,GC=geo(dc),GP=geo(dp);
+        const rc=med(GC,g=>g[0]>=0&&g[0]<.45*r&&g[1]<2.2*r);if(!rc)return;
+        const rp=med(GP,g=>g[0]<=0&&g[0]>-.45*r&&g[1]<2.2*r&&g[1]>.25*r),tub=rp&&rp.cv<.45&&rp.m>rc.m*.6&&rp.m<rc.m*1.7,R0=tub?(rc.m+rp.m)/2:rc.m;
+        const fix=(d,G,rr,side,normals)=>{for(let i=0;i<G.length;i++){const [t,pp,px,py,pz]=G[i];if(Math.abs(t)>1.3*r||pp<.5*rr||pp>1.75*rr)continue;const k=i*10;if((d[k+3]*px+d[k+4]*py+d[k+5]*pz)/pp<.55)continue;const g=1-sm(0,1.3*r,Math.abs(t));
+            let f=1+(R0/rr-1)*g;const away=side*t;if(away>0)f*=1-.1*sm(0,.9*r,away);
+            const ux=px/pp,uy=py/pp,uz=pz/pp,np=pp*f;d[k]=j[0]+a[0]*t+ux*np;d[k+1]=j[1]+a[1]*t+uy*np;d[k+2]=j[2]+a[2]*t+uz*np;
+            if(normals){const gn=(1-sm(.15*r,1.1*r,Math.abs(t)))*.92,nx=d[k+3]+(ux-d[k+3])*gn,ny=d[k+4]+(uy-d[k+4])*gn,nz=d[k+5]+(uz-d[k+5])*gn,l=Math.hypot(nx,ny,nz)||1;d[k+3]=nx/l;d[k+4]=ny/l;d[k+5]=nz/l;}}};
+        fix(dc,GC,rc.m,-1,true);if(tub)fix(dp,GP,rp.m,1,true);
+        if(c==='head'&&!tub){// filete do pescoço: o alto do tronco em volta do pescoço sobe e se curva até ele
+            for(let i=0;i<GP.length;i++){const [t,pp]=GP[i];if(t<-1.6*r||t>.6*r||pp<rc.m*.9||pp>rc.m*2.6)continue;const k=i*10,w=(1-sm(rc.m*.95,rc.m*2.6,pp))*(1-sm(-1.6*r,-.2*r,-t)),lift=w*r*.55;
+                dp[k]+=a[0]*lift;dp[k+1]+=a[1]*lift;dp[k+2]+=a[2]*lift;const ux=GP[i][2]/pp,uy=GP[i][3]/pp,uz=GP[i][4]/pp,tw=w*.55,nx=dp[k+3]*(1-tw)+(ux*.6+a[0]*.8)*tw,ny=dp[k+4]*(1-tw)+(uy*.6+a[1]*.8)*tw,nz=dp[k+5]*(1-tw)+(uz*.6+a[2]*.8)*tw,l=Math.hypot(nx,ny,nz)||1;dp[k+3]=nx/l;dp[k+4]=ny/l;dp[k+5]=nz/l;}}}
+    // Cabelo e rosto (todas as castas):
+    // · mechas que caem abaixo do queixo (cabelo longo, partes "hair*") seguem em parte o tronco: quando a cabeça vira ou
+    //   inclina, o comprimento fica para trás como cabelo de verdade (inércia sem simulação, o mesmo em todo quadro);
+    // · olhos, boca, sobrancelhas, nariz e marcas (peças pequenas sobre a cabeça) passam a ter a normal da superfície da
+    //   cabeça na borda e meio-termo no centro: a luz os trata como pintados/esculpidos no rosto, não como adesivos colados.
+    function hairAndFace(rig,best,put,H,sm){const P=rig.parts,hd=P.head;if(!hd||!hd.data||!hd.data.length||!hd.pivot||!P.body)return;
+        const d=hd.data,N=d.length/10,pv=hd.pivot;let top=-1e9;for(let i=0;i<N;i++)top=Math.max(top,d[i*10+1]);const span=top-pv[1];if(!(span>0))return;
+        const chin=pv[1]+span*.28,ctr=[pv[0],pv[1]+span*.45,pv[2]+span*.05];
+        let rn=H*.04;{const v=[];for(let i=0;i<N;i++){const y=d[i*10+1];if(y>pv[1]&&y<chin)v.push(Math.hypot(d[i*10]-pv[0],d[i*10+2]-pv[2]));}v.sort((x,y)=>x-y);if(v.length>8)rn=v[Math.floor(v.length*.25)];}
+        const hang=(n,dd)=>{const M=dd.length/10;for(let i=0;i<M;i++){const x=dd[i*10],y=dd[i*10+1],z=dd[i*10+2];if(y>chin)continue;const pp=Math.hypot(x-pv[0],z-pv[2]);if(pp<rn*1.7&&y>pv[1]-span*.1)continue;
+            put(n,i,'body',.6*sm(chin,chin-H*.24,y)*sm(rn*1.2,rn*2.2,pp+Math.max(0,pv[1]-y)));}};
+        if(best.head)hang('head',d);
+        // peças pequenas do rosto: componentes conectados pequenos perto da superfície da cabeça
+        const q=v=>Math.round(v*5000),key=i=>q(d[i*10])+','+q(d[i*10+1])+','+q(d[i*10+2]),par=new Int32Array(N).map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},first=new Map();
+        for(let i=0;i<N;i++){const k=key(i),f=first.get(k);if(f===undefined)first.set(k,i);else par[find(i)]=find(f);}
+        for(let t=0;t<N/3;t++){const a=find(t*3),b=find(t*3+1),c=find(t*3+2);par[b]=a;par[find(c)]=a;}
+        const C=new Map();for(let i=0;i<N;i++){const r=find(i);let c=C.get(r);if(!c){c={n:0,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};C.set(r,c);}c.n++;for(let k=0;k<3;k++){c.mn[k]=Math.min(c.mn[k],d[i*10+k]);c.mx[k]=Math.max(c.mx[k],d[i*10+k]);}}
+        const small=new Set();C.forEach((c,r)=>{const dg=Math.hypot(c.mx[0]-c.mn[0],c.mx[1]-c.mn[1],c.mx[2]-c.mn[2]),cz=(c.mn[2]+c.mx[2])/2,cy=(c.mn[1]+c.mx[1])/2;if(c.n<900&&dg<H*.07&&cz>ctr[2]&&cy>chin-span*.05&&cy<pv[1]+span*.8)small.add(r);});
+        for(let i=0;i<N;i++){if(!small.has(find(i)))continue;const k=i*10;if(d[k+9]>.6)continue;let rx=d[k]-ctr[0],ry=d[k+1]-ctr[1],rz=d[k+2]-ctr[2];const l=Math.hypot(rx,ry,rz)||1;rx/=l;ry/=l;rz/=l;
+            const w=.62,nx=d[k+3]*(1-w)+rx*w,ny=d[k+4]*(1-w)+ry*w,nz=d[k+5]*(1-w)+rz*w,m=Math.hypot(nx,ny,nz)||1;d[k+3]=nx/m;d[k+4]=ny/m;d[k+5]=nz/m;}
+        // partes de cabelo separadas (hairL, hairR, …): o trecho que cai abaixo do queixo também segue o tronco
+        for(const n in P){if(!/^hair/i.test(n)||P[n].parent!=='head'||!P[n].data||!P[n].data.length)continue;const M=P[n].data.length/10;best[n]=best[n]||{k:new Int16Array(M).fill(-1),w:new Float32Array(M),nb:[]};
+            // vizinho 0 = a própria cabeça (para a mistura), vizinho 1 = tronco
+            hang(n,P[n].data);}}
     function joints(rig){if(!rig||!rig.parts)return null;if(rig._jw!==undefined)return rig._jw;const cs=rig.caste||(rig.desc&&rig.desc.caste);
         const def=v=>Object.defineProperty(rig,'_jw',{value:v,enumerable:false,configurable:true});
         if(!(SKIN.all||SKIN.on.has(cs)||SKIN.on.has(rig.desc&&rig.desc.caste))){def(null);return null;}
@@ -5239,11 +5282,13 @@
             const d=P[c].data,N=nv(c),pr=[];for(let i=0;i<N;i++){const v=[d[i*10]-j[0],d[i*10+1]-j[1],d[i*10+2]-j[2]],t=v[0]*a[0]+v[1]*a[1]+v[2]*a[2];if(t<0||t>H*.12)continue;pr.push(Math.hypot(v[0]-t*a[0],v[1]-t*a[1],v[2]-t*a[2]));}
             pr.sort((x,y)=>x-y);const r=Math.max(H*.022,Math.min(H*.09,pr.length?pr[Math.floor(pr.length*.3)]:H*.05)),bw=r*1.15;
             const tOf=(x,y,z)=>(x-j[0])*a[0]+(y-j[1])*a[1]+(z-j[2])*a[2];
+            seam(P,c,pn,j,a,r,H);
             for(let i=0;i<N;i++){const x=d[i*10],y=d[i*10+1],z=d[i*10+2],t=tOf(x,y,z),px=x-j[0]-t*a[0],py=y-j[1]-t*a[1],pz=z-j[2]-t*a[2],pp=Math.hypot(px,py,pz);
                 put(c,i,pn,(1-sm(-bw,bw,t))*(1-sm(1.7*r,2.8*r,pp)));}
             const pc=cen(pn),out=[j[0]-pc[0],j[1]-pc[1],j[2]-pc[2]],ol=Math.hypot(...out)||1,o=out.map(v=>v/ol),D=P[pn].data,M=nv(pn);
             for(let i=0;i<M;i++){const x=D[i*10],y=D[i*10+1],z=D[i*10+2],t=tOf(x,y,z),dd=Math.hypot(x-j[0],y-j[1],z-j[2]);if(dd>2.6*r)continue;
                 const be=(x-j[0])*o[0]+(y-j[1])*o[1]+(z-j[2])*o[2];put(pn,i,c,.5*sm(-bw,bw,t)*(1-sm(1.3*r,2.5*r,dd))*sm(-.35*r,.7*r,be));}}
+        try{hairAndFace(rig,best,put,H,sm);}catch(e){}
         const out={};for(const n in best){const B=best[n];if(!B.nb.length)continue;const J=new Float32Array(B.k.length*2);for(let i=0;i<B.k.length;i++){J[i*2]=Math.max(0,B.k[i]);J[i*2+1]=B.k[i]<0?0:B.w[i];}out[n]={nb:B.nb,J};}
         def(Object.keys(out).length?out:null);return rig._jw;}
     // Monta as 4 matrizes vizinhas (Float32Array de 64) para desenhar a parte n: M(nome) dá a matriz final de cada parte.

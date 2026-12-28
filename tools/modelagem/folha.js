@@ -42,10 +42,12 @@ function upload(rig,skin){const B={},jw=skin&&M.joints?M.joints(rig):null;for(co
     const E=new Float32Array(d.length*2),EJ=jw&&jw[n]?new Float32Array(d.length/10*4):null;for(let t=0;t<d.length/30;t++)for(let k=0;k<3;k++){const i0=t*3+k,i1=t*3+(k+1)%3,q=(t*3+k)*2;E.set(d.subarray(i0*10,i0*10+10),q*10);E.set(d.subarray(i1*10,i1*10+10),(q+1)*10);if(EJ){EJ.set(jw[n].J.subarray(i0*2,i0*2+2),q*2);EJ.set(jw[n].J.subarray(i1*2,i1*2+2),(q+1)*2);}}
     o.e=buf(E);o.en=E.length/10;o.eJ=EJ?buf(EJ):null;B[n]=o;}return B;}
 function draw(rig,B,P,cam,mode){const H=rig.H;gl.viewport(0,0,W,HH);gl.clearColor(.075,.06,.11,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);
+  const base=M.poseOf(rig,'idle',0,{}),hid={};for(const k in base)if(base[k]&&base[k].s!=null&&base[k].s<.01)hid[k]=base[k];// partes escondidas no repouso (ex.: a bola do Quartzo)
+  const PM=P&&P.__pm?P.__pm:M.poseMatrices(rig,'idle',0,{xfrom:Object.assign({},hid,P||{}),xk:0});
+  if(cam.focus&&!rig.parts[cam.focus])cam=Object.assign({},cam,{focus:rig.parts.body?'body':null});
+  if(cam.focus){const pt=rig.parts[cam.focus],m=PM[cam.focus],v=pt.pivot;cam=Object.assign({},cam,{t:[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]]});}
   const eye=[cam.t[0]+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.d,cam.t[1]+Math.sin(cam.pitch)*cam.d,cam.t[2]+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.d],VP=mul(persp(cam.fov||.5,W/HH,.01,50),look(eye,cam.t));
   gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uEye,eye);
-  const base=M.poseOf(rig,'idle',0,{}),hid={};for(const k in base)if(base[k]&&base[k].s!=null&&base[k].s<.01)hid[k]=base[k];// partes escondidas no repouso (ex.: a bola do Quartzo)
-  const PM=M.poseMatrices(rig,'idle',0,{xfrom:Object.assign({},hid,P||{}),xk:0});
   const pass=(lines)=>{for(const n in B){if(rig.parts[n].alpha)continue;const o=B[n],J=lines?o.eJ:o.J&&o.J.b;
     if(o.J&&J){gl.bindBuffer(gl.ARRAY_BUFFER,J);gl.enableVertexAttribArray(a.aJ);gl.vertexAttribPointer(a.aJ,2,gl.FLOAT,false,8,0);const F=new Float32Array(64);o.J.nb.forEach((m,k)=>PM[m]&&F.set(PM[m],k*16));gl.uniformMatrix4fv(u['uJ[0]'],false,F);}
     else{gl.disableVertexAttribArray(a.aJ);gl.vertexAttrib2f(a.aJ,0,0);}
@@ -59,6 +61,10 @@ function sheet(){const caste=document.getElementById('caste').value,seed=documen
   const views=[['frente',{},Object.assign({yaw:0},body)],['lado',{},Object.assign({yaw:Math.PI/2},body)],['costas',{},Object.assign({yaw:Math.PI},body)],['três quartos',{},Object.assign({yaw:.65},body)],
     ['rosto',{},Object.assign({yaw:.18},face)],['cabelo',{},Object.assign({yaw:2.4},hair)],['mão',{},{yaw:1.25,t:[H*.23,H*.4,H*.02],d:H*.42,pitch:.1}],['pé',{},{yaw:.9,t:[H*.076,H*.06,H*.03],d:H*.45,pitch:.25}],['malha','malha',Object.assign({yaw:.5},body)],['juntas (pesos)','pesos',Object.assign({yaw:.5},body)]];
   views.forEach(([t,m,c])=>cell(t,()=>draw(rig,B,{},c,typeof m==='string'?m:null)));
+  // closes das juntas (onde costumam aparecer linhas de encaixe)
+  [['close: ombro (braço elevado)',PS['braços elevados'],{yaw:.9,focus:'armL',d:H*.75,pitch:.15}],['close: cotovelo',PS['cotovelos flexionados'],{yaw:1.3,focus:'foreL',d:H*.7,pitch:.05}],
+   ['close: joelho',PS['pernas flexionadas'],{yaw:1.3,focus:'shinL',d:H*.75,pitch:.1}],['close: pescoço',{},{yaw:.6,focus:'head',d:H*.6,pitch:.12}],
+   ['close: quadril',PS['agachamento'],{yaw:.9,focus:'legL',d:H*.8,pitch:.1}],['close: cintura (torção)',PS['torção do tronco'],{yaw:.4,focus:'body',d:H*.75,pitch:.05}]].forEach(([t,P,c])=>cell(t,()=>draw(rig,B,P,c,null)));
   const dc=k=>Object.assign({yaw:k==='braços cruzados'?.35:k==='agachamento'||k==='pernas flexionadas'?1.05:.55},body,k==='movimento de cabeça'?{t:[0,H*.78,0],d:H*1.1,pitch:.05}:{});
   Object.entries(PS).forEach(([k,P])=>cell(k,()=>draw(rig,B,P,dc(k),null)));
   cell('andando',()=>draw2(rig,B,'walk',.3,Object.assign({yaw:1.0},body)));

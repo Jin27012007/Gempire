@@ -751,7 +751,7 @@
         gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(a.aN);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,40,12);gl.enableVertexAttribArray(a.aC);gl.vertexAttribPointer(a.aC,3,gl.FLOAT,false,40,24);gl.enableVertexAttribArray(a.aE);gl.vertexAttribPointer(a.aE,1,gl.FLOAT,false,40,36);
         gl.uniformMatrix4fv(u.uM,false,M4);gl.uniform1f(u.uAlpha,alpha==null?1:alpha);gl.uniform4fv(u.uMono,mono?[mono[0],mono[1],mono[2],.92]:[0,0,0,0]);gl.uniform3fv(u.uTint,tint||[0,0,0]);gl.drawArrays(gl.TRIANGLES,0,m.n);}
     const RIGS=new Map();
-    function rigOf(o){const k=JSON.stringify(o);let r=RIGS.get(k);if(r!==undefined)return r;let rig=null;try{rig=M().rig(o);}catch(e){console.error(e);}if(!rig){RIGS.set(k,null);return null;}rig.desc=o;const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);attachJ(rig,b);r={rig,b};RIGS.set(k,r);return r;}
+    function rigOf(o){const k=JSON.stringify(o);let r=RIGS.get(k);if(r!==undefined)return r;let rig=null;try{rig=M().rig(o);}catch(e){console.error(e);}if(!rig){RIGS.set(k,null);return null;}rig.desc=o;try{M().joints&&M().joints(rig);}catch(e){}const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);attachJ(rig,b);r={rig,b};RIGS.set(k,r);return r;}
 
     // ------------------------------------------------------------ interface
     const CSS='.venue3d{position:fixed;inset:0;z-index:9000;background:#07040f;color:#f3e8ff;font-family:"Exo 2",system-ui,sans-serif;touch-action:none}.venue3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'+
@@ -829,7 +829,7 @@
                 d.sb=d.sb||{};PS.stones.forEach((SM,j)=>{if(!SM)return;const key=i+':'+j;if(!d.sb[key])d.sb[key]=upload(M().stoneMesh(info.stones[j]).data);drawBuf(d.sb[key],mul(MW,SM));});return;}
             const PM=M().poseMatrices(f.rig,pa.clip,pa.t,pa.o);let glow=null;try{glow=M().fxOf(f.rig,pa.clip,pa.t,pa.o).glow||null;}catch(e){}SKM=nm=>PM[nm]&&mul(MW,PM[nm]);for(const n in rg.b){if(f.rig.parts[n].alpha||pa.hide&&pa.hide.includes(n))continue;drawBuf(rg.b[n],mul(MW,PM[n]),1,null,glow);}SKM=null;});
         if(d.D.drops){let DR=[];try{DR=d.D.drops(d.t)||[];}catch(e){}DR.forEach(dr=>{const f=d.D.F[dr.i],rg=f&&rigOfRig(f.rig);if(rg&&rg.b[dr.part])drawBuf(rg.b[dr.part],mul(BM,dr.M));});}}
-    const RR2=new WeakMap();function rigOfRig(rig){if(!rig)return null;for(const r of RIGS.values())if(r&&r.rig===rig)return r;let r=RR2.get(rig);if(!r){const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);attachJ(rig,b);r={rig,b};RR2.set(rig,r);}return r;}
+    const RR2=new WeakMap();function rigOfRig(rig){if(!rig)return null;for(const r of RIGS.values())if(r&&r.rig===rig)return r;let r=RR2.get(rig);if(!r){try{M().joints&&M().joints(rig);}catch(e){}const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);attachJ(rig,b);r={rig,b};RR2.set(rig,r);}return r;}
 
     // ------------------------------------------------------------ quadro
     function frame(now){raf=V.on?requestAnimationFrame(frame):0;if(!V.on)return;const dt=Math.min(.1,(now-last)/1000);last=now;const t=now/1000;
