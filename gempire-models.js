@@ -5237,11 +5237,11 @@
         const dc=P[c].data,dp=P[pn].data,GC=geo(dc),GP=geo(dp);
         const rc=med(GC,g=>g[0]>=0&&g[0]<.45*r&&g[1]<2.2*r);if(!rc)return;
         const rp=med(GP,g=>g[0]<=0&&g[0]>-.45*r&&g[1]<2.2*r&&g[1]>.25*r),tub=rp&&rp.cv<.45&&rp.m>rc.m*.6&&rp.m<rc.m*1.7,R0=tub?(rc.m+rp.m)/2:rc.m;
-        const fix=(d,G,rr,side,normals)=>{for(let i=0;i<G.length;i++){const [t,pp,px,py,pz]=G[i];if(Math.abs(t)>1.3*r||pp<.5*rr||pp>1.75*rr)continue;const k=i*10;if((d[k+3]*px+d[k+4]*py+d[k+5]*pz)/pp<.55)continue;const g=1-sm(0,1.3*r,Math.abs(t));
+        const fix=(d,G,rr,side,normals,neck)=>{const T=neck?.7*r:1.3*r,PX=neck?1.2*rr:1.75*rr;for(let i=0;i<G.length;i++){const [t,pp,px,py,pz]=G[i];if(Math.abs(t)>T||pp<.5*rr||pp>PX)continue;const k=i*10;if((d[k+3]*px+d[k+4]*py+d[k+5]*pz)/pp<.55)continue;const g=(1-sm(0,T,Math.abs(t)))*(neck?1-sm(1.05*rr,1.2*rr,pp):1);
             let f=1+(R0/rr-1)*g;const away=side*t;if(away>0)f*=1-.1*sm(0,.9*r,away);
             const ux=px/pp,uy=py/pp,uz=pz/pp,np=pp*f;d[k]=j[0]+a[0]*t+ux*np;d[k+1]=j[1]+a[1]*t+uy*np;d[k+2]=j[2]+a[2]*t+uz*np;
-            if(normals){const gn=(1-sm(.15*r,1.1*r,Math.abs(t)))*.92,nx=d[k+3]+(ux-d[k+3])*gn,ny=d[k+4]+(uy-d[k+4])*gn,nz=d[k+5]+(uz-d[k+5])*gn,l=Math.hypot(nx,ny,nz)||1;d[k+3]=nx/l;d[k+4]=ny/l;d[k+5]=nz/l;}}};
-        fix(dc,GC,rc.m,-1,true);if(tub)fix(dp,GP,rp.m,1,true);
+            if(normals){const gn=(1-sm(.15*r,T*.85,Math.abs(t)))*.92*(neck?1-sm(1.05*rr,1.2*rr,pp):1),nx=d[k+3]+(ux-d[k+3])*gn,ny=d[k+4]+(uy-d[k+4])*gn,nz=d[k+5]+(uz-d[k+5])*gn,l=Math.hypot(nx,ny,nz)||1;d[k+3]=nx/l;d[k+4]=ny/l;d[k+5]=nz/l;}}};
+        fix(dc,GC,rc.m,-1,true,c==='head');if(tub)fix(dp,GP,rp.m,1,true);
         if(c==='head'&&!tub){// filete do pescoço: o alto do tronco em volta do pescoço sobe e se curva até ele
             for(let i=0;i<GP.length;i++){const [t,pp]=GP[i];if(t<-1.6*r||t>.6*r||pp<rc.m*.9||pp>rc.m*2.6)continue;const k=i*10,w=(1-sm(rc.m*.95,rc.m*2.6,pp))*(1-sm(-1.6*r,-.2*r,-t)),lift=w*r*.55;
                 dp[k]+=a[0]*lift;dp[k+1]+=a[1]*lift;dp[k+2]+=a[2]*lift;const ux=GP[i][2]/pp,uy=GP[i][3]/pp,uz=GP[i][4]/pp,tw=w*.55,nx=dp[k+3]*(1-tw)+(ux*.6+a[0]*.8)*tw,ny=dp[k+4]*(1-tw)+(uy*.6+a[1]*.8)*tw,nz=dp[k+5]*(1-tw)+(uz*.6+a[2]*.8)*tw,l=Math.hypot(nx,ny,nz)||1;dp[k+3]=nx/l;dp[k+4]=ny/l;dp[k+5]=nz/l;}}}
