@@ -5293,7 +5293,7 @@
     // a cor c é da "família" de h (h clareado ou escurecido)?
     function hsv(c){const mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]),dl=mx-mn;let h=0;if(dl>1e-6){if(mx===c[0])h=((c[1]-c[2])/dl)%6;else if(mx===c[1])h=(c[2]-c[0])/dl+2;else h=(c[0]-c[1])/dl+4;h/=6;if(h<0)h+=1;}return [h,mx>0?dl/mx:0,mx];}
     function famOf(c,h){const A=hsv(c),B=hsv(h);if(A[1]<.14||B[1]<.14)return A[1]<.14&&B[1]<.14?Math.abs(A[2]-B[2])*.25:1;let dh=Math.abs(A[0]-B[0]);dh=Math.min(dh,1-dh);return dh*1.1+Math.abs(A[1]-B[1])*.25;}
-    const SCULPT={hair:true,face:true,neck:true};
+    const SCULPT={hair:true,face:true,neck:true},GEOMN=new Set(['topaz','peridot','zircon','diamond','snowflake_obsidian']);
     function sculpt(rig){if(rig._sculpted||!rig.parts)return;const P=rig.parts,hd=P.head;if(!hd||!hd.data||hd.data.length<300||!hd.pivot||rig.caste==='diamond')return;
         Object.defineProperty(rig,'_sculpted',{value:1,enumerable:false});
         const sm=(x0,x1,x)=>{const t=Math.max(0,Math.min(1,(x-x0)/(x1-x0)));return t*t*(3-2*t);},G=(v,r)=>Math.exp(-(v*v)/(r*r));
@@ -5314,6 +5314,9 @@
         const H=rig.H||1.4;const DBG={hc,skin,hair:hairSet.size,comps:C.size,R,span};Object.defineProperty(rig,'_sc',{value:DBG,enumerable:false});
         const KA=(CASTE[rig.caste]||{}).hair,GEOM=/^(block|tri|helm|crystal|diamond)$/.test(KA||'')||rig.caste==='nephrite'||rig.caste==='diamond';
         const CVC=new Map(),cover=(dd,ids,r)=>{let m=CVC.get(dd);if(!m){m=new Map();for(let i=0;i<ids.length;i++){const x=dd[i*10]-cx,z=dd[i*10+2]-cz;if(x*x+z*z<=R*R*.5625)continue;const b=Math.floor((Math.atan2(x,z)+Math.PI)/(Math.PI/6))%12;let v=m.get(ids[i]);if(!v)m.set(ids[i],v=new Set());v.add(b);}CVC.set(dd,m);}const v=m.get(r);return v?v.size:0;};
+        const HVC=new Map(),hairV=i=>{const k=i*10,ck=Math.round(d[k+6]*255)*65536+Math.round(d[k+7]*255)*256+Math.round(d[k+8]*255);let v=HVC.get(ck);if(v===undefined){const c=[d[k+6],d[k+7],d[k+8]];v=!!hc&&famOf(c,hc)<.08&&!(skin&&famOf(c,skin)<.05);HVC.set(ck,v);}return v;};
+        // vértices que a escultura do rosto/pescoço pode mover: tudo menos o cabelo das cascas; onde cabelo e pele dividem a mesma posição, os dois andam juntos
+        const movable=()=>{const ex=i=>shellSet.has(id[i])&&hairV(i),sk=new Set();for(let i=0;i<N;i++)if(!ex(i))sk.add(pkey(d[i*10],d[i*10+1],d[i*10+2]));const out=[];for(let i=0;i<N;i++)if(!ex(i)||sk.has(pkey(d[i*10],d[i*10+1],d[i*10+2])))out.push(i);return out;};
         const shells0=hairSet.size&&!GEOM?[...hairSet].map(r=>C.get(r)).filter(c=>c.n>=260&&c.dg>R*.9&&cover(d,id,c.r)>=5):[],shellSet=new Set(shells0.map(c=>c.r));
         // ---- rosto
         if(SCULPT.face){const feats=[];C.forEach(c=>{if(hairSet.has(c.r))return;const mz=(c.mn[2]+c.mx[2])/2,my=(c.mn[1]+c.mx[1])/2,mx=(c.mn[0]+c.mx[0])/2;if(c.n<900&&c.dg<R*.75&&mz>cz+R*.35&&my>cy-R*1.1&&my<cy+R*.9)feats.push([mx,my,mz,c.dg]);});
@@ -5330,7 +5333,7 @@
                     -.008*Fu*G(Math.hypot(ax-.55*ex,y-(eyeY+.02*Fu)),.2*Fu);// fundo dos olhos
                 m*=wF;const jaw=-.126*Fu*sm(mouthY+.15*Fu,mouthY-.55*Fu,y)*sm(.25*ex,1.7*ex,ax)*sm(cz-R*.6,cz+R*.2,z)*sm(neckTop,neckTop+.15*Fu,y);
                 return [rx/rl*m+Math.sign(rx)*jaw,ry/rl*m,rz/rl*m];};
-            const tmp=[];for(let i=0;i<N;i++)if(!shellSet.has(id[i]))tmp.push(i);
+            const tmp=movable();
             // aplica só fora do cabelo
             const sub=new Float32Array(tmp.length*10);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)sub[j*10+q]=d[i*10+q];});warpData(sub,Ff);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)d[i*10+q]=sub[j*10+q];});}
         // ---- cabelo
@@ -5368,15 +5371,29 @@
                 for(let j=0;j<idx.length;j++){const kk=pkey(sub[j*10],sub[j*10+1],sub[j*10+2]);KK[j]=kk;const hv=isH(j);KW.set(kk,Math.min(KW.has(kk)?KW.get(kk):1,hv));}
                 for(let j=0;j<idx.length;j++)Wt[j]=KW.get(KK[j]);
                 DBG.hw=(DBG.hw||[]).concat([Wt.reduce((a,v)=>a+(v>0),0)+'/'+Wt.length]);const colW=(D,k,x,y,z)=>{if(Wt[k/10]>0)colF(D,k,x,y,z);};warpData(sub,Fh,colW,Wt);idx.forEach((i,j)=>{for(let q=0;q<10;q++)dd[i*10+q]=sub[j*10+q];});});}
-        // ---- pescoço → ombros
-        const B=P.body;if(SCULPT.neck&&B&&B.data&&B.data.length>300&&P.armL&&P.armR&&P.armL.pivot&&P.armR.pivot){const bd=B.data,BN=bd.length/10,sw=Math.abs(P.armL.pivot[0]-P.armR.pivot[0])/2,bx=(P.armL.pivot[0]+P.armR.pivot[0])/2;
-            let rn=R*.4;{const v=[];for(let i=0;i<N;i++){const k=i*10,y=d[k+1];if(y>pv[1]&&y<pv[1]+span*.15)v.push(Math.hypot(d[k]-pv[0],d[k+2]-pv[2]));}v.sort((a,b)=>a-b);if(v.length>8)rn=v[Math.floor(v.length*.3)];}
+        // ---- pescoço → ombros: o tronco sobe em curva até o pescoço (trapézio, mais alto atrás que na frente), o ombro desce
+        // até o braço em vez de ficar reto, e o pescoço se alarga na base, afina sob o queixo e ganha os dois músculos da frente.
+        const B=P.body;if(SCULPT.neck&&B&&B.data&&B.data.length>300&&P.armL&&P.armR&&P.armL.pivot&&P.armR.pivot&&!GEOMN.has(rig.caste)){const bd=B.data,BN=bd.length/10,sw=Math.abs(P.armL.pivot[0]-P.armR.pivot[0])/2,bx=(P.armL.pivot[0]+P.armR.pivot[0])/2;
             let topY=-1e9,bz0=0,bzn=0;for(let i=0;i<BN;i++){const k=i*10;if(Math.abs(bd[k]-bx)<sw*.8){topY=Math.max(topY,bd[k+1]);bz0+=bd[k+2];bzn++;}}const bzc=bzn?bz0/bzn:pv[2];
-            if(sw>rn*1.4&&topY>-1e8&&topY-pv[1]<span*.6){const Fb=(x,y,z)=>{const ax=Math.abs(x-pv[0]),dn=Math.hypot(ax,(z-pv[2])*1.25),wy=sm(topY-rn*1.3,topY,y);if(wy<=0&&y<topY-rn*2)return null;
-                    const lift=rn*.42*(1-sm(rn*.9,sw*.92,dn))*sm(rn*.55,rn*1.05,dn)*wy;// trapézio
-                    const fr=sm(bzc,bzc+rn*1.2,z),clav=rn*.16*G(y-(topY-rn*.55),rn*.22)*sm(rn*.7,rn*1.3,ax)*(1-sm(sw*.5,sw*.8,ax))*fr,notch=-rn*.12*G(Math.hypot(ax,y-(topY-rn*.3)),rn*.32)*fr;
-                    return [0,lift,clav+notch];};
-                warpData(bd,Fb);}}}
+            // raio do pescoço: o raio mais comum logo acima do pivô da cabeça (descontando o cabelo que cai por fora)
+            let rn=sw*.3,hasNeck=false;{const v=[],lim=Math.min(sw*.45,H*.05);for(let i=0;i<N;i++){if(hairV(i))continue;const k=i*10,y=d[k+1];if(y<pv[1]||y>pv[1]+H*.03)continue;const r0=Math.hypot(d[k]-pv[0],d[k+2]-pv[2]);if(r0<H*.006||r0>lim)continue;v.push(r0);}
+                v.sort((a,b)=>a-b);if(v.length>=12){rn=v[Math.floor(v.length*.5)];hasNeck=true;}}
+            rn=Math.max(H*.01,Math.min(rn,sw*.45));DBG.neck={rn:rn/H,sw:sw/H,top:topY/H,hasNeck};
+            if(sw>rn*1.6&&topY>-1e8){const band=Math.max(rn*1.7,(sw-rn)*.45),Fb=(x,y,z)=>{const wy=sm(topY-band,topY,y);if(wy<=0)return null;const ax=Math.abs(x-pv[0]),dz=z-pv[2],dn=Math.hypot(ax,dz*1.1);
+                    const t=Math.max(0,Math.min(1,(dn-rn*.85)/(sw*.88-rn*.85))),back=1-sm(bzc-rn*.6,bzc+rn*.8,z),SL=Math.min(sw-rn,rn*4),Lm=SL*.3*(.55+.5*back);
+                    const lift=Lm*(1-t)*(1-t)*sm(rn*.4,rn*.95,dn)*wy;// trapézio: curva côncava do pescoço ao ombro
+                    const drop=-SL*.1*sm(sw*.45,sw*.95,ax)*wy;// ombro descendo até o braço
+                    const fr=1-back,clav=rn*.16*G(y-(topY-rn*.55),rn*.22)*sm(rn*.7,rn*1.3,ax)*(1-sm(sw*.5,sw*.8,ax))*fr,notch=-rn*.14*G(Math.hypot(ax,y-(topY-rn*.25)),rn*.32)*fr;
+                    return [0,lift+drop,clav+notch];};
+                warpData(bd,Fb);if(!hasNeck)return;
+                // pescoço (na peça da cabeça): base mais larga encontrando o trapézio, cintura sob o queixo, esternocleidomastoides
+                const FL=Math.max(.24,Math.min(1.1,.28*sw/rn-1));
+                const chin=Math.max(topY+rn*1.2,(DBG.mouth!=null?DBG.mouth:pv[1]+span*.3)-rn*1.1),Fn=(x,y,z)=>{if(y>chin+rn*.4||y<topY-rn*1.5)return null;const rx=x-pv[0],rz=z-pv[2],rad=Math.hypot(rx,rz);if(rad>rn*1.55||rad<1e-6)return null;
+                    const w=(1-sm(rn*1.2,rn*1.55,rad))*(1-sm(chin-rn*.2,chin+rn*.4,y)),u=Math.max(0,Math.min(1,(y-topY)/Math.max(rn,chin-topY)));
+                    const th=Math.atan2(rx,rz),thL=.3+1.0*u,scm=.09*(G(th-thL,.32)+G(th+thL,.32))*(1-u*.4);
+                    const k=(FL*(1-sm(0,.5,u))-.05*sm(.45,1,u)+scm)*w;// alarga na base, afina no alto
+                    return [rx*k,0,rz*k+rn*.06*u*w];};// leve inclinação para a frente
+                const tmp=movable();const sub=new Float32Array(tmp.length*10);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)sub[j*10+q]=d[i*10+q];});warpData(sub,Fn);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)d[i*10+q]=sub[j*10+q];});}}}
     function joints(rig){if(!rig||!rig.parts)return null;if(rig._jw!==undefined)return rig._jw;const cs=rig.caste||(rig.desc&&rig.desc.caste);
         const def=v=>Object.defineProperty(rig,'_jw',{value:v,enumerable:false,configurable:true});
         if(!(SKIN.all||SKIN.on.has(cs)||SKIN.on.has(rig.desc&&rig.desc.caste))){def(null);return null;}

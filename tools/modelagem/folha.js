@@ -64,7 +64,7 @@ function sheet(){const caste=document.getElementById('caste').value,seed=documen
   // closes das juntas (onde costumam aparecer linhas de encaixe)
   [['close: ombro (braço elevado)',PS['braços elevados'],{yaw:.9,focus:'armL',d:H*.75,pitch:.15}],['close: cotovelo',PS['cotovelos flexionados'],{yaw:1.3,focus:'foreL',d:H*.7,pitch:.05}],
    ['close: joelho',PS['pernas flexionadas'],{yaw:1.3,focus:'shinL',d:H*.75,pitch:.1}],['close: pescoço',{},{yaw:.6,focus:'head',d:H*.6,pitch:.12}],
-   ['close: quadril',PS['agachamento'],{yaw:.9,focus:'legL',d:H*.8,pitch:.1}],['close: cintura (torção)',PS['torção do tronco'],{yaw:.4,focus:'body',d:H*.75,pitch:.05}]].forEach(([t,P,c])=>cell(t,()=>draw(rig,B,P,c,null)));
+   ['close: quadril',PS['agachamento'],{yaw:.9,focus:'legL',d:H*.8,pitch:.1}],['close: ombros (frente)',{},{yaw:0,focus:'head',d:H*.8,pitch:.08}],['close: ombros (3/4 costas)',{},{yaw:2.4,focus:'head',d:H*.8,pitch:.12}],['close: cintura (torção)',PS['torção do tronco'],{yaw:.4,focus:'body',d:H*.75,pitch:.05}]].forEach(([t,P,c])=>cell(t,()=>draw(rig,B,P,c,null)));
   const dc=k=>Object.assign({yaw:k==='braços cruzados'?.35:k==='agachamento'||k==='pernas flexionadas'?1.05:.55},body,k==='movimento de cabeça'?{t:[0,H*.78,0],d:H*1.1,pitch:.05}:{});
   Object.entries(PS).forEach(([k,P])=>cell(k,()=>draw(rig,B,P,dc(k),null)));
   cell('andando',()=>draw2(rig,B,'walk',.3,Object.assign({yaw:1.0},body)));
