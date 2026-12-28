@@ -708,12 +708,13 @@
     const V={on:false,pid:null,kind:null,E:null,scene:null,bufs:[],ents:[],yaw:0,pitch:-.2,dist:30,t:[0,0,0],drag:null,ptr:new Map(),auto:true,duel:null,rit:0,planetTex:null};
     const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
         'void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
-    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
-        'uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uKeyDir;uniform float uAlpha;uniform float uFogD;uniform vec3 uTint;uniform vec4 uMono;'+
+    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+
+        'uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uKeyDir;uniform float uAlpha;uniform float uFogD;uniform vec3 uTint;uniform vec4 uMono;uniform vec3 uShTint;uniform vec3 uRim;'+
         'void main(){if(vE>1.5){gl_FragColor=vec4(vC,1.0);return;}vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
         'vec3 c=vC;float l=dot(c,vec3(0.3,0.55,0.15));c=mix(c,uMono.rgb*(0.5+0.7*l),uMono.a);'+
-        'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);float d=max(dot(n,uKeyDir),0.0);vec3 col=c*(amb+d*uKey*0.85);'+
-        'vec3 H=normalize(uKeyDir+V);col+=pow(max(dot(n,H),0.0),28.0)*0.22*uKey;col=mix(col,c*1.1+0.06,clamp(vE,0.0,1.0));col=min(col,vec3(1.0));'+
+        'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);float ndl=dot(n,uKeyDir),b=gK(ndl);vec3 col=gLit(c,amb,uKey*0.85,ndl,uShTint);'+
+        'col+=c*gPoint(n,vW);vec3 H=normalize(uKeyDir+V);col+=smoothstep(0.35,0.7,pow(max(dot(n,H),0.0),24.0))*0.14*uKey*b;col+=gRim(n,V,uRim,hemi)*0.12;'+
+        'col=mix(col,c*1.1+0.06,clamp(vE,0.0,1.0));col=gGrade(col);'+
         'float f=1.0-exp(-length(uEye-vW)*uFogD);col=mix(col,uFog,f);gl_FragColor=vec4(col+uTint,uAlpha);}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;varying vec2 vT;void main(){vT=aT;gl_Position=uVP*vec4(aP,1.0);}';
     const TFS='precision mediump float;varying vec2 vT;uniform sampler2D uS;void main(){vec4 c=texture2D(uS,vT);if(c.a<0.02)discard;gl_FragColor=c;}';
@@ -766,7 +767,7 @@
         setTimeout(()=>{try{build(opts||{});}catch(e){console.error(e);}root.querySelector('.vn-load').style.display='none';title();bar();if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},30);return true;}
     function build(opts){const E=envOf(V.pid,V.kind);if(!E)return;E.session=V.kind==='tribunal'?trialCase():null;V.E=E;
         const sc=V.inside&&INSIDE[V.kind]?buildInterior(E,V.kind):V.kind==='kindergarten'?buildKindergarten(E):V.kind==='tribunal'?buildTribunal(E):V.kind==='temple'?buildTemple(E):V.kind==='arena'?buildArena(E):V.kind==='lunar'?buildLunar(E):buildTower(E,V.kind);V.scene=sc;
-        E.court=E.court||null;addCourt(sc,E);sc.statics.forEach(s=>{if(s&&s.data&&s.data.length)V.bufs.push({buf:upload(s.data),alpha:s.alpha,anim:s.anim});});V.sky=upload(skyMesh(E));
+        E.court=E.court||null;addCourt(sc,E);E.shTint=GempireLook.shadowTint(mix(E.sky.zen,E.amb1,.35));E.rim=mix(E.sky.hor,[1,1,1],.3).map(v=>v*.8);V.lights=GempireLook.lights(sc.statics.filter(x=>x&&!(x.alpha<1)).map(x=>x.data),{gain:.7});sc.statics.forEach(s=>{if(s&&s.data&&s.data.length)V.bufs.push({buf:upload(s.data),alpha:s.alpha,anim:s.anim});});V.sky=upload(skyMesh(E));
         sc.ents.forEach(e=>rigOf(e.o));V.cam=sc.cam;V.t=sc.cam.t.slice();V.yaw=sc.cam.yaw;V.pitch=sc.cam.pitch;V.dist=sc.cam.dist;V.auto=true;
         if(sc.planet)makePlanetTex(E);if(opts.tour&&V.kind==='arena'){V.tour=Object.assign({i:0,done:false},opts.tour);tourBout();}else V.tour=null;if(opts.duel&&V.kind==='arena')startDuel();}
     function makePlanetTex(E){try{const p=E.p,surf=getPlanetArtSurface(p),c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
@@ -820,6 +821,7 @@
         const cp=Math.cos(V.pitch),f=[-Math.sin(V.yaw)*cp,Math.sin(V.pitch),-Math.cos(V.yaw)*cp],eye=[tgt[0]-f[0]*V.dist,tgt[1]-f[1]*V.dist,tgt[2]-f[2]*V.dist];
         const VP=mul(persp(.95,w/Math.max(1,h),.15,4000),lookAt(eye,tgt));V.vp=VP;stepCourt(dt,t);stepKG(dt,t);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
         gl.useProgram(prog.p);const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,E.amb0);gl.uniform3fv(u.uAmb1,E.amb1);gl.uniform3fv(u.uKey,E.key);gl.uniform3fv(u.uKeyDir,E.sunDir||[0,1,0]);
+        gl.uniform3fv(u.uShTint,E.shTint||[.7,.65,1]);gl.uniform3fv(u.uRim,E.rim||[.5,.5,.6]);GempireLook.setLights(gl,prog,V.lights);
         gl.uniform1f(u.uFogD,0);gl.depthMask(false);drawBuf(V.sky,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]);gl.depthMask(true);
         if(V.planetTex){gl.useProgram(tprog.p);gl.uniformMatrix4fv(tprog.u.uVP,false,mul(VP,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,V.planetTex.tex);gl.uniform1i(tprog.u.uS,0);gl.bindBuffer(gl.ARRAY_BUFFER,V.planetTex.b);const a=tprog.a;
             gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(a.aT);gl.vertexAttribPointer(a.aT,2,gl.FLOAT,false,20,12);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND);gl.disableVertexAttribArray(a.aT);gl.useProgram(prog.p);}

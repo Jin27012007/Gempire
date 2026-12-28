@@ -45,15 +45,15 @@
     const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;uniform mat4 uR;'+
         'varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
         'void main(){vec4 w=uR*(uM*vec4(aP,1.0));vW=w.xyz;vN=mat3(uR)*mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
-    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
-        'uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uFill;uniform vec3 uLamp;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
+    const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+
+        'uniform vec3 uShTint;uniform vec3 uRim;uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uFill;uniform vec3 uLamp;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
         'void main(){if(uMirror>0.5&&vW.y>0.02)discard;vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
         'float hemi=0.5+0.5*n.y;vec3 amb=mix(uAmb0,uAmb1,hemi);'+
         'vec3 L1=normalize(vec3(-0.7,0.5,0.15));vec3 L2=normalize(vec3(0.15,0.35,-1.0));'+
-        'vec3 col=vC*(amb+max(dot(n,L1),0.0)*uKey*0.8+max(dot(n,L2),0.0)*uFill*0.42);'+
-        'vec3 H=normalize(L1+V);col+=pow(max(dot(n,H),0.0),30.0)*0.34*uKey+pow(max(dot(n,V),0.0),6.0)*0.05*uKey;'+
+        'float ndl=dot(n,L1),b=gK(ndl);vec3 col=gLit(vC,amb,uKey*0.8,ndl,uShTint)+vC*max(dot(n,L2),0.0)*uFill*0.42;'+
+        'vec3 H=normalize(L1+V);col+=smoothstep(0.3,0.75,pow(max(dot(n,H),0.0),30.0))*0.3*uKey*b+pow(max(dot(n,V),0.0),6.0)*0.05*uKey;col+=vC*gPoint(n,vW)+gRim(n,V,uRim,hemi)*0.12;'+
         'vec3 pl=vec3(0.0,10.0,6.5)-vW;float pd=length(pl);col+=vC*max(dot(n,pl/pd),0.0)*uLamp*11.0/(pd*pd+16.0);'+
-        'col=mix(col,vC*1.12+0.08,vE);col=min(col,vec3(0.97));'+
+        'col=mix(col,vC*1.12+0.08,vE);col=min(gGrade(col),vec3(0.97));'+
         'float f=1.0-exp(-length(uEye-vW)*0.011);col=mix(col,uFog,f*0.45);'+
         'gl_FragColor=vec4(col*uDim+uTint,uAlpha);}';
     const TVS='attribute vec3 aP;attribute vec2 aT;uniform mat4 uVP;uniform mat4 uR;varying vec2 vT;varying float vY;void main(){vec4 w=uR*vec4(aP,1.0);vY=w.y;vT=aT;gl_Position=uVP*w;}';
@@ -1047,7 +1047,7 @@
     function build(){
         applyPalette();
         [S.hall,S.floor].forEach(m=>{if(m)try{gl.deleteBuffer(m.b);}catch(e){}});[S.winQ,S.hgQ].forEach(b=>{if(b)try{gl.deleteBuffer(b);}catch(e){}});
-        S.hall=upload(buildHall());S.floor=upload(buildFloor());
+        const HD=buildHall();S.hall=upload(HD);S.lights=GempireLook.lights([HD],{radius:9,gain:.42});S.floor=upload(buildFloor());
         const W=HALL.window,x=-HALL.x-.3;S.winQ=texQuad([[x,W.y0,W.z1],[x,W.y0,W.z0],[x,W.y1,W.z0],[x,W.y1,W.z1]]);
         const HG=HALL.hangar,hx=HALL.x+17;S.hgQ=texQuad([[hx,-6,HG.z0-14],[hx,-6,HG.z1+14],[hx,HG.y1+14,HG.z1+14],[hx,HG.y1+14,HG.z0-14]]);
         makeTex('win',512,512,paintWindow);makeTex('hg',256,256,paintHangar);S.winAt=performance.now();built=true;
@@ -1170,7 +1170,7 @@
         gl.viewport(0,0,canvas.width,canvas.height);
         const fog=C.fog;gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-        gl.useProgram(prog.p);S.cur=prog.p;const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uEye,S.eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,C.amb0);gl.uniform3fv(u.uAmb1,C.amb1);gl.uniform3fv(u.uKey,C.key);gl.uniform3fv(u.uFill,C.fill);gl.uniform3fv(u.uLamp,C.lamp);gl.uniform1f(u.uTime,t);
+        gl.useProgram(prog.p);S.cur=prog.p;const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uEye,S.eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,C.amb0);gl.uniform3fv(u.uAmb1,C.amb1);gl.uniform3fv(u.uKey,C.key);gl.uniform3fv(u.uFill,C.fill);if(!C.shTint){C.shTint=GempireLook.shadowTint(C.amb1);C.rim=C.amb1.map(v=>Math.min(1,v*.7+.25));}gl.uniform3fv(u.uShTint,C.shTint);gl.uniform3fv(u.uRim,C.rim);GempireLook.setLights(gl,prog,S.lights);gl.uniform3fv(u.uLamp,C.lamp);gl.uniform1f(u.uTime,t);
         // 1) reflexo no piso; 2) piso translúcido; 3) salão
         scene(t,true);
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
