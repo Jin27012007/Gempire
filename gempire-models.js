@@ -517,7 +517,7 @@
                 Sk.quad(P3(A,y1,1.07),P3(Bq,y1,1.07),P3(Bq,y2,1.07),P3(A,y2,1.07),top,0);Sk.tri([0,y2,0],P3(A,y2,1.07),P3(Bq,y2,1.07),shade(top,.08),0);Sk.tri([0,y1,0],P3(Bq,y1,1.07),P3(A,y1,1.07),top,0);}// tampa
             lathe(Sk,[[y2,s(.15),s(.14)],[s(.415),s(.11),s(.1)],[s(WY),s(.085),s(.075)]],18,()=>shade(top,-.08),{bottom:false});}
         // ---------------- corpete, pescoço
-        const BR=[[WY,.09,.075],[.5,.1,.076],[.56,.106,.08],[.6,.098,.072],[.625,.062,.05],[.636,.03,.028]].map(([y,a,b])=>[s(y),s(a),s(b)]);
+        const BR=[[WY,.09,.075],[.5,.1,.076],[.56,.106,.08],[.6,.1,.073],[.614,.097,.068],[.626,.083,.058],[.635,.058,.044],[.642,.034,.03]].map(([y,a,b])=>[s(y),s(a),s(b)]);
         const BT=lathe(B,BR,22,()=>top);decal(B,BT,[[0,s(.6)],[s(.035),s(.57)],[0,s(.52)],[-s(.035),s(.57)]],shade(top,.18),s(.004));// detalhe do decote
         seg(B,[0,s(.62),0],[0,s(.68),0],s(.026),s(.025),12,skin,0);
         // ombros
@@ -1188,7 +1188,7 @@
             pts.push([p[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*r,p[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*r,p[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*r,s(th)]);}tube(mb,pts,5,()=>cl,{});};
         const stripes=(c1,c2,w)=>p=>Math.floor(p[1]/s(w||.022))%2?c1:c2;
         // ---------------- tronco estreito (cintura fina, curva suave do peito) e quadril em gota
-        const TR=[[bodyY-s(.04),s(.05),s(.038)],[bodyY,s(.041),s(.032)],[bodyY+s(.05),s(.044),s(.034)],[SY-s(.065),s(.05),s(.04)],[SY-s(.035),s(.053),s(.039)],[SY-s(.014),sw*.9,s(.035)],[SY+s(.002),sw*.74,s(.03)],[SY+s(.012),sw*.48,s(.024)],[SY+s(.019),s(.019),s(.016)],[SY+s(.026),s(.0125),s(.012)]];
+        const TR=[[bodyY-s(.04),s(.05),s(.038)],[bodyY,s(.041),s(.032)],[bodyY+s(.05),s(.044),s(.034)],[SY-s(.065),s(.05),s(.04)],[SY-s(.035),s(.053),s(.039)],[SY-s(.016),sw*.88,s(.035)],[SY-s(.002),sw*.82,s(.031)],[SY+s(.01),sw*.66,s(.026)],[SY+s(.02),sw*.46,s(.021)],[SY+s(.029),sw*.27,s(.017)],[SY+s(.037),s(.017),s(.0135)],[SY+s(.046),s(.0128),s(.0118)]];// ombros: o trapézio desce em curva do pescoço até a ponta do ombro (sem prateleira reta)
         const TS=lathe(B,TR,24,()=>skin);
         const trAt=y=>{if(y<=TR[0][0])return [TR[0][1],TR[0][2]];for(let k=0;k<TR.length-1;k++)if(y<=TR[k+1][0]){const f=(y-TR[k][0])/(TR[k+1][0]-TR[k][0]);return [TR[k][1]+(TR[k+1][1]-TR[k][1])*f,TR[k][2]+(TR[k+1][2]-TR[k][2])*f];}const L=TR[TR.length-1];return [L[1],L[2]];};
         const HR=[[hipY-s(.065),s(.026),s(.024)],[hipY-s(.045),s(.047),s(.038)],[hipY-s(.012),s(.058),s(.043)],[hipY+s(.022),s(.054),s(.04)],[bodyY-s(.03),s(.05),s(.038)]];
@@ -3355,7 +3355,7 @@
         // quadril (peça própria, gira e balança) e tronco (encaixa por dentro na cintura)
         const cF=(y,x)=>y>s(.79)?skin:y>s(.555)?(!rb&&y>s(.62)&&x>.86?skin:top):y>s(.525)?belt:legC;
         loft(P.hips,[[.39,.05,.04,.04],[.405,.095,.075,.085],[.43,hip*.97,.092,.108],[.46,hip,.098,.114],[.495,hip*.96,.098,.108],[.525,wa*1.08,.096,.1],[.545,wa*.96,.09,.092],[.57,wa*.82,.08,.08],[.585,.035,.03,.03]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]),28,cF);
-        const rings=[[.515,.04,.03,.03],[.532,wa*1.0,.093,.094],[.555,wa*1.04,.097,.097],[.585,wa*1.06,.101,.095],[.62,sh*.84,.104,.098],[.66,sh*.93,.11,.102],[.7,sh*.99,.112,.104],[.728,sh,.108,.102],[.752,sh*(rb?.9:.88),.1,.096],[.774,sh*(rb?.72:.68),.088,.085],[.794,.085,.068,.066],[.812,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
+        const rings=[[.515,.04,.03,.03],[.532,wa*1.0,.093,.094],[.555,wa*1.04,.097,.097],[.585,wa*1.06,.101,.095],[.62,sh*.84,.104,.098],[.66,sh*.93,.11,.102],[.7,sh*.99,.112,.104],[.728,sh,.108,.102],[.752,sh*(rb?.93:.94),.102,.097],[.77,sh*(rb?.84:.84),.094,.089],[.784,sh*(rb?.62:.58),.082,.078],[.797,.072,.062,.06],[.812,.05,.05,.05]].map(([y,a,b,c])=>[s(y),X(a),s(b),s(c)]);
         // regata com cava: perto do braço o tronco é pele (sem serrilhado onde o braço entra)
         const T=loft(B,rings,28,cF);
         if(rb){decal(B,T,[[-X(.078),s(.8)],[X(.078),s(.8)],[0,s(.71)],[0,s(.71)]],[.07,.04,.05],s(.003));decal(B,T,[[-X(.054),s(.8)],[X(.054),s(.8)],[0,s(.745)],[0,s(.745)]],skin,s(.0045));}
@@ -5379,15 +5379,16 @@
             let rn=sw*.3,hasNeck=false;{const v=[],lim=Math.min(sw*.45,H*.05);for(let i=0;i<N;i++){if(hairV(i))continue;const k=i*10,y=d[k+1];if(y<pv[1]||y>pv[1]+H*.03)continue;const r0=Math.hypot(d[k]-pv[0],d[k+2]-pv[2]);if(r0<H*.006||r0>lim)continue;v.push(r0);}
                 v.sort((a,b)=>a-b);if(v.length>=12){rn=v[Math.floor(v.length*.5)];hasNeck=true;}}
             rn=Math.max(H*.01,Math.min(rn,sw*.45));DBG.neck={rn:rn/H,sw:sw/H,top:topY/H,hasNeck};
+            const NL=Math.max(rn*.5,(DBG.mouth!=null?DBG.mouth:pv[1]+span*.3)-rn*1.1-topY);DBG.neck.nl=NL/H;
             if(sw>rn*1.6&&topY>-1e8){const band=Math.max(rn*1.7,(sw-rn)*.45),Fb=(x,y,z)=>{const wy=sm(topY-band,topY,y);if(wy<=0)return null;const ax=Math.abs(x-pv[0]),dz=z-pv[2],dn=Math.hypot(ax,dz*1.1);
-                    const t=Math.max(0,Math.min(1,(dn-rn*.85)/(sw*.88-rn*.85))),back=1-sm(bzc-rn*.6,bzc+rn*.8,z),SL=Math.min(sw-rn,rn*4),Lm=SL*.3*(.55+.5*back);
-                    const lift=Lm*(1-t)*(1-t)*sm(rn*.4,rn*.95,dn)*wy;// trapézio: curva côncava do pescoço ao ombro
+                    const t=Math.max(0,Math.min(1,(dn-rn*.85)/(sw*.88-rn*.85))),back=1-sm(bzc-rn*.6,bzc+rn*.8,z),SL=Math.min(sw-rn,rn*4),Lm=Math.min(SL*.2,NL*.3)*(.4+.6*back);
+                    const lift=Lm*(1-t*t)*sm(rn*.4,rn*.95,dn)*wy;// trapézio: curva cheia (convexa) do pescoço ao ombro, sem virar cone
                     const drop=-SL*.1*sm(sw*.45,sw*.95,ax)*wy;// ombro descendo até o braço
                     const fr=1-back,clav=rn*.16*G(y-(topY-rn*.55),rn*.22)*sm(rn*.7,rn*1.3,ax)*(1-sm(sw*.5,sw*.8,ax))*fr,notch=-rn*.14*G(Math.hypot(ax,y-(topY-rn*.25)),rn*.32)*fr;
                     return [0,lift+drop,clav+notch];};
                 warpData(bd,Fb);if(!hasNeck)return;
                 // pescoço (na peça da cabeça): base mais larga encontrando o trapézio, cintura sob o queixo, esternocleidomastoides
-                const FL=Math.max(.24,Math.min(1.1,.28*sw/rn-1));
+                const FL=Math.max(.12,Math.min(.3,.14*sw/rn-.4));
                 const chin=Math.max(topY+rn*1.2,(DBG.mouth!=null?DBG.mouth:pv[1]+span*.3)-rn*1.1),Fn=(x,y,z)=>{if(y>chin+rn*.4||y<topY-rn*1.5)return null;const rx=x-pv[0],rz=z-pv[2],rad=Math.hypot(rx,rz);if(rad>rn*1.55||rad<1e-6)return null;
                     const w=(1-sm(rn*1.2,rn*1.55,rad))*(1-sm(chin-rn*.2,chin+rn*.4,y)),u=Math.max(0,Math.min(1,(y-topY)/Math.max(rn,chin-topY)));
                     const th=Math.atan2(rx,rz),thL=.3+1.0*u,scm=.09*(G(th-thL,.32)+G(th+thL,.32))*(1-u*.4);
