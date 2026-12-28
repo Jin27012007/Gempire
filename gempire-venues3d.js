@@ -39,8 +39,9 @@
         tower_sea:{n:'Torre do Mar',ic:'🌊',d:'Torre sagrada das Gems da água: a água sobe em espiral e repousa num orbe no alto.'},
         tower_celest:{n:'Torre Celeste',ic:'✨',d:'Agulha sagrada das Gems que leem as estrelas, cercada de anéis que giram como órbitas.'},
         tower_incand:{n:'Torre Incandescente',ic:'🔥',d:'Torre sagrada das Gems do fogo e da forja: um braseiro eterno coroa os seus andares de brasa.'},
-        tower_sky:{n:'Torre dos Céus',ic:'☁️',d:'Torre sagrada das Gems que voam: o topo flutua sozinho, acima das nuvens que a rodeiam.'}};
-    const ORDER=['tribunal','temple','arena','lunar','tower_sea','tower_celest','tower_incand','tower_sky'];
+        tower_sky:{n:'Torre dos Céus',ic:'☁️',d:'Torre sagrada das Gems que voam: o topo flutua sozinho, acima das nuvens que a rodeiam.'},
+        kindergarten:{n:'Jardim de Infância',ic:'🕳️',d:'Ravina drenada pelos Injetores: cada buraco na parede tem a forma da Gem que saiu dali.'}};
+    const ORDER=['kindergarten','tribunal','temple','arena','lunar','tower_sea','tower_celest','tower_incand','tower_sky'];
     // As torres são da religião Gem (sem efeito no jogo): cada uma surge onde vivem as Gems a que é dedicada.
     const TOWER_GEMS={tower_sea:['lapis','aquamarine'],tower_celest:['sapphire','zircon','pearl'],tower_incand:['ruby','jasper','topaz','bismuth'],tower_sky:['nephrite','peridot','emerald']};
     const GEM_PL={lapis:'Lápis-lazúli',aquamarine:'Águas-marinhas',sapphire:'Safiras',zircon:'Zircônias',pearl:'Pérolas',ruby:'Rubis',jasper:'Jaspes',topaz:'Topázios',bismuth:'Bismutos',nephrite:'Nefritas',peridot:'Peridotos',emerald:'Esmeraldas'};
@@ -53,7 +54,8 @@
     const colonized=p=>!!p&&(p.id==='homeworld'||!!p.colonized);
     const hasArena=p=>colonized(p)&&strHash(p.id+':arena')%100<45;// "algumas colônias"
     const moonsOf=p=>Array.isArray(p&&p.moons)?p.moons:[];
-    function list(pid){const p=planetOf(pid);if(!colonized(p)||!morganites())return [];const L=['tribunal','temple'];if(hasArena(p))L.push('arena');if(moonsOf(p).length)L.push('lunar');return L.concat(towersOf(pid));}
+    // O Jardim de Infância é obra dos Injetores (não das Morganitas): existe onde há ao menos um Injetor.
+    function list(pid){const p=planetOf(pid);if(!colonized(p))return [];const L=[];if(injectorsOf(pid)>0)L.push('kindergarten');if(!morganites())return L;L.push('tribunal','temple');if(hasArena(p))L.push('arena');if(moonsOf(p).length)L.push('lunar');return L.concat(towersOf(pid));}
 
     // ------------------------------------------------------------ ambiente: um pedaço da textura do planeta
     const LOOK_STONE={rocky:'rocha lilás',desert:'arenito',crystalline:'cristal bruto',icy:'gelo compactado',volcanic:'basalto',organic:'calcário tomado por trepadeiras',oceanic:'coral branco',exotic:'quartzo rosado'};
@@ -162,8 +164,9 @@
         let anyF=false;
         for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const r=rawH(i,j),k=j*n1+i;let h=r.h;
             if(o.padR){const d=Math.hypot(r.x,r.z),t=sm(o.padR,o.padR2||o.padR*1.8,d);h=padH+(h-padH)*t;if(t<1)F[k]=r.s.f*t;else F[k]=r.s.f;}else F[k]=r.s.f;
+            if(o.carve){h=o.carve(r.x,r.z,h);if(h<0)F[k]=0;}
             if(F[k]>.05)anyF=true;
-            const nz=.9+.2*fbm2(r.x*.11,r.z*.11,seed+3,2);HH[k]=h+Y;C[k]=r.s.c.map(v=>v*nz);EM[k]=r.s.f<.3?r.s.em*.75:0;}
+            const nz=.9+.2*fbm2(r.x*.11,r.z*.11,seed+3,2);HH[k]=h+Y;C[k]=r.s.c.map(v=>v*nz);if(o.tint)C[k]=o.tint(r.x,r.z,C[k]);EM[k]=r.s.f<.3?r.s.em*.75:0;}
         const R=raw(),pos=(i,j)=>[(i/N-.5)*S,HH[j*n1+i],(j/N-.5)*S],nrm=(i,j)=>{const a=HH[j*n1+Math.max(0,i-1)],b=HH[j*n1+Math.min(N,i+1)],c=HH[Math.max(0,j-1)*n1+i],d=HH[Math.min(N,j+1)*n1+i],cs=S/N*2;const n=[a-b,cs,c-d],l=Math.hypot(...n);return n.map(v=>v/l);};
         for(let j=0;j<N;j++)for(let i=0;i<N;i++){const Q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];const V=Q.map(([a,b])=>({p:pos(a,b),n:nrm(a,b),c:C[b*n1+a],e:EM[b*n1+a]}));
             for(const t of [[0,2,1],[0,3,2]])for(const q of t)R.v(V[q].p,V[q].n,V[q].c,V[q].e);}
@@ -171,12 +174,12 @@
         const fluidAt=(x,z)=>{const i=Math.round(clamp((x/S+.5)*N,0,N)),j=Math.round(clamp((z/S+.5)*N,0,N));return F[j*n1+i];};
         return {data:R.data,heightAt,fluidAt,padY:padH+Y,Y,S,anyF};
     }
-    function fluidMesh(E,T){if(!E.fluid||!T.anyF)return null;const mb=M().mesh(),S=T.S,Y=T.Y,B=E.B,K=48;
+    function fluidMesh(E,T,skip){if(!E.fluid||!T.anyF)return null;const mb=M().mesh(),S=T.S,Y=T.Y,B=E.B,K=48;
         for(let j=0;j<K;j++)for(let i=0;i<K;i++){const x0=(i/K-.5)*S,x1=((i+1)/K-.5)*S,z0=(j/K-.5)*S,z1=((j+1)/K-.5)*S;let c,e=0;
             if(E.fluid==='lava'){const t=fbm2(x0*.05,z0*.05,E.seed+5,3);c=mix(hx('#ff5a22'),hx('#ffd86a'),sm(.35,.75,t));e=.9;}
             else if(E.fluid==='ice'){c=mix(hx('#eaf6ff'),hx(B.shallow),.25+fbm2(x0*.03,z0*.03,E.seed+5,2)*.3);}
             else c=mix(hx(B.shallow),hx(B.mid||B.shallow),fbm2(x0*.03,z0*.03,E.seed+5,2));
-            mb.quad([x0,Y,z0],[x1,Y,z0],[x1,Y,z1],[x0,Y,z1],c,e);}
+            if(skip&&skip((x0+x1)/2,(z0+z1)/2))continue;mb.quad([x0,Y,z0],[x1,Y,z0],[x1,Y,z1],[x0,Y,z1],c,e);}
         return {data:mb.data,alpha:E.fluid==='water'?.72:1};}
     function scatter(mb,E,T,o){const R=rng(E.seed^0x5151),m=E.mat,B=E.B,look=E.look,cr=(B.crystal||['#fff','#ccc','#999']).map(hx),n=o.n||170,avoid=o.avoid||40,lim=T.S*.46;
         for(let k=0,t=0;k<n&&t<n*8;t++){const x=(R()*2-1)*lim,z=(R()*2-1)*lim;if(Math.hypot(x,z)<avoid)continue;if(o.skip&&o.skip(x,z))continue;if(T.fluidAt(x,z)>.15)continue;const y=T.heightAt(x,z)-.2;k++;const s=.7+R()*1.1,r=R();
@@ -499,6 +502,135 @@
         return {statics:statics.filter(Boolean),ents,cam,inside:true,desc:'Por dentro: '+INSIDE[kind]+'. '+descOf(E,kind)};
     }
 
+    // ------------------------------------------------------------ Jardim de Infância
+    // Uma ravina drenada pelos Injetores. Cada buraco na parede tem a silhueta da Gem que saiu dali
+    // (um por Gem do censo). A rocha da ravina é a do planeta: terra vermelha, rocha negra, gelo...
+    function injectorsOf(pid){try{const p=PLANETS[pid];if(!p)return 0;const st=pid===(state.activeColonyPlanetId||'homeworld')?state.structures:(p.economy&&p.economy.structures)||p.structures;return Math.max(0,Math.floor(Number(st&&st.injector)||0));}catch(e){return 0;}}
+    function kgHazard(p){const h=(p&&p.hazards)||{};return {damaged:Number(h.kgUntil)>Date.now(),lava:!!h.lava};}
+    // estratos da ravina: cada bioma tem as suas rochas, e o planeta sorteia uma delas
+    const KG_ROCK={
+        red:{n:'terra vermelha',c:['#9c3f26','#b8573a','#c97a4a','#7c2e1d','#d79a68']},
+        black:{n:'rocha negra',c:['#1f1a22','#2e2731','#3d3440','#161218','#4a3f4c']},
+        ochre:{n:'argila ocre',c:['#a7742f','#c08f45','#8a5a24','#d6aa62','#6e461d']},
+        grey:{n:'pedra cinzenta',c:['#6e6a78','#86818f','#5a5664','#9c97a5','#4a4654']},
+        scoria:{n:'escória cor de ferrugem',c:['#5a2a22','#7a3a2a','#3b1d1a','#94503a','#2a1614']},
+        ice:{n:'gelo azul',c:['#9fc3db','#c4dceb','#7fa3bf','#e1eef6','#6a8fae']},
+        permafrost:{n:'solo congelado',c:['#7c8794','#9aa6b1','#5f6a77','#c3ccd4','#4d5763']},
+        violet:{n:'rocha violeta com veios de cristal',c:['#4f3f6c','#6a5690','#3c3154','#836fae','#2e2542']},
+        brown:{n:'terra escura',c:['#4f3726','#6b4d35','#3a281c','#86654a','#2c1f16']},
+        lime:{n:'calcário claro',c:['#c9bba1','#b0a289','#ddd2bd','#958871','#e9e0cf']},
+        slate:{n:'ardósia',c:['#3f4752','#525c68','#2f363f','#66717d','#252b33']},
+        rose:{n:'rocha rosada',c:['#b77f9c','#9c6884','#cfa0b8','#845570','#e0bccd']}};
+    const KG_BY_LOOK={desert:['red','ochre'],volcanic:['black','scoria'],icy:['ice','permafrost'],crystalline:['violet','grey'],organic:['brown','red'],oceanic:['lime','slate'],exotic:['rose','violet'],rocky:['red','black','grey','ochre']};
+    function kgRock(E){const L=KG_BY_LOOK[E.look]||KG_BY_LOOK.rocky,k=L[strHash(E.pid+':kgrock')%L.length],r=KG_ROCK[k];return {key:k,n:r.n,c:r.c.map(c=>mix(hx(c),E.siteCol,.16))};}
+    // silhuetas (em unidades da altura): [altura, ombro, cintura, quadril, cabeça, cabelo, vestido]
+    const SIL={quartz:[2.6,.2,.13,.15,.085,['poof',.16]],jasper:[2.8,.23,.15,.16,.08,['poof',.13]],amethyst:[2.5,.2,.14,.17,.085,['poof',.19]],agate:[2.7,.2,.12,.15,.08,['bun',.06]],
+        topaz:[2.9,.27,.22,.23,.08,['bob',.1]],bismuth:[2.4,.24,.17,.17,.085,['poof',.14]],ruby:[1.25,.26,.22,.24,.12,['poof',.13]],peridot:[1.6,.14,.09,.11,.1,['tri',.2]],
+        pearl:[2,.11,.07,.1,.07,['bun',.05]],lapis:[1.9,.12,.08,.1,.08,['bob',.1]],nephrite:[2.1,.15,.1,.12,.08,['bob',.1]],sapphire:[1.4,.15,.1,.12,.1,['bob',.13],1],
+        jade:[2.1,.14,.09,.11,.08,['bun',.06],1],emerald:[2.6,.16,.1,.12,.075,['bun',.07],1],zircon:[2,.14,.09,.11,.08,['bob',.1],1],aquamarine:[1.1,.15,.1,.12,.11,['bun',.05],1],
+        morganite:[2,.15,.1,.12,.08,['poof',.12],1],pyrope:[2.2,.15,.1,.12,.08,['bob',.1],1],hessonite:[2.4,.18,.11,.13,.08,['poof',.13],1],demantoid:[1.9,.14,.09,.11,.08,['bob',.1],1]};
+    const SIL0=[2,.15,.1,.13,.085,null];
+    function silShapes(caste){const S=SIL[caste]||SIL0,[,sh,wa,hip,hr,hair,gown]=S,P=[],ell=(cu,cv,ru,rv)=>{const q=[];for(let i=0;i<14;i++){const a=i/14*TAU;q.push([cu+Math.cos(a)*ru,cv+Math.sin(a)*rv]);}P.push(q);};
+        const hv=gown?.88:.9;ell(0,hv,hr,hr*1.15);
+        if(hair){const [k,r]=hair;if(k==='poof')ell(0,hv+r*.25,r,r*.95);else if(k==='tri')P.push([[-r*.8,hv-hr*.6],[r*.8,hv-hr*.6],[0,hv+r*1.05]]);else if(k==='bun')ell(0,hv+hr*1.1,r,r);else ell(0,hv,r*1.2,r*1.05);}
+        P.push([[-.03,.77],[.03,.77],[.03,hv-hr*.8],[-.03,hv-hr*.8]]);
+        P.push([[-sh,.8],[sh,.8],[wa,.52],[-wa,.52]]);ell(-(sh-.035),.775,.045,.04);ell(sh-.035,.775,.045,.04);
+        for(const s of [-1,1])P.push([[s*sh,.8],[s*(sh-.07),.78],[s*(sh-.04),.46],[s*(sh+.035),.46]].map(([u,v])=>[u,v]));
+        if(gown){const gw=Math.max(sh*1.45,wa*2);P.push([[-wa,.54],[wa,.54],[gw,0],[-gw,0]]);}
+        else{P.push([[-wa,.54],[wa,.54],[hip,.44],[-hip,.44]]);const g=.014;for(const s of [-1,1])P.push([[s*hip,.45],[s*g,.45],[s*g*.8,0],[s*hip*.82,0]]);}
+        return {h:S[0],P};}
+    function buildKindergarten(E){
+        const R=rng(E.seed^0x4b),rock=kgRock(E),RC=rock.c,hz=kgHazard(E.p),cz=censusOf(E.pid);E.rock=rock;
+        const L=150,TOPY=6,HW=24,FY=TOPY-HW,lean=.22,ph=(E.seed%1000)/100;
+        const cx=z=>Math.sin(z/41+ph)*10+Math.sin(z/17+1)*2,wB=z=>(13+3*Math.sin(z/23+ph))*Math.sqrt(clamp((L-Math.abs(z))/32,0,1));
+        const rough=(s,z,y)=>(fbm2(z*.09+s*31,y*.13,E.seed+5,3)-.5)*1.5;
+        const wallPt=(s,z,y)=>[cx(z)+s*(wB(z)+lean*(y-FY)+rough(s,z,y)),y,z];
+        const dOut=(x,z)=>Math.abs(z)>L?99:Math.abs(x-cx(z))-(wB(z)+lean*HW);// distância para fora da borda de cima
+        const grey=c=>{const l=(c[0]*.3+c[1]*.55+c[2]*.15)*.9;return mix(c,[l*1.02,l*.96,l*.9],.88);};
+        const T=buildTerrain(E,{hill:8,carve:(x,z,h)=>{const d=dOut(x,z);if(d<1)return FY-6;return h+(TOPY-h)*(1-sm(6,46,d));},
+            tint:(x,z,c)=>{const d=dOut(x,z);return mix(c,grey(c),.95*(1-sm(20,120,d)));}});
+        const mb=M().mesh(),extra=[],ents=[],piece=o=>{const q=M().mesh();extra.push(Object.assign({data:q.data},o));return q;};
+        // paredes da ravina, em estratos
+        const band=(s,z,y)=>{const k=Math.floor((y-FY+(fbm2(z*.018,s*3.1,E.seed+9,2)-.5)*7)/3.1);return RC[((k%RC.length)+RC.length)%RC.length];};
+        const DZ=2,DY=2;for(const s of [-1,1])for(let z=-L;z<L;z+=DZ)for(let y=FY;y<TOPY;y+=DY){const y1=Math.min(TOPY,y+DY),a=wallPt(s,z,y),b=wallPt(s,z+DZ,y),c=wallPt(s,z+DZ,y1),d=wallPt(s,z,y1);
+            const n=.9+.2*h2(Math.floor(z),Math.floor(y*3),E.seed+s);mb.quad(a,b,c,d,band(s,z+1,y+1).map(v=>v*n),0);}
+        // borda de cima (tampa a terra cortada) e o fundo
+        const top=mix(E.siteCol,grey(E.siteCol),.95);
+        for(const s of [-1,1])for(let z=-L;z<L;z+=DZ){const a=wallPt(s,z,TOPY),b=wallPt(s,z+DZ,TOPY),o=[s*14,0,0];mb.quad([a[0],TOPY+.03,z],[b[0],TOPY+.03,z+DZ],[b[0]+o[0]*.7,TOPY+.03,z+DZ],[a[0]+o[0]*.7,TOPY+.03,z],shade(top,(h2(z,s,E.seed)-.5)*.12),0);}
+        const floorC=mix(mix(RC[2],RC[3],.5),grey(mix(RC[2],RC[3],.5)),.4),K=10;
+        for(let z=-L;z<L;z+=DZ)for(let k=0;k<K;k++){const P=(zz,u)=>{const l=wallPt(-1,zz,FY)[0],r=wallPt(1,zz,FY)[0],x=l+(r-l)*u;return [x,FY+(fbm2(x*.2,zz*.2,E.seed+3,2)-.5)*.35,zz];};
+            const a=P(z,k/K),b=P(z,(k+1)/K),c=P(z+DZ,(k+1)/K),d=P(z+DZ,k/K);mb.quad(a,b,c,d,shade(floorC,(fbm2(a[0]*.07,z*.07,E.seed+4,2)-.5)*.3),0);}
+        // entulho no chão (mais, se o jardim foi atingido)
+        for(let k=0;k<(hz.damaged?150:70);k++){const z=(R()*2-1)*(L-25),s=R()<.5?-1:1,u=.55+R()*.42,x=cx(z)+s*wB(z)*u,r=.3+R()*(hz.damaged?1.6:.9);cyl(mb,x,FY-.1,z,r,r*.5,r*(.6+R()),5,shade(RC[Math.floor(R()*RC.length)],-.1),0,{rot:R()*TAU});}
+        // superfície local da parede para os decalques
+        const frame_=(s,z,y)=>{const p=wallPt(s,z,y),pz=wallPt(s,z+.5,y),py=wallPt(s,z,y+.5),U=norm([pz[0]-p[0],0,pz[2]-p[2]]),Vv=norm([py[0]-p[0],py[1]-p[1],py[2]-p[2]]);let N=norm(cross(U,Vv));if(N[0]*s>0)N=N.map(v=>-v);return {p,U,Vv,N};};
+        const at=(F,u,v,o)=>[F.p[0]+F.U[0]*u+F.Vv[0]*v+F.N[0]*o,F.p[1]+F.U[1]*u+F.Vv[1]*v+F.N[1]*o,F.p[2]+F.U[2]*u+F.Vv[2]*v+F.N[2]*o];
+        const fan=(F,pts,o,col,e)=>{for(let i=1;i<pts.length-1;i++)mb.tri(at(F,...pts[0],o),at(F,...pts[i],o),at(F,...pts[i+1],o),col,e);};
+        // Injetores ativos (um por Injetor da colônia, até 6) e as lotes que ainda incubam
+        const nInj=injectorsOf(E.pid),nA=Math.min(6,Math.max(nInj,0)),IZ=[-17,21,-42,46,-68,72],hull=mix(hx('#ece6f2'),E.ruler,.1),ess=mix(hx('#ff9de0'),E.ruler,.35);
+        const injs=[];for(let k=0;k<nA;k++){const z=IZ[k],s=k%2?1:-1;injs.push({z,s,x:cx(z)+s*(wB(z)-9.5)});}
+        const patches=[];injs.forEach((I,k)=>{for(const dz of [-4.2,4.6])patches.push({s:I.s,z:I.z+dz});});
+        patches.forEach(Pt=>{const F=frame_(Pt.s,Pt.z,FY+1.6);Pt.F=F;for(let i=0;i<7;i++){const a=i/7*TAU+R(),r0=.15,r1=.9+R()*.8,w=.06;fan(F,[[Math.cos(a)*r0-Math.sin(a)*w,Math.sin(a)*r0+Math.cos(a)*w],[Math.cos(a)*r1,Math.sin(a)*r1],[Math.cos(a)*r0+Math.sin(a)*w,Math.sin(a)*r0-Math.cos(a)*w]],.14,ess,.95);}
+            const q=[];for(let i=0;i<12;i++){const a=i/12*TAU;q.push([Math.cos(a)*.55,Math.sin(a)*.6]);}fan(F,q,.12,mix(ess,RC[0],.45),.55);});
+        // os buracos: um por Gem do censo (até 170), agrupados por tipo
+        const castes=Object.entries(cz).filter(([k,n])=>k!=='prime'&&k!=='offcolor'&&k!=='diamond'&&(Number(n)||0)>0).map(([k,n])=>[k,Number(n)||0]);
+        let total=castes.reduce((a,b)=>a+b[1],0);const CAP=170,list_=[];castes.sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>{const m=Math.max(1,Math.round(n*Math.min(1,CAP/Math.max(1,total))));for(let i=0;i<m;i++)list_.push(k);});
+        const offN=Math.min(list_.length,Math.round((Number(cz.offcolor)||0)*Math.min(1,CAP/Math.max(1,total))));
+        const slots=[];for(const s of [-1,1])for(let r=0;r<6;r++){const y=FY+.7+r*3.3;let z=-(L-38)+R()*2;while(z<L-38){slots.push({s,z,y,r});z+=1.6+R()*.7;}}
+        slots.sort((a,b)=>(Math.abs(a.z)+a.r*9)-(Math.abs(b.z)+b.r*9));
+        const used=[];let si=0;const holes=[];
+        list_.forEach((k,i)=>{const sl=silShapes(k),w=sl.h*.62;for(;si<slots.length;si++){const S=slots[si];if(patches.some(P=>P.s===S.s&&Math.abs(P.z-S.z)<2.4&&S.r<1))continue;if(used.some(U=>U.s===S.s&&Math.abs(U.y-S.y)<3&&Math.abs(U.z-S.z)<(U.w+w)/2+.35))continue;if(S.y+sl.h>TOPY-.8)continue;used.push({s:S.s,z:S.z,y:S.y,w});holes.push({k,S,sl});si++;return;}});
+        // os off-colors saem tortos: buracos inclinados e deformados, espalhados pelas fileiras
+        const offSet=new Set();for(let i=0;i<offN;i++)offSet.add(Math.floor(R()*holes.length));
+        holes.forEach((H,i)=>{const F=frame_(H.S.s,H.S.z,H.S.y),h=H.sl.h,off=offSet.has(i),tl=off?(R()-.5)*.7:(R()-.5)*.06,ws=off?.75+R()*.6:1,c=Math.cos(tl),sn=Math.sin(tl);
+            const tr=(u,v,g)=>{u=u*ws*g;v=(v-.5)*g+.5;return [(u*c-(v-.5)*sn)*h,((u*sn+(v-.5)*c)+.5)*h];};
+            const wc=band(H.S.s,H.S.z,H.S.y+h/2),rim=shade(wc,.22),ink=mix(wc,[.02,.01,.03],.9),inner=mix(wc,[.02,.01,.03],.7);
+            H.sl.P.forEach(poly=>fan(F,poly.map(([u,v])=>tr(u,v,1.09)),.1,rim,0));H.sl.P.forEach(poly=>fan(F,poly.map(([u,v])=>tr(u,v,1)),.15,inner,0));H.sl.P.forEach(poly=>fan(F,poly.map(([u,v])=>tr(u*.86,v*.9+.05,1)),.18,ink,0));
+            if(hz.damaged&&R()<.18){for(let q=0;q<3;q++){const a=R()*TAU;fan(F,[[Math.cos(a)*.05,h*.5],[Math.cos(a)*h*.3,h*.5+Math.sin(a)*h*.32],[Math.cos(a)*h*.3+.09,h*.5+Math.sin(a)*h*.32]],.2,ink,0);}}});
+        E.holes=holes.length;E.offHoles=offSet.size;
+        // rachaduras de terremoto / lava no fundo
+        if(hz.damaged)for(let k=0;k<26;k++){const s=R()<.5?-1:1,z=(R()*2-1)*(L-40),y=FY+R()*HW*.8,F=frame_(s,z,y),a=R()*TAU,l=2+R()*5;fan(F,[[0,0],[Math.cos(a)*l,Math.sin(a)*l],[Math.cos(a)*l+.14,Math.sin(a)*l+.1]],.2,[.04,.03,.05],0);}
+        if(hz.lava){for(let z=-L+30;z<-8;z+=2){const w0=2.2+Math.sin(z*.3)*.8,w1=2.2+Math.sin((z+2)*.3)*.8,c0=cx(z)+Math.sin(z*.07)*3,c1=cx(z+2)+Math.sin((z+2)*.07)*3;mb.quad([c0-w0,FY+.12,z],[c1-w1,FY+.12,z+2],[c1+w1,FY+.12,z+2],[c0+w0,FY+.12,z],mix(hx('#ff5a22'),hx('#ffd86a'),h2(z,3,E.seed)),1);}}
+        // o Injetor clássico: seringa gigante sobre patas, agulha cravada no chão
+        function injector(x,z,yaw,tilt,active,k){const cy_=Math.cos(yaw),sy_=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+            const TF=p=>{const y1=p[1]*ct-p[2]*st,z1=p[1]*st+p[2]*ct;return [x+p[0]*cy_+z1*sy_,FY+y1,z-p[0]*sy_+z1*cy_];};
+            const H=active?hull:shade(grey(hull),-.38),dark=shade(H,-.3),eC=active?ess:shade(grey(ess),-.5),eE=active?.9:0;
+            const ring=(q,y0,y1,r0,r1,n,col,e,caps)=>{for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU,P=(a,r,y)=>TF([Math.cos(a)*r,y,Math.sin(a)*r]);q.quad(P(a0,r0,y0),P(a1,r0,y0),P(a1,r1,y1),P(a0,r1,y1),i%2?shade(col,-.05):col,e);if(caps){q.tri(TF([0,y1,0]),P(a0,r1,y1),P(a1,r1,y1),col,e);q.tri(TF([0,y0,0]),P(a0,r0,y0),P(a1,r0,y0),col,e);}}};
+            const beam=(q,p0,p1,r,col)=>{const d=norm([p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]]),u=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),v=cross(d,u),C=(p,a)=>TF([p[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*r,p[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*r,p[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*r]);
+                for(let i=0;i<5;i++){const a0=i/5*TAU,a1=(i+1)/5*TAU;q.quad(C(p0,a0),C(p0,a1),C(p1,a1),C(p1,a0),col,0);}};
+            ring(mb,-1.2,3.6,.03,.14,6,shade(H,-.15),0);ring(mb,3.6,6.2,.3,1.55,12,H,0);
+            ring(mb,6.2,7.4,1.55,1.55,14,H,0,true);ring(mb,7.4,11.6,1.3,1.3,14,eC,eE,true);for(let y=7.9;y<11.5;y+=.9)ring(mb,y,y+.18,1.5,1.5,14,dark,0);
+            for(let i=0;i<3;i++){const a=i/3*TAU+.4;beam(mb,[Math.cos(a)*1.45,7.4,Math.sin(a)*1.45],[Math.cos(a)*1.45,11.6,Math.sin(a)*1.45],.14,H);}
+            ring(mb,11.6,13,1.55,1.55,14,H,0,true);ring(mb,12.4,12.7,1.6,1.6,14,E.ruler,active?.25:0);ring(mb,13,13.4,2.3,2.3,16,dark,0,true);
+            const pl=active?piece({anim:{bob:[.55,.9+k*.17]}}):mb;ring(pl,13.4,16.2,.32,.32,8,shade(H,-.1),0);ring(pl,16.2,16.8,1.7,1.7,16,H,0,true);ring(pl,16.25,16.45,1.75,1.75,16,E.ruler,active?.3:0);
+            const g=TF([0,16.8,0]);pl.crystal(g[0],g[1],g[2],.55,1.6,.25,6,active?mix(E.ruler,[1,1,1],.15):shade(grey(E.ruler),-.3),active?.6:0);
+            for(let i=0;i<4;i++){const a=i/4*TAU+TAU/8+(active?0:(i===2?.6:0)),c=Math.cos(a),s_=Math.sin(a),hip=[c*1.5,9.2,s_*1.5],kn=[c*5.6,12.6,s_*5.6],ft=active||i!==1?[c*8.2,0,s_*8.2]:[c*6.4,3.2,s_*7.2];
+                beam(mb,hip,kn,.32,dark);beam(mb,kn,ft,.24,H);ring(mb,ft[1]-.05,ft[1]+.35,.55,.4,6,dark,0);(function(){const kk=TF(kn);mb.crystal(kk[0],kk[1],kk[2],.34,.3,.3,5,dark,0);})();}}
+        injs.forEach((I,k)=>injector(I.x,I.z,I.s>0?Math.PI*.15:-Math.PI*.15+.3,0,true,k));
+        // abandonados: tortos, apagados (um ou dois)
+        const nAb=1+(strHash(E.pid+':ab')%2);injector(cx(-92)+4,-92,.7,.42,false,9);if(nAb>1)injector(cx(104)-5,104,2.1,-.3,false,10);
+        // a supervisora (Peridoto, ou a Demantoide se não houver) e as Gems que emergem das lotes
+        const sup=(Number(cz.peridot)||0)>0||!(Number(cz.demantoid)||0)?'peridot':'demantoid';
+        if(injs.length){const I=injs[0],dx=(cx(I.z)-I.x),zz=I.z+6;ents.push({o:gOpt(sup,'kgsup'+E.pid),x:I.x+dx*.5,y:FY,z:zz,yaw:Math.atan2(-I.s,0),clip:'inspect',id:'sup',name:sup==='peridot'?'Peridoto':'Demantoide'});}
+        else{ents.push({o:gOpt(sup,'kgsup'+E.pid),x:cx(0),y:FY,z:0,yaw:0,clip:'idle',id:'sup'});}
+        const emCastes=list_.length?list_:['quartz'];E.kg={cx,wB,FY,L,em:[]};
+        patches.slice(0,4).forEach((Pt,i)=>{let k=emCastes[Math.floor(R()*emCastes.length)];try{if(!M().hasRig(k))k='quartz';}catch(e){k='quartz';}
+            const e={o:gOpt(k,'kgem'+i+E.pid,{weapon:'nenhuma'}),x:0,y:FY,z:0,yaw:0,clip:'idle',id:'em'+i,hide:true,sp:1.05};ents.push(e);E.kg.em.push({e,F:Pt.F,s:Pt.s,z:Pt.z,t0:i*9+3,per:30+i*3});});
+        scatter(mb,E,T,{avoid:0,n:90,skip:(x,z)=>dOut(x,z)<70});mountains(mb,E,T,{avoid:60});E.sunDir=norm([.35,.75,-.4]);
+        const fl=fluidMesh(E,T,(x,z)=>dOut(x,z)<10);
+        return {statics:[{data:T.data},{data:mb.data},fl].concat(extra.map(x=>({data:x.data,anim:x.anim}))).filter(Boolean),ents,cam:{t:[cx(2),FY+4.5,2],yaw:.55,pitch:-.08,dist:13,min:4,max:140},desc:descOf(E,'kindergarten')};
+    }
+    function stepKG(dt,now){const K=V.E&&V.E.kg;if(!K||V.kind!=='kindergarten')return;
+        K.em.forEach(G=>{const e=G.e,t=((now-G.t0)%G.per+G.per)%G.per,F=G.F,N=F.N,base=[F.p[0],K.FY,F.p[2]];
+            const out=(d)=>[base[0]+N[0]*d,base[2]+N[2]*d],yawN=Math.atan2(N[0],N[2]);
+            if(t<1){e.hide=true;return;}e.hide=false;
+            if(t<4.5){const k=(t-1)/3.5,p=out(-1.4+k*4);e.x=p[0];e.z=p[1];e.yaw=yawN;e.clip='walk';return;}
+            if(t<8){const p=out(2.6);e.x=p[0];e.z=p[1];e.clip='idle';e.yaw=yawN+Math.sin((t-4.5)*1.6)*.6;return;}
+            // anda até o meio da ravina e segue por ela até sumir na distância
+            const A=out(2.6),Bz=G.z-(G.s>0?1:-1)*0,B=[K.cx(Bz),Bz],C=[K.cx(-K.L*.8),-K.L*.8],d1=Math.hypot(B[0]-A[0],B[1]-A[1]),d2=Math.hypot(C[0]-B[0],C[1]-B[1]),sp=e.sp,u=(t-8)*sp;
+            let p,dir;if(u<d1){const k=u/d1;p=[A[0]+(B[0]-A[0])*k,A[1]+(B[1]-A[1])*k];dir=Math.atan2(B[0]-A[0],B[1]-A[1]);}else if(u<d1+d2){const k=(u-d1)/d2;p=[B[0]+(C[0]-B[0])*k,B[1]+(C[1]-B[1])*k];dir=Math.atan2(C[0]-B[0],C[1]-B[1]);}else{e.hide=true;return;}
+            e.x=p[0];e.z=p[1];e.clip='walk';e.yaw=turnTo(e.yaw,dir,dt*4);});}
+
     // ------------------------------------------------------------ a Corte dentro dos salões
     // Só as aristocratas passeiam e conversam (em duplas); as guardas ficam à porta e as Pérolas, paradas.
     const ARIS=['jade','sapphire','pyrope','hessonite','demantoid','aquamarine','morganite','emerald','zircon'];
@@ -538,6 +670,7 @@
             const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cw<.3||cw>30)return;const sx=(cx/cw*.5+.5)*canvas.clientWidth,sy=(1-(cy/cw*.5+.5))*canvas.clientHeight;
             h+='<div class="vn-bub" style="left:'+sx.toFixed(0)+'px;top:'+sy.toFixed(0)+'px"><b>'+esc(e.name||'')+'</b>'+esc(L.text)+'</div>';});host.innerHTML=h;}
     function descOf(E,kind){const p=E.p,nm=(p&&p.shortName)||'a colônia',st=E.moon?'regolito fundido':LOOK_STONE[E.look]||'rocha local';
+        if(kind==='kindergarten'){const n=injectorsOf(E.pid),hz=kgHazard(p);return 'Ravina de '+E.rock.n+' em '+nm+', drenada pelos Injetores. '+E.holes+' buraco'+(E.holes===1?'':'s')+' de Gems'+(E.offHoles?' ('+E.offHoles+' torto'+(E.offHoles>1?'s':'')+', de off-colors)':'')+' · '+n+' Injetor'+(n===1?'':'es')+' em operação.'+(hz.lava?' A lava avança pelo fundo da ravina.':hz.damaged?' Lotes rachados pelo último desastre.':'');}
         let where=E.fluid==='lava'&&E.site.coast?'à margem de um mar de lava':E.site.coast&&E.fluid==='water'?'à beira-mar':E.site.coast&&E.fluid==='ice'?'à beira de um mar congelado':kind==='temple'&&E.site.mean>.4?'no alto de um planalto':E.relief&&E.relief.has('mountains')?'entre montanhas':E.relief&&E.relief.has('canyons')?'entre cânions':'numa planície';
         if(kind==='arena')where='sobre '+(E.fluid==='water'&&E.site.coast?'o litoral':E.fluid==='lava'?'campos de lava':'a paisagem')+' de '+nm;
         if(/^tower_/.test(kind)){const g=TOWER_GEMS[kind].filter(x=>(Number(censusOf(E.pid)[x])||0)>0).map(x=>GEM_PL[x]);return 'Projetada pelas Morganitas em '+st+' de '+nm+', '+where+'. Dedicada '+(g.length?'às '+(g.length>1?g.slice(0,-1).join(', ')+' e '+g[g.length-1]:g[0]):'às Gems da colônia')+'.';}
@@ -606,7 +739,7 @@
         V.on=true;V.pid=pid;V.kind=kind;V.inside=!!(opts&&opts.inside)&&!!INSIDE[kind];root.style.display='block';root.querySelector('.vn-load').style.display='flex';root.querySelector('.vn-duel').hidden=true;freeScene();title();bar();
         setTimeout(()=>{try{build(opts||{});}catch(e){console.error(e);}root.querySelector('.vn-load').style.display='none';title();bar();if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}},30);return true;}
     function build(opts){const E=envOf(V.pid,V.kind);if(!E)return;E.session=V.kind==='tribunal'?trialCase():null;V.E=E;
-        const sc=V.inside&&INSIDE[V.kind]?buildInterior(E,V.kind):V.kind==='tribunal'?buildTribunal(E):V.kind==='temple'?buildTemple(E):V.kind==='arena'?buildArena(E):V.kind==='lunar'?buildLunar(E):buildTower(E,V.kind);V.scene=sc;
+        const sc=V.inside&&INSIDE[V.kind]?buildInterior(E,V.kind):V.kind==='kindergarten'?buildKindergarten(E):V.kind==='tribunal'?buildTribunal(E):V.kind==='temple'?buildTemple(E):V.kind==='arena'?buildArena(E):V.kind==='lunar'?buildLunar(E):buildTower(E,V.kind);V.scene=sc;
         E.court=E.court||null;addCourt(sc,E);sc.statics.forEach(s=>{if(s&&s.data&&s.data.length)V.bufs.push({buf:upload(s.data),alpha:s.alpha,anim:s.anim});});V.sky=upload(skyMesh(E));
         sc.ents.forEach(e=>rigOf(e.o));V.cam=sc.cam;V.t=sc.cam.t.slice();V.yaw=sc.cam.yaw;V.pitch=sc.cam.pitch;V.dist=sc.cam.dist;V.auto=true;
         if(sc.planet)makePlanetTex(E);if(opts.tour&&V.kind==='arena'){V.tour=Object.assign({i:0,done:false},opts.tour);tourBout();}else V.tour=null;if(opts.duel&&V.kind==='arena')startDuel();}
@@ -659,7 +792,7 @@
         if(V.auto&&!V.duel)V.yaw+=dt*.05;
         let tgt=V.t;if(V.duel){const F=V.duel.D.F.filter(f=>!f.gone);if(F.length){const mx=F.reduce((a,f)=>a+f.pos[0],0)/F.length,mz=F.reduce((a,f)=>a+f.pos[1],0)/F.length;V.dt=V.dt||[mx,2,mz];V.dt[0]+=(mx-V.dt[0])*.06;V.dt[2]+=(mz-V.dt[2])*.06;tgt=[V.dt[0],2.2,V.dt[2]];}stepDuel(dt);}else V.dt=null;
         const cp=Math.cos(V.pitch),f=[-Math.sin(V.yaw)*cp,Math.sin(V.pitch),-Math.cos(V.yaw)*cp],eye=[tgt[0]-f[0]*V.dist,tgt[1]-f[1]*V.dist,tgt[2]-f[2]*V.dist];
-        const VP=mul(persp(.95,w/Math.max(1,h),.15,4000),lookAt(eye,tgt));V.vp=VP;stepCourt(dt,t);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+        const VP=mul(persp(.95,w/Math.max(1,h),.15,4000),lookAt(eye,tgt));V.vp=VP;stepCourt(dt,t);stepKG(dt,t);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
         gl.useProgram(prog.p);const u=prog.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3fv(u.uEye,eye);gl.uniform3fv(u.uFog,fog);gl.uniform3fv(u.uAmb0,E.amb0);gl.uniform3fv(u.uAmb1,E.amb1);gl.uniform3fv(u.uKey,E.key);gl.uniform3fv(u.uKeyDir,E.sunDir||[0,1,0]);
         gl.uniform1f(u.uFogD,0);gl.depthMask(false);drawBuf(V.sky,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]);gl.depthMask(true);
         if(V.planetTex){gl.useProgram(tprog.p);gl.uniformMatrix4fv(tprog.u.uVP,false,mul(VP,[1,0,0,0,0,1,0,0,0,0,1,0,eye[0],eye[1],eye[2],1]));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,V.planetTex.tex);gl.uniform1i(tprog.u.uS,0);gl.bindBuffer(gl.ARRAY_BUFFER,V.planetTex.b);const a=tprog.a;
@@ -667,13 +800,13 @@
         gl.uniform1f(u.uFogD,E.fogD);
         V.bufs.forEach(b=>{if(!(b.alpha<1))drawBuf(b.buf,animM(b,t));});
         const rite=V.rit&&t-V.rit<9;
-        V.scene.ents.forEach(e=>{const r=rigOf(e.o);if(!r)return;let clip=e.clip||'idle';if(e.rit&&rite)clip=e.rit;if(!r.rig.clips||!r.rig.clips.includes(clip))clip='idle';const s=e.s||1,EM=model(e.x,e.y,e.z,e.yaw||0,s);let PM;try{const L=r.rig.legLen||.6;PM=M().poseMatrices(r.rig,clip,t+(e.ph||0),clip==='walk'?{freq:Math.min(2.6,(e.sp||.85)/(4*L*.41))}:{});}catch(er){return;}
+        V.scene.ents.forEach(e=>{if(e.hide)return;const r=rigOf(e.o);if(!r)return;let clip=e.clip||'idle';if(e.rit&&rite)clip=e.rit;if(!r.rig.clips||!r.rig.clips.includes(clip))clip='idle';const s=e.s||1,EM=model(e.x,e.y,e.z,e.yaw||0,s);let PM;try{const L=r.rig.legLen||.6;PM=M().poseMatrices(r.rig,clip,t+(e.ph||0),clip==='walk'?{freq:Math.min(2.6,(e.sp||.85)/(4*L*.41))}:{});}catch(er){return;}
             const glow=e.id==='statue'&&rite?[.08,.06,.12]:null;for(const n in r.b){const al=r.rig.parts[n].alpha;if(al)continue;drawBuf(r.b[n],mul(EM,PM[n]),1,e.mono||null,glow);}});
         drawDuel(t);drawBubbles();
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);V.bufs.forEach(b=>{if(b.alpha<1)drawBuf(b.buf,animM(b,t),b.alpha);});gl.depthMask(true);gl.disable(gl.BLEND);
     }
 
     // ------------------------------------------------------------ cartão na Crosta
-    function card(pid){const L=list(pid);if(!L.length){const p=planetOf(pid);return colonized(p)&&!morganites()?'<div class="vn-card" style="margin-top:8px"><small style="opacity:.75">🏛 Sem Morganitas no Império: nenhuma estrutura da aristocracia foi projetada ainda.</small></div>':'';}return '<div class="vn-card" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><small style="width:100%;opacity:.8">🏛 Estruturas da aristocracia</small>'+L.map(k=>'<button class="btn" style="padding:5px 9px;font-size:12px" onclick="GempireVenues.open(\''+esc(pid)+'\',\''+k+'\')">'+KINDS[k].ic+' '+esc(KINDS[k].n)+'</button>').join('')+'</div>';}
-    window.GempireVenues={open,close,list,card,tournament,arenaPlanet,towersOf,KINDS,_V:V,_env:envOf,isOpen:()=>V.on};
+    function card(pid){const L=list(pid);const noMg=colonized(planetOf(pid))&&!morganites();if(L.length&&noMg)return '<div class="vn-card" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+L.map(k=>'<button class="btn" style="padding:5px 9px;font-size:12px" onclick="GempireVenues.open(\''+esc(pid)+'\',\''+k+'\')">'+KINDS[k].ic+' '+esc(KINDS[k].n)+'</button>').join('')+'<small style="width:100%;opacity:.75">🏛 Sem Morganitas no Império: nenhuma estrutura da aristocracia foi projetada ainda.</small></div>';if(!L.length){const p=planetOf(pid);return colonized(p)&&!morganites()?'<div class="vn-card" style="margin-top:8px"><small style="opacity:.75">🏛 Sem Morganitas no Império: nenhuma estrutura da aristocracia foi projetada ainda.</small></div>':'';}return '<div class="vn-card" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><small style="width:100%;opacity:.8">🏛 Cenários da colônia</small>'+L.map(k=>'<button class="btn" style="padding:5px 9px;font-size:12px" onclick="GempireVenues.open(\''+esc(pid)+'\',\''+k+'\')">'+KINDS[k].ic+' '+esc(KINDS[k].n)+'</button>').join('')+'</div>';}
+    window.GempireVenues={open,close,list,card,tournament,arenaPlanet,towersOf,injectorsOf,KINDS,_V:V,_env:envOf,isOpen:()=>V.on};
 })();
