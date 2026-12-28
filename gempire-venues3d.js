@@ -591,34 +591,60 @@
         // rachaduras de terremoto / lava no fundo
         if(hz.damaged)for(let k=0;k<26;k++){const s=R()<.5?-1:1,z=(R()*2-1)*(L-40),y=FY+R()*HW*.8,F=frame_(s,z,y),a=R()*TAU,l=2+R()*5;fan(F,[[0,0],[Math.cos(a)*l,Math.sin(a)*l],[Math.cos(a)*l+.14,Math.sin(a)*l+.1]],.2,[.04,.03,.05],0);}
         if(hz.lava){for(let z=-L+30;z<-8;z+=2){const w0=2.2+Math.sin(z*.3)*.8,w1=2.2+Math.sin((z+2)*.3)*.8,c0=cx(z)+Math.sin(z*.07)*3,c1=cx(z+2)+Math.sin((z+2)*.07)*3;mb.quad([c0-w0,FY+.12,z],[c1-w1,FY+.12,z+2],[c1+w1,FY+.12,z+2],[c0+w0,FY+.12,z],mix(hx('#ff5a22'),hx('#ffd86a'),h2(z,3,E.seed)),1);}}
-        // o Injetor clássico: seringa gigante sobre patas, agulha cravada no chão
-        function injector(x,z,yaw,tilt,active,k){const cy_=Math.cos(yaw),sy_=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
-            const TF=p=>{const y1=p[1]*ct-p[2]*st,z1=p[1]*st+p[2]*ct;return [x+p[0]*cy_+z1*sy_,FY+y1,z-p[0]*sy_+z1*cy_];};
-            const H=active?hull:shade(grey(hull),-.38),dark=shade(H,-.3),eC=active?ess:shade(grey(ess),-.5),eE=active?.9:0;
-            const ring=(q,y0,y1,r0,r1,n,col,e,caps)=>{for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU,P=(a,r,y)=>TF([Math.cos(a)*r,y,Math.sin(a)*r]);q.quad(P(a0,r0,y0),P(a1,r0,y0),P(a1,r1,y1),P(a0,r1,y1),i%2?shade(col,-.05):col,e);if(caps){q.tri(TF([0,y1,0]),P(a0,r1,y1),P(a1,r1,y1),col,e);q.tri(TF([0,y0,0]),P(a0,r0,y0),P(a1,r0,y0),col,e);}}};
-            const beam=(q,p0,p1,r,col)=>{const d=norm([p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]]),u=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),v=cross(d,u),C=(p,a)=>TF([p[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*r,p[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*r,p[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*r]);
-                for(let i=0;i<5;i++){const a0=i/5*TAU,a1=(i+1)/5*TAU;q.quad(C(p0,a0),C(p0,a1),C(p1,a1),C(p1,a0),col,0);}};
-            ring(mb,-1.2,3.6,.03,.14,6,shade(H,-.15),0);ring(mb,3.6,6.2,.3,1.55,12,H,0);
-            ring(mb,6.2,7.4,1.55,1.55,14,H,0,true);ring(mb,7.4,11.6,1.3,1.3,14,eC,eE,true);for(let y=7.9;y<11.5;y+=.9)ring(mb,y,y+.18,1.5,1.5,14,dark,0);
-            for(let i=0;i<3;i++){const a=i/3*TAU+.4;beam(mb,[Math.cos(a)*1.45,7.4,Math.sin(a)*1.45],[Math.cos(a)*1.45,11.6,Math.sin(a)*1.45],.14,H);}
-            ring(mb,11.6,13,1.55,1.55,14,H,0,true);ring(mb,12.4,12.7,1.6,1.6,14,E.ruler,active?.25:0);ring(mb,13,13.4,2.3,2.3,16,dark,0,true);
-            const pl=active?piece({anim:{bob:[.55,.9+k*.17]}}):mb;ring(pl,13.4,16.2,.32,.32,8,shade(H,-.1),0);ring(pl,16.2,16.8,1.7,1.7,16,H,0,true);ring(pl,16.25,16.45,1.75,1.75,16,E.ruler,active?.3:0);
-            const g=TF([0,16.8,0]);pl.crystal(g[0],g[1],g[2],.55,1.6,.25,6,active?mix(E.ruler,[1,1,1],.15):shade(grey(E.ruler),-.3),active?.6:0);
-            for(let i=0;i<4;i++){const a=i/4*TAU+TAU/8+(active?0:(i===2?.6:0)),c=Math.cos(a),s_=Math.sin(a),hip=[c*1.5,9.2,s_*1.5],kn=[c*5.6,12.6,s_*5.6],ft=active||i!==1?[c*8.2,0,s_*8.2]:[c*6.4,3.2,s_*7.2];
-                beam(mb,hip,kn,.32,dark);beam(mb,kn,ft,.24,H);ring(mb,ft[1]-.05,ft[1]+.35,.55,.4,6,dark,0);(function(){const kk=TF(kn);mb.crystal(kk[0],kk[1],kk[2],.34,.3,.3,5,dark,0);})();}}
-        injs.forEach((I,k)=>injector(I.x,I.z,I.s>0?Math.PI*.15:-Math.PI*.15+.3,0,true,k));
-        // abandonados: tortos, apagados (um ou dois)
-        const nAb=1+(strHash(E.pid+':ab')%2);injector(cx(-92)+4,-92,.7,.42,false,9);if(nAb>1)injector(cx(104)-5,104,2.1,-.3,false,10);
+        // o Injetor: torre escura com janela de vidro (a essência roxa girando dentro), uma grande gema no
+        // topo, base com brocas e patas finas de inseto. No chão fica de pé; nas paredes, escala a rocha.
+        const glass=M().mesh(),gemBase=mix(hx('#b00a36'),E.ruler,.2);
+        function injector(TF,active,k,climb){
+            const body=active?hx('#34343c'):hx('#55525a'),trim=active?hx('#4a4a55'):hx('#6a6670'),line=active?hx('#62626f'):hx('#7a7680'),
+                pa=active?hx('#b98be0'):hx('#4a4450'),pb=active?hx('#7d4fc0'):hx('#3a3540'),pe=active?.45:0,gc=active?gemBase:shade(grey(gemBase),-.25);
+            const P=p=>TF(p);
+            const ring=(q,y0,y1,r0,r1,n,col,e,o)=>{o=o||{};const off=o.rot||0,c0=o.c||[0,0],skip=o.skip;for(let i=0;i<n;i++){if(skip&&skip(i))continue;const a0=off+i/n*TAU,a1=off+(i+1)/n*TAU,Q=(a,r,y)=>P([c0[0]+Math.cos(a)*r,y,c0[1]+Math.sin(a)*r]),cc=o.alt&&i%2?o.alt:col;
+                q.quad(Q(a0,r0,y0),Q(a1,r0,y0),Q(a1,r1,y1),Q(a0,r1,y1),cc,e);if(o.top)q.tri(P([c0[0],y1,c0[1]]),Q(a0,r1,y1),Q(a1,r1,y1),cc,e);if(o.bot)q.tri(P([c0[0],y0,c0[1]]),Q(a0,r0,y0),Q(a1,r0,y0),cc,e);}};
+            const beam=(q,p0,p1,r,col,flat,em)=>{const d=norm([p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]]),u=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),v=cross(d,u),fl=flat||1,C=(p,a)=>P([p[0]+(u[0]*Math.cos(a)*fl+v[0]*Math.sin(a))*r,p[1]+(u[1]*Math.cos(a)*fl+v[1]*Math.sin(a))*r,p[2]+(u[2]*Math.cos(a)*fl+v[2]*Math.sin(a))*r]);
+                const nn=em!=null?6:4;for(let i=0;i<nn;i++){const a0=i/nn*TAU,a1=(i+1)/nn*TAU;q.quad(C(p0,a0),C(p0,a1),C(p1,a1),C(p1,a0),i%2&&em!=null?shade(col,.12):col,em||0);}};
+            // base com brocas
+            ring(mb,2.6,3.4,2.1,2.3,8,trim,0,{rot:TAU/16,top:true,bot:true});ring(mb,3.4,3.7,1.7,1.5,8,body,0,{rot:TAU/16});
+            for(let i=0;i<6;i++){const y0=2.6-i*.85,y1=2.6-(i+1)*.85,r0=.6*(1-i/6),r1=.6*(1-(i+1)/6);ring(mb,y1,y0,Math.max(r1,.01),r0,6,i%2?line:body,0,{rot:i*.5});}
+            for(let i=0;i<3;i++){const a=i/3*TAU+.5,c=[Math.cos(a)*1.25,Math.sin(a)*1.25];ring(mb,1.5,2.6,.02,.32,6,i%2?line:body,0,{c});}
+            // corpo de 8 faces; as 3 da frente são a janela
+            const win=i=>i>=1&&i<=3,RB=1.3,ofs=-TAU/16;
+            ring(mb,3.7,5,RB,RB,8,body,0,{rot:ofs});ring(mb,12.2,13.6,RB,RB,8,body,0,{rot:ofs});ring(mb,5,12.2,RB,RB,8,body,0,{rot:ofs,skip:win});
+            ring(glass,5,12.2,RB*.99,RB*.99,8,active?hx('#bff4ff'):hx('#8a96a0'),.15,{rot:ofs,skip:i=>!win(i)});
+            for(const y of [4.3,12.8])ring(mb,y,y+.16,RB*1.02,RB*1.02,8,line,0,{rot:ofs});
+            for(let i=0;i<8;i++)if(!win(i)){const a=ofs+(i+.5)/8*TAU,n=[Math.cos(a),Math.sin(a)],t=[-n[1],n[0]];const L=(y0,y1,s)=>{const b=[n[0]*RB*1.015+t[0]*s,n[1]*RB*1.015+t[1]*s];mb.quad(P([b[0]-t[0]*.05,y0,b[1]-t[1]*.05]),P([b[0]+t[0]*.05,y0,b[1]+t[1]*.05]),P([b[0]+t[0]*.05,y1,b[1]+t[1]*.05]),P([b[0]-t[0]*.05,y1,b[1]-t[1]*.05]),line,0);};L(5.2,11.8,(i%2?.18:-.2));}
+            // essência: fitas roxas torcidas atrás do vidro
+            for(let f=0;f<3;f++){let q0=null;for(let y=5.1;y<=12.15;y+=.45){const a=y*1.05+f*TAU/3,r=.5+.12*Math.sin(y*2.3+f),q=[Math.cos(a)*r,y,Math.sin(a)*r];if(q0)beam(mb,q0,q,.3+.06*Math.sin(y*1.7+f*2),f%2?pa:pb,1,pe);q0=q;}}
+            ring(mb,5,12.2,.25,.25,6,pb,pe*.6,{});
+            // colar e a gema do topo
+            ring(mb,13.6,14.3,1.55,1.55,8,trim,0,{rot:ofs,top:true});ring(mb,14.3,15,1.1,.5,8,body,0,{rot:ofs});
+            const gq=active?piece({anim:{bob:[.12,.7+k*.13]}}):mb,GR=1.75;
+            for(let i=0;i<6;i++){const a0=i/6*TAU,a1=(i+1)/6*TAU,Q=(a,r,y)=>P([Math.cos(a)*r,y,Math.sin(a)*r]),c1=i%2?shade(gc,.14):shade(gc,-.08),e=active?.22:0;
+                gq.quad(Q(a0,GR,15.6),Q(a1,GR,15.6),Q(a1,GR,19.6),Q(a0,GR,19.6),c1,e);gq.tri(Q(a0,GR,19.6),Q(a1,GR,19.6),P([0,21.4,0]),shade(c1,.1),e);gq.tri(Q(a0,GR,15.6),Q(a1,GR,15.6),P([0,14.5,0]),shade(c1,-.18),e);}
+            // patas: haste curta da base até o joelho, lâmina longa e curva até o pé
+            const NL=climb?4:4;for(let i=0;i<NL;i++){const a=i/NL*TAU+TAU/8,c=Math.cos(a),s=Math.sin(a),broken=!active&&i===1;
+                const hip=[c*1.9,3.2,s*1.9];let kn,ft;
+                if(climb){const zw=-climb;kn=[c*4.6,3.2+s*3.6,1.2];ft=[c*6.4,3.2+s*6.2,zw];}else{kn=[c*4.4,6.6,s*4.4];ft=broken?[c*6,4.2,s*6.6]:[c*7.4,0,s*7.4];}
+                beam(mb,hip,kn,.18,body);const mid=[(kn[0]+ft[0])/2+c*.9,(kn[1]+ft[1])/2+(climb?s*.9:.6),(kn[2]+ft[2])/2+(climb?.6:s*.9)];
+                beam(mb,kn,mid,.26,body,.45);beam(mb,mid,ft,.2,body,.45);const kk=P(kn);mb.crystal(kk[0],kk[1],kk[2],.3,.22,.22,5,trim,0);}}
+        const upTF=(x,z,yaw,tilt)=>{const cy_=Math.cos(yaw),sy_=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);return p=>{const y1=p[1]*ct-p[2]*st,z1=p[1]*st+p[2]*ct;return [x+p[0]*cy_+z1*sy_,FY+y1,z-p[0]*sy_+z1*cy_];};};
+        injs.forEach((I,k)=>{const toC=Math.atan2(cx(I.z)-I.x,0)||0;injector(upTF(I.x,I.z,(I.s>0?-Math.PI/2:Math.PI/2)+(k%2?.25:-.2),k%3?.05:-.04),true,k);});
+        // abandonados: tortos e apagados (um ou dois)
+        const nAb=1+(strHash(E.pid+':ab')%2);injector(upTF(cx(-92)+4,-92,.7,.42),false,9);if(nAb>1)injector(upTF(cx(104)-5,104,2.1,-.3),false,10);
+        // e alguns escalando as paredes da ravina, como aranhas
+        const climbAt=[];const CZ=[[-1,-30,10],[1,6,11.5],[1,-55,8.5],[-1,32,12],[1,58,9.5]],nC=Math.min(CZ.length,2+Math.ceil(nInj/2));
+        CZ.slice(0,nC).forEach(([s,z,yy],k)=>{const F=frame_(s,z,FY+yy),off=2.2,SC=.7,o=[F.p[0]+F.N[0]*off,F.p[1]+F.N[1]*off,F.p[2]+F.N[2]*off],tw=(k%2?.3:-.25),c=Math.cos(tw),sn=Math.sin(tw);
+            const U=[F.U[0]*c+F.Vv[0]*sn,F.U[1]*c+F.Vv[1]*sn,F.U[2]*c+F.Vv[2]*sn],Vv=[F.Vv[0]*c-F.U[0]*sn,F.Vv[1]*c-F.U[1]*sn,F.Vv[2]*c-F.U[2]*sn],N=F.N;
+            climbAt.push(o);injector(p=>{const a=p[0]*SC,b=(p[1]-8)*SC,d=p[2]*SC;return [o[0]+U[0]*a+Vv[0]*b+N[0]*d,o[1]+U[1]*a+Vv[1]*b+N[1]*d,o[2]+U[2]*a+Vv[2]*b+N[2]*d];},true,20+k,off/SC);});
         // a supervisora (Peridoto, ou a Demantoide se não houver) e as Gems que emergem das lotes
         const sup=(Number(cz.peridot)||0)>0||!(Number(cz.demantoid)||0)?'peridot':'demantoid';
         if(injs.length){const I=injs[0],dx=(cx(I.z)-I.x),zz=I.z+6;ents.push({o:gOpt(sup,'kgsup'+E.pid),x:I.x+dx*.5,y:FY,z:zz,yaw:Math.atan2(-I.s,0),clip:'inspect',id:'sup',name:sup==='peridot'?'Peridoto':'Demantoide'});}
         else{ents.push({o:gOpt(sup,'kgsup'+E.pid),x:cx(0),y:FY,z:0,yaw:0,clip:'idle',id:'sup'});}
-        const emCastes=list_.length?list_:['quartz'];E.kg={cx,wB,FY,L,em:[]};
+        const emCastes=list_.length?list_:['quartz'];E.kg={cx,wB,FY,L,em:[],climbAt};
         patches.slice(0,4).forEach((Pt,i)=>{let k=emCastes[Math.floor(R()*emCastes.length)];try{if(!M().hasRig(k))k='quartz';}catch(e){k='quartz';}
             const e={o:gOpt(k,'kgem'+i+E.pid,{weapon:'nenhuma'}),x:0,y:FY,z:0,yaw:0,clip:'idle',id:'em'+i,hide:true,sp:1.05};ents.push(e);E.kg.em.push({e,F:Pt.F,s:Pt.s,z:Pt.z,t0:i*9+3,per:30+i*3});});
         scatter(mb,E,T,{avoid:0,n:90,skip:(x,z)=>dOut(x,z)<70});mountains(mb,E,T,{avoid:60});E.sunDir=norm([.35,.75,-.4]);
         const fl=fluidMesh(E,T,(x,z)=>dOut(x,z)<10);
-        return {statics:[{data:T.data},{data:mb.data},fl].concat(extra.map(x=>({data:x.data,anim:x.anim}))).filter(Boolean),ents,cam:{t:[cx(2),FY+4.5,2],yaw:.55,pitch:-.08,dist:13,min:4,max:140},desc:descOf(E,'kindergarten')};
+        return {statics:[{data:T.data},{data:mb.data},fl].concat(extra.map(x=>({data:x.data,anim:x.anim})),[{data:glass.data,alpha:.3}]).filter(Boolean),ents,cam:{t:[cx(2),FY+4.5,2],yaw:.55,pitch:-.08,dist:13,min:4,max:140},desc:descOf(E,'kindergarten')};
     }
     function stepKG(dt,now){const K=V.E&&V.E.kg;if(!K||V.kind!=='kindergarten')return;
         K.em.forEach(G=>{const e=G.e,t=((now-G.t0)%G.per+G.per)%G.per,F=G.F,N=F.N,base=[F.p[0],K.FY,F.p[2]];
