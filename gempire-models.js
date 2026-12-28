@@ -3215,7 +3215,7 @@
         const cap=(a,b)=>{const d=V3.norm(V3.sub(a,b)),r=a[3];return [.6,1.05,1.4].map(t=>[a[0]+d[0]*r*Math.sin(t),a[1]+d[1]*r*Math.sin(t),a[2]+d[2]*r*Math.sin(t),r*Math.cos(t)]);};
         let pts=P;if(o.round0!==false&&P[0][3]>1e-4)pts=cap(P[0],P[1]).reverse().concat(pts);if(o.round1!==false&&P[P.length-1][3]>1e-4)pts=pts.concat(cap(P[P.length-1],P[P.length-2]));
         const m=pts.length,T=pts.map((p,i)=>V3.norm(V3.sub(pts[Math.min(m-1,i+1)],pts[Math.max(0,i-1)])));
-        const U=[basis(T[0])[0]];for(let i=1;i<m;i++){const u=U[i-1],t=T[i],d=u[0]*t[0]+u[1]*t[1]+u[2]*t[2];let w2=V3.sub(u,V3.mul(t,d));if(Math.hypot(w2[0],w2[1],w2[2])<1e-6)w2=basis(t)[0];U.push(V3.norm(w2));}
+        const U=[o.nrm?(()=>{const c=V3.cross(o.nrm,T[0]),l=Math.hypot(c[0],c[1],c[2]);return l>1e-6?V3.mul(c,1/l):basis(T[0])[0];})():basis(T[0])[0]];for(let i=1;i<m;i++){const u=U[i-1],t=T[i],d=u[0]*t[0]+u[1]*t[1]+u[2]*t[2];let w2=V3.sub(u,V3.mul(t,d));if(Math.hypot(w2[0],w2[1],w2[2])<1e-6)w2=basis(t)[0];U.push(V3.norm(w2));}
         const fl=o.flat||1,R=pts.map((p,i)=>{const t=T[i],u=U[i],v=V3.cross(t,u),r=Math.max(p[3],o.tip||0),out=[];for(let j=0;j<=n;j++){const a=j/n*TAU;out.push(V3.add(p,V3.add(V3.mul(u,Math.cos(a)*r),V3.mul(v,Math.sin(a)*r*fl))));}return out;});
         for(let i=0;i<m-1;i++){const c=colF(pts[i],i/(m-1));for(let j=0;j<n;j++)mb.quad(R[i][j],R[i][j+1],R[i+1][j+1],R[i+1][j],c,o.e||0);}
         const fan=(i,rev)=>{const c=pts[i],col=colF(c,i/(m-1));for(let j=0;j<n;j++)rev?mb.tri(c,R[i][j],R[i][j+1],col,o.e||0):mb.tri(c,R[i][j+1],R[i][j],col,o.e||0);};
@@ -3369,7 +3369,12 @@
             const ctl=[[x(.056),s(.475),0,s(.07)],[x(.064),s(.42),s(.006),s(.075)],[x(.07),s(.35),s(.008),s(.069)],[x(.074),s(.29),s(.01),s(.059)],[x(.076),s(.245),s(.012),s(.053)]];
             if(rb)ctl.forEach(p=>p[3]*=1.14);tube(L,ctl,16,lc,{sub:3});
             tube(Sn,[[x(.076),s(.25),s(.012),s(.05)],[x(.076),s(.2),s(.006),s(.054)],[x(.076),s(.15),s(.002),s(.056)],[x(.076),s(.1),0,s(.054)],[x(.076),s(.07),0,s(.05)]],16,lc,{sub:3});
-            ell(Ft,[x(.076),s(.036),s(.028)],X(.054),s(.04),s(.088),boots,0,{lat:7,lon:16});
+            {// pé/bota: calcanhar, peito do pé e biqueira num só volume; sola plana; o tornozelo nasce dentro da canela
+                const cx=x(.076),sec=[[-.05,.026,.034,.058],[-.032,.038,.044,.07],[0,.048,.05,.075],[.03,.052,.046,.062],[.06,.053,.038,.046],[.09,.05,.03,.033],[.112,.044,.022,.022],[.124,.038,.014,.014]],NS=18;
+                const ring=(zi)=>{const [z,hw,hh,yt]=sec[zi];const pts=[];for(let j=0;j<=NS;j++){const a=j/NS*TAU,c=Math.cos(a),sn=Math.sin(a);const y=Math.max(0,s(yt)*.42+sn*s(yt)*.58);pts.push([cx+c*X(hw),y,s(z)+s(.008)]);}return pts;};
+                const RG=sec.map((_,i)=>ring(i));for(let i=0;i<RG.length-1;i++)for(let j=0;j<NS;j++)Ft.quad(RG[i][j],RG[i][j+1],RG[i+1][j+1],RG[i+1][j],j>NS/2+1&&j<NS-1?shade(boots,-.28):boots,0);
+                [[0,1],[RG.length-1,-1]].forEach(([i,dz])=>{const c=[cx,s(sec[i][3])*.42,s(sec[i][0])+s(.008)+dz*s(.006)];for(let j=0;j<NS;j++)dz>0?Ft.tri(c,RG[i][j+1],RG[i][j],boots,0):Ft.tri(c,RG[i][j],RG[i][j+1],boots,0);});
+                tube(Ft,[[cx,s(.09),s(.004),s(.05)],[cx,s(.055),s(.01),s(.052)],[cx,s(.035),s(.016),s(.05)]],16,()=>boots,{round0:false,round1:false});}
             leg[sd]={mb:L,K:[x(.076),s(.245),s(.012)],A:[x(.076),s(.07),s(.005)]};});
         // ---------------- braços: deltoide → bíceps → cotovelo → antebraço → punho (Ágata: mão esquerda na cintura)
         const arm={};[-1,1].forEach(sd=>{const A=sd<0?P.armR:P.armL,Fo=sd<0?P.foreR:P.foreL,hipA=ag&&sd>0,x=v=>sd*X(v);
@@ -3381,7 +3386,13 @@
             // braço (até o cotovelo) e antebraço+punho são peças articuladas
             const bc=f=>markB&&bands.some(([a,b])=>f>a&&f<b)?markB:skin;tube(A,ctl.slice(0,5),16,(p,f)=>rb&&f<.2?top:bc(f*.57),{});tube(Fo,ctl.slice(4),16,(p,f)=>bc(.57+f*.43),{});
             const F=hipA?[x(.186),s(.503),0]:[x(.23)+sd*aO,s(.418)+aU,s(.02)];
-            ell(Fo,F,X(.05),s(.058),s(.056),skin,0,{lat:8,lon:14});ell(Fo,[F[0]-sd*X(.03),F[1]+s(.012),F[2]+s(.035)],X(.018),s(.026),s(.02),skin2,0,{lat:5,lon:10});
+            if(hipA){ell(Fo,F,X(.05),s(.058),s(.056),skin,0,{lat:8,lon:14});ell(Fo,[F[0]-sd*X(.03),F[1]+s(.012),F[2]+s(.035)],X(.018),s(.026),s(.02),skin2,0,{lat:5,lon:10});}
+            else{// mão: palma com volume, quatro dedos de espessura variável em meia-curva e polegar à frente; o punho continua o antebraço
+                const W0=ctl[ctl.length-1],pc=[W0[0]+sd*aO*0,W0[1]-s(.042),W0[2]+s(.004)],kz=[s(.024),s(.008),-s(.008),-s(.024)],fr=[.0125,.0132,.0126,.011],fl=[1,1.08,1.02,.86],tw=X(.006);
+                tube(Fo,[[W0[0],W0[1]+s(.01),W0[2],s(.037)],[pc[0],pc[1]+s(.022),pc[2],s(.036)],[pc[0],pc[1],pc[2],s(.034)],[pc[0]-sd*X(.002),pc[1]-s(.02),pc[2],s(.032)]],14,()=>skin,{sub:3,flat:.78,nrm:[1,0,0],round0:false});
+                kz.forEach((z,k)=>{const L=s(.028)*fl[k],r=s(fr[k]),x0=pc[0]+sd*tw*(k===0||k===3?-.4:.3),y0=pc[1]-s(.034);
+                    tube(Fo,[[x0,y0+s(.012),pc[2]+z,r*1.08],[x0,y0-L*.35,pc[2]+z*1.05,r*1.02],[x0-sd*L*.28,y0-L*.82,pc[2]+z*1.06,r*.95],[x0-sd*L*.72,y0-L*.98,pc[2]+z*1.04,r*.86],[x0-sd*L*1.02,y0-L*.78,pc[2]+z,r*.78]],9,()=>skin,{sub:3});});
+                tube(Fo,[[pc[0]-sd*X(.012),pc[1]+s(.012),pc[2]+s(.02),s(.014)],[pc[0]-sd*X(.024),pc[1]-s(.006),pc[2]+s(.034),s(.0135)],[pc[0]-sd*X(.03),pc[1]-s(.026),pc[2]+s(.04),s(.012)],[pc[0]-sd*X(.032),pc[1]-s(.042),pc[2]+s(.036),s(.0105)]],9,()=>skin2,{sub:3});}
             arm[sd]={S:[x(.16)+sd*aO,s(.71)+aU,0],E:ctl[4].slice(0,3),ctl,F,mb:A,fm:Fo};});
         // ---------------- cabeça com forma: crânio cheio atrás, mandíbula que afina, queixo à frente
         const hc0=[0,s(.905),s(.008)],hrx=X(.066),hry=s(.08),hrz=s(.075);
@@ -3449,7 +3460,10 @@
         headBlob(capKf,capC,faceSkip,0,0,22,36);
         const scalp=(th,el,k)=>hp([Math.sin(th)*Math.cos(el),Math.sin(el),Math.cos(th)*Math.cos(el)],k||1.06,s(.006),-s(.005));
         // a mecha nasce de dentro da cabeça (a raiz fica escondida; nada de ponta de tubo cortada na testa)
-        const lock=(pts0,r0,col,op)=>{const pts=[V3.add(hc0,V3.mul(V3.sub(pts0[0],hc0),.8))].concat(pts0),m=pts.length,bl=op&&op.blunt;tube(Hm,pts.map((p,i)=>[p[0],p[1],p[2],bl?r0*(1-.6*Math.pow(i/(m-1),1.3)):r0*Math.pow(1-i/(m-1),.75)]),op&&op.n||5,()=>col,Object.assign({tip:s(.0022),round0:false,round1:!!bl,sub:2},op||{}));};
+        // mecha (hair clump): nasce de dentro da cabeça, fica achatada rente ao couro cabeludo (fina na direção da normal),
+        // engrossa um pouco depois da raiz e afila até a ponta; a cor escurece levemente na raiz
+        const lock=(pts0,r0,col,op)=>{op=op||{};const pts=[V3.add(hc0,V3.mul(V3.sub(pts0[0],hc0),.8))].concat(pts0),m=pts.length,bl=op.blunt,nrm=op.nrm===false?null:op.nrm||V3.norm(V3.sub(pts0[0],hc0)),rootC=shade(col,-.1);
+            tube(Hm,pts.map((p,i)=>{const f=i/(m-1);return [p[0],p[1],p[2],bl?r0*(1-.6*Math.pow(f,1.3))*(1+.12*Math.sin(Math.PI*Math.min(1,f*1.4))):r0*Math.pow(1-f,.85)*(1+.18*Math.sin(Math.PI*Math.min(1,f*1.25)))];}),op.n||6,(p,f)=>f<.25?mix(rootC,col,f*4):col,Object.assign({tip:s(.0018),round0:false,round1:!!bl,sub:3,flat:.62,nrm},op));};
         const hull=(rg,col,n)=>{n=n||20;const Pt=(k,i)=>{const [y,rx,rz,zc]=rg[k],t=i/n*TAU;return [Math.sin(t)*rx,y,zc+Math.cos(t)*rz];};
             for(let k=0;k<rg.length-1;k++)for(let i=0;i<n;i++)Hm.quad(Pt(k,i),Pt(k+1,i),Pt(k+1,i+1),Pt(k,i+1),col,0);
             const L=rg.length-1;for(let i=0;i<n;i++){Hm.tri([0,rg[L][0],rg[L][3]],Pt(L,i+1),Pt(L,i),col,0);Hm.tri([0,rg[0][0],rg[0][3]],Pt(0,i),Pt(0,i+1),col,0);}};
@@ -3530,9 +3544,12 @@
             ell(Hm,[0,s(.985),-s(.0)],X(.07),s(.05),s(.085),hc(0),0,{lat:7,lon:16});
             for(let i=0;i<7;i++){const k=i/6*2-1,r=scalp(Math.PI-k*.9,.35);lock([r,[k*s(.055),s(1.005),-s(.04)],[k*s(.05),s(1.03),s(.03)],[k*s(.035),s(1.0),s(.09)]],s(.045),hc(i),{sub:3});}
             [-1,1].forEach((k,i)=>{const r=scalp(k*1.4,.2);lock([r,[r[0]*1.05,s(.885),r[2]],[r[0]*1.03,s(.865),r[2]]],s(.016),hc(i),{n:6,blunt:1});});}
-        else{// curta descabelada: mechas espetadas para todo lado
-            for(let i=0;i<34;i++){const th=R()*TAU,el=.05+R()*1.35;if(Math.cos(th)>.55&&el<.55)continue;const r=scalp(th,el),d=V3.norm([Math.sin(th)*Math.cos(el)+(R()-.5)*.6,Math.sin(el)+.45+(R()-.5)*.4,Math.cos(th)*Math.cos(el)-.15]);
-                const L=s(.06+.07*R());lock([r,V3.add(r,V3.mul(d,L*.5)),V3.add(V3.add(r,V3.mul(d,L)),[(R()-.5)*s(.02),-s(.01),0])],s(.032+.01*R()),hc(i));}
+        else{// curta descabelada: tufos largos e curvos, varridos para trás e para cima, sobrepostos em camadas (sem espinhos retos)
+            const sw=V3.norm([(R()-.5)*.5,.55,-1]);
+            for(let i=0;i<40;i++){const th=R()*TAU,el=.12+R()*1.3;if(Math.cos(th)>.5&&el<.6)continue;const r=scalp(th,el,1.05),nm=V3.norm(V3.sub(r,hc0)),
+                sw2=V3.norm([sw[0]*.5,.1+.65*Math.sin(el),-1]),d=V3.norm(V3.add(V3.mul(nm,.28+R()*.2),V3.mul(sw2,.8+R()*.3))),L=s(.06+.06*R())*(.55+.45*Math.sin(el)),cu=V3.norm(V3.sub(V3.mul(nm,1),V3.mul(d,.3)));
+                const p1=V3.add(r,V3.add(V3.mul(d,L*.42),V3.mul(nm,s(.008)))),p2=V3.add(r,V3.add(V3.mul(d,L*.8),V3.mul(cu,-s(.006)))),p3=V3.add(r,V3.add(V3.mul(d,L),V3.mul(cu,-s(.018)+(R()-.5)*s(.01))));
+                lock([r,p1,p2,p3],s(.025+.01*R()),hc(i),{nrm:nm,n:7,flat:.55});}
             }
         // franjas: reta, lateral, cortina (repartida), desfiada ou cobrindo os olhos
         const FR=['nenhuma','reta','lateral','cortina','desfiada'];
@@ -5201,6 +5218,38 @@
  'float k=clamp(sp*uSpec,0.0,0.72);c=mix(c,mix(vec3(1.0),fire*0.4+vC*0.6+0.35,0.3*uFire+0.15),k);c+=fire*vC*pow(max(dot(n,H2),0.0),8.0)*0.18*uFire;'+
  'c=mix(c,vC*1.15+0.08,vE);if(uInner>0.5)c=vC*(0.55+0.5*d)+sp*0.25;'+
  'float a=uInner>0.5?uA:clamp(uA+rim*0.25+sp*0.4,0.0,1.0);gl_FragColor=vec4(min(c,vec3(1.0)),a);}';
+    // ---------------- articulações contínuas (skinning de junta)
+    // Cada parte de carne (tronco, membros, cabeça) é desenhada com a sua matriz, mas os vértices perto de uma
+    // junta misturam a matriz da parte com a da vizinha (pai ou filha). Assim cotovelo, joelho, ombro, quadril,
+    // tornozelo, cintura e pescoço dobram como superfície contínua, sem "peças encaixadas", e o trecho do membro
+    // que nasce dentro do tronco acompanha o tronco (não fura a pele quando o braço sobe).
+    // joints(rig) → {parte:{nb:[nomes até 4], J:Float32Array(2 por vértice: índice do vizinho, peso)}} ou null.
+    const FLESH=new Set(['hips','body','head','legL','legR','shinL','shinR','footL','footR','armL','armR','foreL','foreR','handL','handR']);
+    const SKIN={on:new Set(['quartz','ruby','agate','amethyst','jasper']),all:false};
+    function joints(rig){if(!rig||!rig.parts)return null;if(rig._jw!==undefined)return rig._jw;const cs=rig.caste||(rig.desc&&rig.desc.caste);
+        const def=v=>Object.defineProperty(rig,'_jw',{value:v,enumerable:false,configurable:true});
+        if(!(SKIN.all||SKIN.on.has(cs)||SKIN.on.has(rig.desc&&rig.desc.caste))){def(null);return null;}
+        const P=rig.parts,H=rig.H||1.6,sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+        const nv=n=>P[n]&&P[n].data?P[n].data.length/10:0,cen=n=>{const d=P[n].data,N=nv(n);let x=0,y=0,z=0;for(let i=0;i<N;i++){x+=d[i*10];y+=d[i*10+1];z+=d[i*10+2];}return N?[x/N,y/N,z/N]:[0,0,0];};
+        const best={};Object.keys(P).forEach(n=>{if(FLESH.has(n)&&nv(n))best[n]={k:new Int16Array(nv(n)).fill(-1),w:new Float32Array(nv(n)),nb:[]};});
+        const slot=(n,m)=>{const B=best[n];let i=B.nb.indexOf(m);if(i<0){if(B.nb.length>=4)return -1;B.nb.push(m);i=B.nb.length-1;}return i;};
+        const put=(n,i,m,w)=>{const B=best[n];if(w<=B.w[i]||w<.004)return;const k=slot(n,m);if(k<0)return;B.k[i]=k;B.w[i]=w;};
+        for(const c in best){const pn=P[c].parent;if(!pn||!best[pn])continue;const j=P[c].pivot;if(!j)continue;
+            const cc=cen(c);let a=[cc[0]-j[0],cc[1]-j[1],cc[2]-j[2]];let l=Math.hypot(...a);if(l<1e-6){a=[0,-1,0];l=1;}a=a.map(v=>v/l);
+            const d=P[c].data,N=nv(c),pr=[];for(let i=0;i<N;i++){const v=[d[i*10]-j[0],d[i*10+1]-j[1],d[i*10+2]-j[2]],t=v[0]*a[0]+v[1]*a[1]+v[2]*a[2];if(t<0||t>H*.12)continue;pr.push(Math.hypot(v[0]-t*a[0],v[1]-t*a[1],v[2]-t*a[2]));}
+            pr.sort((x,y)=>x-y);const r=Math.max(H*.022,Math.min(H*.09,pr.length?pr[Math.floor(pr.length*.3)]:H*.05)),bw=r*1.15;
+            const tOf=(x,y,z)=>(x-j[0])*a[0]+(y-j[1])*a[1]+(z-j[2])*a[2];
+            for(let i=0;i<N;i++){const x=d[i*10],y=d[i*10+1],z=d[i*10+2],t=tOf(x,y,z),px=x-j[0]-t*a[0],py=y-j[1]-t*a[1],pz=z-j[2]-t*a[2],pp=Math.hypot(px,py,pz);
+                put(c,i,pn,(1-sm(-bw,bw,t))*(1-sm(1.7*r,2.8*r,pp)));}
+            const pc=cen(pn),out=[j[0]-pc[0],j[1]-pc[1],j[2]-pc[2]],ol=Math.hypot(...out)||1,o=out.map(v=>v/ol),D=P[pn].data,M=nv(pn);
+            for(let i=0;i<M;i++){const x=D[i*10],y=D[i*10+1],z=D[i*10+2],t=tOf(x,y,z),dd=Math.hypot(x-j[0],y-j[1],z-j[2]);if(dd>2.6*r)continue;
+                const be=(x-j[0])*o[0]+(y-j[1])*o[1]+(z-j[2])*o[2];put(pn,i,c,.5*sm(-bw,bw,t)*(1-sm(1.3*r,2.5*r,dd))*sm(-.35*r,.7*r,be));}}
+        const out={};for(const n in best){const B=best[n];if(!B.nb.length)continue;const J=new Float32Array(B.k.length*2);for(let i=0;i<B.k.length;i++){J[i*2]=Math.max(0,B.k[i]);J[i*2+1]=B.k[i]<0?0:B.w[i];}out[n]={nb:B.nb,J};}
+        def(Object.keys(out).length?out:null);return rig._jw;}
+    // Monta as 4 matrizes vizinhas (Float32Array de 64) para desenhar a parte n: M(nome) dá a matriz final de cada parte.
+    function jointMats(jw,n,M){const e=jw&&jw[n];if(!e)return null;const F=new Float32Array(64);e.nb.forEach((m,k)=>{const q=M(m);if(q)F.set(q,k*16);});return F;}
+    // GLSL do vértice: mistura uM com a matriz vizinha conforme aJ (índice, peso)
+    const SKIN_VS='attribute vec2 aJ;uniform mat4 uJ[4];mat4 gSkin(mat4 m){if(aJ.y<0.001)return m;int k=int(aJ.x+0.5);mat4 N=uJ[0];if(k==1)N=uJ[1];else if(k==2)N=uJ[2];else if(k==3)N=uJ[3];return m*(1.0-aJ.y)+N*aJ.y;}';
     const REG={gem,crystal,stone,bubble};
     // ================= combate: hitbox (golpe), hurtbox (corpo), dano e choque de armas =================
     // hitboxes(rig,clip,t,o) → esferas de golpe ativas agora (modelo); hurtbox(...) → cápsula do corpo.
@@ -5687,6 +5736,8 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         mesh,hex,mix,shade,CASTE,casteOf,heightOf,seedOf,TOPAZ_VAR,QZ_VAR,
         // Modelos articulados: rig(o) → partes com pivô; poseMatrices(rig,'idle'|'walk',t) → matriz por parte.
         iceWallMesh,propMesh,rig(o){o=o||{};const f=RIG[o.caste];return f&&!o.generic?f(o):null;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
+        // Articulações contínuas: joints(rig), jointMats(jw,n,M), SKIN_VS; SKIN.on = castas ligadas (SKIN.all liga todas)
+        joints,jointMats,SKIN_VS,SKIN,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
         poofInfo,poofAt,reformMat,pearlCustom:PEARL_CUSTOM,pearlGemFromOwner,pearlCushion,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},

@@ -721,8 +721,8 @@
     // ------------------------------------------------------------ WebGL
     let root=null,canvas=null,gl=null,prog=null,tprog=null,raf=0,last=0;
     const V={on:false,pid:null,kind:null,E:null,scene:null,bufs:[],ents:[],yaw:0,pitch:-.2,dist:30,t:[0,0,0],drag:null,ptr:new Map(),auto:true,duel:null,rit:0,planetTex:null};
-    const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
-        'void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
+    const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireModels.SKIN_VS+
+        'void main(){mat4 Mx=gSkin(uM);vec4 w=Mx*vec4(aP,1.0);vW=w.xyz;vN=mat3(Mx)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
     const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+window.GempireLook.EMIT_ALPHA+
         'uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uKeyDir;uniform float uAlpha;uniform float uFogD;uniform vec3 uTint;uniform vec4 uMono;uniform vec3 uShTint;uniform vec3 uRim;'+
         'void main(){if(vE>1.5){gl_FragColor=vec4(vC,1.0);return;}vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
@@ -743,11 +743,15 @@
         const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
         const u={},a={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n);}for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i++){const n=gl.getActiveAttrib(p,i).name;a[n]=gl.getAttribLocation(p,n);}return {p,u,a};}
     function upload(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);return {b,n:data.length/10};}
-    function drawBuf(m,M4,alpha,mono,tint){const u=prog.u,a=prog.a;gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
+    // SKM: enquanto as partes de uma Gem são desenhadas, devolve a matriz final de outra parte (para as juntas contínuas)
+    let SKM=null;const JF=new Float32Array(64);
+    function joint(m){const a=prog.a;if(a.aJ===undefined)return;if(m.J&&SKM){gl.bindBuffer(gl.ARRAY_BUFFER,m.J.b);gl.enableVertexAttribArray(a.aJ);gl.vertexAttribPointer(a.aJ,2,gl.FLOAT,false,8,0);JF.fill(0);m.J.nb.forEach((nm,k)=>{const q=SKM(nm);if(q)JF.set(q,k*16);});gl.uniformMatrix4fv(prog.u['uJ[0]'],false,JF);}else{gl.disableVertexAttribArray(a.aJ);gl.vertexAttrib2f(a.aJ,0,0);}}
+    function attachJ(rig,b){let jw=null;try{jw=M().joints&&M().joints(rig);}catch(e){}if(!jw)return;for(const n in jw)if(b[n]){const bb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bb);gl.bufferData(gl.ARRAY_BUFFER,jw[n].J,gl.STATIC_DRAW);b[n].J={b:bb,nb:jw[n].nb};}}
+    function drawBuf(m,M4,alpha,mono,tint){const u=prog.u,a=prog.a;joint(m);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
         gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(a.aN);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,40,12);gl.enableVertexAttribArray(a.aC);gl.vertexAttribPointer(a.aC,3,gl.FLOAT,false,40,24);gl.enableVertexAttribArray(a.aE);gl.vertexAttribPointer(a.aE,1,gl.FLOAT,false,40,36);
         gl.uniformMatrix4fv(u.uM,false,M4);gl.uniform1f(u.uAlpha,alpha==null?1:alpha);gl.uniform4fv(u.uMono,mono?[mono[0],mono[1],mono[2],.92]:[0,0,0,0]);gl.uniform3fv(u.uTint,tint||[0,0,0]);gl.drawArrays(gl.TRIANGLES,0,m.n);}
     const RIGS=new Map();
-    function rigOf(o){const k=JSON.stringify(o);let r=RIGS.get(k);if(r!==undefined)return r;let rig=null;try{rig=M().rig(o);}catch(e){console.error(e);}if(!rig){RIGS.set(k,null);return null;}rig.desc=o;const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);r={rig,b};RIGS.set(k,r);return r;}
+    function rigOf(o){const k=JSON.stringify(o);let r=RIGS.get(k);if(r!==undefined)return r;let rig=null;try{rig=M().rig(o);}catch(e){console.error(e);}if(!rig){RIGS.set(k,null);return null;}rig.desc=o;const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);attachJ(rig,b);r={rig,b};RIGS.set(k,r);return r;}
 
     // ------------------------------------------------------------ interface
     const CSS='.venue3d{position:fixed;inset:0;z-index:9000;background:#07040f;color:#f3e8ff;font-family:"Exo 2",system-ui,sans-serif;touch-action:none}.venue3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'+
@@ -821,11 +825,11 @@
         el.innerHTML=(d.cap?'<small style="opacity:.8">'+esc(d.cap)+'</small>':'')+[0,1].map(i=>'<span'+(d.over&&d.win===i?' style="color:#fde68a"':'')+'>'+(d.over&&d.win===i?'🏆 ':'')+esc(d.names[i])+'<i><b style="width:'+hp(i)+'%;background:'+(hp(i)>40?'#7ee08a':'#f08a6b')+'"></b></i></span>').join('<b>×</b>')+(d.over?'<small>'+(fin?'🏆 '+esc(fin.name)+' vence o torneio por '+esc(fin.owner)+'!':d.win==null?'Empate: a Diamante encerrou o duelo.':'A arena aplaude!')+'</small>':'');}
     function drawDuel(t){const d=V.duel;if(!d)return;const sc=V.scene.arena,BM=[1,0,0,0,0,1,0,0,0,0,1,0,0,sc.y,0,1];
         d.D.F.forEach((f,i)=>{let pa=null;try{pa=d.D.poseAt(i,d.t);}catch(e){}if(!pa)return;const rg=i<2&&d.rg[i].rig===f.rig?d.rg[i]:rigOfRig(f.rig);if(!rg)return;const MW=mul(BM,pa.W);
-            if(pa.poof!=null){const info=d.info[i]||(d.info[i]=M().poofInfo(f.rig.desc||{caste:'quartz'}));const PS=M().poofAt(info,pa.poof);if(PS.body.show){const k=PS.body.scale,h2=info.H*.5,MB=mul(MW,[k,0,0,0,0,k,0,0,0,0,k,0,0,h2*(1-k),0,1]),PM=M().poseMatrices(f.rig,pa.clip,pa.t,pa.o);for(const n in rg.b)if(!f.rig.parts[n].alpha)drawBuf(rg.b[n],mul(MB,PM[n]),1,null,[PS.body.flash,PS.body.flash,PS.body.flash]);}
+            if(pa.poof!=null){const info=d.info[i]||(d.info[i]=M().poofInfo(f.rig.desc||{caste:'quartz'}));const PS=M().poofAt(info,pa.poof);if(PS.body.show){const k=PS.body.scale,h2=info.H*.5,MB=mul(MW,[k,0,0,0,0,k,0,0,0,0,k,0,0,h2*(1-k),0,1]),PM=M().poseMatrices(f.rig,pa.clip,pa.t,pa.o);SKM=nm=>PM[nm]&&mul(MB,PM[nm]);for(const n in rg.b)if(!f.rig.parts[n].alpha)drawBuf(rg.b[n],mul(MB,PM[n]),1,null,[PS.body.flash,PS.body.flash,PS.body.flash]);SKM=null;}
                 d.sb=d.sb||{};PS.stones.forEach((SM,j)=>{if(!SM)return;const key=i+':'+j;if(!d.sb[key])d.sb[key]=upload(M().stoneMesh(info.stones[j]).data);drawBuf(d.sb[key],mul(MW,SM));});return;}
-            const PM=M().poseMatrices(f.rig,pa.clip,pa.t,pa.o);let glow=null;try{glow=M().fxOf(f.rig,pa.clip,pa.t,pa.o).glow||null;}catch(e){}for(const n in rg.b){if(f.rig.parts[n].alpha||pa.hide&&pa.hide.includes(n))continue;drawBuf(rg.b[n],mul(MW,PM[n]),1,null,glow);}});
+            const PM=M().poseMatrices(f.rig,pa.clip,pa.t,pa.o);let glow=null;try{glow=M().fxOf(f.rig,pa.clip,pa.t,pa.o).glow||null;}catch(e){}SKM=nm=>PM[nm]&&mul(MW,PM[nm]);for(const n in rg.b){if(f.rig.parts[n].alpha||pa.hide&&pa.hide.includes(n))continue;drawBuf(rg.b[n],mul(MW,PM[n]),1,null,glow);}SKM=null;});
         if(d.D.drops){let DR=[];try{DR=d.D.drops(d.t)||[];}catch(e){}DR.forEach(dr=>{const f=d.D.F[dr.i],rg=f&&rigOfRig(f.rig);if(rg&&rg.b[dr.part])drawBuf(rg.b[dr.part],mul(BM,dr.M));});}}
-    const RR2=new WeakMap();function rigOfRig(rig){if(!rig)return null;for(const r of RIGS.values())if(r&&r.rig===rig)return r;let r=RR2.get(rig);if(!r){const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);r={rig,b};RR2.set(rig,r);}return r;}
+    const RR2=new WeakMap();function rigOfRig(rig){if(!rig)return null;for(const r of RIGS.values())if(r&&r.rig===rig)return r;let r=RR2.get(rig);if(!r){const b={};for(const n in rig.parts)b[n]=upload(rig.parts[n].data);attachJ(rig,b);r={rig,b};RR2.set(rig,r);}return r;}
 
     // ------------------------------------------------------------ quadro
     function frame(now){raf=V.on?requestAnimationFrame(frame):0;if(!V.on)return;const dt=Math.min(.1,(now-last)/1000);last=now;const t=now/1000;
@@ -845,7 +849,7 @@
         V.bufs.forEach(b=>{if(!(b.alpha<1))drawBuf(b.buf,animM(b,t));});
         const rite=V.rit&&t-V.rit<9;
         V.scene.ents.forEach(e=>{if(e.hide)return;const r=rigOf(e.o);if(!r)return;let clip=e.clip||'idle';if(e.rit&&rite)clip=e.rit;if(!r.rig.clips||!r.rig.clips.includes(clip))clip='idle';const s=e.s||1,EM=model(e.x,e.y,e.z,e.yaw||0,s);let PM;try{const L=r.rig.legLen||.6;PM=M().poseMatrices(r.rig,clip,t+(e.ph||0),clip==='walk'?{freq:Math.min(2.6,(e.sp||.85)/(4*L*.41))}:{});}catch(er){return;}
-            const glow=e.id==='statue'&&rite?[.08,.06,.12]:null;for(const n in r.b){const al=r.rig.parts[n].alpha;if(al)continue;drawBuf(r.b[n],mul(EM,PM[n]),1,e.mono||null,glow);}});
+            const glow=e.id==='statue'&&rite?[.08,.06,.12]:null;SKM=nm=>PM[nm]&&mul(EM,PM[nm]);for(const n in r.b){const al=r.rig.parts[n].alpha;if(al)continue;drawBuf(r.b[n],mul(EM,PM[n]),1,e.mono||null,glow);}SKM=null;});
         drawDuel(t);drawBubbles();
         gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);V.bufs.forEach(b=>{if(b.alpha<1)drawBuf(b.buf,animM(b,t),b.alpha);});gl.depthMask(true);gl.disable(gl.BLEND);
         if(usePost)PP.end({near:.15,far:4000,fov:.95,aoWorld:1.1,ao:.85,tint:E.shTint,bloom:.5});

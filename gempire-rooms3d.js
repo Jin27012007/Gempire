@@ -44,7 +44,7 @@
     // ------------------------------------------------------------ shaders
     const VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aE;uniform mat4 uVP;uniform mat4 uM;uniform mat4 uR;'+
         'varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+
-        'void main(){vec4 w=uR*(uM*vec4(aP,1.0));vW=w.xyz;vN=mat3(uR)*mat3(uM)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
+        window.GempireModels.SKIN_VS+'void main(){mat4 Mx=gSkin(uM);vec4 w=uR*(Mx*vec4(aP,1.0));vW=w.xyz;vN=mat3(uR)*mat3(Mx)*aN;vC=aC;vE=aE;gl_Position=uVP*w;}';
     const FS='precision mediump float;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vE;'+window.GempireLook.GLSL+window.GempireLook.EMIT_ALPHA+
         'uniform vec3 uShTint;uniform vec3 uRim;uniform vec3 uEye;uniform vec3 uFog;uniform vec3 uAmb0;uniform vec3 uAmb1;uniform vec3 uKey;uniform vec3 uFill;uniform vec3 uLamp;uniform float uAlpha;uniform float uDim;uniform vec3 uTint;uniform float uMirror;uniform float uTime;'+
         'void main(){if(uMirror>0.5&&vW.y>0.02)discard;vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);if(dot(n,V)<0.0)n=-n;'+
@@ -68,7 +68,11 @@
         return {p,u,a};
     }
     function upload(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {b,n:data.length/10};}
-    function bindMesh(m){const a=prog.a;gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
+    // SKM: enquanto as partes de uma Gem são desenhadas, devolve a matriz final de outra parte (juntas contínuas)
+    let SKM=null;const JF=new Float32Array(64);
+    function joint(m){const a=prog.a;if(a.aJ===undefined)return;if(m.J&&SKM){gl.bindBuffer(gl.ARRAY_BUFFER,m.J.b);gl.enableVertexAttribArray(a.aJ);gl.vertexAttribPointer(a.aJ,2,gl.FLOAT,false,8,0);JF.fill(0);m.J.nb.forEach((nm,k)=>{const q=SKM(nm);if(q)JF.set(q,k*16);});gl.uniformMatrix4fv(prog.u['uJ[0]'],false,JF);}else{gl.disableVertexAttribArray(a.aJ);gl.vertexAttrib2f(a.aJ,0,0);}}
+    function attachJ(rig,b){let jw=null;try{jw=M().joints&&M().joints(rig);}catch(e){}if(!jw)return;for(const n in jw)if(b[n]){const bb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bb);gl.bufferData(gl.ARRAY_BUFFER,jw[n].J,gl.STATIC_DRAW);b[n].J={b:bb,nb:jw[n].nb};}}
+    function bindMesh(m){const a=prog.a;joint(m);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);
         gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,40,0);
         gl.enableVertexAttribArray(a.aN);gl.vertexAttribPointer(a.aN,3,gl.FLOAT,false,40,12);
         gl.enableVertexAttribArray(a.aC);gl.vertexAttribPointer(a.aC,3,gl.FLOAT,false,40,24);
@@ -224,7 +228,7 @@
     // ------------------------------------------------------------ malhas das Gems (cache)
     const meshCache=new Map();
     // Modelos articulados (rig): uma malha por parte, animadas por GempireModels.poseMatrices.
-    function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));r={rig,b,n:0};meshCache.set(k,r);}return r;}
+    function gemRig(o){if(!M().hasRig||!M().hasRig(o.caste))return null;const k='rig|'+JSON.stringify(o);let r=meshCache.get(k);if(!r){const rig=M().rig(o);if(!rig)return null;const b={};Object.keys(rig.parts).forEach(n=>b[n]=upload(rig.parts[n].data));attachJ(rig,b);r={rig,b,n:0};meshCache.set(k,r);}return r;}
     function gemMesh(o){const k=JSON.stringify(o);let m=meshCache.get(k);if(!m){m=upload(M().build('gem',o).data);meshCache.set(k,m);}return m;}
     function shipMesh(){const K='ship|'+C.key;let m=meshCache.get(K);if(!m){const mb=M().mesh();mb.crystal(0,0,0,.9,4.5,2.2,6,C.pillar,.1,{col2:C.pillar2});mb.box(-2.4,-.15,-.6,2.4,.15,.6,C.dais,.05);mb.crystal(0,.1,-2,.3,.4,.4,4,C.glow,.7);
         // girar para ficar deitada (eixo z)
@@ -1088,8 +1092,8 @@
                 const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,canRun=e.run&&rg.rig.clips&&(rg.rig.clips.includes('run')||!!rg.rig.parts.shinL),lc=canRun?'run':'walk',PO={freq:canRun?Math.min(2.3,sp/(L*2.5)):Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?lc:'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0);if(ck&&e.walk&&!calm)PO.loco={clip:lc,t:t+(e.phase||0),freq:PO.freq,w:1};if(e.dArms>0)PO.dArms=e.dArms;// golpe em movimento: pernas da corrida, tronco e braços do golpe
                 const PM=M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
-                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
-                if(AP.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}return;}
+                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];SKM=PSr?null:(nm=>PM[nm]&&mul(EM,PM[nm]));for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
+                if(AP.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}SKM=null;return;}
             m=gemMesh(e.mesh);}else if(e.pgem){drawPearlGem(e,t,mir,dim,hov);return;}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();else if(e.sil)m=silMesh(e.sil.c,e.sil.seated);if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
     // ------------------------------------------------------------ gem da Pérola na almofada
@@ -1106,7 +1110,7 @@
     // formação de fusão das Rubis (cena do GempireModels.rubyFusion: caminhada, pirâmide, brilho, clarão e a fusão crescendo)
     function drawFusing(e,t,dim){const G=e.fus;if(!G.scene)return;const sc=G.scene.at(t-G.t0),EM=entMatrix(e,t);e._fs=sc;
         sc.items.forEach(it=>{const rg=gemRig(it.k<0?G.fopt:G.opts[it.k]);if(!rg)return;const PM=M().poseMatrices(rg.rig,it.clip,it.t,it.o||{}),WM=mul(EM,it.W),tn=it.o&&it.o.tint;
-            for(const n in rg.b){if(rg.rig.parts[n].alpha)continue;drawMesh(rg.b[n],mul(WM,PM[n]),dim,tn,1);}});}
+            SKM=nm=>PM[nm]&&mul(WM,PM[nm]);for(const n in rg.b){if(rg.rig.parts[n].alpha)continue;drawMesh(rg.b[n],mul(WM,PM[n]),dim,tn,1);}SKM=null;});}
     // Ataque de demonstração em andamento: {c:clipe, dt:tempo desde o toque} ou null
     function atkClip(e,t){const at=S.atk&&S.atk[e.id];if(at==null)return null;const c=(S.atkC&&S.atkC[e.id])||'attack',dur=M().clipLen?M().clipLen(c):1.5;return t-at<dur?{c,dt:t-at}:null;}
     function scene(t,mir){

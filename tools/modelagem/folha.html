@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Gempire · folha de modelo</title>
+<style>
+body{margin:0;background:#1b1626;color:#e9e3f5;font:13px system-ui,sans-serif}
+#bar{padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar input,#bar select{background:#2a2238;color:#fff;border:1px solid #4a3d63;border-radius:6px;padding:3px 6px}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px 12px 12px}
+.cell{position:relative;background:#120e1a;border-radius:8px;overflow:hidden}
+.cell canvas{display:block;width:100%;height:auto}
+.cell b{position:absolute;left:8px;top:6px;font-size:12px;font-weight:600;text-shadow:0 1px 2px #000}
+</style></head><body>
+<div id="bar">
+  <b>Folha de modelo</b>
+  casta <select id="caste"></select>
+  semente <input id="seed" value="folha1" size="8">
+  <label><input type="checkbox" id="skin" checked> juntas contínuas</label>
+  <button id="go">desenhar</button>
+  <span id="info"></span>
+</div>
+<div id="grid"></div>
+<script src="../../gempire-models.js"></script>
+<script src="../../gempire-look.js"></script>
+<script src="folha.js"></script>
+</body></html>
