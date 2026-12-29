@@ -110,3 +110,27 @@ BODY=robusta node tools/modelagem/capturar.js universal u pasta
 ```
 
 O teste `tools/regressao/modelos.js` monta e anima os seis corpos-base.
+
+## Diamantes geométricas no rig universal
+
+Quatro modelos de `assets/diamond-models` usam o rig universal: Cálice (`avatar_01`), Véu (`avatar_02`), Pináculo (`avatar_03`) e Asas (`avatar_04`). Eles fazem isso pela função `diaUni` e estão listados em `DIA_UNI`.
+
+- **Malha:** é a mesma do `.obj`, suavizada e colorida como antes.
+- **Braços:** giram rígidos no ombro e no cotovelo até uma pose de repouso pendente, mesmo quando o modelo vem com os braços abertos ou erguidos.
+- **Pernas:** vêm do rig universal, na altura do quadril do modelo, escondidas sob o vestido.
+- **Animações:** as das Quartzo (andar, golpes, esquiva, poder, dano) e a reverência (`bow`).
+- **Sentadas:** continuam no caminho antigo (`diaGeo`), com o trono.
+
+Para pôr outro modelo no rig universal, inclua o nome do estilo em `DIA_UNI`.
+
+Para abrir na folha de modelagem:
+
+```
+folha.html?caste=diamond&style=calice
+```
+
+Na captura automática:
+
+```
+STYLE=calice node tools/modelagem/capturar.js diamond d1 pasta
+```

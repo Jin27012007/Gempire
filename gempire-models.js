@@ -3836,7 +3836,7 @@
                 for(const kk of JF){const d=(a[kk]||0)-(b[kk]||0);if(d)q[kk]=(q[kk]||0)+d*f;}
                 if(a.t||b.t){const ta=a.t||[0,0,0],tb=b.t||[0,0,0],t0=q.t||[0,0,0];q.t=[t0[0]+(ta[0]-tb[0])*f,t0[1]+(ta[1]-tb[1])*f,t0[2]+(ta[2]-tb[2])*f];}}}
         return Q||P;}
-    function poseOfBase0(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.dia3d)return diaPose(rig,clip,t,o);if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.aqua)return aquaPose(rig,clip,t,o);if(rig.lapis)return lapisPose(rig,clip,t,o);if(rig.pearl)return pearlPose(rig,clip,t,o);if(rig.morg)return morgPose(rig,clip,t,o);if(rig.pyro)return pyroPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.zircon)return zirPose(rig,clip,t,o);if(rig.obsidian)return obsPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
+    function poseOfBase0(rig,clip,t,o){o=o||{};if(o.rawPose)return o.rawPose;if(rig.dia3d)return diaPose(rig,clip,t,o);if(rig.diaUni){const q=diaUniPose(rig,clip,t,o);if(q)return q;}if(rig.bisDir)return bisPose(rig,clip,t,o);if(rig.aqua)return aquaPose(rig,clip,t,o);if(rig.lapis)return lapisPose(rig,clip,t,o);if(rig.pearl)return pearlPose(rig,clip,t,o);if(rig.morg)return morgPose(rig,clip,t,o);if(rig.pyro)return pyroPose(rig,clip,t,o);if(rig.peri)return periPose(rig,clip,t,o);if(rig.sapReb)return sapRebPose(rig,clip,t,o);if(rig.zircon)return zirPose(rig,clip,t,o);if(rig.obsidian)return obsPose(rig,clip,t,o);if(rig.style==='quartz')return quartzPose(rig,clip,t,o);if(rig.style==='sapphire')return sapPose(rig,clip,t,o);if(rig.style==='jade')return jadePose(rig,clip,t,o);const P={},L=rig.legLen||rig.H*.3,H=rig.H;
         const ez=x=>x<0?0:x>1?1:x*x*(3-2*x),PT=(t,per)=>((t%per)+per)%per,pul=(T,a,b,c,d)=>T<a?0:T<b?1-Math.pow(1-(T-a)/(b-a),2):T<c?1:T<d?1-ez((T-c)/(d-c)):0;
         const place=(P,y,z)=>['body','legL','legR'].forEach(n=>{const q=P[n]=P[n]||{},t0=q.t||[0,0,0];q.t=[t0[0],t0[1]+y,t0[2]+z];});
         if(clip==='walk'){const f=o.freq||1.05,ph=t*TAU*f,a=Math.sin(ph)*.42,dip=-L*(1-Math.cos(Math.abs(a)))*.92;
@@ -4810,6 +4810,40 @@
         const B=diaBodies(),r={caste:'diamond',style:'diamond3d',dia3d:true,sculpt:true,geo:true,diaStyle:style,seated,H:H-drop,parts,clips:['idle','walk','bow'],legLen:H*.3,armLen:arms.L?Math.hypot(...V3.sub(arms.L.Hd,arms.L.S)):H*.3,
             smoke:cols[0],gemCol:mix(cols[0],[1,1,1],.35),gemAt:o.gemPos||'chest',variant:style,variantName:(B&&B[style]&&B[style].label)||style};
         DIA_CACHE.set(KEY,r);if(DIA_CACHE.size>24)DIA_CACHE.delete(DIA_CACHE.keys().next().value);return r;}
+    // Diamantes geométricas no rig universal: o modelo .obj (Cálice, Véu, Pináculo, Asas…) continua o mesmo por fora, mas passa
+    // a ter o esqueleto universal: braços levados a uma pose de repouso pendente (giro rígido no ombro e no cotovelo), pernas do
+    // rig universal escondidas sob o vestido, e o contrato das Quartzo — anima com as poses completas (andar, golpes, esquiva…).
+    const DIA_UNI=new Set(['calice','veu','pinaculo','asas']);
+    function diaUni(o){const g=diaGeo(Object.assign({},o,{seated:false}));if(!g)return null;const H=g.H,G=g.parts;
+        const cp=d=>{const a=new Float32Array(d.length);a.set(d);return a;},PD={};for(const k in G)PD[k]=cp(G[k].data);
+        const rotFT=(a,b)=>{const v=V3.cross(a,b),c=a[0]*b[0]+a[1]*b[1]+a[2]*b[2],s=Math.hypot(v[0],v[1],v[2]);if(s<1e-8)return [1,0,0,0,1,0,0,0,1];const k=V3.mul(v,1/s),K=[0,-k[2],k[1],k[2],0,-k[0],-k[1],k[0],0],t=1-c;
+            return [0,1,2,3,4,5,6,7,8].map(i=>(i%4===0?1:0)+s*K[i]+t*(K[Math.floor(i/3)*3]*K[i%3]+K[Math.floor(i/3)*3+1]*K[3+i%3]+K[Math.floor(i/3)*3+2]*K[6+i%3]));};
+        const ap=(M,p)=>[M[0]*p[0]+M[1]*p[1]+M[2]*p[2],M[3]*p[0]+M[4]*p[1]+M[5]*p[2],M[6]*p[0]+M[7]*p[1]+M[8]*p[2]];
+        const rotD=(d,c,M)=>{for(let i=0;i<d.length;i+=10){const q=ap(M,[d[i]-c[0],d[i+1]-c[1],d[i+2]-c[2]]),n=ap(M,[d[i+3],d[i+4],d[i+5]]);d[i]=q[0]+c[0];d[i+1]=q[1]+c[1];d[i+2]=q[2]+c[2];d[i+3]=n[0];d[i+4]=n[1];d[i+5]=n[2];}};
+        const far=(d,from)=>{let b=null,bd=-1;for(let i=0;i<d.length;i+=10){const l=Math.hypot(d[i]-from[0],d[i+1]-from[1],d[i+2]-from[2]);if(l>bd){bd=l;b=[d[i],d[i+1],d[i+2]];}}return b;};
+        // braços: repouso pendente (o modelo pode vir com os braços abertos ou erguidos)
+        const arm={};[1,-1].forEach(e=>{const L=e>0?'L':'R',S=G['arm'+L].pivot.slice(),E0=G['fore'+L].pivot.slice(),tip0=far(PD['fore'+L],E0)||E0,a=Math.hypot(...V3.sub(E0,S)),f=Math.hypot(...V3.sub(tip0,E0));
+            const dU=V3.norm([e*Math.sin(.13),-Math.cos(.13),-.03]),dF=V3.norm([e*.05,-1,.07]),R1=rotFT(V3.norm(V3.sub(E0,S)),dU);rotD(PD['arm'+L],S,R1);rotD(PD['fore'+L],S,R1);
+            const E=V3.add(S,V3.mul(dU,a)),tip1=V3.add(S,ap(R1,V3.sub(tip0,S))),R2=rotFT(V3.norm(V3.sub(tip1,E)),dF);rotD(PD['fore'+L],E,R2);
+            arm[e]={S,E,F:V3.add(E,V3.mul(dF,f*.8)),tip:V3.add(E,V3.mul(dF,f))};});
+        // pernas do rig universal sob o vestido (quadril na altura do pivô do quadril do modelo)
+        const yH=G.hips.pivot[1],dk=shade(g.smoke,-.45),U=uniRig({height:H,body:{leg:(yH-.02*H)/H,hipX:.045,thigh:.05,knee:.035,calf:.038,ankle:.022,foot:.11,mus:.2},color:'#000',suit:'#000',boots:'#000',hair:'nenhum',head:()=>{},gemAt:'nenhum',
+            paint:{legs:dk},clips:[]});
+        const tint=(d,c)=>{for(let i=0;i<d.length;i+=10){d[i+6]=c[0];d[i+7]=c[1];d[i+8]=c[2];}return d;};
+        const parts={};['hips','skirt','body','head','armL','armR','foreL','foreR'].forEach(k=>{if(G[k])parts[k]={data:PD[k],pivot:G[k].pivot.slice(),parent:G[k].parent,stones:[]};});
+        ['L','R'].forEach(L=>{const e=L==='L'?1:-1;parts['arm'+L].pivot=arm[e].S;parts['fore'+L].pivot=arm[e].E;
+            ['leg','shin','foot'].forEach(n=>{const q=U.parts[n+L];parts[n+L]={data:tint(cp(q.data),n==='foot'?shade(dk,-.2):dk),pivot:q.pivot.slice(),parent:q.parent,stones:[]};});});
+        const hp=parts.head.pivot,cy=parts.body.pivot[1]+(hp[1]-parts.body.pivot[1])*.62,mid=(a,b,t)=>V3.add(a,V3.mul(V3.sub(b,a),t));
+        const r=Object.assign({},U,{caste:'diamond',style:'quartz',uni:true,diaUni:true,geo:true,diaStyle:g.diaStyle,variant:g.variant,variantName:g.variantName,seated:false,H,parts,smoke:g.smoke,gemCol:g.gemCol,gemAt:g.gemAt,
+            hair:'',outfit:'vestido',armRest:{L:{S:arm[1].S,E:arm[1].E,F:arm[1].F},R:{S:arm[-1].S,E:arm[-1].E,F:arm[-1].F}},fist:{L:arm[1].F.slice(),R:arm[-1].F.slice()},
+            armLen:Math.hypot(...V3.sub(arm[1].tip,arm[1].S)),ball:{R:H*.3,col:[g.smoke,dk]},
+            pts:Object.assign({},U.pts,{L:['foreL',arm[1].F.slice()],R:['foreR',arm[-1].F.slice()],H:['head',[0,hp[1]+H*.06,H*.05]],C:['body',[0,cy,H*.08]]}),
+            anch:[['body',[0,cy,0]],['body',[0,parts.body.pivot[1]+H*.02,0]],['hips',[0,yH,0]],['head',[0,hp[1]+H*.06,0]],['armL',mid(arm[1].S,arm[1].E,.5)],['armR',mid(arm[-1].S,arm[-1].E,.5)],
+                ['foreL',arm[1].F.slice()],['foreR',arm[-1].F.slice()]].concat(U.anch.slice(8)),
+            clips:['idle','walk','bow','attack','runpunch','dodge','powerup','hurt','hurtHeavy','stun'],sculptSkip:{face:true,neck:true,hair:true}});
+        return r;}
+    function diaUniPose(rig,clip,t,o){if(clip!=='bow')return null;const P=quartzPose(rig,'idle',t,o||{}),k=Math.sin(Math.min(1,(t%3)/2.4)*Math.PI);
+        P.body=Object.assign({},P.body||{},{rx:((P.body&&P.body.rx)||0)+.2*k});P.head=Object.assign({},P.head||{},{rx:((P.head&&P.head.rx)||0)+.16*k});return P;}
     // Diamantes modeladas: corpo articulado (o mesmo esqueleto elegante da Pérola, em escala de Diamante) vestido com o
     // "kit" de cada silhueta do criador. A versão de relevo (diaMesh) fica para o modo o.relief.
     const DIA_KIT={regal:{hair:'coque',torso:'collant_losango',waist:'saia_longa',shoulder:'capa',acc:['halo']},
@@ -4824,6 +4858,7 @@
     function diamondRig(o){o=o||{};let style=o.style||o.bodySilhouette;const B=diaBodies(),ks=B?Object.keys(B):Object.keys(DIA_KIT);
         if(!style||!DIA_KIT[style])style=ks[seedOf(o.seed??0)%ks.length];
         if(o.relief)return B?diaMesh(Object.assign({},o,{style})):null;
+        if(!o.kit&&!o.sculpt&&!o.seated&&o.uni!==false&&DIA_UNI.has(style)){const u=diaUni(Object.assign({},o,{style}));if(u)return u;}
         if(!o.kit&&!o.sculpt){const g=diaGeo(Object.assign({},o,{style}));if(g)return g;}
         if(B&&!o.kit)return diaSculpt(Object.assign({},o,{style}));
         const K=DIA_KIT[style],c=o.color||'#e2e8f0';
@@ -5438,7 +5473,7 @@
             // aplica só fora do cabelo
             const sub=new Float32Array(tmp.length*10);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)sub[j*10+q]=d[i*10+q];});warpData(sub,Ff);tmp.forEach((i,j)=>{for(let q=0;q<10;q++)d[i*10+q]=sub[j*10+q];});}
         // ---- cabelo
-        if(SCULPT.hair&&shells0.length){const shells=shells0;
+        if(SCULPT.hair&&!SK.hair&&shells0.length){const shells=shells0;
             const parts=[{d,ids:id,set:new Set(shells.map(c=>c.r)),own:hd}];
             for(const n in P){if(!/^hair/i.test(n)||!P[n].data||P[n].data.length<3000)continue;const cc=compsOf(P[n].data),st=new Set();cc.C.forEach(c=>{if(c.n>=260&&c.dg>R*.9&&(!hc||famOf(c.col,hc)<.09)&&cover(P[n].data,cc.id,c.r)>=3)st.add(c.r);});if(st.size)parts.push({d:P[n].data,ids:cc.id,set:st,own:P[n]});}
             DBG.shells=shells.map(c=>c.n);const K=Math.max(9,Math.min(15,Math.round(R/H*120))),A=R*.085,tgt=2*Math.PI*R/(K*5);
