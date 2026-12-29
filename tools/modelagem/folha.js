@@ -36,7 +36,7 @@ const POSES=H=>({
   'torção do tronco':{body:{ry:.75,rz:.08},head:{ry:-.3},armL:{rx:.45},armR:{rx:-.6}},
   'movimento de cabeça':{head:{ry:.85,rx:.32,rz:.18}},
 });
-function rigFor(caste,seed,raw){if(Q.get('sc')!=null&&M.SCULPT){const L=Q.get('sc').split(',');['hair','face','neck'].forEach(k=>M.SCULPT[k]=L.includes(k));}const hv=Q.get('hair');const r=M.rig(Object.assign({caste,seed,weapon:'nenhuma',noSculpt:!!raw},hv?{hairVar:hv}:{}));r.desc={caste,seed};return r;}
+function rigFor(caste,seed,raw){if(Q.get('sc')!=null&&M.SCULPT){const L=Q.get('sc').split(',');['hair','face','neck'].forEach(k=>M.SCULPT[k]=L.includes(k));}const hv=Q.get('hair'),bd=Q.get('body');const r=M.rig(Object.assign({caste,seed,weapon:'nenhuma',noSculpt:!!raw},hv?{hairVar:hv}:{},bd?{body:bd}:{}));r.desc={caste,seed};return r;}
 function upload(rig,skin){const B={},jw=skin&&M.joints?M.joints(rig):null;for(const n in rig.parts){const d0=rig.parts[n].data;if(!d0||!d0.length)continue;const d=d0 instanceof Float32Array?d0:new Float32Array(d0);const o={b:buf(d),n:d.length/10,J:jw&&jw[n]?{b:buf(jw[n].J),nb:jw[n].nb}:null};
     // arestas (malha): cada triângulo vira 3 segmentos
     const E=new Float32Array(d.length*2),EJ=jw&&jw[n]?new Float32Array(d.length/10*4):null;for(let t=0;t<d.length/30;t++)for(let k=0;k<3;k++){const i0=t*3+k,i1=t*3+(k+1)%3,q=(t*3+k)*2;E.set(d.subarray(i0*10,i0*10+10),q*10);E.set(d.subarray(i1*10,i1*10+10),(q+1)*10);if(EJ){EJ.set(jw[n].J.subarray(i0*2,i0*2+2),q*2);EJ.set(jw[n].J.subarray(i1*2,i1*2+2),(q+1)*2);}}
@@ -71,7 +71,7 @@ function sheet(){const caste=document.getElementById('caste').value,seed=documen
   document.getElementById('info').textContent=(rig.variantName||caste)+' · '+Object.values(rig.parts).reduce((s,p)=>s+(p.data?p.data.length/30:0),0).toFixed(0)+' triângulos'+(skin?' · juntas contínuas':' · peças rígidas');
   document.body.dataset.ready='1';}
 function draw2(rig,B,clip,t,cam){const P=M.poseOf(rig,clip,t,{freq:1.2});draw(rig,B,P,cam,null);}
-const sel=document.getElementById('caste');['quartz','ruby','agate','amethyst','jasper','pearl','sapphire','lapis','peridot','zircon','bismuth','aquamarine','morganite','pyrope','hessonite','obsidian','nephrite','emerald','topaz','jade'].forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;sel.appendChild(o);});
+const sel=document.getElementById('caste');['universal','quartz','ruby','agate','amethyst','jasper','pearl','sapphire','lapis','peridot','zircon','bismuth','aquamarine','morganite','pyrope','hessonite','obsidian','nephrite','emerald','topaz','jade'].forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;sel.appendChild(o);});
 if(Q.get('caste'))sel.value=Q.get('caste');if(Q.get('seed'))document.getElementById('seed').value=Q.get('seed');if(Q.get('skin')==='0')document.getElementById('skin').checked=false;
 // a folha força as juntas para qualquer casta escolhida (no jogo, só as castas ligadas em SKIN.on)
 if(M.SKIN)M.SKIN.all=true;

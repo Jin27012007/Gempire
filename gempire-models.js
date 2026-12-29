@@ -4837,6 +4837,106 @@
         if(clip==='walk'||clip==='run'){const s=Math.sin(ph),c=Math.cos(ph);P.root={t:[0,Math.abs(c)*rig.H*.005,0]};P.body={rz:s*.016,ry:s*.025};P.upper={rx:.025,ry:-s*.035,rz:-s*.01};P.head={ry:s*.03,rx:-.02};P.hem={rx:-c*.06,rz:s*.025};return P;}
         if(clip==='bow'){const k=Math.sin(Math.min(1,(t%3)/2.4)*Math.PI);P.upper={rx:.2*k};P.head={rx:.16*k};P.hem={rx:-.03*k};return P;}
         P.upper={rx:.01*br,rz:.006*Math.sin(t*.37)};P.head={ry:.08*Math.sin(t*.19),rx:.02*Math.sin(t*.29)};P.hem={rz:.01*Math.sin(t*.5)};return P;}
+    // =====================================================================
+    // RIG UNIVERSAL — esqueleto e corpo-base paramétricos para os modelos novos (Diamantes e as castas que vierem).
+    // Um só esqueleto (hips → body → head; armL/R → foreL/R; legL/R → shinL/R → footL/R) montado a partir de
+    // proporções em frações da altura, já com as lições da modelagem: tronco que alarga em caixa torácica até os
+    // ombros, trapézio em curva até um pescoço visível com gola limpa, deltoide cobrindo a junta, mãos com dedos,
+    // pés com sola plana. Devolve o mesmo contrato dos rigs antigos (pivôs, armRest, LL, pts, anch, fist, clips),
+    // então anima com as poses das Quartzo, passa pelas juntas contínuas (joints) e pela escultura (sculpt).
+    //   uniRig({body:'padrao'|'esguia'|'robusta'|'atletica'|'pequena'|'diamante' ou {…proporções}, height, color,
+    //           hairColor, suit, boots, gloves, stone, gemAt, hair:'curto'|'nenhum'|fn(U), head:fn(U), dress:fn(U)})
+    // Os modelos novos vestem o corpo com dress(U): U traz as malhas (U.P), as medidas (U.K), os pontos do esqueleto
+    // (U.J), as superfícies para decalques (U.torso, U.head) e os ajudantes (U.s, tube, ell, lathe, loft, decal…).
+    // =====================================================================
+    const UNI_BODY={
+        //        cabeça  pescoço      ombro  peito [larg,frente,costas]  cintura           quadril           perna  coxa  joelho panturr. tornoz. pé    braço  (ante)  braço/antebraço/punho  mão   busto músc.
+        padrao:  {n:'padrão',  H:1.9, head:.165,neckL:.026,neckR:.03, shW:.168,chest:[.128,.078,.07],waist:[.098,.068,.064],hip:[.118,.078,.084],leg:.46,hipX:.064,thigh:.064,knee:.045,calf:.05,ankle:.029,foot:.13,arm:.3,upF:.5,armR:.038,foreR:.033,wrist:.022,hand:.095,bust:.006,mus:.5},
+        esguia:  {n:'esguia',  H:1.7, head:.15, neckL:.05, neckR:.022,shW:.13, chest:[.098,.062,.058],waist:[.07,.052,.05],  hip:[.092,.064,.07], leg:.5, hipX:.052,thigh:.05, knee:.034,calf:.038,ankle:.022,foot:.12,arm:.32,upF:.5,armR:.028,foreR:.024,wrist:.017,hand:.09, bust:.008,mus:.25},
+        robusta: {n:'robusta', H:2.0, head:.15, neckL:.03, neckR:.045,shW:.2,  chest:[.17,.1,.092],  waist:[.14,.09,.086],  hip:[.142,.09,.096], leg:.42,hipX:.075,thigh:.08, knee:.058,calf:.064,ankle:.04, foot:.14,arm:.29,upF:.5,armR:.056,foreR:.052,wrist:.034,hand:.11, bust:.004,mus:.8},
+        atletica:{n:'atlética',H:1.95,head:.15, neckL:.04, neckR:.032,shW:.172,chest:[.13,.08,.072], waist:[.092,.064,.062],hip:[.112,.074,.082],leg:.48,hipX:.062,thigh:.062,knee:.043,calf:.05,ankle:.028,foot:.13,arm:.31,upF:.5,armR:.038,foreR:.033,wrist:.021,hand:.095,bust:.006,mus:.75},
+        pequena: {n:'pequena', H:1.2, head:.22, neckL:.025,neckR:.034,shW:.17, chest:[.13,.085,.078], waist:[.11,.078,.074], hip:[.124,.082,.088],leg:.38,hipX:.066,thigh:.07, knee:.05, calf:.055,ankle:.034,foot:.15,arm:.27,upF:.5,armR:.042,foreR:.038,wrist:.026,hand:.1,  bust:.004,mus:.35},
+        diamante:{n:'diamante',H:7.5, head:.12, neckL:.05, neckR:.024,shW:.15, chest:[.112,.07,.064],waist:[.074,.056,.054],hip:[.104,.07,.078], leg:.54,hipX:.056,thigh:.054,knee:.036,calf:.04,ankle:.022,foot:.11,arm:.33,upF:.5,armR:.03, foreR:.026,wrist:.018,hand:.085,bust:.008,mus:.35}};
+    function uniRig(o){o=o||{};const R=rng(seedOf(o.seed??0)*7+211);
+        const K=Object.assign({},UNI_BODY.padrao,typeof o.body==='object'&&o.body?o.body:UNI_BODY[o.body]||{}),H=o.height||K.H,s=v=>v*H;
+        const skin=hex(o.color||'#c9b7f0'),hairC=hex(o.hairColor||'#3b2d5c'),suit=o.suit?hex(o.suit):mix(skin,[.12,.1,.22],.62),boots=o.boots?hex(o.boots):shade(suit,-.3),glove=o.gloves?hex(o.gloves):null;
+        const ink=mix(skin,[.06,.04,.08],.82),P={hips:mesh(),body:mesh(),head:mesh(),legL:mesh(),legR:mesh(),shinL:mesh(),shinR:mesh(),footL:mesh(),footR:mesh(),armL:mesh(),armR:mesh(),foreL:mesh(),foreR:mesh()};
+        Object.values(P).forEach(m=>m.solid=true);const B=P.body,Hm=P.head,lerp=(a,b,t)=>a+(b-a)*t;
+        // ---------------- esqueleto (alturas em frações de H)
+        const chin=1-K.head,hp=chin-.008,shY=hp-K.neckL-.045,legY=K.leg,hipsY=legY+.04,bodyY=legY+.095,wY=bodyY+.03,cY=shY-.075,ankY=.06,knY=ankY+(legY-ankY)*.49;
+        const sw=K.shW,kx=K.hipX*1.08,up=K.arm*K.upF,fo=K.arm-up,a0=.1+K.mus*.04;
+        const arm={};[-1,1].forEach(e=>{const S=[e*s(sw),s(shY),0],E=V3.add(S,[e*Math.sin(a0)*s(up),-Math.cos(a0)*s(up),-s(.008)]),F=V3.add(E,[e*Math.sin(.05)*s(fo),-Math.cos(.05)*s(fo),s(.018)]);arm[e]={S,E,F};});
+        const leg={};[-1,1].forEach(e=>{leg[e]={T:[e*s(K.hipX),s(legY),0],K:[e*s(kx),s(knY),s(.008)],A:[e*s(kx),s(ankY),0]};});
+        // ---------------- quadril (peça "hips") e tronco em anéis [y, larg., frente, costas]
+        const [cw,cf,cb]=K.chest,[ww,wf,wb]=K.waist,[hw,hf,hb]=K.hip,nr=K.neckR;
+        const paint=o.paint||{},cTor=paint.torso||suit,cHip=paint.hips||suit,cLeg=paint.legs||suit,cArm=paint.arms||skin;
+        const HR=[[legY-.07,.03,.026,.028],[legY-.045,hw*.8,hf*.78,hb*.8],[legY-.01,hw,hf,hb],[legY+.035,lerp(hw,ww,.45),lerp(hf,wf,.45),lerp(hb,wb,.45)],[wY-.01,ww*1.02,wf*1.02,wb*1.02]].map(([y,a,b,c])=>[s(y),s(a),s(b),s(c)]);
+        const hipS=loft(P.hips,HR,28,()=>cHip);
+        const TR=[[wY-.03,ww*1.01,wf,wb],[wY,ww,wf,wb],[lerp(wY,cY,.5),lerp(ww,cw,.6),lerp(wf,cf,.55),lerp(wb,cb,.6)],[cY,cw,cf+K.bust,cb],[shY-.03,lerp(cw,sw,.72),cf*.95,cb*.97],
+            [shY-.008,sw*.97,cf*.88,cb*.92],[shY+.012,sw*.93,cf*.8,cb*.85],[shY+.026,sw*.78,cf*.7,cb*.76],[shY+.036,sw*.54,cf*.6,cb*.64],[shY+.043,nr+(sw-nr)*.22,nr*1.6,nr*1.7],[shY+.048,nr*1.28,nr*1.25,nr*1.3],[shY+.052,nr*1.1,nr*1.08,nr*1.1],[shY+.055,nr*.5,nr*.5,nr*.5]]
+            .map(([y,a,b,c])=>[s(y),s(a),s(b),s(c)]);
+        const nTop=s(shY+.04),arH=s(shY-.016),torso=loft(B,TR,32,(y,ct)=>y>nTop||(ct>.82&&y>arH&&paint.sleeve!=='cava')?(paint.neckline==='alta'&&y>nTop?cTor:cArm):cTor);// cava: perto do braço o tronco tem a cor do braço
+        // pescoço (no tronco) e sua continuação dentro da cabeça
+        tube(B,[[0,s(shY+.03),-s(.003),s(nr)],[0,s(hp+.012),s(.002),s(nr*.96)]],14,()=>skin,{});
+        tube(Hm,[[0,s(hp-.014),0,s(nr*.96)],[0,s(chin+.03),s(.004),s(nr*.9)]],14,()=>skin,{});
+        // ---------------- cabeça: crânio com mandíbula, olhos, sobrancelhas, nariz e boca (a escultura refina)
+        const hh=K.head,hwd=hh*.43,hdp=hh*.46,HP=[[0,.16],[.05,.46],[.16,.72],[.32,.88],[.5,.97],[.66,1],[.8,.94],[.9,.78],[.96,.54],[.99,.26],[1,.03]];
+        const hcz=s(hh*.03),HD=HP.map(([t,r])=>[s(chin+t*hh),s(hwd*r*(t<.3?.92:1)),s(hdp*r*(t<.4?1.04:1))+hcz,s(hdp*r*1.02)-hcz]);
+        const head=loft(Hm,HD,32,()=>skin),U={};
+        const hz=(x,y)=>head.z(x,y);
+        const faceDefault=()=>{const ey=s(chin+hh*.47),ex=s(hwd*.38),er=s(hh*.085),iris=hex(o.eyeColor||shade(skin,-.45));
+            [-1,1].forEach(e=>{const x=e*ex,z=hz(x,ey);ell(Hm,[x,ey,z-er*.25],er*.78,er,er*.55,[.97,.97,.99],0,{lat:6,lon:10});ell(Hm,[x,ey-er*.08,z+er*.12],er*.46,er*.58,er*.3,iris,.05,{lat:5,lon:8});
+                ell(Hm,[x,ey-er*.08,z+er*.3],er*.22,er*.28,er*.14,[.04,.03,.06],0,{lat:4,lon:8});
+                const by=ey+er*1.35;tube(Hm,[[x-e*er*.9,by-er*.1,hz(x-e*er*.9,by)+s(.002),s(hh*.012)],[x+e*er*.1,by+er*.18,hz(x+e*er*.1,by)+s(.002),s(hh*.014)],[x+e*er*.95,by,hz(x+e*er*.95,by)+s(.002),s(hh*.01)]],6,()=>ink,{});});
+            const ny=s(chin+hh*.3);ell(Hm,[0,ny,hz(0,ny)+s(hh*.005)],s(hh*.04),s(hh*.05),s(hh*.045),shade(skin,-.05),0,{lat:5,lon:8});
+            const my=s(chin+hh*.16),mw=s(hwd*.32);tube(Hm,[[-mw,my+s(hh*.006),hz(-mw,my)],[0,my-s(hh*.004),hz(0,my)+s(.001)],[mw,my+s(hh*.006),hz(mw,my)]].map(p=>[p[0],p[1],p[2],s(hh*.011)]),6,()=>mix(skin,[.35,.08,.12],.55),{});};
+        // ---------------- braços: deltoide → bíceps → cotovelo → antebraço → punho → mão com dedos
+        [-1,1].forEach(e=>{const L=e>0?'L':'R',{S,E,F}=arm[e],A=P['arm'+L],Fo=P['fore'+L],da=V3.norm(V3.sub(E,S)),d=V3.norm(V3.sub(F,E)),at=(a,b,t)=>V3.add(a,V3.mul(V3.sub(b,a),t)),hc=glove||skin,m=K.mus;
+            ell(A,[S[0]-e*s(K.armR*.15),S[1]-s(K.armR*.1),S[2]],s(K.armR*(1.12+m*.14)),s(K.armR*(1.1+m*.1)),s(K.armR*(1.14+m*.12)),cArm,0,{lat:8,lon:12});// deltoide (cobre a junta)
+            const u1=at(S,E,.3),u2=at(S,E,.62);tube(A,[[S[0],S[1]-s(.006),S[2],s(K.armR*1.08)],[u1[0],u1[1],u1[2]+s(.002),s(K.armR*(1.02+m*.12))],[u2[0],u2[1],u2[2],s(K.armR*.92)],[E[0],E[1],E[2],s(K.foreR*1.02)]],14,()=>cArm,{});
+            ell(Fo,E,s(K.foreR*1.02),s(K.foreR*1.02),s(K.foreR*1.02),cArm,0,{lat:6,lon:10});
+            const f1=at(E,F,.3);tube(Fo,[[E[0],E[1],E[2],s(K.foreR*1.02)],[f1[0],f1[1],f1[2],s(K.foreR*(1+m*.1))],[F[0],F[1],F[2],s(K.wrist)]],14,(p,t)=>glove&&t>.55?glove:cArm,{});
+            // mão: palma achatada (de frente para o corpo), quatro dedos em meia-curva e o polegar à frente
+            const hd=K.hand,pw=s(hd*.21),pl=s(hd*.5),W=V3.add(F,V3.mul(d,s(hd*.06)));
+            tube(Fo,[[F[0],F[1],F[2],s(K.wrist)],[W[0],W[1],W[2],pw*.85],[...V3.add(F,V3.mul(d,pl*.75)),pw],[...V3.add(F,V3.mul(d,pl)),pw*.92]],12,()=>hc,{flat:.5,nrm:[1,0,0]});
+            [.7,.24,-.24,-.7].forEach((z,i)=>{const ln=s(hd*[.4,.46,.43,.34][i]),b0=V3.add(V3.add(F,V3.mul(d,pl*.98)),[0,0,z*pw]),c1=V3.add(V3.add(b0,V3.mul(d,ln*.55)),[-e*ln*.12,0,0]),c2=V3.add(V3.add(b0,V3.mul(d,ln)),[-e*ln*.32,0,0]);
+                tube(Fo,[[...b0,s(hd*.058)],[...c1,s(hd*.052)],[...c2,s(hd*.044)]],6,()=>hc,{});});
+            const t0=V3.add(V3.add(F,V3.mul(d,pl*.35)),[-e*pw*.3,0,pw*.75]),t1=V3.add(t0,V3.add(V3.mul(d,s(hd*.2)),[-e*s(hd*.06),0,s(hd*.1)])),t2=V3.add(t1,V3.add(V3.mul(d,s(hd*.14)),[-e*s(hd*.08),0,s(hd*.02)]));
+            tube(Fo,[[...t0,s(hd*.07)],[...t1,s(hd*.058)],[...t2,s(hd*.048)]],6,()=>hc,{});});
+        // ---------------- pernas: coxa (nasce dentro da pelve) → joelho → panturrilha → tornozelo; pé de sola plana
+        [-1,1].forEach(e=>{const L=e>0?'L':'R',{T,K:Kn,A}=leg[e],x=Kn[0],m=K.mus;
+            tube(P['leg'+L],[[T[0]*.92,T[1]+s(.03),0,s(K.thigh*.95)],[lerp(T[0],x,.3),T[1]-s(.05),s(.006),s(K.thigh*(1+m*.05))],[lerp(T[0],x,.65),lerp(T[1],Kn[1],.6),s(.008),s(K.thigh*.88)],[x,Kn[1]+s(.025),s(.008),s(K.knee*1.05)],[x,Kn[1],Kn[2],s(K.knee)]],16,()=>cLeg,{});
+            tube(P['shin'+L],[[x,Kn[1]+s(.01),Kn[2],s(K.knee)],[x,Kn[1]-s(.055),-s(.004),s(K.calf*(1+m*.06))],[x,lerp(Kn[1],A[1],.55),-s(.002),s(K.calf*.82)],[x,A[1]+s(.025),0,s(K.ankle)],[x,A[1],0,s(K.ankle*.95)]],16,p=>p[1]<s(ankY+.045)?boots:cLeg,{});
+            const fl=.62,fr=[[-.026,1.05],[.004,1.18],[.04,1.2],[.075,1.08],[K.foot-.045,.8]].map(([z,k])=>[z,K.ankle*k]),Ft=P['foot'+L];
+            tube(Ft,fr.map(([z,r])=>[x,s(r)*fl,s(z),s(r)]),14,()=>boots,{flat:fl,nrm:[0,1,0]});
+            tube(Ft,[[x,s(ankY+.012),0,s(K.ankle*.95)],[x,s(K.ankle*.9),s(.008),s(K.ankle*1.08)]],14,()=>boots,{});});
+        // ---------------- cabelo padrão (curto, rente ao crânio) — os modelos trocam por fn(U)
+        Object.assign(U,{P,K,H,s,J:{chin:s(chin),hp:s(hp),shY:s(shY),cY:s(cY),wY:s(wY),bodyY:s(bodyY),hipsY:s(hipsY),legY:s(legY),knY:s(knY),ankY:s(ankY),arm,leg,crown:H},
+            torso,hips:hipS,head,hz,skin,suit,boots,hairC,ink,R,tube,ell,lathe,loft,decal,seg,tri:(mb,a,b,c,col)=>mb.tri(a,b,c,col,0),shade,mix,setStone,face:faceDefault});
+        if(typeof o.head==='function')o.head(U);else faceDefault();
+        if(typeof o.hair==='function')o.hair(U);else if(o.hair!=='nenhum'){const HC=HD.filter(r=>r[0]>s(chin+hh*.62)).map(([y,a,b,c])=>[y,a*1.045+s(.002),b*1.04+s(.002),c*1.07+s(.002)]);
+            HC.unshift([s(chin+hh*.3),HD[4][1]*1.05,HD[4][2]*.2,HD[4][3]*1.08]);HC.unshift([s(chin+hh*.28),HD[4][1]*.97,HD[4][2]*.15,HD[4][3]*.97]);loft(Hm,HC,32,()=>hairC);}
+        // ---------------- pedra
+        const stone=o.stone||'quartz',gemAt=o.gemAt||'chest',so={color:o.color,stoneColor:o.stoneColor};
+        if(gemAt==='chest'){const y=s(cY+.01);setStone(B,stone,so,[0,y,torso.z(0,y)+s(.004)],[0,0,1],s(.028));}
+        else if(gemAt==='forehead'){const y=s(chin+hh*.68);setStone(Hm,stone,so,[0,y,hz(0,y)+s(.002)],[0,.3,1],s(.022));}
+        else if(gemAt==='navel'){const y=s(wY+.005);setStone(B,stone,so,[0,y,torso.z(0,y)+s(.003)],[0,0,1],s(.022));}
+        if(typeof o.dress==='function')o.dress(U);
+        Object.keys(P).forEach(k=>smoothNormals(P[k],k==='hips'?55:42));
+        // ---------------- contrato do rig (o mesmo das Quartzo: poses, juntas, poof e câmeras funcionam sem mudança)
+        const piv={hips:[0,s(hipsY),0],body:[0,s(bodyY),0],head:[0,s(hp),0],legL:leg[1].T,legR:leg[-1].T,shinL:leg[1].K,shinR:leg[-1].K,footL:leg[1].A,footR:leg[-1].A,armL:arm[1].S.slice(),armR:arm[-1].S.slice(),foreL:arm[1].E,foreR:arm[-1].E};
+        const par={hips:null,body:'hips',head:'body',legL:'hips',legR:'hips',shinL:'legL',shinR:'legR',footL:'shinL',footR:'shinR',armL:'body',armR:'body',foreL:'armL',foreR:'armR'};
+        const parts={};Object.keys(P).forEach(n=>parts[n]={data:P[n].data,pivot:piv[n]||[0,0,0],parent:par[n]===undefined?'body':par[n],stones:P[n].stones||[]});
+        let GSP=null;Object.keys(parts).some(n=>{const st=parts[n].stones[0];if(st){GSP=[n,st.p.slice(),st.n.slice()];return true;}return false;});
+        const LL={Lt:(legY-knY),Ls:(knY-ankY),Fh:ankY},ft=e=>[e*s(kx),s(.03),s(K.foot*.75)];
+        return {caste:o.caste||'universal',style:'quartz',uni:true,sculptSkip:{face:!o.head,neck:true},body:typeof o.body==='object'&&o.body?'custom':K.n,hip:false,smoke:skin,H,variant:o.body&&typeof o.body==='string'?o.body:'padrao',variantName:'Rig universal · '+(K.n||'custom'),hair:typeof o.hair==='string'?o.hair:'curto',outfit:'base',
+            weapon:'',weaponName:'',forged:false,weaponKind:'',wReach:1,summon:[],wpt:{},gemSpot:GSP,gemAt,gemSide:1,LL,legLen:s(legY),armLen:s(K.arm+K.hand),parts,
+            armRest:{L:{S:arm[1].S,E:arm[1].E,F:arm[1].F},R:{S:arm[-1].S,E:arm[-1].E,F:arm[-1].F}},boost:{fist:1,foot:1,head:1},fist:{L:arm[1].F.slice(),R:arm[-1].F.slice()},gemCol:hex(o.stoneColor||o.color||'#c9b7f0'),
+            ball:{R:s(.3),col:[skin,hairC]},pts:{L:['foreL',arm[1].F.slice()],R:['foreR',arm[-1].F.slice()],FL:['footL',ft(1)],FR:['footR',ft(-1)],H:['head',[0,s(chin+hh*.45),s(hdp+.01)]],C:['body',[0,s(cY),s(cf+.02)]]},
+            anch:[['body',[0,s(cY+.02),0]],['body',[0,s(wY+.02),0]],['hips',[0,s(legY+.02),0]],['head',[0,s(chin+hh*.5),0]],['armL',V3.add(arm[1].S,V3.mul(V3.sub(arm[1].E,arm[1].S),.5))],['armR',V3.add(arm[-1].S,V3.mul(V3.sub(arm[-1].E,arm[-1].S),.5))],
+                ['foreL',arm[1].F.slice()],['foreR',arm[-1].F.slice()],['legL',[s(kx),s(lerp(legY,knY,.5)),0]],['legR',[-s(kx),s(lerp(legY,knY,.5)),0]],['shinL',[s(kx),s(lerp(knY,ankY,.5)),0]],['shinR',[-s(kx),s(lerp(knY,ankY,.5)),0]]],
+            clips:o.clips||['idle','walk','attack','runpunch','kick','stomp','headbutt','dodge','powerup','hurt','hurtHeavy','stun']};}
+    UNI_BODY.lista=()=>Object.keys(UNI_BODY).filter(k=>k!=='lista');
     const RIG={zircon:zirconRig,obsidian:obsidianRig,snowflake_obsidian:obsidianRig,lapis:lapisRig,pearl:pearlRig,emerald:pyroRig,nephrite:peridotRig,pyrope:pyroRig,hessonite:pyroRig,demantoid:pyroRig,morganite:morgRig,aquamarine:aquaRig,bismuth:bismuthRig,peridot:peridotRig,jade:jadeRig,sapphire:sapphireRig,topaz:topazRig,quartz:quartzRig,amethyst:quartzRig,jasper:quartzRig,agate:quartzRig,ruby:quartzRig};
     // off-color para as castas que não montam o defeito sozinhas: altura, cor e gema entram nas opções; as proporções são aplicadas no rig pronto
     const OFF_GEMS=['eye','knee','palm','nose','cheek','thigh','handback','forehead','back','neck','chest'];
@@ -4845,7 +4945,7 @@
         let r=null;if(OC.gemAt){const L=[OC.gemAt].concat(OFF_GEMS.filter(g=>g!==OC.gemAt));for(const g of L){const t=f(Object.assign({},base,{gemAt:g}));if(!r)r=t;if(t.gemAt===g){r=t;OC.gemAt=g;break;}}}else r=f(base);
         if(r.offcolor)return r;r.off=OC;r.opts=o;offify(r,{},OC);if(r.wMap){if(r.docC)r.docC=r.wMap(r.docC);if(r.screenC)r.screenC=r.wMap(r.screenC);}return r;};}
     Object.keys(RIG).forEach(k=>{if(RIG[k]!==quartzRig&&RIG[k]!==topazRig&&k!=='topaz')RIG[k]=offWrap(RIG[k],k);});
-    RIG.diamond=diamondRig;
+    RIG.diamond=diamondRig;RIG.universal=uniRig;
     function topazBody(mb,o){const r=(RIG[o.caste]||quartzRig)(o);Object.values(r.parts).forEach(p=>{for(const v of p.data)mb.data.push(v);});return mb;}
     const BODY={pearl:topazBody,zircon:topazBody,obsidian:topazBody,snowflake_obsidian:topazBody,lapis:topazBody,emerald:topazBody,nephrite:topazBody,pyrope:topazBody,hessonite:topazBody,demantoid:topazBody,morganite:topazBody,aquamarine:topazBody,bismuth:topazBody,peridot:topazBody,jade:topazBody,sapphire:topazBody,topaz:topazBody,quartz:topazBody,amethyst:topazBody,jasper:topazBody,agate:topazBody,ruby:topazBody};
 
@@ -5320,7 +5420,7 @@
         const movable=()=>{const ex=i=>shellSet.has(id[i])&&hairV(i),sk=new Set();for(let i=0;i<N;i++)if(!ex(i))sk.add(pkey(d[i*10],d[i*10+1],d[i*10+2]));const out=[];for(let i=0;i<N;i++)if(!ex(i)||sk.has(pkey(d[i*10],d[i*10+1],d[i*10+2])))out.push(i);return out;};
         const shells0=hairSet.size&&!GEOM?[...hairSet].map(r=>C.get(r)).filter(c=>c.n>=260&&c.dg>R*.9&&cover(d,id,c.r)>=5):[],shellSet=new Set(shells0.map(c=>c.r));
         // ---- rosto
-        if(SCULPT.face){const feats=[];C.forEach(c=>{if(hairSet.has(c.r))return;const mz=(c.mn[2]+c.mx[2])/2,my=(c.mn[1]+c.mx[1])/2,mx=(c.mn[0]+c.mx[0])/2;if(c.n<900&&c.dg<R*.75&&mz>cz+R*.35&&my>cy-R*1.1&&my<cy+R*.9)feats.push([mx,my,mz,c.dg]);});
+        const SK=rig.sculptSkip||{};if(SCULPT.face&&!SK.face){const feats=[];C.forEach(c=>{if(hairSet.has(c.r))return;const mz=(c.mn[2]+c.mx[2])/2,my=(c.mn[1]+c.mx[1])/2,mx=(c.mn[0]+c.mx[0])/2;if(c.n<900&&c.dg<R*.75&&mz>cz+R*.35&&my>cy-R*1.1&&my<cy+R*.9)feats.push([mx,my,mz,c.dg]);});
             let eyeY=null,mouthY=null,ex=R*.38;if(feats.length>=2){const ys=feats.map(f=>f[1]).sort((a,b)=>a-b),med=ys[Math.floor(ys.length/2)],up=feats.filter(f=>f[1]>=med&&Math.abs(f[0])>R*.12),lo=feats.filter(f=>Math.abs(f[0])<R*.35);
                 if(up.length){eyeY=up.reduce((a,f)=>a+f[1],0)/up.length;ex=Math.max(R*.22,Math.min(R*.6,up.reduce((a,f)=>a+Math.abs(f[0]),0)/up.length));}
                 if(lo.length){const m=lo.reduce((a,f)=>f[1]<a[1]?f:a);mouthY=m[1];}}
@@ -5374,7 +5474,7 @@
                 DBG.hw=(DBG.hw||[]).concat([Wt.reduce((a,v)=>a+(v>0),0)+'/'+Wt.length]);const colW=(D,k,x,y,z)=>{if(Wt[k/10]>0)colF(D,k,x,y,z);};warpData(sub,Fh,colW,Wt);idx.forEach((i,j)=>{for(let q=0;q<10;q++)dd[i*10+q]=sub[j*10+q];});});}
         // ---- pescoço → ombros: o tronco sobe em curva até o pescoço (trapézio, mais alto atrás que na frente), o ombro desce
         // até o braço em vez de ficar reto, e o pescoço se alarga na base, afina sob o queixo e ganha os dois músculos da frente.
-        const B=P.body;if(SCULPT.neck&&B&&B.data&&B.data.length>300&&P.armL&&P.armR&&P.armL.pivot&&P.armR.pivot&&!GEOMN.has(rig.caste)){const bd=B.data,BN=bd.length/10,sw=Math.abs(P.armL.pivot[0]-P.armR.pivot[0])/2,bx=(P.armL.pivot[0]+P.armR.pivot[0])/2;
+        const B=P.body;if(SCULPT.neck&&!SK.neck&&B&&B.data&&B.data.length>300&&P.armL&&P.armR&&P.armL.pivot&&P.armR.pivot&&!GEOMN.has(rig.caste)){const bd=B.data,BN=bd.length/10,sw=Math.abs(P.armL.pivot[0]-P.armR.pivot[0])/2,bx=(P.armL.pivot[0]+P.armR.pivot[0])/2;
             let topY=-1e9,bz0=0,bzn=0;for(let i=0;i<BN;i++){const k=i*10;if(Math.abs(bd[k]-bx)<sw*.8){topY=Math.max(topY,bd[k+1]);bz0+=bd[k+2];bzn++;}}const bzc=bzn?bz0/bzn:pv[2];
             // raio do pescoço: o raio mais comum logo acima do pivô da cabeça (descontando o cabelo que cai por fora)
             let rn=sw*.3,hasNeck=false;{const v=[],lim=Math.min(sw*.45,H*.05);for(let i=0;i<N;i++){if(hairV(i))continue;const k=i*10,y=d[k+1];if(y<pv[1]||y>pv[1]+H*.03)continue;const r0=Math.hypot(d[k]-pv[0],d[k+2]-pv[2]);if(r0<H*.006||r0>lim)continue;v.push(r0);}
@@ -5910,6 +6010,8 @@ if(at>=now-.02){o.plan={c:x,at:Math.max(now,at),stop:1};ev.push({type:'discParry
         iceWallMesh,propMesh,rig(o){o=o||{};const f=RIG[o.caste];const r=f&&!o.generic?f(o):null;if(r&&!o.noSculpt)try{sculpt(r);}catch(e){if(typeof console!=='undefined')console.warn('sculpt',o.caste,e);}return r;},hasRig:c=>!!RIG[c],poseMatrices,poseOf,
         // Articulações contínuas: joints(rig), jointMats(jw,n,M), SKIN_VS; SKIN.on = castas ligadas (SKIN.all liga todas)
         joints,jointMats,SKIN_VS,SKIN,SCULPT,sculpt,
+        // Rig universal: uniRig(o) (ou rig({caste:'universal',body})) e os corpos-base UNI_BODY para os modelos novos
+        uniRig,UNI_BODY,
         // Poof (todas as Gems): poofInfo(o) → poofAt(info,t) a cada quadro; stoneMesh/puffMesh para desenhar.
         poofInfo,poofAt,reformMat,pearlCustom:PEARL_CUSTOM,pearlGemFromOwner,pearlCushion,stoneMesh,puffMesh,SMOKE_VS,SMOKE_FS,fxOf,spinState,dummyMesh,clipLen,hitboxes,hurtbox,duel,rubyRules:{slowRate,heatDps,fusionScale},rubyFusion,
         build(kind,o){const fn=REG[kind];const mb=mesh();if(fn)fn(mb,o||{});return mb;},
