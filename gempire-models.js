@@ -1621,7 +1621,7 @@
         const face=(mb,C,pts,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]),n=V3.cross(V3.sub(pts[1],pts[0]),V3.sub(pts[2],pts[0])),out=V3.sub(c,C);
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         // ---------------- tronco: peito e ombros bem largos, cintura firme (roupa por cima)
-        const mido=ou==='top',TR=[[bodyY-s(.035),s(.118),s(.086)],[bodyY+s(.02),s(.122),s(.088)],[(bodyY+SY)/2,s(.15),s(.1)],[SY-s(.045),s(.18),s(.108)],[SY+s(.005),s(.178),s(.098)],[SY+s(.035),s(.115),s(.074)],[neckY+s(.03),s(.056),s(.05)]];
+        const mido=ou==='top',TR=[[bodyY-s(.035),s(.118),s(.086)],[bodyY+s(.02),s(.122),s(.088)],[(bodyY+SY)/2,s(.15),s(.1)],[SY-s(.045),s(.18),s(.108)],[SY+s(.005),s(.178),s(.098)],[SY+s(.026),s(.16),s(.09)],[SY+s(.043),s(.12),s(.078)],[SY+s(.055),s(.074),s(.06)],[SY+s(.062),s(.051),s(.049)],[SY+s(.066),s(.026),s(.026)]];// ombros largos que fecham em curva no pescoço
         const yTop=(bodyY+SY)/2-s(.01);// top: a barriga fica de fora
         const TS=lathe(B,TR,28,k=>mido&&k<2?skin:suit);
         lathe(P.hips,[[hipY-s(.07),s(.098),s(.076)],[hipY-s(.025),s(.124),s(.088)],[hipY+s(.02),s(.126),s(.09)],[bodyY-s(.02),s(.118),s(.086)]],28,k=>suit);
@@ -1973,7 +1973,7 @@
             const q=V3.dot3(n,out)>0?pts.slice().reverse():pts;q.length===3?mb.tri(q[0],q[1],q[2],col,e||0):mb.quad(q[0],q[1],q[2],q[3],col,e||0);};
         const faceN=(mb,pts,want,col,e)=>{const c=pts.reduce((a,p)=>V3.add(a,V3.mul(p,1/pts.length)),[0,0,0]);face(mb,V3.sub(c,want),pts,col,e);};
         // ---------------- tronco em barril e quadril largo
-        const bibTop=SY-s(.05),TR=[[bodyY-s(.035),s(.122),s(.088)],[bodyY+s(.02),s(.128),s(.09)],[(bodyY+SY)/2,s(.148),s(.098)],[SY-s(.045),s(.172),s(.104)],[SY+s(.005),s(.168),s(.094)],[SY+s(.035),s(.11),s(.072)],[neckY+s(.03),s(.056),s(.05)]];
+        const bibTop=SY-s(.05),TR=[[bodyY-s(.035),s(.122),s(.088)],[bodyY+s(.02),s(.128),s(.09)],[(bodyY+SY)/2,s(.148),s(.098)],[SY-s(.045),s(.172),s(.104)],[SY+s(.005),s(.168),s(.094)],[SY+s(.026),s(.153),s(.088)],[SY+s(.043),s(.116),s(.077)],[SY+s(.055),s(.074),s(.061)],[SY+s(.062),s(.057),s(.054)],[SY+s(.066),s(.03),s(.03)]];// ombros largos que fecham em curva no pescoço (sem cone até o queixo)
         const TS=lathe(B,TR,28,k=>k<2?suit:top);
         lathe(P.hips,[[hipY-s(.07),s(.1),s(.078)],[hipY-s(.025),s(.13),s(.092)],[hipY+s(.02),s(.134),s(.094)],[bodyY-s(.02),s(.124),s(.088)]],28,k=>OU.legs==='short'&&OU.shorts?shorts:suit);
         // peitilho e alças (frente e costas), botões; losango da Diamante no centro do peitilho
