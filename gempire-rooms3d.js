@@ -994,15 +994,16 @@
         canvas=document.createElement('canvas');canvas.id='room3d';canvas.className='hidden';canvas.setAttribute('aria-label','Salão do Trono em 3D. Arraste para olhar em volta.');vp.insertBefore(canvas,vp.children[1]||null);
         ui=document.createElement('div');ui.id='room3d-ui';ui.className='hidden';
         ui.innerHTML='<div class="r3-tag hidden"></div><div class="r3-dlg hidden"></div>'+
-            '<div class="r3-bar"><button class="btn r3-panel" title="Painel holográfico">◈ <span>Painel</span></button><button class="btn r3-pearl" title="Falar com a Pérola">🦪</button><button class="btn r3-center" title="Olhar para o salão">⟲</button><button class="btn r3-gear" title="Opções do salão">⚙</button></div>'+
-            '<div class="r3-opts hidden"><b>Salão do Trono</b><label>Sensibilidade <input type="range" min="0.3" max="2.5" step="0.1" class="r3-sens"></label><label><input type="checkbox" class="r3-calm"> Reduzir movimento</label><button class="btn r3-2d">Usar a vista clássica (2D)</button><small>Arraste para olhar. Toque numa Gem, na janela, no hangar ou no portão para interagir. Setas/A-D também giram.</small></div>'+
+            '<div class="r3-bar"><button class="btn r3-panel" title="Painel holográfico">◈ <span>Painel</span></button><button class="btn r3-pearl" title="Falar com a Pérola">🦪</button><button class="btn r3-center" title="Olhar para o salão">⟲</button><button class="btn r3-kcast" title="Lançar a sua cinese na Gem mirada (Q)">✦</button><button class="btn r3-gear" title="Opções do salão">⚙</button></div>'+
+            '<div class="r3-opts hidden"><b>Salão do Trono</b><label>Sensibilidade <input type="range" min="0.3" max="2.5" step="0.1" class="r3-sens"></label><label><input type="checkbox" class="r3-calm"> Reduzir movimento</label><label><input type="checkbox" class="r3-arms"> Braços em primeira pessoa</label><button class="btn r3-2d">Usar a vista clássica (2D)</button><small>Arraste para olhar. Toque numa Gem, na janela, no hangar ou no portão para interagir. Setas/A-D também giram. Q lança a sua cinese na Gem mirada.</small></div><div class="r3-kin hidden"></div>'+
             '<button class="btn r3-back3d hidden">◆ Voltar ao Salão 3D</button>';
         vp.appendChild(ui);
         const q=s=>ui.querySelector(s);
         q('.r3-panel').onclick=()=>toggleDrawer();
         q('.r3-pearl').onclick=()=>{const e=S.ents.find(x=>x.id==='pearl');if(S.ents.some(x=>x.pgem))pearlAwaken();else if(e)pearlTalk();else{say({who:'Console do trono',text:'Não há uma Pérola designada para a Primeira Diamante. O painel continua acessível pelo console.',btns:[['Abrir o painel',()=>{toggleDrawer(true);closeDlg();}],['Fechar',closeDlg]]});}};
         q('.r3-center').onclick=()=>{S.tyaw=0;S.tpitch=-.2;S.fov=62;};
-        q('.r3-gear').onclick=()=>{const o=q('.r3-opts');o.classList.toggle('hidden');q('.r3-sens').value=prefs().sens;q('.r3-calm').checked=!!prefs().calm;};
+        q('.r3-gear').onclick=()=>{const o=q('.r3-opts');o.classList.toggle('hidden');q('.r3-sens').value=prefs().sens;q('.r3-calm').checked=!!prefs().calm;q('.r3-arms').checked=prefs().arms!==false;};
+        q('.r3-arms').onchange=e=>{prefs().arms=!!e.target.checked;};q('.r3-kcast').onclick=()=>fpCast();
         q('.r3-sens').oninput=e=>{prefs().sens=+e.target.value;};
         q('.r3-calm').onchange=e=>{prefs().calm=!!e.target.checked;};
         q('.r3-2d').onclick=()=>{prefs().mode='2d';q('.r3-opts').classList.add('hidden');sync();};
@@ -1020,7 +1021,7 @@
         canvas.addEventListener('wheel',e=>{e.preventDefault();S.fov=Math.max(38,Math.min(80,S.fov+(e.deltaY>0?3:-3)));},{passive:false});
         window.addEventListener('keydown',e=>{if(!active())return;const t=e.target;if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))return;
             const k=e.key;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s','A','D','W','S'].includes(k)){S.keys[k.toLowerCase()]=1;}
-            if(k==='Escape'&&S.dlg)closeDlg();});
+            if((k==='q'||k==='Q')&&!e.repeat)fpCast();if(k==='Escape'&&S.dlg)closeDlg();});
         window.addEventListener('keyup',e=>{delete S.keys[e.key.toLowerCase()];});
         window.addEventListener('resize',()=>{S.resize=true;});
         return true;
@@ -1072,7 +1073,7 @@
     // ------------------------------------------------------------ desenho
     function resize(){const r=canvas.getBoundingClientRect();const dpr=Math.min(window.devicePixelRatio||1,isMobile()?1.5:1.75);
         const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}S.w=r.width;S.h=r.height;}
-    function drawMesh(m,M4,dim,tint,alpha){const u=prog.u;if(S.cur!==prog.p){gl.useProgram(prog.p);S.cur=prog.p;}bindMesh(m);gl.uniformMatrix4fv(u.uM,false,M4);gl.uniform1f(u.uDim,dim);gl.uniform3fv(u.uTint,tint||[0,0,0]);gl.uniform1f(u.uAlpha,alpha==null?1:alpha);gl.drawArrays(gl.TRIANGLES,0,m.n);}
+    function drawMesh(m,M4,dim,tint,alpha){const u=prog.u;if(S.cur!==prog.p){gl.useProgram(prog.p);S.cur=prog.p;}bindMesh(m);gl.uniformMatrix4fv(u.uM,false,M4);gl.uniform1f(u.uDim,dim);gl.uniform3fv(u.uTint,tint||[0,0,0]);gl.uniform1f(u.uAlpha,(alpha==null?1:alpha)*(S.ga||1));gl.drawArrays(gl.TRIANGLES,0,m.n);}
     function drawTex(buf,tex,R,dim,mir){gl.useProgram(tprog.p);S.cur=tprog.p;const u=tprog.u,a=tprog.a;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniformMatrix4fv(u.uR,false,R);gl.uniform1f(u.uDim,dim);gl.uniform1f(u.uMirror,mir);
         gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(a.aP);gl.vertexAttribPointer(a.aP,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(a.aT);gl.vertexAttribPointer(a.aT,2,gl.FLOAT,false,20,12);
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.t);gl.uniform1i(u.uS,0);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(a.aT);}
@@ -1084,15 +1085,16 @@
         if(e.ship&&!calm)y+=Math.sin(t*.8+e.x)*.25;
         if(e.mesh&&e.kind!=='diamond'&&e.mesh.caste!=='diamond')s=GEM_SCALE;
         if(e.sc)s=e.sc;
+        if(S.kfx&&S.kfx[e.id]){const o=kfxOff(e,t);return model(e.x+o[0],y+o[1],e.z+o[2],yaw+o[3],s);}
         return model(e.x,y,e.z,yaw,s);
     }
     // Desenha uma entidade (corpo); BS = escala extra (poof) e flash = clarão branco.
     function drawEnt(e,t,mir,dim,BS,flash,PSr){let m=null;if(e.fus){drawFusing(e,t,dim);return;}const hov=!mir&&(S.hover===e.id||S.sel===e.id&&S.dlg);const EM=BS?mul(entMatrix(e,t),BS):entMatrix(e,t);
         if(e.mesh){const rg=gemRig(e.mesh);if(rg){const calm=prefs().calm,L=rg.rig.legLen||.6;let hovG=null;
                 const sp=e.speed||6.5,ck=atkClip(e,t),pw=S.pow&&S.pow[e.id]>t,canRun=e.run&&rg.rig.clips&&(rg.rig.clips.includes('run')||!!rg.rig.parts.shinL),lc=canRun?'run':'walk',PO={freq:canRun?Math.min(2.3,sp/(L*2.5)):Math.min(2.6,sp/(4*L*.41)),dash:e.dash!=null?e.dash:rg.rig.H*1.3,power:pw},cl=ck?ck.c:e.clip&&rg.rig.clips&&rg.rig.clips.includes(e.clip)?e.clip:e.walk?lc:'idle',ct=ck?ck.dt:calm?0:t+(e.phase||0);if(ck&&e.walk&&!calm)PO.loco={clip:lc,t:t+(e.phase||0),freq:PO.freq,w:1};if(e.dArms>0)PO.dArms=e.dArms;// golpe em movimento: pernas da corrida, tronco e braços do golpe
-                const PM=M().poseMatrices(rg.rig,cl,ct,PO);
+                const KX=kfxAnim(e,rg.rig,t,cl,ct);if(KX&&KX.dim)dim*=KX.dim;const PM=KX?M().poseMatrices(rg.rig,KX.clip,KX.t,{}):M().poseMatrices(rg.rig,cl,ct,PO);
                 if(pw&&!flash&&M().fxOf){const F=M().fxOf(rg.rig,cl,ct,PO);if(F.glow)flash=null,hovG=F.glow;}
-                const tnt=flash?[flash,flash,flash]:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];SKM=PSr?null:(nm=>PM[nm]&&mul(EM,PM[nm]));for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
+                const tnt=flash?[flash,flash,flash]:KX&&KX.tint?KX.tint:hovG||(hov?[.09,.07,.14]:e.vision&&!calm?(k=>[.04*k,.08*k,.18*k])(.5+.5*Math.sin(t*2.2)):null),AP=[];SKM=PSr?null:(nm=>PM[nm]&&mul(EM,PM[nm]));for(const n in rg.b){const al=rg.rig.parts[n].alpha;if(al)AP.push([n,al]);else{const RM=PSr&&M().reformMat?M().reformMat(PSr,rg.rig,PM[n],n):null;drawMesh(rg.b[n],mul(EM,RM?mul(RM,PM[n]):PM[n]),dim,tnt,1);}}
                 if(AP.length){gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);AP.forEach(([n,al])=>drawMesh(rg.b[n],mul(EM,PM[n]),dim,tnt,al));gl.depthMask(true);gl.disable(gl.BLEND);}SKM=null;return;}
             m=gemMesh(e.mesh);}else if(e.pgem){drawPearlGem(e,t,mir,dim,hov);return;}else if(e.holo){if(!mir)return;m=holoMesh();}else if(e.ship)m=shipMesh();else if(e.nship)m=nfShipMesh(e.nship.gun);else if(e.rack)m=nfRackMesh();else if(e.sil)m=silMesh(e.sil.c,e.sil.seated);if(!m)return;
         const tint=hov?[.09,.07,.14]:e.holo?[0,.02,.05]:null;drawMesh(m,EM,dim,flash?[flash,flash,flash]:tint,e.holo?.82:1);}
@@ -1118,6 +1120,7 @@
         drawMesh(S.hall,I4,dim);
         const L=poofList(t),busy=new Set(L.map(P=>P.src));
         for(const e of S.ents){if(busy.has(e.id)||e.hide)continue;drawEnt(e,t,mir,dim);}
+        kfxDrawSolid(t,dim);kfxGhosts(t,mir,dim,busy);
         if(S.nfb)S.nfb.forEach(b=>drawMesh(nfBoltMesh(),model(b.x,b.y,b.z,b.yaw||0,1),dim,null,1));
         // Gems poofando: desenhadas pela "foto" tirada no instante do poof (a entidade pode já ter saído do censo)
         for(const P of L){const e=P.ent,st=P.st,EM0=entMatrix(e,t);
@@ -1144,6 +1147,7 @@
         {const e=S.ents.find(x=>x.pgem);if(e&&!prefs().calm){const P=pgemPose(t),EM=entMatrix(e,t),c=[EM[12],EM[13]+(.56+P.lift)*(e.sc||1),EM[14]],k=P.aw,pf=[{p:c,r:.22+.1*Math.sin(t*2.4)+k*.9,c:[1,.95,.9],a:.16+k*.5,add:true,sd:1}];
             if(k>0)for(let i=0;i<8;i++){const a=t*1.4+i*.785,rr=.25+.35*k;pf.push({p:[c[0]+Math.cos(a)*rr,c[1]+Math.sin(t*3+i)*.15*k,c[2]+Math.sin(a)*rr],r:.07+.05*k,c:[1,.97,.92],a:.5*k,add:true,sd:i+2});}
             L.push({EM:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],puffs:pf});}}
+        if(FP.puffW&&FP.puffW.length)L.push({EM:I4,puffs:FP.puffW});
         if(!L.length)return;
         if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
         const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);
@@ -1170,7 +1174,7 @@
         if(now-S.stamp>1000)rebuild();stepVisitor(dt);stepPatrol(dt);stepRaid(dt);if(S.gala)stepGala(dt);else{stepSaph(dt);stepJades(dt);stepAquas(dt);stepMorgs(dt);stepPyros(dt);stepOffs(dt);}stepGuardSwap(dt);stepNeph(dt);nfSync();
         
         const aspect=S.w/S.h,fy=(S.fov*(aspect<.8?1.22:1))*Math.PI/180;
-        S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);
+        S.view=view(S.eye,S.yaw,S.pitch+br);S.vp=mul(persp(fy,aspect,.1,240),S.view);try{fpFrameStep(t,dt);}catch(err){FP.P=null;console.warn('primeira pessoa:',err);}
         if(S.post===undefined)S.post=GempireLook.post(gl);const PP=S.post,usePost=!!(PP&&PP.begin(canvas.width,canvas.height));
         gl.viewport(0,0,canvas.width,canvas.height);
         const fog=C.fog;gl.clearColor(fog[0],fog[1],fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1184,11 +1188,232 @@
         // o piso volta a escrever profundidade para o resto da cena
         gl.colorMask(false,false,false,false);drawMesh(S.floor,I4,1,null,1);gl.colorMask(true,true,true,true);
         scene(t,false);
-        gl.enable(gl.BLEND);gl.depthMask(false);drawSmoke(t);gl.useProgram(prog.p);S.cur=prog.p;const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);gl.depthMask(true);gl.disable(gl.BLEND);
+        gl.enable(gl.BLEND);gl.depthMask(false);drawSmoke(t);gl.useProgram(prog.p);S.cur=prog.p;const e=S.ents.find(x=>x.holo);if(e)drawMesh(holoMesh(),entMatrix(e,t),1,S.hover==='holo'?[.08,.12,.16]:[0,.03,.06],.5);kfxDrawGlass(t);gl.depthMask(true);gl.disable(gl.BLEND);
         if(usePost)PP.end({near:.1,far:240,fov:fy,aoWorld:.55,ao:.8,tint:C.shTint,bloom:.55});
+        // braços em primeira pessoa: depois do pós-processamento (a oclusão de tela não entende um objeto tão perto)
+        if(FP.P){gl.viewport(0,0,canvas.width,canvas.height);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);fpDraw(t);}
         tagUpdate();
         raf=requestAnimationFrame(frame);
     }
+    // ------------------------------------------------------------ primeira pessoa: os braços da Diamante do jogador
+    // A câmera do salão é o olhar da Suprema no trono, e só os braços dela aparecem, desenhados por cima da cena.
+    // Parada, as mãos respiram e fazem gestos pequenos (olhar a palma, uma faísca entre os dedos, tamborilar, girar o
+    // pulso). Com Q (ou o botão ✦) ela lança a própria cinese na Gem mirada: cada cinese tem o seu gesto, o seu efeito
+    // no ar e o seu efeito na Gem. É só apresentação: nenhuma regra do jogo muda, e quem é poofada se reforma.
+    const FP={key:'',A:null,busy:false,idle:null,nextIdle:0,cast:null,cd:0,P:null,vt:0,ts:1};// vt: relógio próprio (ts = escala, para testes)
+    const fv={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+        cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2]),nrm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];},
+        lerp:(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]};
+    // s: gesto (proj = disparo de uma mão, beam = feixe das duas, lift = erguer, mind = pulso mental, earth = brota do chão)
+    // c: cor (null = brilho da Diamante, 'iri' = iridescente) · re: reação da Gem · poof: a Gem é poofada no fim
+    const KIN={
+        'Pirocinese':{s:'proj',c:[1,.5,.14],c2:[1,.86,.4],re:'burn',poof:1},
+        'Eletrocinese':{s:'beam',c:[.62,.86,1],c2:[1,1,1],re:'shock',poof:1,zig:1},
+        'Manipulação de Energia':{s:'beam',c:null,re:'blast',poof:1},
+        'Criocinese':{s:'proj',c:[.72,.92,1],c2:[1,1,1],re:'freeze'},
+        'Cinese Gravitacional':{s:'lift',c:[.5,.32,.92],re:'slam'},
+        'Possessão':{s:'mind',c:[.86,.3,.92],re:'obey'},
+        'Apatia':{s:'mind',c:[.62,.66,.76],re:'apathy'},
+        'Telecinese':{s:'lift',c:null,re:'float'},
+        'Ilusão':{s:'mind',c:'iri',re:'ghost'},
+        'Ressonância':{s:'mind',c:[1,.84,.44],re:'shake'},
+        'Hidrocinese':{s:'beam',c:[.32,.64,1],c2:[.8,.93,1],re:'push'},
+        'Aerocinese':{s:'lift',c:[.86,1,.95],re:'spin'},
+        'Geocinese':{s:'earth',c:[.78,.52,.3],re:'rock'},
+        'Cristalocinese':{s:'proj',c:null,re:'encase',shard:1},
+        'Magnetocinese':{s:'lift',c:[1,.36,.36],c2:[.4,.55,1],re:'pull'},
+        'Fotocinese':{s:'beam',c:[1,.97,.8],c2:[1,1,1],re:'blind'},
+        'Umbracinese':{s:'earth',c:[.22,.1,.32],re:'shadow',dark:1},
+        'Cronocinese':{s:'mind',c:[.95,.85,.42],re:'slow'},
+        'Fitocinese':{s:'earth',c:[.42,.9,.36],re:'vines'},
+        'Empatia':{s:'mind',c:[1,.56,.76],re:'calm'},
+        'Precognição':{s:'mind',c:[.7,.86,1],re:'foresee'}};
+    // duração do gesto e instante do efeito, por estilo
+    const KSTY={proj:{D:1.5,hit:.62},beam:{D:2.1,hit:.6},lift:{D:2.7,hit:.62},mind:{D:2.2,hit:.78},earth:{D:2,hit:.95}};
+    const fpEz=x=>x<=0?0:x>=1?1:x*x*(3-2*x),fpEnv=(u,a,b,D)=>fpEz(u/a)*fpEz((D-u)/b);
+    function fpKin(){const fd=state&&state.firstDiamond;if(!fd)return null;let k=null;try{k=typeof ensureDiamondKinesis==='function'?ensureDiamondKinesis(fd):fd.kinesis;}catch(e){k=fd.kinesis;}return k&&k.name?k:null;}
+    function fpCfg(){const k=fpKin(),n=k&&KIN[k.name]?k.name:'Manipulação de Energia';return Object.assign({name:n},KIN[n]);}
+    function fpCol(cfg,t,alt){if(cfg.c==='iri')return hsl(t*.3+(alt?.33:0),.75,.72);if(alt&&cfg.c2)return cfg.c2;if(cfg.c)return cfg.c;const fd=state.firstDiamond||{};return rgbOf(fd.glowHex||fd.colorHex||'#e2e8f0').map(v=>Math.min(1,v*.55+.45));}
+    function fpFar(d,from){let b=null,bd=-1;for(let i=0;i<d.length;i+=10){const l=Math.hypot(d[i]-from[0],d[i+1]-from[1],d[i+2]-from[2]);if(l>bd){bd=l;b=[d[i],d[i+1],d[i+2]];}}return b;}
+    function fpSide(rig,b,L){const A=rig.parts['arm'+L],F=rig.parts['fore'+L];if(!A||!F||!b['arm'+L]||!b['fore'+L]||!A.data.length||!F.data.length)return null;
+        const S0=A.pivot.slice(),E0=F.pivot.slice(),a=fv.len(fv.sub(E0,S0));if(a<rig.H*.06)return null;const tip0=fpFar(F.data,E0),f=tip0&&fv.len(fv.sub(tip0,E0));if(!(f>rig.H*.06))return null;
+        let n0=fv.cross(fv.sub(E0,S0),fv.sub(tip0,E0));if(fv.len(n0)<1e-4*a*f)n0=fv.cross(fv.sub(E0,S0),[0,0,1]);return {S0,E0,tip0,a,f,n0:fv.nrm(n0),bu:b['arm'+L],bf:b['fore'+L]};}
+    // braços do rig universal (mãos com dedos) nas cores dela: pele clara da cor da Diamante, como nos modelos geométricos
+    function fpBuild(o){const fd=state.firstDiamond||{},c=rgbOf(fd.colorHex||'#e2e8f0'),hx=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+        const u=gemRig({caste:'universal',height:6.2,body:'esguia',color:hx(c.map(v=>v*.5+.5)),suit:hx(c),hair:'nenhum',gemAt:'nenhum',clips:['idle']});
+        const A=u?{L:fpSide(u.rig,u.b,'L'),R:fpSide(u.rig,u.b,'R')}:{};if(!A.L||!A.R)return null;A.Ls=(A.L.a+A.L.f+A.R.a+A.R.f)/2;return A;}
+    function fpArms(){const fd=state&&state.firstDiamond;if(!fd||!M().hasRig||!M().hasRig('diamond'))return null;const o=diaOpt(fd,false),K=JSON.stringify(o);if(FP.key===K||FP.busy)return FP.A;
+        FP.busy=true;setTimeout(()=>{try{FP.A=fpBuild(o);}catch(e){console.warn('braços em primeira pessoa:',e);FP.A=null;}FP.key=K;FP.busy=false;},40);return FP.A;}
+    // quadro [d, p, d×p] e rotação que leva o quadro de repouso (espaço do modelo) ao alvo (espaço da câmera)
+    function fpFrame(d,p){d=fv.nrm(d);let q=fv.sub(p,fv.mul(d,fv.dot(p,d)));if(fv.len(q)<1e-6){q=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];q=fv.sub(q,fv.mul(d,fv.dot(q,d)));}q=fv.nrm(q);return [d,q,fv.cross(d,q)];}
+    function fpMat(F0,F1,P0,P1){const R=[0,0,0,0,0,0,0,0,0];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=F1[k][i]*F0[k][j];R[i*3+j]=s;}
+        const rp=[R[0]*P0[0]+R[1]*P0[1]+R[2]*P0[2],R[3]*P0[0]+R[4]*P0[1]+R[5]*P0[2],R[6]*P0[0]+R[7]*P0[1]+R[8]*P0[2]];
+        return [R[0],R[3],R[6],0, R[1],R[4],R[7],0, R[2],R[5],R[8],0, P1[0]-rp[0],P1[1]-rp[1],P1[2]-rp[2],1];}
+    const fpRot=(v,ax,a)=>{const c=Math.cos(a),s=Math.sin(a),k=fv.dot(ax,v),x=fv.cross(ax,v);return [v[0]*c+x[0]*s+ax[0]*k*(1-c),v[1]*c+x[1]*s+ax[1]*k*(1-c),v[2]*c+x[2]*s+ax[2]*k*(1-c)];};
+    // braço de dois ossos: ombro S, alvo da mão T, dica do cotovelo; roll gira a palma no eixo do antebraço
+    function fpSolve(A,sd,S,T,hint,roll){const a=A.a,f=A.f,D=fv.sub(T,S),dl=Math.max(a*.3,Math.min(fv.len(D),(a+f)*.992)),u=fv.nrm(D),ca=Math.max(-1,Math.min(1,(a*a+dl*dl-f*f)/(2*a*dl))),sa=Math.sqrt(1-ca*ca);
+        let pl=fv.sub(hint,fv.mul(u,fv.dot(hint,u)));pl=fv.nrm(pl);const E=fv.add(S,fv.add(fv.mul(u,a*ca),fv.mul(pl,a*sa))),Tt=fv.add(S,fv.mul(u,dl));
+        let n=fv.cross(fv.sub(E,S),fv.sub(Tt,E));if(fv.len(n)<1e-6)n=fv.cross(fv.sub(E,S),pl);n=fv.nrm(n);
+        const Mu=fpMat(fpFrame(fv.sub(A.E0,A.S0),A.n0),fpFrame(fv.sub(E,S),n),A.S0,S),df=fv.sub(Tt,E),nf=fpRot(n,fv.nrm(df),roll);
+        const Mf=fpMat(fpFrame(fv.sub(A.tip0,A.E0),A.n0),fpFrame(df,nf),A.E0,E);return {Mu,Mf,S,E,T:Tt,palm:fv.lerp(E,Tt,.86)};}
+    // câmera → mundo (a partir da matriz de vista)
+    function fpCW(){const V=S.view,e=S.eye;return [V[0],V[4],V[8],0, V[1],V[5],V[9],0, V[2],V[6],V[10],0, e[0],e[1],e[2],1];}
+    const fpW=(CW,p)=>[CW[0]*p[0]+CW[4]*p[1]+CW[8]*p[2]+CW[12],CW[1]*p[0]+CW[5]*p[1]+CW[9]*p[2]+CW[13],CW[2]*p[0]+CW[6]*p[1]+CW[10]*p[2]+CW[14]];
+    const fpC=p=>{const V=S.view;return [V[0]*p[0]+V[4]*p[1]+V[8]*p[2]+V[12],V[1]*p[0]+V[5]*p[1]+V[9]*p[2]+V[13],V[2]*p[0]+V[6]*p[1]+V[10]*p[2]+V[14]];};
+    // a Gem que ela mira: a apontada pelo cursor ou a mais perto do centro da tela
+    function fpOk(e){return e&&e.mesh&&!e.hide&&!e.fus&&e.kind!=='diamond'&&e.mesh.caste!=='diamond'&&!(S.poofs&&Object.values(S.poofs).some(P=>P.src===e.id))&&!!gemRig(e.mesh);}
+    function fpTarget(){const h=S.hover&&S.ents.find(x=>x.id===S.hover);if(fpOk(h))return h;let best=null,bd=Math.max(90,S.w*.3);
+        for(const e of S.ents){if(!fpOk(e))continue;const H=gemRig(e.mesh).rig.H||1.8,p=project([e.x,e.y+H*.55,e.z]);if(!p||p.x<0||p.x>S.w||p.y<0||p.y>S.h)continue;const d=Math.hypot(p.x-S.w/2,p.y-S.h/2)+p.d*9;if(d<bd){bd=d;best=e;}}return best;}
+    function fpAim(C,t){const e=C.id&&S.ents.find(x=>x.id===C.id);if(e&&!e.hide){const g=gemRig(e.mesh),H=(g&&g.rig.H)||1.8,o=kfxOff(e,t);C.H=H;C.aim=[e.x+o[0],e.y+o[1]+H*.55,e.z+o[2]];}return C.aim;}
+    function fpCast(){const t=FP.vt;if(!active()||!FP.A||prefs().arms===false||FP.cast||t<FP.cd)return false;const cfg=fpCfg(),tg=fpTarget(),ST=KSTY[cfg.s];
+        const C={t0:t,cfg,st:ST,id:tg&&tg.id,H:1.8,hitDone:false};if(!tg){const CW=fpCW();C.aim=fpW(CW,[0,-2,-22]);}else fpAim(C,t);
+        FP.cast=C;FP.idle=null;FP.cd=t+ST.D+.35;fpHud(cfg.name+(tg?' em '+(tg.name||'uma Gem'):' no ar'));return true;}
+    function fpHud(txt){const el=ui&&ui.querySelector('.r3-kin');if(!el)return;const cfg=fpCfg();el.classList.toggle('hidden',!FP.A||prefs().arms===false);const h='✦ '+esc(txt||cfg.name)+' <small>Q</small>';if(el._h!==h){el.innerHTML=h;el._h=h;}}
+    // pose dos dois braços neste instante (espaço da câmera)
+    function fpPose(t,dt){const A=FP.A;if(!A)return null;const Ls=A.Ls,calm=prefs().calm,sh=e=>[e*.4*Ls,-.37*Ls,.1*Ls];
+        const rest=e=>({T:[e*.25*Ls,-.25*Ls,-.72*Ls],h:[e,-.9,.3],r:FP.rr!=null?FP.rr:-1.4});
+        const P={L:rest(-1),R:rest(1)};if(FP.noIdle)FP.nextIdle=t+99;
+        if(!calm){const b=Math.sin(t*1.15)*.011*Ls;P.L.T[1]+=b;P.R.T[1]+=b*.9;P.L.T[0]+=Math.sin(t*.55)*.007*Ls;P.R.T[0]+=Math.sin(t*.6+1)*.007*Ls;P.L.r+=.07*Math.sin(t*.8);P.R.r-=.07*Math.sin(t*.75+1.3);}
+        const blend=(p,q,k)=>{p.T=fv.lerp(p.T,q.T,k);p.h=fv.lerp(p.h,q.h,k);p.r+=(q.r-p.r)*k;};
+        // gestos de espera
+        if(!FP.cast&&!calm){if(!FP.idle&&t>FP.nextIdle){const L=['olhar','faisca','tamborilar','pulso'],k=L[Math.floor(Math.random()*L.length)];FP.idle={k,t0:t,D:{olhar:3.2,faisca:2.6,tamborilar:2,pulso:2.4}[k]};}
+            const I=FP.idle;if(I){const u=t-I.t0,w=fpEnv(u,.6,.6,I.D);
+                if(I.k==='olhar')blend(P.R,{T:[.1*Ls,-.24*Ls,-.62*Ls],h:[1,-.6,.5],r:-1.35+.15*Math.sin(u*2)},w);
+                else if(I.k==='faisca'){blend(P.L,{T:[-.1*Ls,-.3*Ls,-.72*Ls],h:[-1,-.8,.3],r:-.95},w);blend(P.R,{T:[.1*Ls,-.3*Ls,-.72*Ls],h:[1,-.8,.3],r:.95},w);}
+                else if(I.k==='tamborilar'){P.L.T[1]-=.028*Ls*w*Math.max(0,Math.sin(u*13));P.L.r+=.12*w;}
+                else if(I.k==='pulso'){blend(P.R,{T:[.3*Ls,-.34*Ls,-.78*Ls],h:[1,-.9,.3],r:1.1*Math.sin(u*3.2)},w);}
+                if(u>I.D){FP.idle=null;FP.nextIdle=t+5+Math.random()*6;}}}
+        // gesto da cinese
+        const C=FP.cast;if(C){const u=t-C.t0,D=C.st.D,cfg=C.cfg,aimW=fpAim(C,t)||C.aim,aimC=fpC(aimW),g=fpEz(u/.4),back=fpEz((D-u)/.45);
+            const aim=e=>{const o=[e*.1*Ls,-.12*Ls,0],d=fv.nrm(fv.sub(aimC,o));return fv.add(o,fv.mul(d,.72*Ls));};
+            const gat={L:{T:[-.11*Ls,-.21*Ls,-.66*Ls],h:[-1,-.8,.3],r:-.9},R:{T:[.11*Ls,-.21*Ls,-.66*Ls],h:[1,-.8,.3],r:.9}};
+            const K={L:{T:P.L.T.slice(),h:P.L.h.slice(),r:P.L.r},R:{T:P.R.T.slice(),h:P.R.h.slice(),r:P.R.r}};blend(K.L,gat.L,g);blend(K.R,gat.R,g);
+            const rel=fpEz((u-.36)/.16);
+            if(cfg.s==='proj'){blend(K.R,{T:aim(1),h:[1,-.5,.2],r:0},rel*back);blend(K.L,{T:[-.42*Ls,-.47*Ls,-.6*Ls],h:[-1,-.9,.4],r:-.3},rel*back);}
+            else if(cfg.s==='beam'){const j=calm?0:.012*Ls;['L','R'].forEach(s=>{const e=s==='L'?-1:1,T=aim(e);T[0]+=e*.07*Ls+Math.sin(t*37+e)*j;T[1]+=Math.cos(t*41)*j;blend(K[s],{T,h:[e,-.6,.2],r:0},rel*back);});}
+            else if(cfg.s==='lift'){const up=fpEz((u-.7)/.9),dn=cfg.re==='slam'?fpEz((u-1.75)/.15):0,T=aim(1);T[1]+=(-.16+.38*up-.5*dn)*Ls;T[2]+=.15*Ls;blend(K.R,{T,h:[1,-.9,.2],r:-1.5+.4*dn},rel*back);
+                blend(K.L,{T:[-.3*Ls,-.36*Ls,-.74*Ls],h:[-1,-.9,.3],r:-.5},rel*back*.7);}
+            else if(cfg.s==='mind'){const T=aim(1),w=calm?0:.03*Ls;T[0]+=Math.cos(u*5)*w;T[1]+=Math.sin(u*5)*w;T[2]+=.1*Ls;blend(K.R,{T,h:[1,-.7,.2],r:.15},rel*back);
+                blend(K.L,{T:[-.16*Ls,-.32*Ls,-.62*Ls],h:[-1,-.8,.3],r:-.7},rel*back);}
+            else{const pr=fpEz((u-.4)/.25),up=fpEz((u-.8)/.18);['L','R'].forEach(s=>{const e=s==='L'?-1:1;blend(K[s],{T:[e*.24*Ls,(-.42-.1*pr+.3*up)*Ls,-.82*Ls],h:[e,-.8,.4],r:e*(1.45-1.2*up)},rel*back);});}
+            P.L=K.L;P.R=K.R;
+            if(!C.hitDone&&u>=C.st.hit+(cfg.s==='proj'?fv.len(fv.sub(aimW,S.eye))/34:0)){C.hitDone=true;C.hitT=t;if(C.id)kfxStart(C.id,cfg,t);}
+            if(u>D){FP.cast=null;fpHud();}}
+        const out={};['L','R'].forEach(s=>{const e=s==='L'?-1:1,p=P[s];out[s]=fpSolve(FP.A[s],s,sh(e),p.T,p.h,p.r*e);});return out;}
+    // ---- reações das Gems
+    const pickClip=(rig,L)=>{const c=rig.clips||[];for(const k of L)if(c.includes(k))return k;return 'idle';};
+    const KRE={burn:{D:1.6},shock:{D:2},blast:{D:1.5},freeze:{D:4},slam:{D:2.9},obey:{D:3.6},apathy:{D:4},float:{D:3.6},ghost:{D:3},shake:{D:2.4},push:{D:2.8},
+        spin:{D:2.6},rock:{D:3.2},encase:{D:4.2},pull:{D:2.6},blind:{D:2.6},shadow:{D:3.2},slow:{D:4.2},vines:{D:3.8},calm:{D:3.6},foresee:{D:2.6}};
+    function kfxStart(id,cfg,t){const e=S.ents.find(x=>x.id===id);if(!e)return;const rt=performance.now()/1000;const g=gemRig(e.mesh),dx=e.x-S.eye[0],dz=e.z-S.eye[2],dl=Math.hypot(dx,dz)||1;S.kfx=S.kfx||{};
+        S.kfx[id]={t0:t,cfg,re:cfg.re,D:(KRE[cfg.re]||{D:2.5}).D,dir:[dx/dl,dz/dl],H:(g&&g.rig.H)||1.8,ph:(e.phase||0)+rt};}
+    // deslocamento visual da Gem afetada (não mexe em e.x/e.z: a lógica do salão segue igual)
+    function kfxOff(e){const t=FP.vt,K=S.kfx&&S.kfx[e.id];if(!K)return [0,0,0,0];const u=t-K.t0,D=K.D,H=K.H,w=fpEnv(u,.35,.5,D),calm=prefs().calm;let x=0,y=0,z=0,yw=0;
+        switch(K.re){case 'slam':y=u<1.45?H*.3*fpEz(u/1.1):H*.3*(1-fpEz((u-1.45)/.14));break;
+            case 'float':y=H*.26*w+(calm?0:Math.sin(u*2.2)*H*.015*w);yw=.5*Math.sin(u*1.3)*w;break;
+            case 'shake':if(!calm){x=Math.sin(u*63)*H*.025*w;z=Math.cos(u*57)*H*.025*w;}break;
+            case 'push':{const k=H*.45*(fpEz(u/.35)-fpEz((u-1.6)/1))*1;x=K.dir[0]*k;z=K.dir[1]*k;}break;
+            case 'spin':y=H*.12*w;yw=(calm?1:9)*fpEz(u/D)*Math.PI*w;break;
+            case 'rock':y=H*.1*fpEnv(u-.15,.2,.6,D-.15);break;
+            case 'pull':{const k=-H*.3*w;x=K.dir[0]*k+(calm?0:Math.sin(u*50)*H*.012*w);z=K.dir[1]*k;}break;
+            case 'blast':{const k=H*.18*fpEz(u/.25);x=K.dir[0]*k;z=K.dir[1]*k;}break;
+            case 'foresee':{const k=H*.22*fpEnv(u-.1,.15,.6,D-.2);x=-K.dir[1]*k;z=K.dir[0]*k;}break;}
+        return [x,y,z,yw];}
+    // pose, cor e luz da Gem afetada; null = sem efeito
+    function kfxAnim(e,rig,rt,cl,ct){const t=FP.vt,K=S.kfx&&S.kfx[e.id];if(!K)return null;const u=t-K.t0,D=K.D,w=fpEnv(u,.25,.5,D),c=fpCol(K.cfg,t),r={clip:cl,t:ct};const tn=k=>c.map(v=>v*k);
+        switch(K.re){case 'burn':case 'blast':r.clip=pickClip(rig,['hurtHeavy','hurt']);r.t=u;r.tint=tn(.22*w);break;
+            case 'shock':r.clip=pickClip(rig,['stun','hurtHeavy','hurt']);r.t=u;r.tint=tn((.15+.25*(Math.sin(u*47)>0?1:0))*w);break;
+            case 'freeze':r.clip=pickClip(rig,['hurt','flinch']);r.t=Math.min(u,.18)+Math.max(0,u-3.5);r.tint=[.1*w,.2*w,.34*w];r.dim=1-.15*w;break;
+            case 'slam':r.clip=u<1.45?pickClip(rig,['bound','stun']):pickClip(rig,['hurtHeavy','hurt']);r.t=u<1.45?u:u-1.45;r.tint=tn(.12*w);break;
+            case 'obey':r.clip=pickClip(rig,['bow','pearlBow','salute','grace','stun']);r.t=u*.8;r.tint=tn((.1+.08*Math.sin(u*4))*w);break;
+            case 'apathy':r.clip=pickClip(rig,['stun','flinch']);r.t=u*.3;r.dim=1-.42*w;break;
+            case 'float':r.clip=pickClip(rig,['bound','stun']);r.t=u;r.tint=tn(.12*w);break;
+            case 'ghost':r.clip=pickClip(rig,['panic','flinch','dodge','hurt']);r.t=u;r.ghost=w;break;
+            case 'shake':r.clip=pickClip(rig,['hurt','flinch']);r.t=u*1.4%1.2;r.tint=tn(.1*w);break;
+            case 'push':r.clip=pickClip(rig,['hurtHeavy','hurt']);r.t=u;r.tint=tn(.08*w);break;
+            case 'spin':r.clip=pickClip(rig,['stun','hurt']);r.t=u;break;
+            case 'rock':r.clip=pickClip(rig,['hurtHeavy','hurt']);r.t=Math.max(0,u-.15);break;
+            case 'encase':r.clip=pickClip(rig,['hurt','flinch']);r.t=Math.min(u,.15)+Math.max(0,u-3.7);r.tint=tn(.1*w);break;
+            case 'pull':r.clip=pickClip(rig,['stun','hurt']);r.t=u;r.tint=u%.3<.15?tn(.14*w):fpCol(K.cfg,t,1).map(v=>v*.14*w);break;
+            case 'blind':r.clip=pickClip(rig,['flinchHeavy','flinch','stun']);r.t=u;r.tint=[1,1,1].map(v=>v*.7*Math.exp(-u*2.2));break;
+            case 'shadow':r.clip=pickClip(rig,['panic','flinchHeavy','hurtHeavy']);r.t=u;r.dim=1-.55*w;break;
+            case 'slow':r.t=K.ph+u*.1;r.tint=tn((.08+.06*Math.sin(u*3))*w);break;
+            case 'vines':r.clip=pickClip(rig,['bound','stun']);r.t=u;break;
+            case 'calm':r.clip=pickClip(rig,['bow','pearlBow','grace','salute','idle']);r.t=u*.8;r.tint=tn(.12*w);break;
+            case 'foresee':r.clip=pickClip(rig,['dodge','flinch']);r.t=u;r.ghost=w*.8;r.ahead=1;break;}
+        return r;}
+    function kfxStep(t){if(!S.kfx)return;for(const id in S.kfx){const K=S.kfx[id],u=t-K.t0,e=S.ents.find(x=>x.id===id);
+        if(!e||e.hide){delete S.kfx[id];continue;}
+        if(K.cfg.poof&&u>1.05&&!K.poofed){K.poofed=true;delete S.kfx[id];poofEnt(e);continue;}
+        if(u>K.D)delete S.kfx[id];}}
+    // ---- malhas dos efeitos (pedras, cristal, vinhas), em escala unitária
+    function fxMesh(kind,col){const K='kfx|'+kind+'|'+col.map(v=>v.toFixed(2)).join(',');let m=meshCache.get(K);if(m)return m;const mb=M().mesh(),sh=(c,k)=>c.map(v=>Math.max(0,Math.min(1,v*k)));
+        if(kind==='rock')for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.3,r=.85+(i%3)*.12;mb.crystal(Math.cos(a)*r,0,Math.sin(a)*r,.2+(i%2)*.07,.95+(i%3)*.25,.2,5,sh(col,.75+(i%2)*.2),.02,{tx:Math.cos(a)*.35,tz:Math.sin(a)*.35,col2:sh(col,.55),rot:a});}
+        else if(kind==='encase')mb.crystal(0,-.05,0,1,1.25,.12,6,col,.3,{mid:.95,col2:sh(col,.85)});
+        else if(kind==='vines')for(let i=0;i<7;i++){const a=i/7*Math.PI*2,r=.75;mb.crystal(Math.cos(a)*r,0,Math.sin(a)*r,.07,1.1+(i%3)*.15,.05,4,sh(col,.7+(i%2)*.25),.05,{tx:-Math.cos(a)*.5,tz:-Math.sin(a)*.5,col2:sh(col,.5),rot:a});}
+        else if(kind==='shard')mb.crystal(0,0,0,.18,.5,.5,4,col,.4,{col2:sh(col,.8)});
+        m=upload(mb.data);meshCache.set(K,m);return m;}
+    const fpSc=(x,y,z,sx,sy,sz,yaw)=>{const c=Math.cos(yaw||0),s=Math.sin(yaw||0);return [c*sx,0,-s*sx,0, 0,sy,0,0, s*sz,0,c*sz,0, x,y,z,1];};
+    // opacos: pedras e vinhas em volta da Gem, estilhaços de cristal em voo
+    function kfxDrawSolid(rt,dim){const t=FP.vt;if(S.kfx)for(const id in S.kfx){const K=S.kfx[id],e=S.ents.find(x=>x.id===id);if(!e)continue;const u=t-K.t0,H=K.H;
+            if(K.re==='rock'){const k=fpEz(u/.22)*fpEz((K.D-u)/.6);if(k>0)drawMesh(fxMesh('rock',fpCol(K.cfg,t)),fpSc(e.x,e.y-H*.05,e.z,H*.3,H*.34*k,H*.3,id.length),dim,null,1);}
+            if(K.re==='vines'){const k=fpEz(u/.5)*fpEz((K.D-u)/.6);if(k>0)drawMesh(fxMesh('vines',fpCol(K.cfg,t)),fpSc(e.x,e.y,e.z,H*.32,H*.62*k,H*.32,u*.4),dim,null,1);}}
+        const C=FP.cast;if(C&&C.cfg.shard&&FP.P){const u=t-C.t0,t0=.5,t1=C.st.hit+fv.len(fv.sub(C.aim,S.eye))/34;if(u>t0&&u<t1){const k=(u-t0)/(t1-t0),CW=fpCW(),a=fpW(CW,FP.P.R.palm),col=fpCol(C.cfg,t);
+            for(let i=0;i<5;i++){const kk=Math.max(0,k-i*.06),p=fv.lerp(a,C.aim,kk),s=C.H*(.12-i*.012);drawMesh(fxMesh('shard',col),fpSc(p[0]+Math.sin(i*2.1)*s*.8,p[1]+Math.cos(i*1.7)*s*.6,p[2],s,s,s,t*9+i),dim,col.map(v=>v*.2),1);}}}}
+    // translúcido: cristal que prende a Gem
+    function kfxDrawGlass(rt){const t=FP.vt;if(!S.kfx)return;for(const id in S.kfx){const K=S.kfx[id];if(K.re!=='encase')continue;const e=S.ents.find(x=>x.id===id);if(!e)continue;const u=t-K.t0,H=K.H,k=fpEz(u/.3),o=u>3.7?1-fpEz((u-3.7)/.3):1;
+        if(o>0)drawMesh(fxMesh('encase',fpCol(K.cfg,t)),fpSc(e.x,e.y,e.z,H*.3*k,H*.5*k,H*.3*k,.4),1,fpCol(K.cfg,t).map(v=>v*.12),.42*o);}}
+    // Ilusão e Precognição: cópias translúcidas da Gem (as ilusões ao lado, o futuro um passo adiante)
+    function kfxGhosts(rt,mir,dim,busy){if(!S.kfx)return;const t=FP.vt;for(const id in S.kfx){const K=S.kfx[id];if(K.re!=='ghost'&&K.re!=='foresee')continue;const e=S.ents.find(x=>x.id===id);if(!e||busy.has(id)||e.hide)continue;
+        const u=t-K.t0,w=fpEnv(u,.25,.5,K.D);if(w<=0)continue;gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);S.ga=(mir?.18:.34)*w;
+        (K.re==='ghost'?[-1,1]:[1]).forEach(sg=>{const k=K.re==='ghost'?K.H*.3*w*sg:K.H*.45*w;drawEnt(Object.assign({},e,{id:id+'~',x:e.x-K.dir[1]*k,z:e.z+K.dir[0]*k}),rt+(K.re==='foresee'?.45:0),mir,dim);});
+        S.ga=0;gl.depthMask(true);gl.disable(gl.BLEND);}}
+    // ---- partículas (sprites da fumaça): no mundo e junto às mãos
+    function fpPuffs(t){const W=[],N=[];const C=FP.cast,P=FP.P;let CW=null;const calm=prefs().calm;
+        if(P){CW=fpCW();const cfg=C?C.cfg:fpCfg(),col=fpCol(cfg,t),col2=fpCol(cfg,t,1),add=!cfg.dark;let sd=1;
+            const pw={L:fpW(CW,P.L.palm),R:fpW(CW,P.R.palm)},Ls=FP.A.Ls;
+            // brilho constante e fraco nas palmas; gestos de espera
+            ['L','R'].forEach(s=>N.push({p:pw[s],r:.05*Ls,c:col,a:.18+(calm?0:.06*Math.sin(t*2.3+(s==='L'?0:2))),add:true,sd:sd++}));
+            const I=FP.idle;if(I&&!C){const u=t-I.t0,w=fpEnv(u,.6,.6,I.D);
+                if(I.k==='olhar')for(let i=0;i<5;i++){const a=t*2.2+i*1.26,r=.05*Ls*w;N.push({p:fv.add(pw.R,[Math.cos(a)*r,Math.sin(a*1.3)*r*.6+.03*Ls*w,Math.sin(a)*r]),r:.022*Ls,c:i%2?col2:col,a:.55*w,add,sd:sd++});}
+                if(I.k==='faisca'){const m=fv.lerp(pw.L,pw.R,.5);N.push({p:m,r:(.04+.02*Math.sin(t*18))*Ls*w,c:col2,a:.7*w,add:true,sd:sd++});for(let i=0;i<4;i++){const a=t*7+i*1.57;N.push({p:fv.add(m,[Math.cos(a)*.05*Ls,Math.sin(a*1.7)*.03*Ls,Math.sin(a)*.05*Ls]),r:.014*Ls,c:col,a:.6*w,add:true,sd:sd++});}}}
+            if(C){const u=t-C.t0,aim=C.aim,g=fpEz(u/.4)*(1-fpEz((u-.5)/.12)),mid=fv.lerp(pw.L,pw.R,.5),ST=C.st,rel=.48;
+                // energia juntando entre as mãos
+                if(g>0){N.push({p:mid,r:(.03+.06*g)*Ls,c:col,a:.75*g,add,sd:sd++});N.push({p:mid,r:.03*g*Ls,c:[1,1,1],a:.8*g,add:true,sd:sd++});
+                    for(let i=0;i<6;i++){const a=i*1.05+t*5,r=(.16-.12*g)*Ls;N.push({p:fv.add(mid,[Math.cos(a)*r,Math.sin(a*.7)*r*.5,Math.sin(a)*r]),r:.016*Ls,c:col2,a:.6*g,add,sd:sd++});}}
+                const hitAt=ST.hit+(cfg.s==='proj'?fv.len(fv.sub(aim,S.eye))/34:0);
+                if(cfg.s==='proj'&&u>rel&&u<hitAt&&!cfg.shard){const k=(u-rel)/(hitAt-rel);for(let i=0;i<7;i++){const kk=Math.max(0,k-i*.035),p=fv.lerp(pw.R,aim,kk);W.push({p,r:Math.max(.32,C.H*.18)*(1-i*.1),c:i?col:col2,a:.95-i*.1,add,sd:sd++});}}
+                if(cfg.s==='beam'&&u>rel&&u<ST.D-.35){const k=fpEz((u-rel)/.1)*fpEz((ST.D-.35-u)/.2),n=26;['L','R'].forEach(s=>{const a=pw[s];let rs=Math.floor(t*24)+(s==='L'?7:0);const rn=()=>((rs=(rs*9301+49297)%233280)/233280-.5);
+                        for(let i=0;i<=n;i++){const q=i/n,p=fv.lerp(a,aim,q);if(cfg.zig&&i>0&&i<n){const j=C.H*.12*Math.sin(q*Math.PI);p[0]+=rn()*j;p[1]+=rn()*j;p[2]+=rn()*j;}
+                            W.push({p,r:Math.max(.2,C.H*.1)*(1+.35*Math.sin(t*30+i))*k,c:i%3?col:col2,a:.8*k,add,sd:sd++});}});}
+                if(cfg.s==='mind'&&u>rel&&u<ST.D-.3)for(let w=0;w<3;w++){const q=((u-rel)*1.4+w/3)%1,p=fv.lerp(pw.R,aim,q),r=C.H*(.06+.12*q);for(let i=0;i<6;i++){const a=i*1.047+t;W.push({p:[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r,p[2]],r:C.H*.03,c:fpCol(cfg,t+w),a:.6*(1-q*.5),add,sd:sd++});}}
+                if(cfg.s==='lift'&&u>rel&&u<ST.D-.3){const k=fpEz((u-rel)/.2)*fpEz((ST.D-.3-u)/.3);for(let i=0;i<10;i++){const q=((t*.8+i/10)%1),p=fv.lerp(pw.R,aim,q);W.push({p,r:C.H*.035*k,c:i%2?col:col2,a:.45*k,add,sd:sd++});}}
+                if(cfg.s==='earth'&&u>.7&&u<1.2&&aim){const k=(u-.7)/.5,base=[aim[0],aim[1]-C.H*.55,aim[2]],s0=fv.add(S.eye,[0,-S.eye[1],0]);for(let i=0;i<8;i++){const q=Math.min(1,k*1.2-i*.05);if(q<=0)continue;const p=fv.lerp(fv.lerp(s0,base,.35),base,q);W.push({p:[p[0],.2,p[2]],r:C.H*.12,c:col,a:.5,add,sd:sd++});}}}}
+        // em volta das Gems afetadas
+        if(S.kfx)for(const id in S.kfx){const K=S.kfx[id],e=S.ents.find(x=>x.id===id);if(!e)continue;const u=t-K.t0,D=K.D,H=K.H,o=kfxOff(e,t),c0=[e.x+o[0],e.y+o[1],e.z+o[2]],w=fpEnv(u,.25,.5,D),col=fpCol(K.cfg,t),col2=fpCol(K.cfg,t,1),add=!K.cfg.dark;let sd=50;
+            const aura=(n,r,y0,y1,sp,sz,a,cc)=>{for(let i=0;i<n;i++){const an=i/n*Math.PI*2+t*sp,q=((t*.6+i/n)%1),yy=y0+(y1-y0)*q;W.push({p:[c0[0]+Math.cos(an)*r*H,c0[1]+yy*H,c0[2]+Math.sin(an)*r*H],r:sz*H,c:cc||(i%2?col:col2),a:a*w*(1-q*.6),add,sd:sd++});}};
+            if(u<.35)W.push({p:[c0[0],c0[1]+H*.55,c0[2]],r:H*(.15+.5*u),c:col2,a:.8*(1-u/.35),add:true,sd:sd++});
+            switch(K.re){case 'burn':aura(10,.2,.05,1,2,.09,.8);break;case 'shock':aura(8,.22,.1,.95,6,.04,.9);break;case 'blast':aura(8,.24,.2,.9,3,.08,.6);break;
+                case 'freeze':aura(8,.24,0,.8,.6,.08,.35);break;case 'slam':aura(10,.32,-.02,.05,1.5,.07,.6);break;case 'obey':aura(6,.16,.8,1,3,.04,.7);break;
+                case 'apathy':aura(6,.25,0,.9,.4,.1,.25);break;case 'float':aura(8,.26,-.05,.9,1,.05,.5);break;case 'ghost':aura(6,.3,.1,.9,1.5,.06,.4);break;
+                case 'shake':for(let r=0;r<3;r++){const q=(u*1.5+r/3)%1;aura(8,.15+.35*q,.5,.5,0,.03,.6*(1-q));}break;case 'push':aura(10,.25,0,.6,4,.08,.55);break;
+                case 'spin':aura(12,.3,0,1,8,.05,.55);break;case 'rock':aura(8,.35,0,.15,.5,.12,.4);break;case 'encase':aura(6,.3,.2,1,1,.03,.7,[1,1,1]);break;
+                case 'pull':aura(8,.22,.2,.8,-3,.04,.6);break;case 'blind':W.push({p:[c0[0],c0[1]+H*.6,c0[2]],r:H*.7,c:[1,1,1],a:.9*Math.exp(-u*2),add:true,sd:sd++});aura(8,.25,.3,.9,2,.05,.5);break;
+                case 'shadow':aura(12,.28,0,.9,.7,.12,.7);break;case 'slow':aura(12,.34,.5,.5,.5,.03,.7);break;case 'vines':aura(8,.3,.1,1,1,.04,.6);break;
+                case 'calm':aura(6,.2,.6,1.2,1,.045,.8);break;case 'foresee':aura(6,.2,.9,1.05,2,.03,.6);break;}}
+        return {W,N};}
+    function puffDraw(L,vp){if(!L.length||!M().SMOKE_VS)return;
+        if(!sprog){sprog=compile(M().SMOKE_VS,M().SMOKE_FS);squad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);}
+        const V=S.view,u=sprog.u,a=sprog.a;gl.useProgram(sprog.p);S.cur=sprog.p;gl.uniformMatrix4fv(u.uVP,false,vp||S.vp);gl.uniform3fv(u.uRt,[V[0],V[4],V[8]]);gl.uniform3fv(u.uUp,[V[1],V[5],V[9]]);
+        gl.bindBuffer(gl.ARRAY_BUFFER,squad);gl.enableVertexAttribArray(a.aQ);gl.vertexAttribPointer(a.aQ,2,gl.FLOAT,false,8,0);
+        for(const pass of [0,1]){gl.blendFuncSeparate(gl.SRC_ALPHA,pass?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);for(const p of L){if(!p.add!==!pass)continue;gl.uniform3fv(u.uC,p.p);gl.uniform1f(u.uS,p.r);gl.uniform3fv(u.uCol,p.c);gl.uniform1f(u.uA,p.a);gl.uniform1f(u.uSeed,p.sd||0);gl.drawArrays(gl.TRIANGLES,0,6);}}
+        gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.disableVertexAttribArray(a.aQ);}
+    // desenha os braços por cima da cena (profundidade limpa) e as partículas das mãos
+    function fpDraw(rt){const t=FP.vt,P=FP.P,A=FP.A;if(!P||!A)return;const u=prog.u,CW=fpCW(),C=FP.cast;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,0);gl.uniformMatrix4fv(u.uR,false,I4);
+        let tn=null;if(C){const k=fpEz((t-C.t0)/.4)*fpEz((C.st.D-(t-C.t0))/.5);tn=fpCol(C.cfg,t).map(v=>v*.1*k);}
+        ['L','R'].forEach(s=>{drawMesh(A[s].bu,mul(CW,P[s].Mu),1,tn,1);drawMesh(A[s].bf,mul(CW,P[s].Mf),1,tn,1);});
+        if(FP.puffN&&FP.puffN.length){gl.enable(gl.BLEND);gl.depthMask(false);puffDraw(FP.puffN);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(prog.p);S.cur=prog.p;}}
+    function fpFrameStep(rt,dt){FP.vt+=dt*FP.ts;const t=FP.vt;kfxStep(t);const on=prefs().arms!==false&&!S.gala;const A=on?fpArms():null;if(!A){FP.P=null;FP.puffW=FP.puffN=null;FP.cast=null;fpHud();return;}if(!FP.nextIdle)FP.nextIdle=t+3;
+        FP.P=fpPose(t,dt);const Q=fpPuffs(t);FP.puffW=Q.W;FP.puffN=Q.N;if(!FP.cast)fpHud();}
     // Etiqueta com nome sobre a entidade apontada (ou a visita, sempre)
     function tagUpdate(){
         const el=ui&&ui.querySelector('.r3-tag');if(!el)return;
@@ -1208,5 +1433,5 @@
     window.addEventListener('gempire-rebel-attack',ev=>{try{const d=ev.detail||{};if(d.planet==='homeworld')startRaid({});}catch(e){}});
     hook();
     setInterval(()=>{try{hook();sync();}catch(e){}},700);
-    window.GempireRooms3D={pearlAwaken,offCall,gala:startGala,_ball:startBall,galaBegin,endGala,_stepGuard:stepGuardSwap,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
+    window.GempireRooms3D={cast:fpCast,_FP:FP,pearlAwaken,offCall,gala:startGala,_ball:startBall,galaBegin,endGala,_stepGuard:stepGuardSwap,scenes:SCENES,scene:d=>{if(d)SCN=typeof d==='string'?(SCENES[d]||SCN):d;return SCN;},poof:poofEnt,palette:()=>C,makePalette,sync,active,wanted,rebuild,_S:S,_pick:pick,_project:project,audience,pearlTalk,gateTalk,closeDlg,HALL,raid:startRaid,jadeAlarm:startRaid};
 })();

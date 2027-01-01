@@ -12,6 +12,7 @@ run(){ local nome=$1 lim=$2; shift 2; local t0=$SECONDS; local out; out=$(timeou
 run modelos 120 node modelos.js
 run duelos 300 node duelos.js 20
 run trono 300 node trono.js
+run primeira 400 node primeira.js
 run salvar 300 node salvar.js
 run cenarios 900 node cenarios.js
 run partida 300 node jogo.js
