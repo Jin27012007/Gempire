@@ -1233,7 +1233,14 @@
     const fpEz=x=>x<=0?0:x>=1?1:x*x*(3-2*x),fpEnv=(u,a,b,D)=>fpEz(u/a)*fpEz((D-u)/b);
     function fpKin(){const fd=state&&state.firstDiamond;if(!fd)return null;let k=null;try{k=typeof ensureDiamondKinesis==='function'?ensureDiamondKinesis(fd):fd.kinesis;}catch(e){k=fd.kinesis;}return k&&k.name?k:null;}
     function fpCfg(){const k=fpKin(),n=k&&KIN[k.name]?k.name:'Manipulação de Energia';return Object.assign({name:n},KIN[n]);}
-    function fpCol(cfg,t,alt){if(cfg.c==='iri')return hsl(t*.3+(alt?.33:0),.75,.72);if(alt&&cfg.c2)return cfg.c2;if(cfg.c)return cfg.c;const fd=state.firstDiamond||{};return rgbOf(fd.glowHex||fd.colorHex||'#e2e8f0').map(v=>Math.min(1,v*.55+.45));}
+    // cores dos efeitos: saem da paleta da Diamante (cor e brilho), com só um toque da cor própria de cada cinese
+    function fpPal(){const fd=state&&state.firstDiamond||{},k=(fd.colorHex||'')+'|'+(fd.glowHex||'');if(FP.palK!==k){const h=rgbOf(fd.colorHex||'#e2e8f0'),g=rgbOf(fd.glowHex||fd.colorHex||'#38bdf8');FP.palK=k;FP.pal={h,g,l:h.map(v=>v*.45+.55),gl:g.map(v=>v*.7+.3)};}return FP.pal;}
+    function fpCol(cfg,t,alt){const P=fpPal(),mx=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),cl=c=>c.map(v=>Math.max(0,Math.min(1,v)));
+        if(cfg.c==='iri')return cl(mx(alt?P.l:P.gl,mx(P.gl,P.l,.5+.5*Math.sin(t*2.6)),.8));
+        if(cfg.dark)return cl(mx(alt?P.h:P.g,[0,0,0],alt?.55:.7));
+        const w=.5+.5*Math.sin(t*1.7+(alt?2:0));// pulsa entre a cor e o brilho dela
+        if(alt)return cl(mx(cfg.c2||[1,1,1],mx(P.l,P.gl,w*.5),.62));
+        return cl(mx(cfg.c||P.gl,mx(P.gl,P.l,w*.35),cfg.c?.62:.5));}
     // braços próprios da primeira pessoa: malha em partes (braço, antebraço, palma, três falanges por dedo e o polegar),
     // para a mão ter dedos que dobram. Repouso: braço pendurado ao longo de −Y, palma virada para −X, polegar em +Z
     // (mão esquerda; a direita é o espelho em X). Pele clara da cor da Diamante, bracelete facetado e unhas no brilho dela.
@@ -1336,12 +1343,12 @@
                 if(u>I.D){FP.idle=null;FP.nextIdle=t+4+Math.random()*5;}}}
         // gesto da cinese
         const C=FP.cast;if(C){const u=t-C.t0,D=C.st.D,cfg=C.cfg,aimW=fpAim(C,t)||C.aim,aimC=fpC(aimW),g=fpEz(u/.4),back=fpEz((D-u)/.45);
-            const aim=(e,k)=>{const o=[e*.1*Ls,-.12*Ls,0],d=fv.nrm(fv.sub(aimC,o));return fv.add(o,fv.mul(d,(k||.62)*Ls));};
+            const aim=(e,k,o)=>{o=o||[e*.1*Ls,-.12*Ls,0];const d=fv.nrm(fv.sub(aimC,o));return fv.add(o,fv.mul(d,(k||.62)*Ls));};
             const gat={L:{T:[-.13*Ls,-.2*Ls,-.56*Ls],h:[-1,-.8,.3],r:-.2,hd:H('claw')},R:{T:[.13*Ls,-.2*Ls,-.56*Ls],h:[1,-.8,.3],r:-.2,hd:H('claw')}};
             const K={L:Object.assign({},P.L,{T:P.L.T.slice()}),R:Object.assign({},P.R,{T:P.R.T.slice()})};blend(K.L,gat.L,g);blend(K.R,gat.R,g);
             const rel=fpEz((u-.36)/.16),k=rel*back;
             if(cfg.s==='proj'){blend(K.R,{T:aim(1,.66),h:[1,-.5,.2],r:-.2,hd:H('push')},k);blend(K.L,{T:[-.36*Ls,-.4*Ls,-.5*Ls],h:[-1,-.9,.4],r:-1.2,hd:H('fist')},k);}
-            else if(cfg.s==='beam'){const j=calm?0:.01*Ls;['L','R'].forEach(s=>{const e=s==='L'?-1:1,T=aim(e);T[0]+=e*.06*Ls+Math.sin(t*37+e)*j;T[1]+=Math.cos(t*41)*j;blend(K[s],{T,h:[e,-.6,.2],r:-.2,hd:H('push')},k);});}
+            else if(cfg.s==='beam'){const j=calm?0:.008*Ls;['L','R'].forEach(s=>{const e=s==='L'?-1:1,T=aim(e,.5,[e*.34*Ls,-.36*Ls,-.05*Ls]);T[0]+=Math.sin(t*37+e)*j;T[1]+=Math.cos(t*41)*j;blend(K[s],{T,h:[e,-.6,.2],r:-.2,hd:H('push')},k);});}
             else if(cfg.s==='lift'){const up=fpEz((u-.7)/.9),dn=cfg.re==='slam'?fpEz((u-1.75)/.15):0,T=aim(1,.56);T[1]+=(-.14+.32*up-.42*dn)*Ls;T[2]+=.1*Ls;
                 blend(K.R,{T,h:[1,-.9,.2],r:-2.1+.5*dn,hd:dn>0?handMix(H('claw'),H('fist'),dn):handMix(H('cup'),H('claw'),up*.6)},k);blend(K.L,{T:[-.28*Ls,-.3*Ls,-.6*Ls],h:[-1,-.9,.3],r:-1.2,hd:H('open')},k*.7);}
             else if(cfg.s==='mind'){const T=aim(1,.6),w=calm?0:.025*Ls;T[0]+=Math.cos(u*5)*w;T[1]+=Math.sin(u*5)*w;const hd=H('open');hd.fo=[0,1,2,3,4].map(i=>.35*Math.max(0,Math.sin(u*6-i*.8)));
