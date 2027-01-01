@@ -1234,28 +1234,73 @@
     function fpKin(){const fd=state&&state.firstDiamond;if(!fd)return null;let k=null;try{k=typeof ensureDiamondKinesis==='function'?ensureDiamondKinesis(fd):fd.kinesis;}catch(e){k=fd.kinesis;}return k&&k.name?k:null;}
     function fpCfg(){const k=fpKin(),n=k&&KIN[k.name]?k.name:'Manipulação de Energia';return Object.assign({name:n},KIN[n]);}
     function fpCol(cfg,t,alt){if(cfg.c==='iri')return hsl(t*.3+(alt?.33:0),.75,.72);if(alt&&cfg.c2)return cfg.c2;if(cfg.c)return cfg.c;const fd=state.firstDiamond||{};return rgbOf(fd.glowHex||fd.colorHex||'#e2e8f0').map(v=>Math.min(1,v*.55+.45));}
-    function fpFar(d,from){let b=null,bd=-1;for(let i=0;i<d.length;i+=10){const l=Math.hypot(d[i]-from[0],d[i+1]-from[1],d[i+2]-from[2]);if(l>bd){bd=l;b=[d[i],d[i+1],d[i+2]];}}return b;}
-    function fpSide(rig,b,L){const A=rig.parts['arm'+L],F=rig.parts['fore'+L];if(!A||!F||!b['arm'+L]||!b['fore'+L]||!A.data.length||!F.data.length)return null;
-        const S0=A.pivot.slice(),E0=F.pivot.slice(),a=fv.len(fv.sub(E0,S0));if(a<rig.H*.06)return null;const tip0=fpFar(F.data,E0),f=tip0&&fv.len(fv.sub(tip0,E0));if(!(f>rig.H*.06))return null;
-        let n0=fv.cross(fv.sub(E0,S0),fv.sub(tip0,E0));if(fv.len(n0)<1e-4*a*f)n0=fv.cross(fv.sub(E0,S0),[0,0,1]);return {S0,E0,tip0,a,f,n0:fv.nrm(n0),bu:b['arm'+L],bf:b['fore'+L]};}
-    // braços do rig universal (mãos com dedos) nas cores dela: pele clara da cor da Diamante, como nos modelos geométricos
-    function fpBuild(o){const fd=state.firstDiamond||{},c=rgbOf(fd.colorHex||'#e2e8f0'),hx=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
-        const u=gemRig({caste:'universal',height:6.2,body:'esguia',color:hx(c.map(v=>v*.5+.5)),suit:hx(c),hair:'nenhum',gemAt:'nenhum',clips:['idle']});
-        const A=u?{L:fpSide(u.rig,u.b,'L'),R:fpSide(u.rig,u.b,'R')}:{};if(!A.L||!A.R)return null;A.Ls=(A.L.a+A.L.f+A.R.a+A.R.f)/2;return A;}
-    function fpArms(){const fd=state&&state.firstDiamond;if(!fd||!M().hasRig||!M().hasRig('diamond'))return null;const o=diaOpt(fd,false),K=JSON.stringify(o);if(FP.key===K||FP.busy)return FP.A;
-        FP.busy=true;setTimeout(()=>{try{FP.A=fpBuild(o);}catch(e){console.warn('braços em primeira pessoa:',e);FP.A=null;}FP.key=K;FP.busy=false;},40);return FP.A;}
+    // braços próprios da primeira pessoa: malha em partes (braço, antebraço, palma, três falanges por dedo e o polegar),
+    // para a mão ter dedos que dobram. Repouso: braço pendurado ao longo de −Y, palma virada para −X, polegar em +Z
+    // (mão esquerda; a direita é o espelho em X). Pele clara da cor da Diamante, bracelete facetado e unhas no brilho dela.
+    const FPD={a:1.12,f:.92,hs:.88};
+    function fpPush(D,p,n,c,e){D.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],e);}
+    // tubo ao longo de pts [x,y,z,rx,rz] (rx no eixo X, rz no eixo perpendicular), tampas arredondadas opcionais
+    function fpTube(D,pts,n,col,e,o){o=o||{};const R=[];for(let k=0;k<pts.length;k++){const p=pts[k],q0=pts[Math.max(0,k-1)],q1=pts[Math.min(pts.length-1,k+1)],T=fv.nrm(fv.sub(q1,q0));
+            let U=fv.sub([1,0,0],fv.mul(T,T[0]));if(fv.len(U)<.2)U=fv.sub([0,0,1],fv.mul(T,T[2]));U=fv.nrm(U);const W=fv.cross(T,U),ring=[];
+            for(let i=0;i<=n;i++){const a=i/n*Math.PI*2+(o.rot||0),c=Math.cos(a),s=Math.sin(a);ring.push({p:fv.add(p,fv.add(fv.mul(U,c*p[3]),fv.mul(W,s*(p[4]??p[3])))),n:o.flat?null:fv.nrm(fv.add(fv.mul(U,c/p[3]),fv.mul(W,s/(p[4]??p[3]))))});}R.push({ring,T,p});}
+        const tri=(A,B,C)=>{if(o.flat){const nn=fv.nrm(fv.cross(fv.sub(B.p,A.p),fv.sub(C.p,A.p)));fpPush(D,A.p,nn,col,e);fpPush(D,B.p,nn,col,e);fpPush(D,C.p,nn,col,e);}else{fpPush(D,A.p,A.n,col,e);fpPush(D,B.p,B.n,col,e);fpPush(D,C.p,C.n,col,e);}};
+        for(let k=0;k<R.length-1;k++)for(let i=0;i<n;i++){const a=R[k].ring[i],b=R[k].ring[i+1],c=R[k+1].ring[i+1],d=R[k+1].ring[i];tri(a,b,c);tri(a,c,d);}
+        [[0,-1],[R.length-1,1]].forEach(([k,sg])=>{const r=R[k],tip={p:fv.add(r.p,fv.mul(r.T,sg*(o.cap??.5)*Math.min(r.p[3],r.p[4]??r.p[3]))),n:fv.mul(r.T,sg)};for(let i=0;i<n;i++)sg>0?tri(r.ring[i],tip,r.ring[i+1]):tri(r.ring[i+1],tip,r.ring[i]);});}
+    function fpBall(D,c,r,col,e){const la=6,lo=10;for(let i=0;i<la;i++)for(let j=0;j<lo;j++){const P=(a,b)=>{const t=Math.PI*a/la,f=Math.PI*2*b/lo,n=[Math.sin(t)*Math.cos(f),Math.cos(t),Math.sin(t)*Math.sin(f)];return {p:[c[0]+n[0]*r[0],c[1]+n[1]*r[1],c[2]+n[2]*r[2]],n};};
+        const A=P(i,j),B=P(i+1,j),C=P(i+1,j+1),Dd=P(i,j+1);[[A,B,C],[A,C,Dd]].forEach(q=>q.forEach(v=>fpPush(D,v.p,v.n,col,e)));}}
+    // dedos: [z da junta, comprimento, raio]; as juntas ficam em y = −palma
+    const FPF=[[.105,.37,.042],[.035,.41,.044],[-.035,.38,.041],[-.1,.3,.036]],FPPH=[.46,.3,.24];
+    function fpBuild(){const fd=state&&state.firstDiamond||{},c=rgbOf(fd.colorHex||'#e2e8f0'),gw=rgbOf(fd.glowHex||fd.colorHex||'#e2e8f0'),skin=c.map(v=>Math.min(1,v*.5+.5)),skin2=skin.map(v=>v*.93);
+        const accent=gw.map(v=>Math.min(1,v*.7+.3)),nail=gw.map(v=>Math.min(1,v*.55+.45)),{a,f,hs}=FPD,W0=[0,-(a+f),0],hp=.34*hs;
+        const side=mx=>{const X=p=>[p[0]*mx,p[1],p[2]],up=[],fo=[],pa=[],P={};
+            fpTube(up,[[0,.04,0,.16,.15],[0,-.18*a,0,.165,.17],[0,-.45*a,.012,.145,.16],[0,-.78*a,0,.12,.125],[0,-a,0,.108,.112]].map(p=>X(p).concat(p.slice(3))),14,skin,.03);
+            fpBall(up,X([0,-a,0]),[.11,.11,.11],skin,.03);
+            fpTube(fo,[[0,-a,0,.112,.115],[0,-a-.2*f,-.01,.118,.132],[0,-a-.55*f,0,.092,.108],[0,-a-.92*f,0,.066,.088],[0,-a-f,0,.064,.086]].map(p=>X(p).concat(p.slice(3))),14,skin,.03);
+            // bracelete facetado
+            fpTube(fo,[[0,-a-.8*f,0,.084,.102],[0,-a-.84*f,0,.094,.112],[0,-a-.9*f,0,.091,.109],[0,-a-.93*f,0,.078,.096]].map(p=>X(p).concat(p.slice(3))),8,accent,.32,{flat:true,rot:Math.PI/8});
+            // palma (chata: fina em X, larga em Z) e pulso
+            const py=W0[1];fpBall(pa,X([0,py,0]),[.07,.07,.085],skin,.03);
+            fpTube(pa,[[-.005,py+.02,0,.055,.085],[-.01,py-.1*hs,0,.06,.125],[-.01,py-.26*hs,0,.056,.14],[-.006,py-hp,0,.048,.13]].map(p=>X(p).concat(p.slice(3))),12,skin,.03,{cap:.3});
+            P.pa=pa;P.up=up;P.fo=fo;P.fg=[];
+            // dedos: três falanges cada, com a junta como pivô
+            FPF.forEach(([z,L,r],i)=>{const segs=[];let y=py-hp+.02*hs;const J=[];for(let k=0;k<3;k++){const l=L*hs*FPPH[k],r0=r*hs*(1-.13*k),r1=r0*.86,D=[];J.push(X([0,y,z*hs]));
+                    fpTube(D,[[0,y,z*hs,r0,r0*1.04],[0,y-l,z*hs,r1,r1*1.04]].map(p=>X(p).concat(p.slice(3))),9,k?skin:skin2,.03,{cap:.6});
+                    if(k===2)fpBall(D,X([.018*hs,y-l*.7,z*hs]),[r1*.45,l*.32,r1*.75],nail,.35);segs.push(D);y-=l;}
+                P.fg.push({segs,J,ax:[0,0,-1]});});
+            // polegar: sai da base da palma para a frente e para baixo, dobra na direção do centro da palma
+            {const dir=fv.nrm([-.34,-.86,.38]),ax=fv.nrm(fv.cross(dir,[-.25,-.1,-1])),base=[-.03,py-.08*hs,.095*hs],L=[.15,.13,.1],segs=[],J=[];let p=base;
+                for(let k=0;k<3;k++){const l=L[k]*hs,q=fv.add(p,fv.mul(dir,l)),r0=.05*hs*(1-.15*k),D=[];J.push(X(p));fpTube(D,[p.concat([r0,r0]),q.concat([r0*.85,r0*.85])].map(v=>X(v).concat(v.slice(3))),9,skin,.03,{cap:.6});
+                    if(k===2)fpBall(D,X(fv.add(fv.lerp(p,q,.7),fv.mul(fv.nrm(fv.cross(ax,dir)),-.014*hs))),[r0*.4,r0*.4,r0*.4],nail,.35);segs.push(D);p=q;}
+                P.fg.push({segs,J,ax:X(ax),th:1});}
+            // a pedra dela, se estiver na mão (costas da mão direita)
+            if(mx<0&&fd.gemPos==="hand"&&M().stoneMesh){try{const sm=M().stoneMesh({caste:"diamond",color:gw,s:.1*hs}).data,o=X([.068,py-.17*hs,0]);for(let i=0;i<sm.length;i+=10){pa.push(mx*sm[i+2]+o[0],sm[i+1]+o[1],-mx*sm[i]+o[2],mx*sm[i+5],sm[i+4],-mx*sm[i+3],sm[i+6],sm[i+7],sm[i+8],sm[i+9]);}}catch(e){}}
+            const U=d=>upload(d);return {a,f,hs,S0:[0,0,0],E0:[0,-a,0],tip0:W0,W0,n0:[-1,0,0],mx,bu:U(up),bf:U(fo),bp:U(pa),fg:P.fg.map(g=>({J:g.J,ax:g.ax,th:g.th,b:g.segs.map(U)})),palm0:X([-.09,py-.2*hs,0])};};
+        const A={L:side(1),R:side(-1)};A.Ls=a+f+.62*hs;return A;}
+    function fpArms(){const fd=state&&state.firstDiamond||{},K=[fd.colorHex,fd.glowHex,fd.gemPos].join('|');if(FP.key!==K){FP.key=K;try{FP.A=fpBuild();}catch(e){console.warn('braços em primeira pessoa:',e);FP.A=null;}}return FP.A;}
+    // rotação (4×4) em torno de um eixo que passa por P
+    function fpRA(P,ax,an){const c=Math.cos(an),s=Math.sin(an),t=1-c,[x,y,z]=ax,R=[t*x*x+c,t*x*y+s*z,t*x*z-s*y,0, t*x*y-s*z,t*y*y+c,t*y*z+s*x,0, t*x*z+s*y,t*y*z-s*x,t*z*z+c,0, 0,0,0,1];
+        const q=[R[0]*P[0]+R[4]*P[1]+R[8]*P[2],R[1]*P[0]+R[5]*P[1]+R[9]*P[2],R[2]*P[0]+R[6]*P[1]+R[10]*P[2]];R[12]=P[0]-q[0];R[13]=P[1]-q[1];R[14]=P[2]-q[2];return R;}
+    const fpAp=(M4,p)=>[M4[0]*p[0]+M4[4]*p[1]+M4[8]*p[2]+M4[12],M4[1]*p[0]+M4[5]*p[1]+M4[9]*p[2]+M4[13],M4[2]*p[0]+M4[6]*p[1]+M4[10]*p[2]+M4[14]];
+    // formas da mão: dobra de cada dedo (indicador…mínimo), polegar e abertura
+    const HAND={relax:{c:[.32,.42,.52,.62],th:.22,sp:.06,w:.12},open:{c:[.04,.04,.07,.1],th:-.1,sp:.24,w:-.05},claw:{c:[.72,.78,.84,.9],th:.5,sp:.2,w:.2},
+        point:{c:[.02,1.3,1.38,1.45],th:.85,sp:0,w:.05},fist:{c:[1.4,1.48,1.5,1.52],th:1.05,sp:0,w:.15},cup:{c:[.18,.2,.24,.3],th:.12,sp:.1,w:-.25},push:{c:[.06,.06,.1,.14],th:0,sp:.16,w:-.9}};
+    const handMix=(A,B,k)=>({c:A.c.map((v,i)=>v+(B.c[i]-v)*k),th:A.th+(B.th-A.th)*k,sp:A.sp+(B.sp-A.sp)*k,w:A.w+(B.w-A.w)*k,fo:(A.fo||B.fo)?[0,1,2,3,4].map(i=>((A.fo||[])[i]||0)*(1-k)+((B.fo||[])[i]||0)*k):null});
     // quadro [d, p, d×p] e rotação que leva o quadro de repouso (espaço do modelo) ao alvo (espaço da câmera)
     function fpFrame(d,p){d=fv.nrm(d);let q=fv.sub(p,fv.mul(d,fv.dot(p,d)));if(fv.len(q)<1e-6){q=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];q=fv.sub(q,fv.mul(d,fv.dot(q,d)));}q=fv.nrm(q);return [d,q,fv.cross(d,q)];}
     function fpMat(F0,F1,P0,P1){const R=[0,0,0,0,0,0,0,0,0];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=F1[k][i]*F0[k][j];R[i*3+j]=s;}
         const rp=[R[0]*P0[0]+R[1]*P0[1]+R[2]*P0[2],R[3]*P0[0]+R[4]*P0[1]+R[5]*P0[2],R[6]*P0[0]+R[7]*P0[1]+R[8]*P0[2]];
         return [R[0],R[3],R[6],0, R[1],R[4],R[7],0, R[2],R[5],R[8],0, P1[0]-rp[0],P1[1]-rp[1],P1[2]-rp[2],1];}
     const fpRot=(v,ax,a)=>{const c=Math.cos(a),s=Math.sin(a),k=fv.dot(ax,v),x=fv.cross(ax,v);return [v[0]*c+x[0]*s+ax[0]*k*(1-c),v[1]*c+x[1]*s+ax[1]*k*(1-c),v[2]*c+x[2]*s+ax[2]*k*(1-c)];};
-    // braço de dois ossos: ombro S, alvo da mão T, dica do cotovelo; roll gira a palma no eixo do antebraço
-    function fpSolve(A,sd,S,T,hint,roll){const a=A.a,f=A.f,D=fv.sub(T,S),dl=Math.max(a*.3,Math.min(fv.len(D),(a+f)*.992)),u=fv.nrm(D),ca=Math.max(-1,Math.min(1,(a*a+dl*dl-f*f)/(2*a*dl))),sa=Math.sqrt(1-ca*ca);
+    // braço de dois ossos: ombro S, alvo do pulso T, dica do cotovelo; roll gira a palma no eixo do antebraço; hd = forma da mão
+    function fpSolve(A,S,T,hint,roll,hd){const a=A.a,f=A.f,D=fv.sub(T,S),dl=Math.max(a*.3,Math.min(fv.len(D),(a+f)*.992)),u=fv.nrm(D),ca=Math.max(-1,Math.min(1,(a*a+dl*dl-f*f)/(2*a*dl))),sa=Math.sqrt(1-ca*ca);
         let pl=fv.sub(hint,fv.mul(u,fv.dot(hint,u)));pl=fv.nrm(pl);const E=fv.add(S,fv.add(fv.mul(u,a*ca),fv.mul(pl,a*sa))),Tt=fv.add(S,fv.mul(u,dl));
         let n=fv.cross(fv.sub(E,S),fv.sub(Tt,E));if(fv.len(n)<1e-6)n=fv.cross(fv.sub(E,S),pl);n=fv.nrm(n);
         const Mu=fpMat(fpFrame(fv.sub(A.E0,A.S0),A.n0),fpFrame(fv.sub(E,S),n),A.S0,S),df=fv.sub(Tt,E),nf=fpRot(n,fv.nrm(df),roll);
-        const Mf=fpMat(fpFrame(fv.sub(A.tip0,A.E0),A.n0),fpFrame(df,nf),A.E0,E);return {Mu,Mf,S,E,T:Tt,palm:fv.lerp(E,Tt,.86)};}
+        const Mf=fpMat(fpFrame(fv.sub(A.tip0,A.E0),A.n0),fpFrame(df,nf),A.E0,E),mx=A.mx,Mh=mul(Mf,fpRA(A.W0,[0,0,-1],hd.w*mx));
+        const spr=[1.2,.4,-.4,-1.2],FM=A.fg.map((g,i)=>{const out=[];let Mc=Mh;const ex=(hd.fo&&hd.fo[i])||0;
+            if(!g.th)Mc=mul(Mc,fpRA(g.J[0],[mx,0,0],-hd.sp*spr[i]*mx));
+            for(let k=0;k<3;k++){const cv=g.th?hd.th*[.45,.8,.7][k]+ex*.6:(hd.c[i]+ex)*[.9,1.12,.8][k];Mc=mul(Mc,fpRA(g.J[k],g.ax,cv*mx));out.push(Mc);}return out;});
+        return {Mu,Mf,Mh,FM,S,E,T:Tt,palm:fpAp(Mh,A.palm0)};}
     // câmera → mundo (a partir da matriz de vista)
     function fpCW(){const V=S.view,e=S.eye;return [V[0],V[4],V[8],0, V[1],V[5],V[9],0, V[2],V[6],V[10],0, e[0],e[1],e[2],1];}
     const fpW=(CW,p)=>[CW[0]*p[0]+CW[4]*p[1]+CW[8]*p[2]+CW[12],CW[1]*p[0]+CW[5]*p[1]+CW[9]*p[2]+CW[13],CW[2]*p[0]+CW[6]*p[1]+CW[10]*p[2]+CW[14]];
@@ -1270,36 +1315,42 @@
         FP.cast=C;FP.idle=null;FP.cd=t+ST.D+.35;fpHud(cfg.name+(tg?' em '+(tg.name||'uma Gem'):' no ar'));return true;}
     function fpHud(txt){const el=ui&&ui.querySelector('.r3-kin');if(!el)return;const cfg=fpCfg();el.classList.toggle('hidden',!FP.A||prefs().arms===false);const h='✦ '+esc(txt||cfg.name)+' <small>Q</small>';if(el._h!==h){el.innerHTML=h;el._h=h;}}
     // pose dos dois braços neste instante (espaço da câmera)
-    function fpPose(t,dt){const A=FP.A;if(!A)return null;const Ls=A.Ls,calm=prefs().calm,sh=e=>[e*.4*Ls,-.37*Ls,.1*Ls];
-        const rest=e=>({T:[e*.25*Ls,-.25*Ls,-.72*Ls],h:[e,-.9,.3],r:FP.rr!=null?FP.rr:-1.4});
+    function fpPose(t,dt){const A=FP.A;if(!A)return null;const Ls=A.Ls,calm=prefs().calm,sh=e=>[e*.4*Ls,-.37*Ls,.1*Ls],H=k=>Object.assign({},HAND[k]);
+        const rest=e=>({T:[e*.24*Ls,-.3*Ls,-.62*Ls],h:[e,-.9,.3],r:FP.rr!=null?FP.rr:-1.1,hd:H('relax')});
         const P={L:rest(-1),R:rest(1)};if(FP.noIdle)FP.nextIdle=t+99;
-        if(!calm){const b=Math.sin(t*1.15)*.011*Ls;P.L.T[1]+=b;P.R.T[1]+=b*.9;P.L.T[0]+=Math.sin(t*.55)*.007*Ls;P.R.T[0]+=Math.sin(t*.6+1)*.007*Ls;P.L.r+=.07*Math.sin(t*.8);P.R.r-=.07*Math.sin(t*.75+1.3);}
-        const blend=(p,q,k)=>{p.T=fv.lerp(p.T,q.T,k);p.h=fv.lerp(p.h,q.h,k);p.r+=(q.r-p.r)*k;};
+        if(!calm){const b=Math.sin(t*1.15)*.011*Ls;P.L.T[1]+=b;P.R.T[1]+=b*.9;P.L.T[0]+=Math.sin(t*.55)*.007*Ls;P.R.T[0]+=Math.sin(t*.6+1)*.007*Ls;P.L.r+=.07*Math.sin(t*.8);P.R.r-=.07*Math.sin(t*.75+1.3);
+            // os dedos nunca ficam parados de todo
+            ['L','R'].forEach((s,j)=>{P[s].hd.fo=[0,1,2,3,4].map(i=>.06*Math.sin(t*.9+i*.7+j*2));});}
+        const blend=(p,q,k)=>{if(k<=0)return;p.T=fv.lerp(p.T,q.T,k);p.h=fv.lerp(p.h,q.h||p.h,k);p.r+=((q.r??p.r)-p.r)*k;if(q.hd)p.hd=handMix(p.hd,q.hd,k);};
         // gestos de espera
-        if(!FP.cast&&!calm){if(!FP.idle&&t>FP.nextIdle){const L=['olhar','faisca','tamborilar','pulso'],k=L[Math.floor(Math.random()*L.length)];FP.idle={k,t0:t,D:{olhar:3.2,faisca:2.6,tamborilar:2,pulso:2.4}[k]};}
-            const I=FP.idle;if(I){const u=t-I.t0,w=fpEnv(u,.6,.6,I.D);
-                if(I.k==='olhar')blend(P.R,{T:[.1*Ls,-.24*Ls,-.62*Ls],h:[1,-.6,.5],r:-1.35+.15*Math.sin(u*2)},w);
-                else if(I.k==='faisca'){blend(P.L,{T:[-.1*Ls,-.3*Ls,-.72*Ls],h:[-1,-.8,.3],r:-.95},w);blend(P.R,{T:[.1*Ls,-.3*Ls,-.72*Ls],h:[1,-.8,.3],r:.95},w);}
-                else if(I.k==='tamborilar'){P.L.T[1]-=.028*Ls*w*Math.max(0,Math.sin(u*13));P.L.r+=.12*w;}
-                else if(I.k==='pulso'){blend(P.R,{T:[.3*Ls,-.34*Ls,-.78*Ls],h:[1,-.9,.3],r:1.1*Math.sin(u*3.2)},w);}
-                if(u>I.D){FP.idle=null;FP.nextIdle=t+5+Math.random()*6;}}}
+        if(!FP.cast&&!calm){if(!FP.idle&&t>FP.nextIdle){const L=['olhar','estalo','tamborilar','pulso','punho','onda'],k=L[Math.floor(Math.random()*L.length)];FP.idle={k,t0:t,D:{olhar:3.4,estalo:2.4,tamborilar:2.6,pulso:2.6,punho:2.4,onda:2.8}[k]};}
+            const I=FP.idle;if(I){const u=t-I.t0,w=fpEnv(u,.55,.6,I.D);
+                if(I.k==='olhar'){// vira a palma para si e os dedos se fecham um a um, como quem sente o poder
+                    const hd=H('cup');hd.fo=[0,1,2,3,4].map(i=>.7*Math.max(0,Math.sin(u*2.2-i*.45)));blend(P.R,{T:[.08*Ls,-.2*Ls,-.56*Ls],h:[1,-.6,.5],r:-1.9+.12*Math.sin(u*2),hd},w);}
+                else if(I.k==='estalo'){// estalo de dedos: médio no polegar e solta
+                    const hd=H('relax'),sn=u<1.1?fpEz((u-.5)/.5):1-fpEz((u-1.1)/.08);hd.c=[.6,.2+.9*sn,1.2,1.3];hd.th=.55+.35*sn;hd.fo=[0,0,0,0,0];blend(P.R,{T:[.16*Ls,-.22*Ls,-.6*Ls],h:[1,-.8,.3],r:-.4,hd},w);}
+                else if(I.k==='tamborilar'){const hd=H('relax');hd.fo=[0,1,2,3,4].map(i=>i<4?.55*Math.max(0,Math.sin(u*11-(3-i)*.9)):0);hd.w=.35;blend(P.L,{T:fv.add(P.L.T,[0,-.02*Ls,0]),r:-1.3,hd},w);}
+                else if(I.k==='pulso'){blend(P.R,{T:[.26*Ls,-.28*Ls,-.62*Ls],h:[1,-.9,.3],r:1.1*Math.sin(u*3.2),hd:Object.assign(H('open'),{w:.5*Math.sin(u*2.4)})},w);}
+                else if(I.k==='punho'){const k=fpEz((u-.5)/.4)-fpEz((u-1.6)/.3);blend(P.L,{T:fv.add(P.L.T,[.02*Ls,.03*Ls,0]),hd:handMix(H('relax'),H('fist'),Math.max(0,k))},w);}
+                else if(I.k==='onda'){const hd=H('open');hd.fo=[0,1,2,3,4].map(i=>.5*Math.max(0,Math.sin(u*5-i*.7)));blend(P.L,{T:[-.2*Ls,-.24*Ls,-.6*Ls],r:-1.5,hd},w);}
+                if(u>I.D){FP.idle=null;FP.nextIdle=t+4+Math.random()*5;}}}
         // gesto da cinese
         const C=FP.cast;if(C){const u=t-C.t0,D=C.st.D,cfg=C.cfg,aimW=fpAim(C,t)||C.aim,aimC=fpC(aimW),g=fpEz(u/.4),back=fpEz((D-u)/.45);
-            const aim=e=>{const o=[e*.1*Ls,-.12*Ls,0],d=fv.nrm(fv.sub(aimC,o));return fv.add(o,fv.mul(d,.72*Ls));};
-            const gat={L:{T:[-.11*Ls,-.21*Ls,-.66*Ls],h:[-1,-.8,.3],r:-.9},R:{T:[.11*Ls,-.21*Ls,-.66*Ls],h:[1,-.8,.3],r:.9}};
-            const K={L:{T:P.L.T.slice(),h:P.L.h.slice(),r:P.L.r},R:{T:P.R.T.slice(),h:P.R.h.slice(),r:P.R.r}};blend(K.L,gat.L,g);blend(K.R,gat.R,g);
-            const rel=fpEz((u-.36)/.16);
-            if(cfg.s==='proj'){blend(K.R,{T:aim(1),h:[1,-.5,.2],r:0},rel*back);blend(K.L,{T:[-.42*Ls,-.47*Ls,-.6*Ls],h:[-1,-.9,.4],r:-.3},rel*back);}
-            else if(cfg.s==='beam'){const j=calm?0:.012*Ls;['L','R'].forEach(s=>{const e=s==='L'?-1:1,T=aim(e);T[0]+=e*.07*Ls+Math.sin(t*37+e)*j;T[1]+=Math.cos(t*41)*j;blend(K[s],{T,h:[e,-.6,.2],r:0},rel*back);});}
-            else if(cfg.s==='lift'){const up=fpEz((u-.7)/.9),dn=cfg.re==='slam'?fpEz((u-1.75)/.15):0,T=aim(1);T[1]+=(-.16+.38*up-.5*dn)*Ls;T[2]+=.15*Ls;blend(K.R,{T,h:[1,-.9,.2],r:-1.5+.4*dn},rel*back);
-                blend(K.L,{T:[-.3*Ls,-.36*Ls,-.74*Ls],h:[-1,-.9,.3],r:-.5},rel*back*.7);}
-            else if(cfg.s==='mind'){const T=aim(1),w=calm?0:.03*Ls;T[0]+=Math.cos(u*5)*w;T[1]+=Math.sin(u*5)*w;T[2]+=.1*Ls;blend(K.R,{T,h:[1,-.7,.2],r:.15},rel*back);
-                blend(K.L,{T:[-.16*Ls,-.32*Ls,-.62*Ls],h:[-1,-.8,.3],r:-.7},rel*back);}
-            else{const pr=fpEz((u-.4)/.25),up=fpEz((u-.8)/.18);['L','R'].forEach(s=>{const e=s==='L'?-1:1;blend(K[s],{T:[e*.24*Ls,(-.42-.1*pr+.3*up)*Ls,-.82*Ls],h:[e,-.8,.4],r:e*(1.45-1.2*up)},rel*back);});}
+            const aim=(e,k)=>{const o=[e*.1*Ls,-.12*Ls,0],d=fv.nrm(fv.sub(aimC,o));return fv.add(o,fv.mul(d,(k||.62)*Ls));};
+            const gat={L:{T:[-.13*Ls,-.2*Ls,-.56*Ls],h:[-1,-.8,.3],r:-.2,hd:H('claw')},R:{T:[.13*Ls,-.2*Ls,-.56*Ls],h:[1,-.8,.3],r:-.2,hd:H('claw')}};
+            const K={L:Object.assign({},P.L,{T:P.L.T.slice()}),R:Object.assign({},P.R,{T:P.R.T.slice()})};blend(K.L,gat.L,g);blend(K.R,gat.R,g);
+            const rel=fpEz((u-.36)/.16),k=rel*back;
+            if(cfg.s==='proj'){blend(K.R,{T:aim(1,.66),h:[1,-.5,.2],r:-.2,hd:H('push')},k);blend(K.L,{T:[-.36*Ls,-.4*Ls,-.5*Ls],h:[-1,-.9,.4],r:-1.2,hd:H('fist')},k);}
+            else if(cfg.s==='beam'){const j=calm?0:.01*Ls;['L','R'].forEach(s=>{const e=s==='L'?-1:1,T=aim(e);T[0]+=e*.06*Ls+Math.sin(t*37+e)*j;T[1]+=Math.cos(t*41)*j;blend(K[s],{T,h:[e,-.6,.2],r:-.2,hd:H('push')},k);});}
+            else if(cfg.s==='lift'){const up=fpEz((u-.7)/.9),dn=cfg.re==='slam'?fpEz((u-1.75)/.15):0,T=aim(1,.56);T[1]+=(-.14+.32*up-.42*dn)*Ls;T[2]+=.1*Ls;
+                blend(K.R,{T,h:[1,-.9,.2],r:-2.1+.5*dn,hd:dn>0?handMix(H('claw'),H('fist'),dn):handMix(H('cup'),H('claw'),up*.6)},k);blend(K.L,{T:[-.28*Ls,-.3*Ls,-.6*Ls],h:[-1,-.9,.3],r:-1.2,hd:H('open')},k*.7);}
+            else if(cfg.s==='mind'){const T=aim(1,.6),w=calm?0:.025*Ls;T[0]+=Math.cos(u*5)*w;T[1]+=Math.sin(u*5)*w;const hd=H('open');hd.fo=[0,1,2,3,4].map(i=>.35*Math.max(0,Math.sin(u*6-i*.8)));
+                blend(K.R,{T,h:[1,-.7,.2],r:-.2,hd:Object.assign(hd,{w:-.55})},k);blend(K.L,{T:[-.14*Ls,-.26*Ls,-.52*Ls],h:[-1,-.8,.3],r:-1.5,hd:H('point')},k);}
+            else{const pr=fpEz((u-.4)/.25),up=fpEz((u-.8)/.18);['L','R'].forEach(s=>{const e=s==='L'?-1:1;blend(K[s],{T:[e*.22*Ls,(-.36-.08*pr+.24*up)*Ls,-.62*Ls],h:[e,-.8,.4],r:.6-2.6*up,hd:up>0?handMix(H('claw'),H('fist'),up):H('claw')},k);});}
             P.L=K.L;P.R=K.R;
             if(!C.hitDone&&u>=C.st.hit+(cfg.s==='proj'?fv.len(fv.sub(aimW,S.eye))/34:0)){C.hitDone=true;C.hitT=t;if(C.id)kfxStart(C.id,cfg,t);}
             if(u>D){FP.cast=null;fpHud();}}
-        const out={};['L','R'].forEach(s=>{const e=s==='L'?-1:1,p=P[s];out[s]=fpSolve(FP.A[s],s,sh(e),p.T,p.h,p.r*e);});return out;}
+        const out={};['L','R'].forEach(s=>{const e=s==='L'?-1:1,p=P[s];out[s]=fpSolve(FP.A[s],sh(e),p.T,p.h,p.r*e,p.hd);});return out;}
     // ---- reações das Gems
     const pickClip=(rig,L)=>{const c=rig.clips||[];for(const k of L)if(c.includes(k))return k;return 'idle';};
     const KRE={burn:{D:1.6},shock:{D:2},blast:{D:1.5},freeze:{D:4},slam:{D:2.9},obey:{D:3.6},apathy:{D:4},float:{D:3.6},ghost:{D:3},shake:{D:2.4},push:{D:2.8},
@@ -1410,9 +1461,9 @@
     // desenha os braços por cima da cena (profundidade limpa) e as partículas das mãos
     function fpDraw(rt){const t=FP.vt,P=FP.P,A=FP.A;if(!P||!A)return;const u=prog.u,CW=fpCW(),C=FP.cast;gl.useProgram(prog.p);S.cur=prog.p;gl.uniform1f(u.uMirror,0);gl.uniformMatrix4fv(u.uR,false,I4);
         let tn=null;if(C){const k=fpEz((t-C.t0)/.4)*fpEz((C.st.D-(t-C.t0))/.5);tn=fpCol(C.cfg,t).map(v=>v*.1*k);}
-        ['L','R'].forEach(s=>{drawMesh(A[s].bu,mul(CW,P[s].Mu),1,tn,1);drawMesh(A[s].bf,mul(CW,P[s].Mf),1,tn,1);});
+        ['L','R'].forEach(s=>{const a=A[s],q=P[s];drawMesh(a.bu,mul(CW,q.Mu),1,tn,1);drawMesh(a.bf,mul(CW,q.Mf),1,tn,1);drawMesh(a.bp,mul(CW,q.Mh),1,tn,1);a.fg.forEach((g,i)=>g.b.forEach((b,k)=>drawMesh(b,mul(CW,q.FM[i][k]),1,tn,1)));});
         if(FP.puffN&&FP.puffN.length){gl.enable(gl.BLEND);gl.depthMask(false);puffDraw(FP.puffN);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(prog.p);S.cur=prog.p;}}
-    function fpFrameStep(rt,dt){FP.vt+=dt*FP.ts;const t=FP.vt;kfxStep(t);const on=prefs().arms!==false&&!S.gala;const A=on?fpArms():null;if(!A){FP.P=null;FP.puffW=FP.puffN=null;FP.cast=null;fpHud();return;}if(!FP.nextIdle)FP.nextIdle=t+3;
+    function fpFrameStep(rt,dt){FP.vt+=dt*FP.ts;const t=FP.vt;kfxStep(t);const on=prefs().arms!==false;const A=on?fpArms():null;if(!A){FP.P=null;FP.puffW=FP.puffN=null;FP.cast=null;fpHud();return;}if(!FP.nextIdle)FP.nextIdle=t+3;
         FP.P=fpPose(t,dt);const Q=fpPuffs(t);FP.puffW=Q.W;FP.puffN=Q.N;if(!FP.cast)fpHud();}
     // Etiqueta com nome sobre a entidade apontada (ou a visita, sempre)
     function tagUpdate(){
